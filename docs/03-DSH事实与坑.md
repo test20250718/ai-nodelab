@@ -66,24 +66,41 @@
 6. 答问/授权只给人（F20）。
 7. 不手改 profile / `$DSH_HOME`（F3）。
 
-## 3. 待验证清单（S0-2 探针，结论写回此处）
+## 3. 探针结论（S0-2，2026-12-24）
 
-| # | 问题 | 影响 | 若否的退路 |
+> **"运行时"** = 探针真实跑过（源码 `tools/probe-s0-2/`，结果 `.spike/probe-results.json`）；**"源码"** = 读 README/src 确认、未运行。签名以 `$PKG/<包>/src` 为准。
+
+| # | 结论 | 事实（签名 / 出处） | 退路 |
 |---|---|---|---|
-| U1 | Host 插件直接经 `ctx.subagents` 生成的子代理，是否进入父会话 `subagentCatalog`，能否用 F18 的地址在右侧边栏打开？ | **最承重**：决定双击导航与状态订阅能否复用 | 改为让编排会话的 agent 通过工具生成（`agent.followup` 驱动），或自建 catalog |
-| U2 | 生成子代理时能否指定 model / reasoning effort / preset（工具集）？ | 节点「选模型」「工具集」 | 模型：确认服务方法有 model 参数；preset：在 `agent/created` 对子代理 `agent.ctx` 做 `ctx.tools.restrict()` |
-| U3 | 能否在 runner 子代理的 `agent.ctx` 上注册 `submit_output` / `escalate` 工具并在 Host 侧观察其调用？ | 冒泡与产出契约 | 工具结果写 storage 域 + runner 订阅 `tools/result` |
-| U4 | 插件能否（a）新增会话视图，（b）编程打开右侧边栏 tab？ | 图放哪里、双击怎么开 | (a) 右侧边栏 tab 或独立页面；(b) 导航主区域到子会话 |
-| U5 | esbuild 产出的 `client.js`（CJS 包在 factory 里、`react` external）能否被 `__ModuleLoader__` 加载并在 slot 渲染？ | 整个 Client 工具链 | 无构建手写 JS + `React.createElement` |
-| U6 | Client 如何读共享模型目录（给属性面板的模型下拉）？ | 属性面板 | 文本输入模型 id |
-| U7 | 子会话的待答 `ask_user_question` 是否有 Client 投影可订阅？答复走哪个 Remote 命令？ | 图层面弹窗（S6-1） | 弹窗只提示「有待决策」，引导双击进子会话回答 |
-| U8 | 插件能否向 Client 推送自定义 Remote 事件（观察流）？ | 运行态实时性 | 订阅 `subagentCatalog` 变化重取 + 运行中 1 s 兜底轮询 |
-| U9 | Host 侧能否拿到子代理的步数 / token 用量 / 最近工具名？ | 卡片摘要、预算 | 步数由 runner 计（`agent/pre-step`），token 用 `ctx.tokenMeter`，否则省略 |
-| U10 | ✅ **已验证（2026-12-24，S0-1）**：Host 免重启 = 是（`set_plugin` 关→开触发重组，marker 日志证明新模块在原进程加载；配方见 F27）。Client 免刷新 = 按文档应随同一次重组替换（`dsh-client-hmr`），**视觉待用户确认** | 已定：开发循环无需重启 | 返回 `restart-required` 时才按重启协议；重启前确认其它会话空闲（AGENTS.md 收尾清单） |
+| U1 | ✅ **运行时=是** | `ctx.subagents.startActivation({ provider:'spawn', label, name?, childId?, prompt: ContentBlock[], parent: Agent, signal, delivery:'caller', agentOptions?, agentPreset?, outputSchema?, maxDepth? })` → `Promise<{ childId, name, messageId?, result: Promise<SubagentResult>, dispose() }>`。本地子代理**总是**进父会话目录；`listDescendants(parent.id)` 返回 `{ mode:'continuable', label, id, name:'agent-N', kind:'child', parentId, depth:1, path, activity:'inactive', hasChildren:false }`。预留 `childId`（`'session-'+uuid`）→ 保证 `messageId`，且 `agent/created` 能按 id 识别。`$PKG/dsh-subagent/src/types.ts`、README 行 61–74 | — |
+| U2 | ✅ **运行时=是** | `agentOptions: AgentOptions { provider?, model?, reasoningEffort?, maxTokens? }` 合并到子代理 `agent.options`（实测 `{provider:'glm', model:'glm-5.4', maxTokens:400, subagentDepth:1}`）。`agentPreset?: string` 仅 in-process spawn 支持，不传则继承父的 preset 修订。`$PKG/dsh-agent/src/runtime-types.ts:32` | — |
+| U3 | ✅ **运行时=是** | 根 ctx 上 `ctx.on('agent/created', async ({ agent, source }) => …)`（**serial**，第一步之前；`source:'startup'`）→ `agent.ctx.tools.register(ToolDefinition) → disposer`、`agent.ctx.on('agent/pre-step', (payload, next) => { …; return next() })`。**`agent/pre-step` 是 waterfall，不 `return next()` 子代理首步即 TypeError "reading 'kind'"（实测踩坑）**。`ToolDefinition = { name, description, parameters: JSONSchema, output: { schema, render(args, value): ContentBlock[] }, execute(args, exec) }`；`tools/result` 事件 `(exec:{name,…}, result:{ isError, content, value, concludesTurn? })`。`$PKG/dsh-tools/src/contracts.ts:27`、`$PKG/dsh-agent/src/runtime-types.ts:291` | — |
+| U4a | ✅ **源码=是** | 会话视图 = `ctx.slots.inject('conversation.view', () => ctx.slots.register({ name:'conversation.view', id, order, locale: NS, label: () => t('…'), inject: (sessionId) => props }, Component))`；可选 `ctx.uiConversation.views.register({ target, create })`。`ctx.locale.register(NS, { zh, en })` + `ctx.locale.bind(NS)` **是 UI 文本的注册方式**（`locale/*.json` 只给 Plugin Manager 元数据）。范例 `$PKG/dsh-experimental-client-ui-stats/src/client/index.ts:63-127` | 右侧边栏 tab 类型或独立页面 |
+| U4b | ✅ **源码=是** | `ctx.sidebarRight.openResourceIn(sessionId, address, options?)` / `openResource` / `openTabIn(sessionId, kind, options?)` / `closeIn(sessionId, tabId)`；address 须为 `dsh-resource://…` 且被某 tab 类型认领（子会话：`dsh-resource://subagentchat/session/<child>?parent=<parent>&mode=continuable`）。`ctx.layout.openRightbar(track, fullscreen)`。`$PKG/dsh-client-ui-sidebar-right/src/client/service.ts:243-255,380-403` | 导航主区域到子会话 |
+| U5 | ✅ **运行时=是** | S0-1 已验证 esbuild CJS-in-factory；`react` 由模块表 `require('react')` 提供（18.2） | — |
+| U6 | ✅ **源码=是** | Client：`ctx.remote.session.modelCatalog()` → `RemoteResult`（已挂载的 `session` 命名空间；注入 `remote`）。`$PKG/dsh-client-ui-model-selection/src/client/catalog.ts:56` | 文本输入模型 id |
+| U7 | ✅ **源码=是** | Host 投影 `userQuestions`（`PendingUserQuestion`/`SettledUserQuestion`，`$PKG/dsh-user-questions/src/projection.ts`）；Client：`ctx.remote.userQuestions.attachWait(sessionId, callId, claimSignal)`（stream）、`ctx.remote.userQuestions.answer(sessionId, callId, { answers: [{ id, selected: [label] }] })`；Host：`ctx.userQuestions.answer(agent, callId, answer)`。答复只能由人。`$PKG/dsh-client-ui-user-questions/src/client/index.ts:227,295` | 弹窗只提示 + 跳转子会话 |
+| U8 | ✅ **运行时=是（Host 挂载 + Client 调用全链路，用户目视确认）** | **Host**：`class X extends TypertRemoteService { constructor(ctx){ super(ctx,'aiNode') } }` + `@Remote({ name, mode?: 'stream', resources? })`（**TC39 标准方法装饰器**，靠 `__esDecorate`/`__runInitializers` 降级——esbuild 自动做；Node 不解析 `@`）；`ctx.plugin(X)` 挂载；Gateway **SRC 模式**接受无生成产物的服务（参数须简单具名、JSON 安全）。**Client**：`ctx.connection.rpc.call('/api', '<namespace>/<method>', { args: { <参数名>: 值 } }, signal)` → **`{ ok: true, value } | { ok: false, error }`**（Gateway 原样透传，错误重建为 RemoteError）；流：`rpc.open('/api', endpoint, payload, signal, uplink)`。`ctx.remote.$mount()` 只接受生成物；**`ctx.remote.$on` 只接受宿主白名单事件**，推送只能靠 stream Remote。`$PKG/dsh-api-gateway/README.md` 行 29,58,68；`src/client/index.ts:458-465` | 拉取：订阅 `subagentCatalog` 变化重取 + 1 s 兜底 |
+| U9 | ✅ **运行时=是** | `agent.ctx.on('agent/pre-step', ({ agent, messages, turn, step, signal, modelSelection }, next) => next())` 计步（实测 1,2）；`agent.ctx.on('tools/result', (exec, result) => …)` 取最近工具名（实测 `probe_ping`、`structured_output`）；token：`ctx.tokenMeter`（未验证）。`subagent/start`/`end`：`{ runId, provider, parentSessionId, id, local }` / `+ stopReason, lastAssistantMessage`。**`SubagentResult = { output: ContentBlock[], structured?, diagnostic?, stopReason: 'completed'|'aborted'|'error'|'max-tokens'|'refusal' }`** | — |
+| U10 | ✅ **已验证（S0-1，用户目视确认）**：Host 免重启 = 是（配方见 F27）；Client 免刷新 = 是 | 开发循环无需重启 | `restart-required` 时才按重启协议 |
+
+### 3.1 S0-2 新增事实（后续卡直接依赖）
+
+| # | 事实 | 出处 |
+|---|---|---|
+| F35 | **内置结构化产出可用**：`startActivation({ outputSchema })` → 子代理获得自动提供的 `structured_output` 工具（结果含 `concludesTurn:true`），`result.structured` 返回校验后的对象（实测 `{ text: 'probe-complete' }`）。**有 schema 时 `result.output` 含 tool-call 块而非纯文本，节点产出应优先取 `structured`**。续聊/冷恢复后无 schema | 探针 B 变体；`dsh-subagent/README.md` 行 121 |
+| F36 | **链接包不能裸 `import '@deepseek-ai/*'`**（解析自包自身目录 → `ERR_MODULE_NOT_FOUND`，实测）。**解法**：`createRequire(process.argv[2] + '/node_modules/@deepseek-ai/x/package.json')`（Host 以 `electron <desktop-host>/lib/index.js <installRoot>` 启动，`argv[2]` = `…\app.asar\dsh`；兜底：栈帧里 cordis 的 file URL）→ `require.resolve('@deepseek-ai/<pkg>')` → `import(pathToFileURL(resolved).href)`，得到**与 DSH 同一模块实例**（实测 `ctx.subagents instanceof TypertRemoteService === true`）。Host env **没有** `DSH_INSTALL_DIR` | 探针 `resolve(typert-protocol)` |
+| F37 | Host 引擎：Electron 44.7 / Node 24.21；`process.cwd()` = `C:\Users\Admin\.dsh\profiles\desktop` | 探针 `process-facts` |
+| F38 | 父 Agent 必须是精确活实例 `ctx.agents.get(sessionId)`，否则 `UNAUTHORIZED`；`maxDepth` 默认 1 → runner 子代理不能再委派 | `dsh-subagent/src/index.ts:275` |
+| F39 | 续聊 `ctx.subagents.sendMessage(sender: Agent(root), targetId, content: ContentBlock[], { signal }) → Promise<MessageId>`；中断 `ctx.subagents.interrupt(childSessionId, { kind:'user' })`；`waitForTreeWork(root)`；Agent：`cancel(cause, { keepInbox? })`、`whenIdle()`、`followup/steer/inject(message)`、`send(message, 'next-turn'|'next-step', wakeup)` | `dsh-subagent/src/index.ts:368-392`；`dsh-agent/src/runtime-types.ts:213-271` |
+| F40 | 子会话地址 `mode` 取值 = `'continuable'`（本地 spawn）；视图 slot = `conversation.view` | 探针 `listDescendants` |
+| F41 | **桌面版 fetch 走 IPC 桥**，`dsh-host-webserver` 只服务浏览器 → **不要用裸 HTTP 路由做 Host↔Client 通道**，走 `ctx.connection.rpc` | `$PKG/dsh-host-webserver/README.md` 行 12 |
+| F42 | `ctx.commands.register({ name, description, input?, handler: ({ agent, rawInput }) => ({ kind:'success'|'error', text }) })`：人面斜杠命令，每次执行写会话日志；适合触发，不适合传数据 | `$PKG/dsh-commands/README.md` 行 32-46 |
+| F43 | 动态双半包（cordis runners）是"模型运行时定义插件"的机制，静态插件**不适用** | `$PKG/dsh-cordis-client-runner/README.md` 行 32 |
 
 ## 4. 查证方法
 
 1. 工具里有 `cordis_inspect_list` / `cordis_inspect_query` → 优先用（Service、Event、Slots.listSubTree、Config.listConfigs、Theme）。
-2. 否则读 `$PKG/<包名>/README.md`，再读 `src/`（asar 内用文件读取工具）。
-3. 需要列 asar 目录时，按 `$DOC/locate-docs.md` 用 `DSH_NODE_EXECUTABLE` + `ELECTRON_RUN_AS_NODE=1` 跑 `readdirSync`。
+2. 否则读 `$PKG/<包名>/README.md`，再读 `src/`。
+3. **读 asar 内源码用现成工具**（S0-2 已做，纯 ASCII）：`& tools/asar.ps1 -Script tools/asar.mjs -ScriptArgs @('ls', '<dir>')`；搜索：`@('grep', '<dir>', '<regex>', '--include', '*.ts', '--max', '40')`——**grep 的根参数必须是目录**（传文件会 0 匹配），模式在 PowerShell 里用单引号，内部单引号写两个。原生 `ls`/`grep`/node 读不了 asar，不要用 `$DOC/locate-docs.md` 里的手写配方重复造。
 4. 任何与本文不符的发现：**先改本文，再改代码**，并在当前任务卡「产出记录」注明。

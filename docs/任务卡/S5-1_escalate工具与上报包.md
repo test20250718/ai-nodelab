@@ -5,6 +5,8 @@
 - **依赖**：S4-1（`spawn.ts`/`node-tools.ts` 的注册与观察机制）
 - **状态**：⬜
 
+> **⚠ 前提变更（2026-12-24，S0-2）**：`escalate` 有两种实现，**优先 (a)**：(a) 不注册自定义工具，把上报纳入 `outputSchema`（`outcome: 'escalate'` + `reason/attempted/partial`），子代理用内置 `structured_output` 一次性提交，runner 从 `result.structured` 读；(b) 注册自定义 `escalate` 工具（U3 已验证可注册）用于"子代理想在继续工作前先上报"的场景。MVP 只做 (a)。另：`stopReason` 非 `completed` 也视为自动上报。详见 `docs/02` §5–§6。
+
 ## 目标
 
 给 runner 子代理注册第二个工具 `escalate(reason, attempted, partial_output)`，子代理自述搞不定时调用；runner 收到后组装**上报包**（`EscalationPacket`），节点进入 `escalated` 并记录到 `node.escalations[]`。本卡**不做决策**：记录后按"无可用上层"处理为 `failed`，S5-2 接入监督层后替换为链式处理。

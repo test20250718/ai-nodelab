@@ -35,6 +35,8 @@ docs/
 packages/                   ← S0-1 创建
   graph-model/              ← 纯逻辑：图模型、校验、编译（无 DSH 依赖，可单测）
   ai-node/                  ← DSH bundle：Host 半边 + Client 半边 + locale/icon
+tools/                      ← asar.ps1 + asar.mjs（读 app.asar 内源码：ls / grep）、restart-dsh.ps1、probe-s0-2/（S0-2 探针源码，已卸载）
+.spike/                     ← 本地探针产物（gitignore）：host-apply.log、probe-results.json
 ```
 
 ## 硬规则（来自 DSH 实践，违反会导致会话损坏或插件被拒）
@@ -46,6 +48,8 @@ packages/                   ← S0-1 创建
 5. 按 agent 注册的东西放在 `agent.ctx` 上，用 `agent.ctx.effect()` 包裹，并在插件自己的 effect 里保留 disposer。
 6. 回答 agent 提问 / 授权类操作**只能由人执行**，不暴露给代理当工具。
 7. 安装 bundle 只用 `plugin_manager install_bundle`，不手改 profile。
+8. **Host 代码不静态 `import '@deepseek-ai/*'`**（链接包解析不到，`docs/03` F36）。只用 `ctx.*` 服务；确需 DSH 导出（如 `Remote`、`TypertRemoteService`）时按 F36 用 `createRequire(process.argv[2] + …)` 动态解析。
+9. **waterfall 事件监听（`agent/pre-step` 等）不拥有决定时必须 `return next()`**，否则子代理首步即崩（F3 实测）。
 
 ## 分区（不要越界改文件）
 

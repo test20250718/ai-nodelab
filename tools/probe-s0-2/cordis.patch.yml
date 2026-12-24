@@ -1,0 +1,10 @@
+# Disposable S0-2 probe. `sessionId` = the session whose live Agent acts as the parent
+# (DSH_SESSION_ID of the probing session). `resultsPath` receives incremental JSON.
+# `spawn: false` skips the child-spawn sequence (already verified) and only mounts the Remote.
+- insert:
+    - id: ai-node-probe
+      name: '@local/ai-node-probe'
+      config:
+        sessionId: session-badf1ba6-b738-4d05-897e-61c236fc5747
+        resultsPath: D:/works2/ai-node/.spike/probe-results.json
+        spawn: false

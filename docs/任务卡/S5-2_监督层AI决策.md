@@ -5,6 +5,8 @@
 - **依赖**：S5-1（`onEscalate` 接入点、上报包）、S0-2（U1/U2 的续聊/生成签名）
 - **状态**：⬜
 
+> **⚠ 前提变更（2026-12-24，S0-2）**：`supervisorDecide` 用 `ctx.subagents.startActivation({ provider:'spawn', delivery:'caller', outputSchema: <Decision 的 JSON Schema>, parent: rootAgent, … })`，`result.structured` 即 Decision（不再需要自定义 `decide` 工具）。`guide` → `ctx.subagents.sendMessage(rootAgent, childId, [{type:'text',text}], {signal})`，然后等下一次 `subagent/end`(childId) 取产出；`reassign` → `ctx.subagents.interrupt(childId, { kind:'user' })` 后重生。`docs/02` §6 已更新。
+
 ## 目标
 
 接入冒泡链的 **AI 层**：节点上报后，把上报包交给"监督者"（一次性 AI 调用），监督者只能通过 `decide` 工具作答；runner 按决定执行 **指导重试 / 换配置重生 / 继续上冒**。本卡用硬编码默认链 `[ {ai}, {human} ]`，`human` 层暂按 `failed` 处理（S6-1 接入）；链可配置在 S6-2。

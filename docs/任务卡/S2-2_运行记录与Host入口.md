@@ -5,6 +5,8 @@
 - **依赖**：S2-1；参考 S0-2 产出记录中的 **U8**（Remote 事件流）
 - **状态**：⬜
 
+> **⚠ 前提变更（2026-12-24，S0-2 实测）**：Remote 走 **Typert SRC 模式**——`class AiNodeRemote extends TypertRemoteService`（`super(ctx,'aiNode')`）+ `@Remote({ name })` 方法，`ctx.plugin(AiNodeRemote)` 挂载；Client 用 `ctx.connection.rpc.call('/api', 'aiNode/<method>', { args: { request } }, signal)`。`$mount`/`$on` 对第三方不可用。`Remote`/`TypertRemoteService` **不能裸 import**，按 `docs/03` F36 用 `createRequire(process.argv[2] + …)` 动态解析（拿到 DSH 同一模块实例）。推送用 `@Remote({ mode:'stream' })` + `rpc.open`，不可用时拉取。方法签名一律 `method(request)` 单参数。详见 `docs/02` §8。本卡需实测并记录 `rpc.call` 的返回封装形态。
+
 ## 目标
 
 把图与运行的操作暴露成 **Client 可调用的 Host 入口**（Remote 命令），并建好运行记录存储。本卡只做"壳"：`run.start` 创建一条 `running` 的 Run 并立即以 `failed: 'runner 未实现'` 结束；真正的执行在 S4-1 接入。同时确定 Client 如何订阅运行变化（U8 结论决定推送还是拉取）。
