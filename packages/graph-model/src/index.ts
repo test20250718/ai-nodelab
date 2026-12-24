@@ -8,4 +8,6 @@
 export * from './types.ts';
 export * from './catalog.ts';
 export * from './graph.ts';
+export * from './compile.ts';
+export * from './validate.ts';
 export * from './serialize.ts';

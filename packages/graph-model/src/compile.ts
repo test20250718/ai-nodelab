@@ -1,0 +1,251 @@
+/**
+ * Compilation: topological order, template resolution, prompt assembly, execution plan,
+ * output rendering, and the structured-output contract every `agent` node submits to.
+ * Pure functions over `Graph`; the runner (Host) consumes `buildPlan` / `buildPrompt`.
+ */
+import type { Graph, GraphNodeOf, NodeId, Result } from './types.ts';
+import { GraphError, err, ok } from './types.ts';
+import { compareIds, upstreamNodes } from './graph.ts';
+
+export type ExecutableOp = 'input' | 'agent' | 'output';
+
+/** `{{nX}}` or `{{nX.output}}`, whitespace inside the braces allowed. */
+const TEMPLATE_REF_SOURCE = '\\{\\{\\s*(n\\d+)\\s*(?:\\.output)?\\s*\\}\\}';
+const TEMPLATE_REF_RE = new RegExp(TEMPLATE_REF_SOURCE, 'g');
+
+/** Every node id a template references, in order of appearance, deduplicated. */
+export function collectRefs(text: string): NodeId[] {
+  const refs = new Set<NodeId>();
+  for (const match of text.matchAll(TEMPLATE_REF_RE)) refs.add(match[1] as NodeId);
+  return [...refs];
+}
+
+function executable(graph: Graph): GraphNodeOf<ExecutableOp>[] {
+  return graph.nodes.filter((node): node is GraphNodeOf<ExecutableOp> => node.op !== 'note');
+}
+
+/**
+ * Kahn's algorithm over executable nodes (notes are skipped). The ready set is kept sorted by
+ * node id (numeric-aware) so the order is stable and matches creation order. Cycle → `CYCLE`.
+ */
+export function topoOrder(graph: Graph): Result<NodeId[]> {
+  const nodes = executable(graph);
+  const indegree = new Map<NodeId, number>();
+  const outgoing = new Map<NodeId, NodeId[]>();
+  for (const node of nodes) {
+    indegree.set(node.id, 0);
+    outgoing.set(node.id, []);
+  }
+  for (const edge of graph.edges) {
+    if (!indegree.has(edge.to) || !outgoing.has(edge.from)) continue;
+    indegree.set(edge.to, (indegree.get(edge.to) ?? 0) + 1);
+    outgoing.get(edge.from)?.push(edge.to);
+  }
+  const ready = nodes.filter((node) => indegree.get(node.id) === 0).map((node) => node.id).sort(compareIds);
+  const order: NodeId[] = [];
+  while (ready.length > 0) {
+    const id = ready.shift() as NodeId;
+    order.push(id);
+    for (const to of outgoing.get(id) ?? []) {
+      const left = (indegree.get(to) ?? 0) - 1;
+      indegree.set(to, left);
+      if (left === 0) ready.push(to);
+    }
+    ready.sort(compareIds);
+  }
+  if (order.length !== nodes.length) return err(new GraphError('CYCLE', '图里有环'));
+  return ok(order);
+}
+
+/**
+ * Replace `{{nX}}` / `{{nX.output}}` with `outputs[nX]`. Unknown references are kept verbatim
+ * and listed in `missing` so the caller can decide (validation already rejects them).
+ */
+export function resolveTemplate(text: string, outputs: Readonly<Record<NodeId, string>>): { text: string; missing: NodeId[] } {
+  const missing = new Set<NodeId>();
+  const resolved = text.replace(TEMPLATE_REF_RE, (_match, id: NodeId) => {
+    const value = outputs[id];
+    if (value === undefined) {
+      missing.add(id);
+      return _match;
+    }
+    return value;
+  });
+  return { text: resolved, missing: [...missing] };
+}
+
+export interface PromptUpstream {
+  nodeId: NodeId;
+  title: string;
+  output: string;
+}
+
+export interface PromptContext {
+  upstream: readonly PromptUpstream[];
+  /** Optional extra instruction block appended to the user message (S5: escalation guidance). */
+  chainHint?: string;
+}
+
+export interface Prompt {
+  system: string;
+  user: string;
+}
+
+/** Upper bound on each upstream output embedded in a prompt; longer outputs keep head and tail. */
+export const PROMPT_OUTPUT_LIMIT = 12_000;
+
+/** Clamp a text to `limit` code points, keeping head and tail with an ellipsis marker. */
+export function clampText(text: string, limit: number = PROMPT_OUTPUT_LIMIT): string {
+  const chars = Array.from(text);
+  if (chars.length <= limit) return text;
+  const head = Math.ceil(limit * 0.7);
+  const tail = limit - head;
+  return `${chars.slice(0, head).join('')}\n…（已截断 ${chars.length - limit} 字）…\n${chars.slice(chars.length - tail).join('')}`;
+}
+
+export const DEFAULT_ROLE = '你是一个专注于完成所指派任务的 AI 代理。';
+
+export const OUTPUT_REQUIREMENT = [
+  '# 产出要求',
+  '完成后通过结构化产出提交结果：outcome 为 done 并在 text 写入你的产出。',
+  '若确实无法完成（缺信息、缺权限、反复失败、超出能力范围），outcome 为 escalate 并如实填写 reason / attempted / partial，不要编造结果。',
+].join('\n');
+
+/** Build the system/user prompt for an `agent` node exactly in the docs/02 §4 layout. */
+export function buildPrompt(node: GraphNodeOf<'agent'>, ctx: PromptContext): Prompt {
+  const outputs: Record<NodeId, string> = {};
+  for (const item of ctx.upstream) outputs[item.nodeId] = item.output;
+  const task = resolveTemplate(node.args.task, outputs).text;
+  const sections = [`# 任务\n${task}`];
+  if (ctx.upstream.length > 0) {
+    const block = ['# 上游输入'];
+    for (const item of [...ctx.upstream].sort((a, b) => compareIds(a.nodeId, b.nodeId))) {
+      block.push(`## ${item.title}`, clampText(item.output));
+    }
+    sections.push(block.join('\n'));
+  }
+  sections.push(OUTPUT_REQUIREMENT);
+  if (ctx.chainHint && ctx.chainHint.trim()) sections.push(ctx.chainHint.trim());
+  return { system: node.args.role.trim() || DEFAULT_ROLE, user: sections.join('\n\n') };
+}
+
+export interface PlanNode {
+  nodeId: NodeId;
+  op: ExecutableOp;
+  wave: number;
+  /** Executable upstream ids (notes excluded), sorted. */
+  upstream: NodeId[];
+}
+
+export interface ExecutionPlan {
+  /** Stable topological order. */
+  order: PlanNode[];
+  /** `waves[w]` holds nodes whose wave is w; same-wave nodes are mutually independent. */
+  waves: PlanNode[][];
+}
+
+/** Wave = max(wave of executable upstream) + 1, 0 when none. Throws `CYCLE` on a cyclic graph. */
+export function buildPlan(graph: Graph): ExecutionPlan {
+  const sorted = topoOrder(graph);
+  if (!sorted.ok) throw sorted.error;
+  const byId = new Map(graph.nodes.map((node) => [node.id, node]));
+  const planNode = new Map<NodeId, PlanNode>();
+  const order: PlanNode[] = [];
+  for (const id of sorted.value) {
+    const node = byId.get(id) as GraphNodeOf<ExecutableOp>;
+    const upstream = upstreamNodes(graph, id)
+      .filter((up) => up.op !== 'note')
+      .map((up) => up.id)
+      .sort(compareIds);
+    const wave = upstream.length === 0 ? 0 : Math.max(...upstream.map((up) => planNode.get(up)?.wave ?? 0)) + 1;
+    const entry: PlanNode = { nodeId: id, op: node.op, wave, upstream };
+    planNode.set(id, entry);
+    order.push(entry);
+  }
+  const waves: PlanNode[][] = [];
+  for (const entry of order) (waves[entry.wave] ??= []).push(entry);
+  return { order, waves };
+}
+
+export interface RenderedOutput {
+  text: string;
+  missing: NodeId[];
+}
+
+/** Render an `output` node: its template, or upstream outputs concatenated in upstream order. */
+export function renderOutput(graph: Graph, node: GraphNodeOf<'output'>, outputs: Readonly<Record<NodeId, string>>): RenderedOutput {
+  const template = node.args.template.trim();
+  if (template) return resolveTemplate(template, outputs);
+  const upstream = upstreamNodes(graph, node.id).sort((a, b) => compareIds(a.id, b.id));
+  const missing: NodeId[] = [];
+  const parts: string[] = [];
+  for (const up of upstream) {
+    const value = outputs[up.id];
+    if (value === undefined) missing.push(up.id);
+    parts.push(`## ${up.title}\n${value ?? ''}`);
+  }
+  return { text: parts.join('\n\n'), missing };
+}
+
+/**
+ * Structured-output contract every agent node submits through the runtime-provided
+ * `structured_output` tool (docs/02 §5, docs/03 F35). `enum` support is confirmed at S4-1;
+ * drop it if `assertObjectJsonSchema` rejects it.
+ */
+export const NODE_OUTPUT_SCHEMA = {
+  type: 'object',
+  properties: {
+    outcome: { type: 'string', enum: ['done', 'escalate'] },
+    text: { type: 'string' },
+    reason: { type: 'string' },
+    attempted: { type: 'string' },
+    partial: { type: 'string' },
+  },
+  required: ['outcome'],
+} as const;
+
+export interface NodeOutput {
+  outcome: 'done' | 'escalate';
+  text: string;
+  reason: string;
+  attempted: string;
+  partial: string;
+}
+
+export const DECISION_SCHEMA = {
+  type: 'object',
+  properties: {
+    action: { type: 'string', enum: ['guide', 'reassign', 'give_up'] },
+    guidance: { type: 'string' },
+    model: { type: 'string' },
+    role: { type: 'string' },
+    task: { type: 'string' },
+    reason: { type: 'string' },
+  },
+  required: ['action'],
+} as const;
+
+/** Defensive read of `result.structured`; anything malformed becomes an `escalate` with the reason filled. */
+export function parseNodeOutput(structured: unknown): NodeOutput {
+  const s = (typeof structured === 'object' && structured !== null ? structured : {}) as Record<string, unknown>;
+  const str = (key: string): string => (typeof s[key] === 'string' ? (s[key] as string) : '');
+  const outcome = s.outcome === 'done' ? 'done' : 'escalate';
+  return {
+    outcome,
+    text: str('text'),
+    reason: str('reason') || (outcome === 'escalate' && str('text') === '' ? '子代理未给出原因' : ''),
+    attempted: str('attempted'),
+    partial: str('partial') || (outcome === 'escalate' ? str('text') : ''),
+  };
+}
+
+/** All template references in a graph that point at nodes which do not exist (sanity for storage reads). */
+export function danglingRefs(graph: Graph): { nodeId: NodeId; ref: NodeId }[] {
+  const known = new Set(graph.nodes.map((node) => node.id));
+  const result: { nodeId: NodeId; ref: NodeId }[] = [];
+  for (const node of graph.nodes) {
+    const text = node.op === 'agent' ? node.args.task : node.op === 'output' ? node.args.template : '';
+    for (const ref of collectRefs(text)) if (!known.has(ref)) result.push({ nodeId: node.id, ref });
+  }
+  return result;
+}
