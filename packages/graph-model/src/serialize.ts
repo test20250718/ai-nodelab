@@ -1,0 +1,110 @@
+/**
+ * JSON round trip with schema validation and a version-migration hook.
+ * Lenient where user data is concerned (missing arg fields fall back to catalog defaults,
+ * dangling edges are dropped), strict about the envelope (schema must be known).
+ */
+import type { Graph, GraphNode, NodeArgs, NodeOp } from './types.ts';
+import { GRAPH_SCHEMA, GraphError } from './types.ts';
+import { NODE_CATALOG, defaultAgentArgs, isNodeOp } from './catalog.ts';
+import { createGraph, normalizeIds } from './graph.ts';
+
+/**
+ * Migrations keyed by the schema they upgrade FROM. Register future versions here:
+ * `'ai-node.graph/1' → (value) => upgradedValue` once `/2` exists.
+ */
+export const MIGRATIONS: Readonly<Record<string, (value: unknown) => unknown>> = {};
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+/** Fill missing/invalid arg fields with catalog defaults so older or hand-edited graphs load. */
+function mergeDefaultArgs(op: NodeOp, raw: unknown): NodeArgs {
+  const defaults = NODE_CATALOG[op].defaultArgs();
+  if (!isRecord(raw)) return defaults;
+  const merged: Record<string, unknown> = { ...defaults };
+  const defaultsRecord = defaults as unknown as Record<string, unknown>;
+  for (const [key, value] of Object.entries(raw)) {
+    if (value === undefined) continue;
+    const fallback = defaultsRecord[key];
+    if (fallback !== undefined && typeof fallback !== typeof value) continue;
+    if (op === 'agent' && key === 'budget') {
+      merged.budget = isRecord(value) ? { ...(defaults as { budget: object }).budget, ...value } : fallback;
+      continue;
+    }
+    merged[key] = value;
+  }
+  return merged as unknown as NodeArgs;
+}
+
+function parseNode(raw: unknown): GraphNode | undefined {
+  if (!isRecord(raw) || !isNodeOp(raw.op)) return undefined;
+  const pos: [number, number] = Array.isArray(raw.pos) && raw.pos.length === 2 && raw.pos.every((n) => typeof n === 'number')
+    ? [raw.pos[0] as number, raw.pos[1] as number]
+    : [0, 0];
+  // Validated above: `op` is a NodeOp and `args` was produced by that op's defaults merge.
+  return {
+    id: typeof raw.id === 'string' ? raw.id : '',
+    op: raw.op,
+    pos,
+    title: typeof raw.title === 'string' && raw.title.trim() ? raw.title : NODE_CATALOG[raw.op].label,
+    args: mergeDefaultArgs(raw.op, raw.args),
+  } as GraphNode;
+}
+
+/** Plain JSON object (deep clone) suitable for storage or the wire. */
+export function toJSON(graph: Graph): unknown {
+  return structuredClone(graph);
+}
+
+/** Parse and validate an unknown value into a `Graph`. Unknown schema → `BAD_SCHEMA`. */
+export function fromJSON(value: unknown): Graph {
+  if (!isRecord(value)) throw new GraphError('BAD_SCHEMA', '图必须是一个对象');
+  let current: Record<string, unknown> = value;
+  const seen = new Set<string>();
+  while (current.schema !== GRAPH_SCHEMA) {
+    const from = typeof current.schema === 'string' ? current.schema : '';
+    if (seen.has(from)) throw new GraphError('BAD_SCHEMA', `图 schema 迁移成环：${from || '（缺失）'}`);
+    seen.add(from);
+    const migrate = MIGRATIONS[from];
+    if (migrate === undefined) throw new GraphError('BAD_SCHEMA', `未知的图 schema：${from || '（缺失）'}`);
+    const next = migrate(current);
+    if (!isRecord(next)) throw new GraphError('BAD_SCHEMA', `迁移 ${from} 没有产生对象`);
+    current = next;
+  }
+  const now = Date.now();
+  const base = createGraph(typeof current.name === 'string' ? current.name : '未命名图', now);
+  const nodes: GraphNode[] = [];
+  for (const rawNode of Array.isArray(current.nodes) ? current.nodes : []) {
+    const node = parseNode(rawNode);
+    if (node !== undefined) nodes.push(node);
+  }
+  const edges = (Array.isArray(current.edges) ? current.edges : [])
+    .filter(isRecord)
+    .filter((edge) => typeof edge.from === 'string' && typeof edge.to === 'string')
+    .map((edge) => ({ id: typeof edge.id === 'string' ? edge.id : '', from: edge.from as string, to: edge.to as string }));
+  const graph: Graph = {
+    schema: GRAPH_SCHEMA,
+    id: typeof current.id === 'string' && current.id.length > 0 ? current.id : base.id,
+    name: base.name,
+    nodes,
+    edges,
+    createdAt: typeof current.createdAt === 'number' ? current.createdAt : now,
+    updatedAt: typeof current.updatedAt === 'number' ? current.updatedAt : now,
+  };
+  return normalizeIds(graph);
+}
+
+export function serialize(graph: Graph): string {
+  return JSON.stringify(toJSON(graph));
+}
+
+export function parse(text: string): Graph {
+  let value: unknown;
+  try {
+    value = JSON.parse(text);
+  } catch (error) {
+    throw new GraphError('BAD_SCHEMA', `不是合法的 JSON：${(error as Error).message}`);
+  }
+  return fromJSON(value);
+}

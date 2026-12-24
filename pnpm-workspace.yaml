@@ -1,6 +1,7 @@
 packages:
   - 'packages/*'
-# esbuild works without its postinstall (the platform binary ships as an optional
-# dependency); silencing the pnpm 11 "ignored build scripts" warning keeps `pnpm install` exit 0.
-ignoredBuiltDependencies:
-  - esbuild
+# pnpm 11 blocks dependency build scripts by default and fails with ERR_PNPM_IGNORED_BUILDS
+# unless each package is decided here. esbuild works without its postinstall (the platform
+# binary ships as an optional dependency), so deny it explicitly and keep `pnpm install` exit 0.
+allowBuilds:
+  esbuild: false

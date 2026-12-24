@@ -1,0 +1,135 @@
+/**
+ * Public types of the graph model (docs/02 §3 is the authority).
+ *
+ * Node 24 strips these types natively: no `enum`, `namespace`, or parameter properties, and
+ * relative imports carry the `.ts` extension so the tests can run the sources directly.
+ */
+
+/** Schema identifier written into every serialized graph. */
+export const GRAPH_SCHEMA = 'ai-node.graph/1' as const;
+
+/** Node operations available in the MVP. */
+export type NodeOp = 'input' | 'agent' | 'output' | 'note';
+export const NODE_OPS: readonly NodeOp[] = ['input', 'agent', 'output', 'note'] as const;
+
+/** Visual category used for the card's colour bar and palette grouping. */
+export type NodeGroup = 'source' | 'ai' | 'result' | 'aux';
+
+export type NodeId = string;
+export type EdgeId = string;
+
+/** Per-node execution limits (D5: budget exhaustion is an escalation signal). */
+export interface AgentBudget {
+  maxSteps: number;
+  maxTokens: number;
+  timeoutMs: number;
+}
+
+/** `agent`: one full tool-using subagent conversation. */
+export interface AgentArgs {
+  /** Persona; becomes the system-prompt lead. */
+  role: string;
+  /** Prompt template; `{{nX}}` / `{{nX.output}}` reference upstream outputs. */
+  task: string;
+  /** Model id; '' inherits the orchestrating session's model. */
+  model: string;
+  /** Agent preset id (toolset); '' inherits. Only the in-process spawn provider honours it. */
+  preset: string;
+  budget: AgentBudget;
+  /** Declared read-only safe, so the runner may execute it in parallel with siblings. */
+  parallelSafe: boolean;
+}
+
+/** `input`: a value the user supplies before a run. */
+export interface InputArgs {
+  value: string;
+  placeholder: string;
+}
+
+/** `output`: collects upstream outputs; '' template = concatenate in upstream order. */
+export interface OutputArgs {
+  template: string;
+}
+
+/** `note`: canvas annotation, never executes. */
+export interface NoteArgs {
+  text: string;
+}
+
+export interface NodeArgsMap {
+  input: InputArgs;
+  agent: AgentArgs;
+  output: OutputArgs;
+  note: NoteArgs;
+}
+
+export type NodeArgs = NodeArgsMap[NodeOp];
+export type ArgsFor<Op extends NodeOp> = NodeArgsMap[Op];
+
+interface NodeBase {
+  id: NodeId;
+  /** World coordinates in px. */
+  pos: [number, number];
+  /** User-editable; defaults to the catalog label. */
+  title: string;
+}
+
+/**
+ * Discriminated union: narrowing on `op` narrows `args`
+ * (`if (node.op === 'agent') node.args.budget`). Construct through `addNode`; the one
+ * controlled cast that builds a node from catalog defaults lives in `graph.ts`.
+ */
+export type GraphNode =
+  | (NodeBase & { op: 'input'; args: InputArgs })
+  | (NodeBase & { op: 'agent'; args: AgentArgs })
+  | (NodeBase & { op: 'output'; args: OutputArgs })
+  | (NodeBase & { op: 'note'; args: NoteArgs });
+
+export type GraphNodeOf<Op extends NodeOp> = Extract<GraphNode, { op: Op }>;
+
+/** Directed edge. Every node has one input socket and one output socket; fan-in/out is by edges. */
+export interface GraphEdge {
+  id: EdgeId;
+  from: NodeId;
+  to: NodeId;
+}
+
+export type EscalationLayer = { kind: 'ai'; model: string; role: string } | { kind: 'human' };
+
+export interface EscalationChain {
+  maxEscalations: number;
+  layers: EscalationLayer[];
+}
+
+export interface Graph {
+  schema: typeof GRAPH_SCHEMA;
+  id: string;
+  name: string;
+  nodes: GraphNode[];
+  edges: GraphEdge[];
+  createdAt: number;
+  updatedAt: number;
+}
+
+export type GraphErrorCode =
+  | 'SELF_LOOP'
+  | 'NODE_NOT_FOUND'
+  | 'BAD_TYPE'
+  | 'DUPLICATE'
+  | 'CYCLE'
+  | 'BAD_SCHEMA'
+  | 'BAD_GRAPH';
+
+export class GraphError extends Error {
+  readonly code: GraphErrorCode;
+  constructor(code: GraphErrorCode, message: string) {
+    super(`${code}: ${message}`);
+    this.name = 'GraphError';
+    this.code = code;
+  }
+}
+
+export type Result<T, E = GraphError> = { ok: true; value: T } | { ok: false; error: E };
+
+export const ok = <T>(value: T): Result<T> => ({ ok: true, value });
+export const err = <E>(error: E): Result<never, E> => ({ ok: false, error });

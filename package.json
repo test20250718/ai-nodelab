@@ -9,7 +9,13 @@
   ],
   "scripts": {
     "test": "node --test \"packages/graph-model/test/*.test.ts\"",
+    "typecheck": "tsc -p packages/graph-model/tsconfig.json",
     "build": "node packages/ai-node/build.mjs",
     "check": "node --check packages/ai-node/index.js"
+  },
+  "devDependencies": {
+    "@types/node": "^24.19.5",
+    "@types/react": "^18.3.33",
+    "typescript": "^7.1.2"
   }
 }
