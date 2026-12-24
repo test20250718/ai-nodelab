@@ -1,16 +1,44 @@
 /**
- * Values shared by the Host half (index.js) and the Client half (client.js).
- * Inlined into both bundles by esbuild — never a runtime import.
+ * Wire contract between the Client and the Host Remote (Typert SRC mode, docs/03 U8).
+ * SRC mode requires one named object parameter per method; the Client sends `{ args: { request } }`.
  */
 
 /** Client module id; must equal the package name (the loader keys factories by it). */
 export const CLIENT_ID = '@local/ai-node';
 
-/** Client build marker for the S0-1 probe (`data-ai-node-rev`); harmless to keep. */
-export const CLIENT_REV = 's0-1-c';
+/** Client build marker (`data-ai-node-rev` on the probe); bump to see a reload take effect. */
+export const CLIENT_REV = 's2-2-b';
 
-/** PROBE (S0-1/S2-1): absolute path of the Host diagnostics log inside the workspace. */
+/** PROBE: absolute path of the Host diagnostics log inside the workspace (tools/ probe convention). */
 export const DIAG_PATH = 'D:/works2/ai-node/.spike/host-diag.log';
 
 /** Slot used by the S0-1 client probe; S3-1 replaces it with the conversation view. */
 export const PROBE_SLOT = 'conversation.composer.dock';
+
+export const REMOTE_NAMESPACE = 'aiNode' as const;
+
+export type RemoteMethodName =
+  | 'graphList'
+  | 'graphGet'
+  | 'graphSave'
+  | 'graphDelete'
+  | 'runStart'
+  | 'runStop'
+  | 'runGet'
+  | 'runListBySession'
+  | 'watchRun'
+  | 'ping';
+
+/** Uniform envelope for unary methods; streams yield plain values. */
+export type RemoteReply<T> = { ok: true; data: T } | { ok: false; code: string; message: string };
+
+export interface GraphListRequest { }
+export interface GraphGetRequest { graphId: string }
+export interface GraphSaveRequest { graph: unknown }
+export interface GraphDeleteRequest { graphId: string }
+export interface RunStartRequest { graphId: string; inputs: Record<string, string> }
+export interface RunStopRequest { runId: string }
+export interface RunGetRequest { runId: string }
+export interface RunListBySessionRequest { sessionId: string }
+export interface WatchRunRequest { runId: string }
+export interface PingRequest { text?: string }

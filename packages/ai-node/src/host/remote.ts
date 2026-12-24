@@ -1,0 +1,220 @@
+/**
+ * AiNodeRemote — the Host Remote the Client calls through `ctx.connection.rpc.call('/api', 'aiNode/<method>', …)`.
+ *
+ * Typert SRC mode (docs/03 U8): methods take ONE named object parameter, return JSON-safe values,
+ * and are marked with the standard `@Remote` method decorator. Because the base class
+ * (`TypertRemoteService`) is resolved at runtime from the running installation (F36), the class
+ * is built inside `mount()` and the decorator is applied with the compiler's own lowering helpers
+ * (`__esDecorate` / `__runInitializers`, copied verbatim from DSH's compiled output — S0-2 probe).
+ * esbuild is told to keep this file as-is except for type stripping.
+ */
+import { REMOTE_NAMESPACE } from '../shared/protocol.ts';
+import type { GraphDeleteRequest, GraphGetRequest, GraphSaveRequest, PingRequest, RunGetRequest, RunListBySessionRequest, RunStartRequest, RunStopRequest, RemoteReply, WatchRunRequest } from '../shared/protocol.ts';
+import type { Graph } from '../../../graph-model/src/index.ts';
+import type { GraphStore, GraphSummary } from './graph-store.ts';
+import type { RunStore } from './run-store.ts';
+import type { Runner } from './runner.ts';
+import type { Run, RunSummary } from '../shared/run-types.ts';
+
+type RemoteDecorator = (options: { name?: string; mode?: 'stream'; resources?: unknown }) => (method: unknown, context: unknown) => unknown;
+type TypertRemoteServiceBase = new (ctx: unknown, serviceKey: string, options?: unknown) => object;
+
+export interface AiNodeDeps {
+  graphs: GraphStore;
+  runs: RunStore;
+  runner: Runner;
+  /** The session a Remote call speaks for. SRC calls carry no identity, so the Client passes `sessionId`; S2-2 records the trust decision. */
+  now?: () => number;
+}
+
+function fail<T>(code: string, message: string): RemoteReply<T> {
+  return { ok: false, code, message };
+}
+
+/** TypeScript 5.x decorator-lowering helpers (verbatim from dsh-subagent's compiled output). */
+function runInitializers(thisArg: unknown, initializers: readonly ((this: unknown, value?: unknown) => unknown)[], value?: unknown): unknown {
+  const useValue = arguments.length > 2;
+  for (let i = 0; i < initializers.length; i++) value = useValue ? initializers[i]!.call(thisArg, value) : initializers[i]!.call(thisArg);
+  return useValue ? value : undefined;
+}
+
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+function esDecorate(ctor: any, decorators: readonly unknown[], context: Record<string, unknown>, extraInitializers: unknown[]): void {
+  function accept(f: unknown): unknown {
+    if (f !== undefined && typeof f !== 'function') throw new TypeError('Function expected');
+    return f;
+  }
+  const kind = context.kind as string;
+  const key = kind === 'getter' ? 'get' : kind === 'setter' ? 'set' : 'value';
+  const target = ctor.prototype as Record<string, unknown>;
+  const descriptor = Object.getOwnPropertyDescriptor(target, context.name as string) ?? {};
+  for (let i = decorators.length - 1; i >= 0; i--) {
+    const ctx: Record<string, unknown> = { ...context, access: { ...((context.access as object) ?? {}) } };
+    ctx.addInitializer = (f: unknown) => extraInitializers.push(accept(f));
+    const result = (decorators[i] as (m: unknown, c: unknown) => unknown)(descriptor[key], ctx);
+    if (result !== undefined) descriptor[key] = accept(result);
+  }
+  Object.defineProperty(target, context.name as string, descriptor);
+}
+
+/** Plain data class whose methods the Remote delegates to; keeps the decorated shell tiny. */
+export class AiNodeService {
+  readonly deps: AiNodeDeps;
+
+  constructor(deps: AiNodeDeps) {
+    this.deps = deps;
+  }
+
+  async graphList(_request: Record<string, never>): Promise<RemoteReply<{ graphs: GraphSummary[] }>> {
+    return { ok: true, data: { graphs: this.deps.graphs.list() } };
+  }
+
+  async graphGet(request: GraphGetRequest): Promise<RemoteReply<{ graph: Graph }>> {
+    const graph = this.deps.graphs.get(request.graphId);
+    return graph === undefined ? fail('NOT_FOUND', `no graph ${request.graphId}`) : { ok: true, data: { graph } };
+  }
+
+  async graphSave(request: GraphSaveRequest): Promise<RemoteReply<{ graph: Graph; isNew: boolean }>> {
+    const incoming = request.graph;
+    if (typeof incoming !== 'object' || incoming === null) return fail('BAD_REQUEST', 'graph must be an object');
+    const id = (incoming as { id?: unknown }).id;
+    const isNew = typeof id !== 'string' || this.deps.graphs.get(id) === undefined;
+    try {
+      const graph = await this.deps.graphs.save(incoming as Graph);
+      return { ok: true, data: { graph, isNew } };
+    } catch (error) {
+      return fail('BAD_GRAPH', String((error as Error)?.message ?? error));
+    }
+  }
+
+  async graphDelete(request: GraphDeleteRequest): Promise<RemoteReply<{ ok: boolean }>> {
+    return { ok: true, data: { ok: await this.deps.graphs.delete(request.graphId) } };
+  }
+
+  async runStart(request: RunStartRequest & { sessionId?: string }): Promise<RemoteReply<{ run: Run }>> {
+    const sessionId = request.sessionId;
+    if (typeof sessionId !== 'string' || sessionId.length === 0) return fail('BAD_REQUEST', 'sessionId is required');
+    const started = await this.deps.runner.start(sessionId, request.graphId, request.inputs ?? {});
+    return started.ok ? { ok: true, data: { run: started.run } } : fail(started.code, started.message);
+  }
+
+  async runStop(request: RunStopRequest): Promise<RemoteReply<{ run: Run }>> {
+    const stopped = this.deps.runner.stop(request.runId);
+    return stopped.ok ? { ok: true, data: { run: stopped.run } } : fail(stopped.code, stopped.message);
+  }
+
+  async runGet(request: RunGetRequest): Promise<RemoteReply<{ run: Run }>> {
+    const run = this.deps.runs.get(request.runId);
+    return run === undefined ? fail('NOT_FOUND', `no run ${request.runId}`) : { ok: true, data: { run } };
+  }
+
+  async runListBySession(request: RunListBySessionRequest): Promise<RemoteReply<{ runs: RunSummary[] }>> {
+    return { ok: true, data: { runs: this.deps.runs.listBySession(request.sessionId) } };
+  }
+
+  /** Stream: the current run immediately, then every change until the run settles or the Client cancels. */
+  async *watchRun(request: WatchRunRequest, signal: AbortSignal): AsyncIterable<Run> {
+    const runs = this.deps.runs;
+    let current = runs.get(request.runId);
+    if (current === undefined) return;
+    const queue: Run[] = [];
+    let wake: (() => void) | undefined;
+    const unsubscribe = runs.subscribe((run) => {
+      if (run.id !== request.runId) return;
+      queue.push(run);
+      wake?.();
+      wake = undefined;
+    });
+    const aborted = new Promise<undefined>((resolve) => {
+      signal.addEventListener('abort', () => {
+        resolve(undefined);
+        wake?.();
+        wake = undefined;
+      }, { once: true });
+    });
+    try {
+      yield current;
+      while (current.status === 'running' || current.status === 'paused') {
+        const next = queue.shift();
+        if (next === undefined) {
+          const item = await Promise.race([new Promise<Run>((resolve) => { wake = () => resolve(queue.shift() as Run); }), aborted]);
+          if (item === undefined) return;
+          current = item;
+        } else {
+          current = next;
+        }
+        yield current;
+      }
+    } finally {
+      unsubscribe();
+    }
+  }
+
+  async ping(request: PingRequest): Promise<RemoteReply<{ text: string; at: string }>> {
+    return { ok: true, data: { text: request.text ?? 'pong', at: new Date().toISOString() } };
+  }
+}
+
+/**
+ * Build the decorated Remote class. Each public method is a one-line delegation to the plain
+ * `AiNodeService` (the logic lives there and is unit-tested); `Remote` is a standard method
+ * decorator that also registers an instance initializer, so the class is shaped the way the
+ * compiler emits decorated classes (static block + leading field).
+ */
+export function makeRemoteClass(Base: TypertRemoteServiceBase, Remote: RemoteDecorator): new (ctx: unknown, deps: AiNodeDeps) => RemoteFace {
+  const extra: unknown[] = [];
+  const dec = (name: string, mode?: 'stream') => [Remote({ name, ...(mode ? { mode } : {}) })];
+  const decorate = (ctor: unknown, name: string, mode?: 'stream') => {
+    esDecorate(ctor, dec(name, mode), {
+      kind: 'method', name, static: false, private: false,
+      access: { has: (o: unknown) => name in (o as object), get: (o: unknown) => (o as Record<string, unknown>)[name] },
+    }, extra);
+  };
+
+  // IIFE so the static block can name its own class through the `_classSuper`-style binding the
+  // compiler emits: a class expression's `static {}` runs before the outer `const` is initialized,
+  // so referencing the class by its outer name there is a TDZ error (seen in DSH: "Cannot access
+  // 'AiNodeRemote' before initialization"). `this` inside `static {}` IS the constructor.
+  const AiNodeRemote = class AiNodeRemote extends (Base as TypertRemoteServiceBase) {
+    static {
+      for (const name of ['graphList', 'graphGet', 'graphSave', 'graphDelete', 'runStart', 'runStop', 'runGet', 'runListBySession', 'ping'] as const) {
+        decorate(this, name);
+      }
+      decorate(this, 'watchRun', 'stream');
+    }
+    private readonly __initializers: unknown;
+    private readonly service: AiNodeService;
+
+    constructor(ctx: unknown, deps: AiNodeDeps) {
+      super(ctx, REMOTE_NAMESPACE);
+      this.__initializers = runInitializers(this, extra as ((this: unknown, value?: unknown) => unknown)[]);
+      this.service = new AiNodeService(deps);
+    }
+
+    graphList(request: Record<string, never>) { return this.service.graphList(request); }
+    graphGet(request: GraphGetRequest) { return this.service.graphGet(request); }
+    graphSave(request: GraphSaveRequest) { return this.service.graphSave(request); }
+    graphDelete(request: GraphDeleteRequest) { return this.service.graphDelete(request); }
+    runStart(request: RunStartRequest & { sessionId?: string }) { return this.service.runStart(request); }
+    runStop(request: RunStopRequest) { return this.service.runStop(request); }
+    runGet(request: RunGetRequest) { return this.service.runGet(request); }
+    runListBySession(request: RunListBySessionRequest) { return this.service.runListBySession(request); }
+    watchRun(request: WatchRunRequest, signal: AbortSignal) { return this.service.watchRun(request, signal); }
+    ping(request: PingRequest) { return this.service.ping(request); }
+  };
+  return AiNodeRemote;
+}
+
+/** The mounted instance as the Host sees it. */
+export interface RemoteFace {
+  graphList(request: Record<string, never>): Promise<RemoteReply<{ graphs: GraphSummary[] }>>;
+  graphGet(request: GraphGetRequest): Promise<RemoteReply<{ graph: Graph }>>;
+  graphSave(request: GraphSaveRequest): Promise<RemoteReply<{ graph: Graph; isNew: boolean }>>;
+  graphDelete(request: GraphDeleteRequest): Promise<RemoteReply<{ ok: boolean }>>;
+  runStart(request: RunStartRequest & { sessionId?: string }): Promise<RemoteReply<{ run: Run }>>;
+  runStop(request: RunStopRequest): Promise<RemoteReply<{ run: Run }>>;
+  runGet(request: RunGetRequest): Promise<RemoteReply<{ run: Run }>>;
+  runListBySession(request: RunListBySessionRequest): Promise<RemoteReply<{ runs: RunSummary[] }>>;
+  watchRun(request: WatchRunRequest, signal: AbortSignal): AsyncIterable<Run>;
+  ping(request: PingRequest): Promise<RemoteReply<{ text: string; at: string }>>;
+}

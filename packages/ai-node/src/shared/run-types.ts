@@ -1,0 +1,139 @@
+/**
+ * Run records (docs/02 §3). A Run binds a graph snapshot to the orchestrating session that
+ * executes it; node states are plain JSON so they persist in a storage domain and cross the wire.
+ */
+import type { EscalationChain, Graph, NodeId } from '../../../graph-model/src/index.ts';
+
+export type NodeStatus =
+  | 'pending'
+  | 'running'
+  | 'done'
+  | 'escalated'
+  | 'waiting_human'
+  | 'paused'
+  | 'failed'
+  | 'skipped';
+
+export type RunStatus = 'running' | 'paused' | 'done' | 'stopped' | 'failed';
+
+export interface EscalationRecord {
+  layer: number;
+  at: number;
+  reason: string;
+  /** Supervisor decision for this layer, once made. */
+  decision?: EscalationDecision;
+  /** Structured packet handed to the supervisor (bounded; see docs/02 §6). */
+  packet?: EscalationPacket;
+  /** Child replaced by a `reassign` decision; kept for navigation history. */
+  previousChildSessionId?: string;
+}
+
+export interface EscalationPacket {
+  runId: string;
+  nodeId: NodeId;
+  nodeTitle: string;
+  role: string;
+  task: string;
+  upstream: { nodeId: NodeId; title: string; output: string }[];
+  attempted: string;
+  reason: string;
+  partialOutput?: string;
+  layer: number;
+}
+
+export type EscalationDecision =
+  | { action: 'guide'; guidance: string }
+  | { action: 'reassign'; model?: string; role?: string; task?: string }
+  | { action: 'give_up'; reason: string };
+
+export interface BudgetUsage {
+  steps: number;
+  tokens?: number;
+  elapsedMs: number;
+}
+
+export interface NodeRun {
+  status: NodeStatus;
+  childSessionId?: string;
+  output?: string;
+  startedAt?: number;
+  endedAt?: number;
+  steps: number;
+  /** Last tool the child called (card summary). */
+  lastTool?: string;
+  tokenUsage?: number;
+  budgetUsage?: BudgetUsage;
+  escalations: EscalationRecord[];
+  error?: string;
+  warning?: string;
+}
+
+export interface Run {
+  id: string;
+  graphId: string;
+  graphName: string;
+  /** Deep copy taken when the run starts; later graph edits do not affect it. */
+  graphSnapshot: Graph;
+  /** Orchestrating session (the subagent tree root). */
+  sessionId: string;
+  status: RunStatus;
+  inputs: Record<NodeId, string>;
+  nodes: Record<NodeId, NodeRun>;
+  chain: EscalationChain;
+  startedAt: number;
+  endedAt?: number;
+  error?: string;
+}
+
+export interface RunSummary {
+  id: string;
+  graphId: string;
+  graphName: string;
+  sessionId: string;
+  status: RunStatus;
+  startedAt: number;
+  endedAt?: number;
+  /** `${done}/${total}` over executable nodes, for lists. */
+  progress: string;
+}
+
+export const DEFAULT_CHAIN: EscalationChain = {
+  maxEscalations: 3,
+  layers: [
+    { kind: 'ai', model: '', role: '你是一名 AI 工作流的监督者。你只拿到下属的上报包，看不到完整对话。你的职责是给出可立即执行的下一步；信息不足时选择 give_up。' },
+    { kind: 'human' },
+  ],
+};
+
+export function newRunId(random: () => string = defaultRandom): string {
+  return `r_${random()}`;
+}
+
+function defaultRandom(): string {
+  return `${Date.now().toString(36)}${Math.floor(Math.random() * 36 ** 4).toString(36).padStart(4, '0')}`;
+}
+
+export function summarizeRun(run: Run): RunSummary {
+  const executable = run.graphSnapshot.nodes.filter((node) => node.op !== 'note');
+  const done = executable.filter((node) => run.nodes[node.id]?.status === 'done').length;
+  return {
+    id: run.id,
+    graphId: run.graphId,
+    graphName: run.graphName,
+    sessionId: run.sessionId,
+    status: run.status,
+    startedAt: run.startedAt,
+    endedAt: run.endedAt,
+    progress: `${done}/${executable.length}`,
+  };
+}
+
+/** Initial node states for a graph: every executable node pending, notes omitted. */
+export function initialNodes(graph: Graph): Record<NodeId, NodeRun> {
+  const nodes: Record<NodeId, NodeRun> = {};
+  for (const node of graph.nodes) {
+    if (node.op === 'note') continue;
+    nodes[node.id] = { status: 'pending', steps: 0, escalations: [] };
+  }
+  return nodes;
+}

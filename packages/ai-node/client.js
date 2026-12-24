@@ -38,48 +38,48 @@ window.__ModuleLoader__.load({
     var index_exports = {};
     __export(index_exports, {
       Probe: () => Probe,
+      callRemote: () => callRemote,
       default: () => index_default
     });
     module.exports = __toCommonJS(index_exports);
     var React = __toESM(require("react"), 1);
     
     // src/shared/protocol.ts
-    var CLIENT_REV = "s0-1-c";
+    var CLIENT_REV = "s2-2-b";
     var PROBE_SLOT = "conversation.composer.dock";
+    var REMOTE_NAMESPACE = "aiNode";
     
     // src/client/index.tsx
     var h = React.createElement;
+    async function callRemote(rpc, method, request = {}, signal = new AbortController().signal) {
+      return rpc.call("/api", `${REMOTE_NAMESPACE}/${method}`, { args: { request } }, signal);
+    }
     function Probe() {
-      return h(
-        "svg",
-        {
-          viewBox: "0 0 64 64",
-          width: 56,
-          height: 56,
-          "aria-hidden": true,
-          "data-ai-node-rev": CLIENT_REV,
-          style: { display: "block", pointerEvents: "none" }
-        },
-        h("path", {
-          d: "M20 20 H44 V44 H20 Z",
-          fill: "none",
-          stroke: "currentColor",
-          strokeWidth: 3,
-          strokeLinecap: "round",
-          strokeLinejoin: "round"
-        }),
-        h("circle", { cx: 20, cy: 20, r: 6, fill: "currentColor" }),
-        h("circle", { cx: 44, cy: 20, r: 6, fill: "currentColor" }),
-        h("circle", { cx: 44, cy: 44, r: 6, fill: "currentColor" }),
-        h("circle", { cx: 20, cy: 44, r: 6, fill: "currentColor" })
-      );
+      const [text, setText] = React.useState("probe: aiNode/ping + graphList");
+      const onClick = async () => {
+        setText("calling\u2026");
+        const rpc = window.__aiNodeRpc;
+        if (rpc === void 0) {
+          setText("err: no rpc handle (apply not run)");
+          return;
+        }
+        try {
+          const ping = await callRemote(rpc, "ping", { text: "hello" });
+          const graphs = await callRemote(rpc, "graphList", {});
+          setText(`ping=${JSON.stringify(ping).slice(0, 160)} \xB7 graphs=${JSON.stringify(graphs).slice(0, 260)}`);
+        } catch (error) {
+          setText("err: " + String(error?.message ?? error).slice(0, 200));
+        }
+      };
+      return h("button", { type: "button", onClick, "data-ai-node-probe": "rpc", "data-ai-node-rev": CLIENT_REV, title: "ai-node S2-2 probe", style: { maxWidth: "100%", overflow: "hidden", textOverflow: "ellipsis" } }, text);
     }
     var clientModule = {
-      inject: ["slots"],
+      inject: ["slots", "connection"],
       apply(ctx) {
+        if (ctx.connection?.rpc) window.__aiNodeRpc = ctx.connection.rpc;
         ctx.slots.inject(
           PROBE_SLOT,
-          () => ctx.slots.register({ name: PROBE_SLOT, id: "ai-node-probe", order: 50 }, Probe)
+          () => ctx.slots.register({ name: PROBE_SLOT, id: "ai-node-probe", order: 60 }, Probe)
         );
       }
     };

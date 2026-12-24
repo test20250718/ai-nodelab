@@ -50,6 +50,7 @@ tools/                      ← asar.ps1 + asar.mjs（读 app.asar 内源码：l
 7. 安装 bundle 只用 `plugin_manager install_bundle`，不手改 profile。
 8. **Host 代码不静态 `import '@deepseek-ai/*'` 或 `zod`**（链接包解析不到，`docs/03` F36）。只用 `ctx.*` 服务；确需 DSH 导出时用 `src/host/dsh-modules.ts` 的 `loadDshModule('<specifier>')`（已在 S2-1 验证：typert-protocol、storage-domain、zod）。
 9. **waterfall 事件监听（`agent/pre-step` 等）不拥有决定时必须 `return next()`**，否则子代理首步即崩（F3 实测）。
+10. **源码不用 Node 剥类型不支持的 TS 语法**：`constructor(private x)` 参数属性、`enum`、`namespace`——测试直接 import `.ts`，遇到就 `ERR_UNSUPPORTED_TYPESCRIPT_SYNTAX`。字段在构造函数里显式赋值。
 
 ## 分区（不要越界改文件）
 

@@ -626,6 +626,429 @@ function makeGraphTool(getStore) {
   };
 }
 
+// src/shared/run-types.ts
+var DEFAULT_CHAIN = {
+  maxEscalations: 3,
+  layers: [
+    { kind: "ai", model: "", role: "\u4F60\u662F\u4E00\u540D AI \u5DE5\u4F5C\u6D41\u7684\u76D1\u7763\u8005\u3002\u4F60\u53EA\u62FF\u5230\u4E0B\u5C5E\u7684\u4E0A\u62A5\u5305\uFF0C\u770B\u4E0D\u5230\u5B8C\u6574\u5BF9\u8BDD\u3002\u4F60\u7684\u804C\u8D23\u662F\u7ED9\u51FA\u53EF\u7ACB\u5373\u6267\u884C\u7684\u4E0B\u4E00\u6B65\uFF1B\u4FE1\u606F\u4E0D\u8DB3\u65F6\u9009\u62E9 give_up\u3002" },
+    { kind: "human" }
+  ]
+};
+function newRunId(random = defaultRandom) {
+  return `r_${random()}`;
+}
+function defaultRandom() {
+  return `${Date.now().toString(36)}${Math.floor(Math.random() * 36 ** 4).toString(36).padStart(4, "0")}`;
+}
+function summarizeRun(run) {
+  const executable2 = run.graphSnapshot.nodes.filter((node) => node.op !== "note");
+  const done = executable2.filter((node) => run.nodes[node.id]?.status === "done").length;
+  return {
+    id: run.id,
+    graphId: run.graphId,
+    graphName: run.graphName,
+    sessionId: run.sessionId,
+    status: run.status,
+    startedAt: run.startedAt,
+    endedAt: run.endedAt,
+    progress: `${done}/${executable2.length}`
+  };
+}
+function initialNodes(graph) {
+  const nodes = {};
+  for (const node of graph.nodes) {
+    if (node.op === "note") continue;
+    nodes[node.id] = { status: "pending", steps: 0, escalations: [] };
+  }
+  return nodes;
+}
+
+// src/host/run-store.ts
+var RUN_DOMAIN_NAME = "ai_node_runs";
+var RUN_DOMAIN_VERSION = 1;
+var RUN_DOMAIN_TABLE = "runs";
+var RunStore = class _RunStore {
+  deps;
+  runs = /* @__PURE__ */ new Map();
+  listeners = /* @__PURE__ */ new Set();
+  dirty = /* @__PURE__ */ new Map();
+  closed = false;
+  constructor(deps) {
+    this.deps = deps;
+  }
+  static async open(storageDomain, log) {
+    const [domain, zod] = await Promise.all([
+      loadDshModule("@deepseek-ai/dsh-storage-domain"),
+      loadDshModule("zod")
+    ]);
+    const spec = domain.defineDomain({
+      name: RUN_DOMAIN_NAME,
+      version: RUN_DOMAIN_VERSION,
+      tables: {
+        [RUN_DOMAIN_TABLE]: domain.domainTable(zod.z.object({
+          schema: zod.z.literal("ai-node.run/1"),
+          updatedAt: zod.z.number(),
+          run: zod.z.record(zod.z.string(), zod.z.unknown())
+        }))
+      }
+    });
+    const handle = await storageDomain.open(spec);
+    return _RunStore.fromTable({ table: handle.table(RUN_DOMAIN_TABLE), close: () => handle.close() }, log);
+  }
+  /** Construct over an existing table (tests, probes). Loads persisted runs like `open` does. */
+  static fromTable(deps, log) {
+    const store = new _RunStore(deps);
+    store.loadAll();
+    log?.(`domain ${RUN_DOMAIN_NAME} v${RUN_DOMAIN_VERSION} opened (${store.size} run(s))`);
+    return store;
+  }
+  get size() {
+    return this.runs.size;
+  }
+  /** Mark runs that were live when the process stopped as paused (S6-3 completes recovery). */
+  loadAll() {
+    for (const [id, record] of this.deps.table.entries()) {
+      const run = record.run;
+      if (typeof run !== "object" || run === null) continue;
+      const parsed = run;
+      if (parsed.status === "running") parsed.status = "paused";
+      this.runs.set(id, parsed);
+    }
+  }
+  close() {
+    this.closed = true;
+    for (const handle of this.dirty.values()) this.deps.clearTimer?.(handle);
+    this.dirty.clear();
+    this.listeners.clear();
+    return this.deps.close();
+  }
+  subscribe(listener) {
+    this.listeners.add(listener);
+    return () => this.listeners.delete(listener);
+  }
+  create(input) {
+    const now = (this.deps.now ?? Date.now)();
+    const run = {
+      id: newRunId(),
+      graphId: input.graph.id,
+      graphName: input.graph.name,
+      graphSnapshot: structuredClone(input.graph),
+      sessionId: input.sessionId,
+      status: "running",
+      inputs: { ...input.inputs ?? {} },
+      nodes: initialNodes(input.graph),
+      chain: input.chain ?? structuredClone(DEFAULT_CHAIN),
+      startedAt: now
+    };
+    this.runs.set(run.id, run);
+    this.persist(run, true);
+    this.notify(run);
+    return run;
+  }
+  get(id) {
+    return this.runs.get(id);
+  }
+  listBySession(sessionId) {
+    const out = [];
+    for (const run of this.runs.values()) if (run.sessionId === sessionId) out.push(summarizeRun(run));
+    return out.sort((a, b) => b.startedAt - a.startedAt);
+  }
+  /** Latest run of a session regardless of status (S4-2 auto-loads it when the view opens). */
+  latestBySession(sessionId) {
+    let latest;
+    for (const run of this.runs.values()) {
+      if (run.sessionId !== sessionId) continue;
+      if (latest === void 0 || run.startedAt > latest.startedAt) latest = run;
+    }
+    return latest;
+  }
+  isSessionBusy(sessionId) {
+    for (const run of this.runs.values()) if (run.sessionId === sessionId && run.status === "running") return true;
+    return false;
+  }
+  /** Shallow-merge run fields and replace whole node records; notifies and (throttled) persists. */
+  patch(id, patch, options = {}) {
+    const run = this.runs.get(id);
+    if (run === void 0) return void 0;
+    const statusChanged = patch.status !== void 0 && patch.status !== run.status;
+    const next = { ...run, ...patch };
+    if (patch.nodes !== void 0) next.nodes = { ...run.nodes, ...patch.nodes };
+    this.runs.set(id, next);
+    this.persist(next, options.immediate ?? statusChanged);
+    this.notify(next);
+    return next;
+  }
+  patchNode(id, nodeId, nodePatch, options = {}) {
+    const run = this.runs.get(id);
+    if (run === void 0) return void 0;
+    const current2 = run.nodes[nodeId] ?? { status: "pending", steps: 0, escalations: [] };
+    return this.patch(id, { nodes: { [nodeId]: { ...current2, ...nodePatch } } }, options);
+  }
+  /** Write everything dirty right now (called by the disposer). */
+  async flushAll() {
+    const pending = [...this.dirty.keys()];
+    for (const id of pending) await this.flush(id);
+  }
+  async flush(id) {
+    const run = this.runs.get(id);
+    if (run === void 0) return;
+    const handle = this.dirty.get(id);
+    if (handle !== void 0) {
+      this.deps.clearTimer?.(handle);
+      this.dirty.delete(id);
+    }
+    await this.deps.table.put(id, { schema: "ai-node.run/1", updatedAt: (this.deps.now ?? Date.now)(), run: structuredClone(run) });
+  }
+  persist(run, immediate) {
+    if (this.closed) return;
+    const pending = this.dirty.get(run.id);
+    if (immediate) {
+      if (pending !== void 0) this.deps.clearTimer?.(pending);
+      this.dirty.delete(run.id);
+      void this.flush(run.id);
+      return;
+    }
+    if (pending !== void 0) return;
+    const handle = (this.deps.setTimer ?? ((fn, ms) => setTimeout(fn, ms)))(() => {
+      this.dirty.delete(run.id);
+      void this.flush(run.id);
+    }, this.deps.throttleMs ?? 200);
+    this.dirty.set(run.id, handle);
+  }
+  notify(run) {
+    for (const listener of this.listeners) {
+      try {
+        listener(run);
+      } catch (error) {
+        console.error("[ai-node] run listener threw", error);
+      }
+    }
+  }
+};
+
+// src/host/runner.ts
+var Runner = class {
+  runs;
+  graphs;
+  constructor(runs, graphs) {
+    this.runs = runs;
+    this.graphs = graphs;
+  }
+  async start(sessionId, graphId, inputs = {}) {
+    const graph = this.graphs.get(graphId);
+    if (graph === void 0) return { ok: false, code: "NOT_FOUND", message: `no graph ${graphId}` };
+    const issues = validateGraph(graph);
+    if (issues.length > 0) return { ok: false, code: "INVALID_GRAPH", message: issues[0]?.message ?? "graph has issues", issues };
+    const inputNodes = graph.nodes.filter((node) => node.op === "input");
+    const missing = inputNodes.filter((node) => (inputs[node.id] ?? "").trim() === "");
+    if (missing.length > 0) {
+      return { ok: false, code: "MISSING_INPUTS", message: `\u8F93\u5165\u8282\u70B9\u672A\u586B\u5199\uFF1A${missing.map((n) => n.title).join("\u3001")}` };
+    }
+    if (this.runs.isSessionBusy(sessionId)) {
+      return { ok: false, code: "ALREADY_RUNNING", message: "\u8FD9\u4E2A\u4F1A\u8BDD\u5DF2\u6709\u6B63\u5728\u8FD0\u884C\u7684\u56FE" };
+    }
+    const run = this.runs.create({ graph, sessionId, inputs });
+    return this.execute(run);
+  }
+  /** S4-1 replaces this with the topological subagent loop. */
+  async execute(run) {
+    for (const id of Object.keys(run.nodes)) {
+      this.runs.patchNode(run.id, id, { status: "skipped" });
+    }
+    const finished = this.runs.patch(run.id, {
+      status: "failed",
+      endedAt: Date.now(),
+      error: "runner not implemented (S4-1)"
+    });
+    return { ok: true, run: finished ?? run };
+  }
+  /** S4-1 adds child interruption; here it only transitions the record. */
+  stop(runId) {
+    const run = this.runs.get(runId);
+    if (run === void 0) return { ok: false, code: "NOT_FOUND", message: `no run ${runId}` };
+    if (run.status !== "running" && run.status !== "paused") return { ok: false, code: "NOT_RUNNING", message: `run is ${run.status}` };
+    const stopped = this.runs.patch(runId, { status: "stopped", endedAt: Date.now() });
+    return stopped === void 0 ? { ok: false, code: "NOT_FOUND", message: `no run ${runId}` } : { ok: true, run: stopped };
+  }
+};
+
+// src/shared/protocol.ts
+var DIAG_PATH = "D:/works2/ai-node/.spike/host-diag.log";
+var REMOTE_NAMESPACE = "aiNode";
+
+// src/host/remote.ts
+function fail(code, message) {
+  return { ok: false, code, message };
+}
+function runInitializers(thisArg, initializers, value) {
+  const useValue = arguments.length > 2;
+  for (let i = 0; i < initializers.length; i++) value = useValue ? initializers[i].call(thisArg, value) : initializers[i].call(thisArg);
+  return useValue ? value : void 0;
+}
+function esDecorate(ctor, decorators, context, extraInitializers) {
+  function accept(f) {
+    if (f !== void 0 && typeof f !== "function") throw new TypeError("Function expected");
+    return f;
+  }
+  const kind = context.kind;
+  const key = kind === "getter" ? "get" : kind === "setter" ? "set" : "value";
+  const target = ctor.prototype;
+  const descriptor = Object.getOwnPropertyDescriptor(target, context.name) ?? {};
+  for (let i = decorators.length - 1; i >= 0; i--) {
+    const ctx = { ...context, access: { ...context.access ?? {} } };
+    ctx.addInitializer = (f) => extraInitializers.push(accept(f));
+    const result = decorators[i](descriptor[key], ctx);
+    if (result !== void 0) descriptor[key] = accept(result);
+  }
+  Object.defineProperty(target, context.name, descriptor);
+}
+var AiNodeService = class {
+  deps;
+  constructor(deps) {
+    this.deps = deps;
+  }
+  async graphList(_request) {
+    return { ok: true, data: { graphs: this.deps.graphs.list() } };
+  }
+  async graphGet(request) {
+    const graph = this.deps.graphs.get(request.graphId);
+    return graph === void 0 ? fail("NOT_FOUND", `no graph ${request.graphId}`) : { ok: true, data: { graph } };
+  }
+  async graphSave(request) {
+    const incoming = request.graph;
+    if (typeof incoming !== "object" || incoming === null) return fail("BAD_REQUEST", "graph must be an object");
+    const id = incoming.id;
+    const isNew = typeof id !== "string" || this.deps.graphs.get(id) === void 0;
+    try {
+      const graph = await this.deps.graphs.save(incoming);
+      return { ok: true, data: { graph, isNew } };
+    } catch (error) {
+      return fail("BAD_GRAPH", String(error?.message ?? error));
+    }
+  }
+  async graphDelete(request) {
+    return { ok: true, data: { ok: await this.deps.graphs.delete(request.graphId) } };
+  }
+  async runStart(request) {
+    const sessionId = request.sessionId;
+    if (typeof sessionId !== "string" || sessionId.length === 0) return fail("BAD_REQUEST", "sessionId is required");
+    const started = await this.deps.runner.start(sessionId, request.graphId, request.inputs ?? {});
+    return started.ok ? { ok: true, data: { run: started.run } } : fail(started.code, started.message);
+  }
+  async runStop(request) {
+    const stopped = this.deps.runner.stop(request.runId);
+    return stopped.ok ? { ok: true, data: { run: stopped.run } } : fail(stopped.code, stopped.message);
+  }
+  async runGet(request) {
+    const run = this.deps.runs.get(request.runId);
+    return run === void 0 ? fail("NOT_FOUND", `no run ${request.runId}`) : { ok: true, data: { run } };
+  }
+  async runListBySession(request) {
+    return { ok: true, data: { runs: this.deps.runs.listBySession(request.sessionId) } };
+  }
+  /** Stream: the current run immediately, then every change until the run settles or the Client cancels. */
+  async *watchRun(request, signal) {
+    const runs = this.deps.runs;
+    let current2 = runs.get(request.runId);
+    if (current2 === void 0) return;
+    const queue = [];
+    let wake;
+    const unsubscribe = runs.subscribe((run) => {
+      if (run.id !== request.runId) return;
+      queue.push(run);
+      wake?.();
+      wake = void 0;
+    });
+    const aborted = new Promise((resolve) => {
+      signal.addEventListener("abort", () => {
+        resolve(void 0);
+        wake?.();
+        wake = void 0;
+      }, { once: true });
+    });
+    try {
+      yield current2;
+      while (current2.status === "running" || current2.status === "paused") {
+        const next = queue.shift();
+        if (next === void 0) {
+          const item = await Promise.race([new Promise((resolve) => {
+            wake = () => resolve(queue.shift());
+          }), aborted]);
+          if (item === void 0) return;
+          current2 = item;
+        } else {
+          current2 = next;
+        }
+        yield current2;
+      }
+    } finally {
+      unsubscribe();
+    }
+  }
+  async ping(request) {
+    return { ok: true, data: { text: request.text ?? "pong", at: (/* @__PURE__ */ new Date()).toISOString() } };
+  }
+};
+function makeRemoteClass(Base, Remote) {
+  const extra = [];
+  const dec = (name, mode) => [Remote({ name, ...mode ? { mode } : {} })];
+  const decorate = (ctor, name, mode) => {
+    esDecorate(ctor, dec(name, mode), {
+      kind: "method",
+      name,
+      static: false,
+      private: false,
+      access: { has: (o) => name in o, get: (o) => o[name] }
+    }, extra);
+  };
+  const AiNodeRemote = class AiNodeRemote extends Base {
+    static {
+      for (const name of ["graphList", "graphGet", "graphSave", "graphDelete", "runStart", "runStop", "runGet", "runListBySession", "ping"]) {
+        decorate(this, name);
+      }
+      decorate(this, "watchRun", "stream");
+    }
+    __initializers;
+    service;
+    constructor(ctx, deps) {
+      super(ctx, REMOTE_NAMESPACE);
+      this.__initializers = runInitializers(this, extra);
+      this.service = new AiNodeService(deps);
+    }
+    graphList(request) {
+      return this.service.graphList(request);
+    }
+    graphGet(request) {
+      return this.service.graphGet(request);
+    }
+    graphSave(request) {
+      return this.service.graphSave(request);
+    }
+    graphDelete(request) {
+      return this.service.graphDelete(request);
+    }
+    runStart(request) {
+      return this.service.runStart(request);
+    }
+    runStop(request) {
+      return this.service.runStop(request);
+    }
+    runGet(request) {
+      return this.service.runGet(request);
+    }
+    runListBySession(request) {
+      return this.service.runListBySession(request);
+    }
+    watchRun(request, signal) {
+      return this.service.watchRun(request, signal);
+    }
+    ping(request) {
+      return this.service.ping(request);
+    }
+  };
+  return AiNodeRemote;
+}
+
 // src/host/host-registry.ts
 var current;
 function setGraphStore(store) {
@@ -641,11 +1064,6 @@ function clearGraphStore() {
 // src/host/diagnostics.ts
 import { appendFileSync, mkdirSync } from "node:fs";
 import { dirname } from "node:path";
-
-// src/shared/protocol.ts
-var DIAG_PATH = "D:/works2/ai-node/.spike/host-diag.log";
-
-// src/host/diagnostics.ts
 function diag(line) {
   try {
     mkdirSync(dirname(DIAG_PATH), { recursive: true });
@@ -656,24 +1074,46 @@ function diag(line) {
 }
 
 // src/host/index.ts
+var mounted;
+function getRemote() {
+  return mounted?.service;
+}
 function apply(ctx) {
   diag(`apply pid=${process.pid}`);
   ctx.inject(["storageDomain"], (scoped) => {
     void (async () => {
       try {
-        const store = await GraphStore.open(scoped.storageDomain, (line) => diag(line));
-        const seeded = await store.ensureSeed();
-        setGraphStore(store);
-        diag(`graph store ready size=${store.size} seeded=${seeded ?? "no"} resolution=${JSON.stringify(lastDshResolution())}`);
-        scoped.effect(
-          () => () => {
-            clearGraphStore();
-            void store.close();
-          },
-          "ai-node: graph store"
-        );
+        const [graphs, runs] = await Promise.all([
+          GraphStore.open(scoped.storageDomain, (line) => diag(line)),
+          RunStore.open(scoped.storageDomain, (line) => diag(line))
+        ]);
+        const seeded = await graphs.ensureSeed();
+        setGraphStore(graphs);
+        const runner = new Runner(runs, graphs);
+        diag(`stores ready graphs=${graphs.size} seeded=${seeded ?? "no"} runs=${runs.size} resolution=${JSON.stringify(lastDshResolution())}`);
+        scoped.effect(() => () => {
+          clearGraphStore();
+          void runs.flushAll().finally(() => void runs.close());
+          void graphs.close();
+        }, "ai-node: stores");
+        const pluginMount = scoped.plugin;
+        if (typeof pluginMount === "function") {
+          try {
+            const protocol = await loadDshModule("@deepseek-ai/dsh-typert-protocol");
+            const deps = { graphs, runs, runner };
+            const RemoteClass = makeRemoteClass(protocol.TypertRemoteService, protocol.Remote);
+            const fiber = pluginMount.call(scoped, RemoteClass, deps);
+            const service = fiber.service ?? fiber;
+            mounted = { service, dispose: () => void 0 };
+            diag(`remote mounted namespace=aiNode fiberKeys=${Object.keys(fiber).slice(0, 8).join(",")}`);
+          } catch (error) {
+            diag(`remote mount failed: ${String(error?.message ?? error)}`);
+          }
+        } else {
+          diag("remote not mounted: ctx.plugin unavailable");
+        }
       } catch (error) {
-        diag(`graph store open failed: ${String(error?.message ?? error)}`);
+        diag(`stores open failed: ${String(error?.message ?? error)}`);
       }
     })();
   });
@@ -684,5 +1124,6 @@ function apply(ctx) {
   });
 }
 export {
-  apply
+  apply,
+  getRemote
 };

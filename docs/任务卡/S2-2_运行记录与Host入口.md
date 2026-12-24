@@ -3,7 +3,7 @@
 - **层**：Host（`packages/ai-node/src/host/`、`src/shared/`）
 - **阶段**：S2
 - **依赖**：S2-1；参考 S0-2 产出记录中的 **U8**（Remote 事件流）
-- **状态**：⬜
+- **状态**：✅ 2026-12-24
 
 > **⚠ 前提变更（2026-12-24，S0-2 实测）**：Remote 走 **Typert SRC 模式**——`class AiNodeRemote extends TypertRemoteService`（`super(ctx,'aiNode')`）+ `@Remote({ name })` 方法，`ctx.plugin(AiNodeRemote)` 挂载；Client 用 `ctx.connection.rpc.call('/api', 'aiNode/<method>', { args: { request } }, signal)`。`$mount`/`$on` 对第三方不可用。`Remote`/`TypertRemoteService` **不能裸 import**，按 `docs/03` F36 用 `createRequire(process.argv[2] + …)` 动态解析（拿到 DSH 同一模块实例）。推送用 `@Remote({ mode:'stream' })` + `rpc.open`，不可用时拉取。方法签名一律 `method(request)` 单参数。详见 `docs/02` §8。本卡需实测并记录 `rpc.call` 的返回封装形态。
 
@@ -57,7 +57,14 @@ test/run-store.test.ts
 
 ## 产出记录（完成后填）
 
-- Remote 注册实际 API：
-- Client 调用方式（示例代码片段）：
-- 变化通知走了哪条路（推送/拉取）：
-- 给下游卡的提醒：
+- **日期**：2026-12-24。**状态**：✅ tsc 零错误；47/47；构建通过；DSH 内实测（Host 挂载 + Client 调用，用户目视确认）。
+- **Remote 注册实际 API**：`loadDshModule('@deepseek-ai/dsh-typert-protocol')` → `{ TypertRemoteService, Remote }`；`makeRemoteClass(Base, Remote)` 用**类表达式** `const AiNodeRemote = class AiNodeRemote extends Base { static { esDecorate(this, [Remote({ name, mode? })], { kind:'method', name, … }, extraInitializers) } … }` 构造（手写 TS 降级 helper `esDecorate`/`runInitializers`，见 `remote.ts`；TDZ 坑见 F46）；`ctx.plugin(RemoteClass, deps)` 挂载，`deps` 即构造函数第 2 参数。方法一律 `method(request)` 单参数（SRC 模式），流方法 `async *watchRun(request, signal): AsyncIterable<Run>` + `Remote({ mode:'stream' })`。逻辑在纯类 `AiNodeService`（可单测），Remote 类每个方法一行委托。
+- **Client 调用方式**：`rpc.call('/api', 'aiNode/graphList', { args: { request: {} } }, signal)`；Client `inject: ['slots', 'connection']`。`src/client/index.tsx` 里有 `callRemote()` 雏形（S3-1 搬进 `run/remote.ts` 并做两层解包）。
+- **信封（实测）**：`{"ok":true,"value":{"ok":true,"data":{…}}}`——Gateway 一层 + 方法一层（F47）。
+- **方法清单（`src/shared/protocol.ts`）**：`graphList/graphGet/graphSave/graphDelete`、`runStart(graphId, inputs, sessionId)/runStop/runGet/runListBySession`、`watchRun`（stream）、`ping`。**`runStart` 的 `sessionId` 由 Client 传入**——SRC 调用不带会话身份，Gateway 对 owner Peer 不做资源校验；S2-2 记录此信任决定：桌面单用户场景可接受，Remote `resources` 校验留 S7-1 评估。
+- **变化通知**：推送 = `watchRun` 流（RunStore `subscribe` → `yield`）；拉取兜底 = `runGet`。S4-2 优先流。
+- **RunStore**：域 `ai_node_runs`，表 `runs`，记录 `{ schema:'ai-node.run/1', updatedAt, run }`；`create` 立即落盘，`patch/patchNode` 200 ms 节流、`status` 变化立即；重载时 `running` → `paused`；`flushAll()` 在 disposer 里 await。`src/shared/run-types.ts` 放 Run/NodeRun/Escalation*/RunSummary/DEFAULT_CHAIN（两端共用，被 esbuild 内联）。
+- **Runner 骨架**：`start()` 校验（NOT_FOUND / INVALID_GRAPH / MISSING_INPUTS / ALREADY_RUNNING）→ `RunStore.create` → `execute()` 把节点标 `skipped`、运行标 `failed: 'runner not implemented (S4-1)'`。`stop()` 只改状态。S4-1 替换 `execute()`。
+- **文件**：`src/host/remote.ts`、`run-store.ts`、`runner.ts`、`src/shared/run-types.ts`、`protocol.ts`（重写）、`index.ts`（组装）、`client/index.tsx`（探针按钮改打 `aiNode/ping` + `graphList`）；`test/run-store.test.ts`（RunStore 节流/重载、Runner 拒绝路径、AiNodeService 全方法、watchRun 流与取消）。
+- **坑**：(1) 类 `static {}` 引用类名 TDZ → 类表达式（F46）；(2) `constructor(readonly x)` 第三次踩 → 硬规则 10；(3) `src/` 到 graph-model 是 `../../../`；(4) `ctx.plugin` 返回 fiber，服务实例不在上面——用模块级 `getRemote()` 暴露。
+- **给下游卡的提醒**：S3-1 起 Client 用 `callRemote()`（搬 `src/client/index.tsx` 里的），解包按 F47；`RunStore.subscribe` 是 S4-2 流的数据源；`ai_node_graph` 工具的运行时验证仍待新会话（本会话工具表无它）。
