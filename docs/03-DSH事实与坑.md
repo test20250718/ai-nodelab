@@ -97,6 +97,8 @@
 | F41 | **桌面版 fetch 走 IPC 桥**，`dsh-host-webserver` 只服务浏览器 → **不要用裸 HTTP 路由做 Host↔Client 通道**，走 `ctx.connection.rpc` | `$PKG/dsh-host-webserver/README.md` 行 12 |
 | F42 | `ctx.commands.register({ name, description, input?, handler: ({ agent, rawInput }) => ({ kind:'success'|'error', text }) })`：人面斜杠命令，每次执行写会话日志；适合触发，不适合传数据 | `$PKG/dsh-commands/README.md` 行 32-46 |
 | F43 | 动态双半包（cordis runners）是"模型运行时定义插件"的机制，静态插件**不适用** | `$PKG/dsh-cordis-client-runner/README.md` 行 32 |
+| F44 | **storage domain**：`defineDomain({ name, version, tables: { t: domainTable(zodSchema) } })`，**域名必须匹配 `^[a-z][a-z0-9_]*$`**（`aiNodeGraphs` 被拒，实测）；`ctx.storageDomain.open(spec)` → `domain.table(t)` 有同步 `get/entries/keys/size` 与异步 `put/delete/update`；写先落盘再 resolve。落盘文件 `~/.dsh/storages/<domain>.json`，结构 `{ unit:{name,version}, global, tables:{ t: { key: record } } }`。`defineDomain`/`domainTable` 来自 `@deepseek-ai/dsh-storage-domain`、schema 用 `zod`——两者都按 F36 从安装目录动态加载（zod 解析到 `app.asar/dsh/node_modules/zod/index.cjs`，鸭子类型只需 `safeParse`）。`ctx.inject(['storageDomain'], cb)` 让插件在无该服务的 profile 中保持惰性 | S2-1 实测；`$PKG/dsh-storage-domain/README.md`、`src/spec.ts`、`src/domain.ts` |
+| F45 | `ctx.inject(deps, callback)`：deps 就绪后执行 callback，其内注册随作用域回收；`ctx.effect(() => disposer, label)`。工具注册用 `scoped.tools.register(ToolDefinition)`（返回 disposer）。**在已有会话里注册的工具不会出现在该会话的工具表**——工具在 agent 创建时快照，验证需新会话 | S2-1；`$PKG/cordis/src/registry.ts:300` |
 
 ## 4. 查证方法
 

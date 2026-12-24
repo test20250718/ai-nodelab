@@ -48,7 +48,7 @@ tools/                      ← asar.ps1 + asar.mjs（读 app.asar 内源码：l
 5. 按 agent 注册的东西放在 `agent.ctx` 上，用 `agent.ctx.effect()` 包裹，并在插件自己的 effect 里保留 disposer。
 6. 回答 agent 提问 / 授权类操作**只能由人执行**，不暴露给代理当工具。
 7. 安装 bundle 只用 `plugin_manager install_bundle`，不手改 profile。
-8. **Host 代码不静态 `import '@deepseek-ai/*'`**（链接包解析不到，`docs/03` F36）。只用 `ctx.*` 服务；确需 DSH 导出（如 `Remote`、`TypertRemoteService`）时按 F36 用 `createRequire(process.argv[2] + …)` 动态解析。
+8. **Host 代码不静态 `import '@deepseek-ai/*'` 或 `zod`**（链接包解析不到，`docs/03` F36）。只用 `ctx.*` 服务；确需 DSH 导出时用 `src/host/dsh-modules.ts` 的 `loadDshModule('<specifier>')`（已在 S2-1 验证：typert-protocol、storage-domain、zod）。
 9. **waterfall 事件监听（`agent/pre-step` 等）不拥有决定时必须 `return next()`**，否则子代理首步即崩（F3 实测）。
 
 ## 分区（不要越界改文件）
@@ -65,7 +65,7 @@ tools/                      ← asar.ps1 + asar.mjs（读 app.asar 内源码：l
 
 ## 完成一张卡（收尾清单，缺一不可）
 
-1. 单测通过（根目录 `node --test "packages/graph-model/test/*.test.ts"`）；类型检查通过（`node node_modules/typescript/bin/tsc --noEmit -p packages/graph-model/tsconfig.json`，S3 起再加 ai-node 的 tsconfig）；`node packages/ai-node/build.mjs` 构建通过。
+1. 单测通过（根目录 `node --test "packages/*/test/*.test.ts"`）；类型检查通过（`node node_modules/typescript/bin/tsc --noEmit -p packages/graph-model/tsconfig.json` 和 `-p packages/ai-node/tsconfig.json`）；`node packages/ai-node/build.mjs` 构建通过。
 2. 构建后让 DSH 加载新代码：**首次**用 `plugin_manager install_bundle`（target = `D:\works2\ai-node\packages\ai-node`）；**之后每次重建**用 `set_plugin target=include:ai-node enabled=false` → `enabled=true` 触发重组（已安装的链接包再调 `install_bundle` 只返回 `already-installed`，不会重载）。读 `application` / `warnings`。链接包重建后 HMR **免重启**替换 Host、**免刷新**替换 Client（`docs/03` F27，S0-1 已实测）；若返回 `restart-required`，**按「重启协议」执行：保存进度、报告、停下等用户**。
 3. 逐条自测卡内「验收」，如无浏览器控制，明确写出「视觉未验证」。
 4. 在卡末尾「产出记录」填写：改了哪些文件、关键 API 实际签名、未验证项、给下游卡的提醒。

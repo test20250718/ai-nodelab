@@ -5,10 +5,8 @@
     "moduleResolution": "Bundler",
     "lib": ["ES2022", "DOM"],
     "jsx": "react",
-    "baseUrl": ".",
-    "paths": {
-      "@local/ai-node-graph-model": ["../graph-model/src/index.ts"]
-    },
+    "types": ["node"],
+    "allowImportingTsExtensions": true,
     "strict": true,
     "noUncheckedIndexedAccess": true,
     "verbatimModuleSyntax": true,
@@ -16,5 +14,5 @@
     "skipLibCheck": true,
     "noEmit": true
   },
-  "include": ["src", "../graph-model/src"]
+  "include": ["src", "test", "../graph-model/src"]
 }
