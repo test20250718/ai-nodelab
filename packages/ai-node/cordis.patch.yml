@@ -1,0 +1,3 @@
+- insert:
+    - id: ai-node
+      name: '@local/ai-node'

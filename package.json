@@ -1,0 +1,15 @@
+{
+  "name": "ai-node-workspace",
+  "version": "0.0.0",
+  "private": true,
+  "description": "AI node-graph workflow plugin for DeepSeek Harness (workspace root; see AGENTS.md).",
+  "type": "module",
+  "workspaces": [
+    "packages/*"
+  ],
+  "scripts": {
+    "test": "node --test \"packages/graph-model/test/*.test.ts\"",
+    "build": "node packages/ai-node/build.mjs",
+    "check": "node --check packages/ai-node/index.js"
+  }
+}

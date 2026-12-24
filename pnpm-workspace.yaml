@@ -1,0 +1,6 @@
+packages:
+  - 'packages/*'
+# esbuild works without its postinstall (the platform binary ships as an optional
+# dependency); silencing the pnpm 11 "ignored build scripts" warning keeps `pnpm install` exit 0.
+ignoredBuiltDependencies:
+  - esbuild
