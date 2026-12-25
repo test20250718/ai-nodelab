@@ -1,0 +1,643 @@
+/**
+ * NodeGraphView — the "节点图" conversation view: toolbar (graph name · picker · save · save as · run)
+ * over the three columns Palette | Canvas | PropertyPanel, with the status bar underneath
+ * (docs/01 §4.1, docs/02 §7).
+ *
+ * Owns the state every column shares — the graph (`useGraphState`, incl. saving and drafts), the
+ * camera (`useCamera`), the selection (`useSelection`), the pending placement (`usePendingNode`),
+ * the pulled wire (`useLinkDrag`) and the leave confirmations (`useConfirm`) — so the columns stay
+ * presentational and receive callbacks.
+ *
+ * `data-conversation-composer-overlay` opts into the conversation's overlay layout: the view
+ * fills the column (`flex: 1 1 0; overflow: hidden`) and the composer overlays its bottom edge,
+ * so the view reserves the composer height the conversation publishes (`--dsh-composer-height`).
+ */
+import * as React from 'react';
+
+import type { Graph, GraphNode, NodeId, NodeOp } from '../../../../graph-model/src/index.ts';
+import type { Run } from '../../shared/run-types.ts';
+import { specOf } from '../../../../graph-model/src/catalog.ts';
+import { updateNode } from '../../../../graph-model/src/graph.ts';
+import { renameGraph } from '../../../../graph-model/src/graph.ts';
+import type { NodePatch } from '../../../../graph-model/src/graph.ts';
+import { validateGraph } from '../../../../graph-model/src/validate.ts';
+import type { Translate } from '../locale.ts';
+import type { Pt } from '../canvas/geometry.ts';
+import { usePendingNode } from '../canvas/usePendingNode.ts';
+import { useLinkDrag } from '../canvas/useLinkDrag.ts';
+import { useSelection } from '../canvas/useSelection.ts';
+import type { RemoteApi } from '../panels/remoteTypes.ts';
+import { runApi, waitingNodes, type RpcCall } from '../run/remote.ts';
+import { useRun, type RpcStreamCall } from '../run/useRun.ts';
+import { isRun } from '../run/runLive.ts';
+import { useChildLive, type SessionListLike } from '../run/useChildLive.ts';
+import { catalogMode, openChildConversation, type SidebarRightLike } from '../run/openChild.ts';
+import { AN_CSS, Button, Modal, Style, TextInput, Tooltip } from '../ui/index.ts';
+import { GraphPicker } from '../panels/GraphPicker.tsx';
+import { Palette } from '../panels/Palette.tsx';
+import { PropertyPanel } from '../panels/PropertyPanel.tsx';
+import { RunDialog } from '../panels/RunDialog.tsx';
+import { RunResultDialog } from '../panels/RunResultDialog.tsx';
+import { DecisionDialog } from '../panels/DecisionDialog.tsx';
+import { StatusBar, issueText } from '../panels/StatusBar.tsx';
+import { GraphCanvas } from '../canvas/GraphCanvas.tsx';
+import { useCamera } from '../canvas/useCamera.ts';
+import { moveNodes, placeNode, removeSelected, resolveLink, unplugEdge, type LinkAttempt } from './edits.ts';
+import { selectNode as selectSingleNode } from './selection.ts';
+import { useConfirm } from './useConfirm.tsx';
+import { useGraphState } from './useGraphState.ts';
+
+export const VIEW_CSS = `
+.an-view {
+  box-sizing: border-box;
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+  overflow: hidden;
+  padding-bottom: calc(var(--dsh-composer-height, 152px) + 8px);
+  color: var(--dsw-alias-label-primary);
+  font: var(--dsw-font-xxs-12);
+}
+.an-toolbar {
+  box-sizing: border-box;
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 36px;
+  padding: 0 8px;
+  border-bottom: 1px solid var(--dsw-alias-border-l1);
+  background: var(--dsw-alias-bg-layer-1);
+}
+.an-body {
+  display: flex;
+  flex: 1 1 0;
+  min-height: 0;
+}
+`;
+
+/** Build marker for the root element: confirms a reload took effect without reading the bundle. */
+export const VIEW_REV = 's3-6';
+
+/** `GraphErrorCode` values that have their own locale line (graph-model's message is Chinese data). */
+const LINK_ERROR_CODES = ['SELF_LOOP', 'NODE_NOT_FOUND', 'BAD_TYPE', 'DUPLICATE', 'CYCLE'] as const;
+
+/** A node keeps the catalog label as its data title until renamed; that one is shown localized. */
+function displayTitle(node: GraphNode, t: Translate): string {
+  const custom = node.title.trim();
+  return custom === '' || custom === specOf(node.op).label ? t(`op.${node.op}`) : custom;
+}
+
+export interface NodeGraphViewProps {
+  /** Session whose conversation hosts the view (injected; S4 uses it for `runStart`). */
+  sessionId: string;
+  /** Low-level rpc handle (`ctx.connection.rpc`), injected by the slot registration. */
+  rpc?: RpcStreamCall;
+  /** Generated Host namespaces (`ctx.remote`), injected by the slot registration; the property panel reads them. */
+  remote?: RemoteApi;
+  /** `ctx.sessions.list` (injected): live subagent catalog, token usage and timing for the running nodes (S4-2). */
+  sessionsList?: SessionListLike;
+  /** `ctx.sidebarRight` (optional service scope): opens a node's child conversation (S4-3). */
+  sidebarRight?: SidebarRightLike;
+  /** Locale seat the renderer synthesizes from the registration's `locale: NS`. */
+  t: Translate;
+}
+
+export function NodeGraphView({ sessionId, rpc, remote, sessionsList, sidebarRight, t }: NodeGraphViewProps): React.ReactElement {
+  const state = useGraphState(rpc, sessionId, { untitledName: t('graph.untitled') });
+  const camera = useCamera();
+  const pending = usePendingNode();
+  const link = useLinkDrag();
+  const finishLinkDrag = link.finish;
+  const confirmDialog = useConfirm();
+  const graphId = state.graph?.id ?? null;
+  const selection = useSelection(graphId);
+  const current = selection.selection;
+  // Mirror for handlers that must not read a selection captured by an older render (e.g. mid-drag).
+  const currentRef = React.useRef(current);
+  currentRef.current = current;
+  // A freshly opened graph starts from the default camera, and a wire mid-gesture belongs to
+  // the graph it was pulled from (node ids repeat): end it without touching the new graph.
+  const resetCamera = camera.reset;
+  React.useEffect(() => {
+    resetCamera();
+    void finishLinkDrag();
+  }, [graphId, resetCamera, finishLinkDrag]);
+
+  // Closing the tab / window with unsaved changes: the browser's own leave prompt (docs: S3-6 item 3).
+  const dirty = state.dirty;
+  React.useEffect((): (() => void) | undefined => {
+    if (!dirty) return undefined;
+    const onBeforeUnload = (event: BeforeUnloadEvent): void => {
+      event.preventDefault();
+      event.returnValue = '';
+    };
+    window.addEventListener('beforeunload', onBeforeUnload);
+    return () => window.removeEventListener('beforeunload', onBeforeUnload);
+  }, [dirty]);
+
+  // Transient status-bar notice (refused connection, failed save…). Stays until the next gesture starts.
+  const [notice, setNotice] = React.useState<string | null>(null);
+  const [noticeTone, setNoticeTone] = React.useState<'error' | 'ok'>('error');
+  /** True while a run is being started (the Run button waits for the Host's answer). */
+  const [starting, setStarting] = React.useState(false);
+  const startingRef = React.useRef(false);
+  // The run attached to this session's view (S4-2): latest on open, then the Host stream.
+  const runState = useRun(rpc, sessionId, graphId);
+  const childLive = useChildLive(sessionsList, sessionId, runState.run?.nodes ?? null, runState.now);
+  /** Show a line in the status bar until the next gesture starts.
+   * */
+  const notify = (text: string, tone: 'error' | 'ok' = 'error'): void => {
+    setNoticeTone(tone);
+    setNotice(text);
+  };
+  // The toolbar's graph-name field; focused with its text selected right after "New".
+  const nameInputRef = React.useRef<HTMLInputElement>(null);
+  /** The property panel's node-title field: focused when a not-yet-run node is double-clicked (S4-3). */
+  const titleFieldRef = React.useRef<HTMLInputElement>(null);
+  // The graph as it was before the current wire gesture, put back untouched when nothing changes.
+  const gestureStart = React.useRef<Graph | null>(null);
+
+  /** Palette pick toggles the pending placement; the graph is only created on the first placement. */
+  const pickNode = (op: NodeOp): void => {
+    setNotice(null);
+    if (pending.op === op) pending.cancel();
+    else pending.begin(op);
+  };
+
+  const placeNodeAt = (op: NodeOp, world: Pt): void => {
+    const base = state.current() ?? state.createNew(t('graph.untitled'));
+    const placed = placeNode(base, op, world);
+    if (!placed.ok) return;
+    state.setGraph(() => placed.value.graph);
+    selection.replace(selectSingleNode(placed.value.node.id));
+  };
+
+  const deleteSelection = (): void => {
+    if (state.current() === null) return;
+    state.setGraph((g) => removeSelected(g, current));
+    selection.clear();
+  };
+
+  /** Property panel "delete edge": same path as the Delete key, selection cleared afterwards. */
+  const removeEdgeById = (edgeId: string): void => {
+    if (state.current() === null) return;
+    state.setGraph((g) => unplugEdge(g, edgeId));
+    selection.clear();
+  };
+
+  /** Property panel args edits: computed against the live node inside the update, so two edits batched together never revert each other. */
+  const patchArgs = (nodeId: NodeId, updater: (node: GraphNode) => GraphNode['args']): void => {
+    if (state.current() === null) return;
+    state.setGraph((g) => {
+      const live = g.nodes.find((node) => node.id === nodeId);
+      return live === undefined ? g : updateNode(g, nodeId, { args: updater(live) });
+    });
+  };
+
+  /** Property panel edits: an immutable patch of one node's title. */
+  const patchNode = (nodeId: NodeId, patch: NodePatch): void => {
+    if (state.current() === null) return;
+    state.setGraph((g) => updateNode(g, nodeId, patch));
+  };
+
+  /** §5.3: the primary follows the pointer; every selected node shifts by the same delta. */
+  const moveSelected = (primaryId: NodeId, desired: Pt): void => {
+    if (state.current() === null) return;
+    const ids = currentRef.current.nodes;
+    state.setGraph((g) => moveNodes(g, ids, primaryId, desired));
+  };
+
+  const linkStart = (): void => {
+    setNotice(null);
+    gestureStart.current = state.current();
+  };
+
+  /** Pressing an occupied input socket unplugs its edge at once; the wire being dragged stands in for it. */
+  const unplug = (edgeId: string): void => {
+    if (state.current() === null) return;
+    state.setGraph((g) => unplugEdge(g, edgeId));
+  };
+
+  /** §5.4: connect, or put the pre-gesture graph back and say why the drop was refused. */
+  const finishLink = (attempt: LinkAttempt): void => {
+    const graph = state.current();
+    if (graph === null) return;
+    const outcome = resolveLink(graph, attempt);
+    const sameSocket = attempt.pickup !== null && attempt.pickup.from === attempt.from && attempt.pickup.to === attempt.target;
+    const changed = outcome.error === null && attempt.target !== null && !sameSocket;
+    if (changed) {
+      state.setGraph(() => outcome.graph);
+      return;
+    }
+    // Pure restore: prefer the very graph object from before the gesture (no dirty flag, no new ids).
+    const before = gestureStart.current;
+    if (before !== null && before !== graph && before.id === graph.id) state.restoreGraph(before);
+    else if (outcome.graph !== graph) state.restoreGraph(outcome.graph);
+    if (outcome.error !== null) {
+      const known = (LINK_ERROR_CODES as readonly string[]).includes(outcome.error.code);
+      notify(t('link.failed', { reason: known ? t(`link.error.${outcome.error.code}`) : outcome.error.message }));
+    }
+  };
+
+  /** Open any child session of this run in the sidebar (an escalation layer's supervisor). */
+  const openSession = (childSessionId: string): void => {
+    const mode = catalogMode(sessionsList?.getSnapshot().projectionsBySession[sessionId]?.values?.subagentCatalog, childSessionId);
+    if (!openChildConversation(sidebarRight, sessionId, childSessionId, mode)) notify(t('openChild.failed'));
+  };
+  /** Card that just opened its conversation: a short highlight so the click visibly landed. */
+  const [flash, setFlash] = React.useState<NodeId | null>(null);
+  const flashTimer = React.useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  React.useEffect(() => () => { if (flashTimer.current !== undefined) clearTimeout(flashTimer.current); }, []);
+  const flashOnce = (nodeId: NodeId): void => {
+    setFlash(nodeId);
+    if (flashTimer.current !== undefined) clearTimeout(flashTimer.current);
+    flashTimer.current = setTimeout(() => setFlash(null), 300);
+  };
+  /**
+   * Double-click (docs/01 §4.3, S4-3): a node with a child session opens that conversation in the
+   * right sidebar (the graph stays put); a node that has not run yet just gets selected, and its
+   * property panel focuses the title field. Also the ResultPanel's 「打开对话」 action.
+   */
+  const openNode = (nodeId: NodeId): void => {
+    selection.replace(selectSingleNode(nodeId));
+    const childSessionId = liveRun?.nodes[nodeId]?.childSessionId;
+    if (childSessionId === undefined) {
+      requestAnimationFrame(() => titleFieldRef.current?.focus());
+      return;
+    }
+    const mode = catalogMode(sessionsList?.getSnapshot().projectionsBySession[sessionId]?.values?.subagentCatalog, childSessionId);
+    if (!openChildConversation(sidebarRight, sessionId, childSessionId, mode)) {
+      notify(t('openChild.failed'));
+      return;
+    }
+    flashOnce(nodeId);
+  };
+
+  /** Leave the current graph (new / open another) only after the user confirms when there are unsaved changes; "discard" also drops its draft. */
+  const mayLeave = async (): Promise<boolean> => {
+    if (!state.dirty) return true;
+    const leave = await confirmDialog.confirm({
+      title: t('confirm.leave.title'),
+      body: t('confirm.leave.body'),
+      confirmLabel: t('confirm.leave.confirm'),
+      cancelLabel: t('confirm.cancel'),
+      danger: true,
+    });
+    if (leave) state.discardCurrentDraft();
+    return leave;
+  };
+
+  const newGraph = async (): Promise<void> => {
+    if (!(await mayLeave())) return;
+    setNotice(null);
+    state.createNew(t('graph.untitled'));
+    // A fresh graph is untitled: put the caret in the name field so typing names it right away.
+    requestAnimationFrame(() => {
+      nameInputRef.current?.focus();
+      nameInputRef.current?.select();
+    });
+  };
+
+  const openGraph = async (id: string): Promise<void> => {
+    if (!(await mayLeave())) return;
+    setNotice(null);
+    await state.open(id);
+  };
+
+  /** A save that was superseded (the user moved on, or edited meanwhile) is not an error to show. */
+  const reportSave = (outcome: Awaited<ReturnType<typeof state.save>>): void => {
+    if (!outcome.ok && !('superseded' in outcome && outcome.superseded)) notify(t('save.failed', { message: outcome.message }));
+  };
+
+  /**
+   * Ask for a name when a graph still carries the untitled placeholder. Resolves `null` when the
+   * user cancelled, else the graph to save: the rename is applied with `setGraph` AND returned,
+   * because the concurrent root may not have re-rendered when `save()` reads the current graph.
+   */
+  const ensureNamed = async (base?: Graph): Promise<Graph | null> => {
+    const g = base ?? state.current();
+    if (g === null) return null;
+    const untitled = t('graph.untitled');
+    if (g.name.trim() !== '' && g.name.trim() !== untitled) return g;
+    let value = '';
+    const picked = await confirmDialog.confirm({
+      title: t('rename.title'),
+      body: <NamePrompt initial="" placeholder={untitled} ariaLabel={t('graph.name')} onValue={(next) => { value = next; }} />,
+      confirmLabel: t('rename.confirm'),
+      cancelLabel: t('confirm.cancel'),
+    });
+    if (!picked) return null;
+    const name = value.trim() || untitled;
+    if (name === g.name) return g;
+    const renamed = renameGraph(g, name);
+    state.setGraph((x) => (x.id === g.id ? renamed : renameGraph(x, name)));
+    return renamed;
+  };
+
+  const save = async (): Promise<void> => {
+    const named = await ensureNamed();
+    if (named === null) return;
+    reportSave(await state.save(named));
+  };
+
+  const saveAs = async (): Promise<void> => {
+    const named = await ensureNamed();
+    if (named === null) return;
+    reportSave(await state.saveAs(named));
+  };
+
+  const rename = (name: string): void => {
+    if (state.current() === null) return;
+    state.setGraph((g) => renameGraph(g, name));
+  };
+
+  const issues = state.graph === null ? [] : validateGraph(state.graph);
+  // Node ids repeat across graphs (n1, n2…): a run is only painted on the graph it ran. The Run
+  // button and Stop still follow the session's live run, which belongs to this session alone.
+  const sessionRun = runState.run;
+  const liveRun = sessionRun !== null && state.graph !== null && sessionRun.graphId === state.graph.id ? sessionRun : null;
+  const sessionLive = sessionRun !== null && sessionRun.status === 'running';
+  // `paused` = a run interrupted by a Host reload; resume is S6-3. The Host's busy rule counts only
+  // `running`, so the view does the same: a paused run can be started over (Stop clears it).
+  const runLive = liveRun !== null && (liveRun.status === 'running' || liveRun.status === 'paused');
+  const sessionActive = sessionRun !== null && (sessionRun.status === 'running' || sessionRun.status === 'paused');
+  const runDisabledReason = state.graph === null
+    ? t('run.disabled.noGraph')
+    : issues.length > 0
+      ? t('run.disabled.issues', { reason: issueText(issues[0] as (typeof issues)[number], state.graph, t) })
+      : starting
+        ? t('run.starting')
+        : sessionLive
+          ? t('run.disabled.running')
+          : null;
+  /** Run: the Host executes the SAVED graph, so unsaved work is saved first; input nodes ask for their values (docs/01 §4.4). */
+  const [runDialog, setRunDialog] = React.useState(false);
+  /** Run the user stopped themselves: its end is no surprise, so no result dialog. */
+  const stoppedId = React.useRef<string | null>(null);
+  const run = (): void => {
+    if (runDisabledReason !== null || state.current() === null) return;
+    setRunDialog(true);
+  };
+  const startRun = async (inputs: Record<string, string>): Promise<void> => {
+    setRunDialog(false);
+    const g = state.current();
+    if (g === null || rpc === undefined) return;
+    if (startingRef.current) return;
+    startingRef.current = true;
+    setStarting(true);
+    try {
+      // Input values typed in the dialog belong to the graph: store them as the nodes' default values.
+      const applyInputs = (acc: Graph, values: Record<string, string>): Graph => Object.entries(values).reduce((cur, [id, value]) => {
+        const node = cur.nodes.find((n) => n.id === id);
+        return node === undefined || node.op !== 'input' || node.args.value === value ? cur : updateNode(cur, id, { args: { ...node.args, value } });
+      }, acc);
+      const withInputs = applyInputs(g, inputs);
+      if (withInputs !== g) state.setGraph((x) => applyInputs(x, inputs));
+      const saved = state.summaries.some((item) => item.id === g.id) ? state.dirty || withInputs !== g : true;
+      // Save the exact object we are about to run (inputs applied, name applied) — never a stale render.
+      const named = saved ? await ensureNamed(withInputs) : null;
+      if (saved && named === null) return;
+      if (saved && named !== null) {
+        const outcome = await state.save(named);
+        if (!outcome.ok && !('superseded' in outcome && outcome.superseded)) {
+          notify(t('save.failed', { message: outcome.message }));
+          return;
+        }
+      }
+      const result = await runApi.start(rpc, { graphId: g.id, inputs, sessionId });
+      if (!result.ok || !isRun(result.value?.run)) {
+        if (result.ok) {
+          notify(t('run.failed', { reason: t('run.error.badReply') }));
+          return;
+        }
+        const known = ['NOT_FOUND', 'INVALID_GRAPH', 'MISSING_INPUTS', 'ALREADY_RUNNING', 'UNAVAILABLE'] as const;
+        const code = known.find((candidate) => candidate === result.code);
+        notify(code === undefined
+          ? t('run.failed', { reason: result.message })
+          : `${t(`run.error.${code}`)}${code === 'MISSING_INPUTS' && result.message ? `（${result.message.replace(/^输入节点未填写：/, '')}）` : ''}`);
+        return;
+      }
+      runState.track(result.value.run);
+      notify(t('run.started'), 'ok');
+    } finally {
+      startingRef.current = false;
+      setStarting(false);
+    }
+  };
+  const stopRun = async (): Promise<void> => {
+    const current = runState.run;
+    if (current !== null) stoppedId.current = current.id;
+    const outcome = await runState.stop();
+    if (!outcome.ok) notify(t('run.stop.failed', { reason: outcome.message }));
+    else if (!isRun(outcome.value?.run)) notify(t('run.stop.failed', { reason: t('run.error.badReply') }));
+  };
+
+  const primary = state.graph?.nodes.find((node) => node.id === current.primary) ?? null;
+  const announcement = current.edge !== null
+    ? t('status.selectedEdge')
+    : current.nodes.length > 1
+      ? t('status.selectedMany', { count: current.nodes.length })
+      : primary === null
+        ? undefined
+        : t('status.selected', { name: displayTitle(primary, t) });
+  const linkPickup = link.link?.pickup ?? null;
+  const runHint = sessionActive
+    ? liveRun === null
+      ? t('run.hint.otherGraph')
+      : t('run.hint.running')
+    : liveRun === null
+      ? undefined
+      : t('run.hint.finished');
+  const hint = runLive ? undefined : link.active
+    ? t(linkPickup === null ? 'status.hintLink' : 'status.hintRelink')
+    : pending.op === null
+      ? current.edge !== null
+        ? t('status.selectedEdge')
+        : undefined
+      : t('status.hintPending', { name: t(`op.${pending.op}`) });
+
+  const draft = state.pendingDraft;
+
+  // The result dialog pops once for a run this view watched finish (live → terminal), never for a
+  // run restored on open (that one stays in the right-hand panel) and never for a stop the user
+  // pressed (they already know how it ended). Pure derivation + one effect: `lastLiveId` is the run
+  // that was live on the previous render; when that same run is now terminal, it just finished.
+  const [resultRun, setResultRun] = React.useState<Run | null>(null);
+  // Nodes parked on the human layer (docs/01 §4.5, F64): the dialog shows the ones not dismissed;
+  // a dismissed node keeps its 「待决策」 badge and comes back when a NEW escalation lands on it.
+  const waiting = waitingNodes(liveRun, state.graph);
+  const [dismissed, setDismissed] = React.useState<Partial<Record<NodeId, number>>>({});
+  const [answerBusy, setAnswerBusy] = React.useState(false);
+  const [answerError, setAnswerError] = React.useState<string | undefined>(undefined);
+  const openDecisions = waiting.filter((item) => (dismissed[item.nodeId] ?? -1) < item.record.escalations.length);
+  const answerDecision = async (nodeId: NodeId, answer: string): Promise<void> => {
+    if (rpc === undefined || liveRun === null) return;
+    setAnswerBusy(true);
+    setAnswerError(undefined);
+    try {
+      const result = await runApi.answer(rpc, { runId: liveRun.id, nodeId, answer });
+      if (!result.ok) {
+        setAnswerError(`${t(`run.error.${result.code === 'NOT_WAITING' ? 'NOT_WAITING' : 'generic'}`)}${result.message ? `：${result.message}` : ''}`);
+        return;
+      }
+      if (isRun(result.value?.run)) runState.track(result.value.run);
+      setDismissed((all) => ({ ...all, [nodeId]: liveRun.nodes[nodeId]?.escalations.length ?? 0 }));
+    } finally {
+      setAnswerBusy(false);
+    }
+  };
+  const closeDecisions = (): void => {
+    for (const item of openDecisions) setDismissed((all) => ({ ...all, [item.nodeId]: item.record.escalations.length }));
+  };
+  // The run that was live on the previous render; when that same run is now terminal it "just
+  // finished". `announced` remembers every run whose dialog was already shown, so dismissing it
+  // (or any later re-render) never pops it again for the same run.
+  const lastLiveId = React.useRef<string | null>(null);
+  const [announced, setAnnounced] = React.useState<ReadonlySet<string>>(() => new Set());
+  const previousLiveId = lastLiveId.current;
+  if (runLive && liveRun !== null) lastLiveId.current = liveRun.id;
+  const justFinished = !runLive && liveRun !== null && liveRun.id === previousLiveId && liveRun.id !== stoppedId.current && !announced.has(liveRun.id) ? liveRun : null;
+  React.useEffect((): void => {
+    if (justFinished !== null) {
+      lastLiveId.current = null;
+      setAnnounced((all) => new Set(all).add(justFinished.id));
+      setResultRun(justFinished);
+    }
+  }, [justFinished]);
+
+  return (
+    <>
+      <Style css={VIEW_CSS} />
+      <Style css={AN_CSS} />
+      <div className="an-view" data-conversation-composer-overlay="" data-ai-node-view={VIEW_REV}>
+        <div className="an-toolbar">
+          <TextInput
+            ariaLabel={t('graph.name')}
+            title={t('graph.nameTitle')}
+            inputRef={nameInputRef}
+            value={state.graph?.name ?? ''}
+            placeholder={t('graph.untitled')}
+            disabled={state.graph === null}
+            onChange={rename}
+            trailing={<span className="an-name-flag">{t('graph.name')}</span>}
+          />
+          <GraphPicker
+            summaries={state.summaries}
+            graph={state.graph}
+            openingId={state.openingId}
+            loading={state.loading}
+            dirty={state.dirty}
+            error={state.error}
+            onOpen={(id) => void openGraph(id)}
+            onCreate={() => void newGraph()}
+            onRetry={() => void state.reload()}
+            t={t}
+          />
+          <span className="an-toolbar-spacer" />
+          <Button disabled={!state.dirty || state.graph === null || state.saving} onClick={() => void save()}>
+            {state.saving ? t('picker.loading') : t('save.label')}
+          </Button>
+          <Button disabled={state.graph === null || state.saving} onClick={() => void saveAs()}>
+            {t('saveAs.label')}
+          </Button>
+          <Tooltip text={runDisabledReason ?? ''}>
+            <Button className="an-btn--run" disabled={runDisabledReason !== null} onClick={run} data={{ 'data-run-state': liveRun?.status ?? (sessionActive ? 'other-graph' : 'idle') }}>
+              {liveRun === null ? t('run.label') : liveRun.status === 'done' || liveRun.status === 'failed' || liveRun.status === 'stopped' ? t('run.again') : t('run.label')}
+            </Button>
+          </Tooltip>
+        </div>
+        <div className="an-body">
+          <Palette pendingOp={pending.op} onPick={pickNode} t={t} />
+          <GraphCanvas
+            graph={state.graph}
+            camera={camera}
+            selection={selection}
+            pending={pending}
+            link={link}
+            onPlaceNode={placeNodeAt}
+            onLinkStart={linkStart}
+            onUnplugEdge={unplug}
+            onLinkFinish={finishLink}
+            onMoveNodes={moveSelected}
+            onNodeOpen={openNode}
+            onDeleteSelection={deleteSelection}
+            run={liveRun}
+            flash={flash}
+            childLive={childLive}
+            now={runState.now}
+            t={t}
+          />
+          <PropertyPanel graph={state.graph} selection={current} remote={remote} run={liveRun} titleInputRef={titleFieldRef} onOpenChild={openNode} onOpenSession={openSession} onPatchNode={patchNode} onPatchArgs={patchArgs} onRemoveEdge={removeEdgeById} t={t} />
+        </div>
+        <StatusBar
+          graph={state.graph}
+          issues={issues}
+          dirty={state.dirty}
+          zoom={camera.zoom}
+          hint={hint}
+          notice={notice ?? undefined}
+          noticeTone={noticeTone}
+          announcement={announcement}
+          run={liveRun}
+          runHint={runHint}
+          onStop={sessionActive ? () => void stopRun() : undefined}
+          t={t}
+        />
+        {confirmDialog.dialog}
+        {runDialog && state.graph !== null ? (
+          <RunDialog graph={state.graph} onStart={(inputs) => void startRun(inputs)} onCancel={() => setRunDialog(false)} t={t} />
+        ) : null}
+        {resultRun !== null && state.graph !== null ? (
+          <RunResultDialog key={resultRun.id} graph={state.graph} run={resultRun} onClose={() => setResultRun(null)} t={t} />
+        ) : null}
+        {openDecisions.length > 0 && !runDialog ? (
+          <DecisionDialog
+            items={openDecisions.map((item) => ({ nodeId: item.nodeId, nodeTitle: item.node.title.trim() || t(`op.${item.node.op}`), record: item.record }))}
+            onAnswer={answerDecision}
+            busy={answerBusy}
+            error={answerError}
+            onOpenSession={openSession}
+            onClose={closeDecisions}
+            t={t}
+          />
+        ) : null}
+        {draft === null ? null : (
+          <Modal
+            title={t('draft.restore.title')}
+            body={draft.graph === null
+              ? t('draft.restore.bodyNew', { name: draft.draft.graph.name, time: new Date(draft.draft.at).toLocaleString() })
+              : t('draft.restore.body', { time: new Date(draft.draft.at).toLocaleString() })}
+            confirmLabel={t('draft.restore.confirm')}
+            cancelLabel={t('draft.restore.cancel')}
+            cancelDanger
+            onConfirm={state.restorePendingDraft}
+            onCancel={state.discardPendingDraft}
+          />
+        )}
+      </div>
+    </>
+  );
+}
+
+/** Body of the rename prompt: one text field that reports every keystroke to the caller. */
+function NamePrompt({ initial, placeholder, ariaLabel, onValue }: { initial: string; placeholder: string; ariaLabel: string; onValue(value: string): void }): React.ReactElement {
+  const [value, setValue] = React.useState(initial);
+  return (
+    <input
+      type="text"
+      className="an-input"
+      data-autofocus=""
+      value={value}
+      placeholder={placeholder}
+      aria-label={ariaLabel}
+      autoFocus
+      onChange={(event) => {
+        setValue(event.target.value);
+        onValue(event.target.value);
+      }}
+    />
+  );
+}

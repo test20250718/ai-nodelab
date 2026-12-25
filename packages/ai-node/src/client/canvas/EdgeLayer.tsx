@@ -1,0 +1,104 @@
+/**
+ * EdgeLayer — every edge as an SVG cubic bezier (`edgePath`, the same curve the hit test samples).
+ * Sits under the cards and never takes pointer events; selection is computed by `hitEdge` in the
+ * canvas. Stroke widths are screen px (reference), independent of zoom.
+ *
+ * LinkPreviewLayer — the live preview of a wire being pulled (straight line from the output socket
+ * to the pointer, 4 px dot at its origin). Rendered ABOVE the cards, as the reference paints it
+ * after the cards (main.rs:9856), so the origin dot is not hidden by its own socket.
+ */
+import * as React from 'react';
+
+import type { EdgeId, Graph, GraphNode, NodeId } from '../../../../graph-model/src/types.ts';
+import { ORIGIN_ZERO, edgePath, inputPortPos, outputPortPos, type Camera, type Pt } from './geometry.ts';
+import { CanvasSvg } from './CanvasSvg.tsx';
+import { Style } from '../ui/index.ts';
+import { edgeRunClass } from '../run/runLive.ts';
+
+export const EDGE_CSS = `
+.an-edge { fill: none; stroke: var(--dsw-alias-brand-primary); stroke-width: 1.6; stroke-linecap: round; }
+.an-edge-halo { fill: none; stroke: color-mix(in srgb, var(--dsw-alias-brand-primary) 30%, transparent); stroke-width: 5; stroke-linecap: round; }
+.an-edge--selected { stroke-width: 2.4; }
+.an-edge--done { stroke: var(--dsw-alias-state-success-primary); }
+.an-edge--flow { stroke-dasharray: 6 6; animation: an-dash 0.8s linear infinite; }
+@keyframes an-dash { to { stroke-dashoffset: -12; } }
+@media (prefers-reduced-motion: reduce) { .an-edge--flow { animation: none; } }
+.an-link-preview { stroke: var(--dsw-alias-brand-primary); stroke-width: 1.6; stroke-linecap: round; }
+.an-link-origin { fill: var(--dsw-alias-brand-primary); }
+`;
+
+/** The wire being pulled: its source node's output socket and the pointer (canvas-local px). */
+export interface LinkPreview {
+  from: NodeId;
+  pointer: Pt | null;
+}
+
+function nodeIndex(nodes: readonly GraphNode[] | undefined): Map<string, GraphNode> {
+  const map = new Map<string, GraphNode>();
+  for (const node of nodes ?? []) map.set(node.id, node);
+  return map;
+}
+
+export interface EdgeLayerProps {
+  graph: Graph | null;
+  pan: Pt;
+  zoom: number;
+  selectedEdge: EdgeId | null;
+  /** Node run states of the attached run: an edge flows while its source is `done` and its target `running`. */
+  runNodes?: Readonly<Record<string, { status: string }>>;
+}
+
+export { edgeRunClass } from '../run/runLive.ts';
+
+export function EdgeLayer({ graph, pan, zoom, selectedEdge, runNodes }: EdgeLayerProps): React.ReactElement {
+  const cam: Camera = { pan, zoom };
+  const nodes = graph?.nodes;
+  const byId = React.useMemo(() => nodeIndex(nodes), [nodes]);
+  return (
+    <>
+      <Style css={EDGE_CSS} />
+      <CanvasSvg>
+        {graph?.edges.map((edge) => {
+          const from = byId.get(edge.from);
+          const to = byId.get(edge.to);
+          if (from === undefined || to === undefined) return null;
+          const d = edgePath(outputPortPos(from, cam, ORIGIN_ZERO), inputPortPos(to, cam, ORIGIN_ZERO));
+          const selected = edge.id === selectedEdge;
+          const runClass = edgeRunClass(edge.from, edge.to, runNodes);
+          const className = ['an-edge', selected ? 'an-edge--selected' : '', runClass === '' ? '' : `an-edge--${runClass}`].filter(Boolean).join(' ');
+          return (
+            <g key={edge.id} data-ai-node-edge={edge.id} data-ai-node-edge-run={runClass === '' ? undefined : runClass}>
+              {selected ? <path className="an-edge-halo" d={d} /> : null}
+              <path className={className} d={d} />
+            </g>
+          );
+        })}
+      </CanvasSvg>
+    </>
+  );
+}
+
+export interface LinkPreviewLayerProps {
+  graph: Graph | null;
+  pan: Pt;
+  zoom: number;
+  link: LinkPreview | null;
+}
+
+export function LinkPreviewLayer({ graph, pan, zoom, link }: LinkPreviewLayerProps): React.ReactElement | null {
+  if (link === null || link.pointer === null) return null;
+  const source = nodeIndex(graph?.nodes).get(link.from);
+  if (source === undefined) return null;
+  const from = outputPortPos(source, { pan, zoom }, ORIGIN_ZERO);
+  return (
+    <>
+      <Style css={EDGE_CSS} />
+      <CanvasSvg>
+        <g data-ai-node-link="preview" aria-hidden="true">
+          <line className="an-link-preview" x1={from.x} y1={from.y} x2={link.pointer.x} y2={link.pointer.y} />
+          <circle className="an-link-origin" cx={from.x} cy={from.y} r={4} />
+        </g>
+      </CanvasSvg>
+    </>
+  );
+}

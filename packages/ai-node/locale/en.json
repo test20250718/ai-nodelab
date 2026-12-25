@@ -1,6 +1,6 @@
 {
   "meta": {
     "title": "AI node graph",
-    "description": "Orchestrate tool-using AI agents on a node graph inside a session: every AI node is a full DSH subagent conversation, nodes pass outputs along a DAG, and a stuck node escalates tier by tier to supervisor AIs and finally to the human. In development (stage S0-1): this build only shows a small triangle probe under the composer to verify installation and hot reload; orchestration is not available yet."
+    "description": "Orchestrate tool-using AI agents on a node graph inside a session: every AI node is a full DSH subagent conversation, nodes pass outputs along a DAG, and a stuck node escalates tier by tier to supervisor AIs and finally to the human. In development (stage S3-6, design time usable): the Node graph tab lets you create, save and save graphs as copies, place and drag nodes, wire them, and edit role, task, model, toolset and budget in the property panel, with drafts and leave prompts for unsaved work; runs are not available yet."
   }
 }

@@ -1,0 +1,94 @@
+/**
+ * Modal — a small self-written dialog (docs/03 F9/F10): rendered inline with `position: fixed`
+ * (never appended to `document.body`), `role="dialog" aria-modal`, Escape cancels, Tab cycles
+ * inside, the confirm button takes focus on open, a press on the mask cancels. Styled by `AN_CSS`.
+ */
+import * as React from 'react';
+
+import { Button } from './Button.tsx';
+import { AN_CSS } from './an.css.ts';
+import { Style } from './Style.tsx';
+
+export interface ModalProps {
+  title: string;
+  body?: React.ReactNode;
+  confirmLabel: string;
+  cancelLabel: string;
+  /** The confirm action discards work (leave without saving, delete): drawn in the error colour. */
+  danger?: boolean;
+  /** The cancel action is the destructive one (e.g. "discard draft"): drawn in the error colour. */
+  cancelDanger?: boolean;
+  /** A single-action dialog: only the confirm button is drawn (e.g. "Close"). */
+  single?: boolean;
+  /** A wider dialog for content-rich bodies (run results). */
+  wide?: boolean;
+  onConfirm(): void;
+  onCancel(): void;
+}
+
+const FOCUSABLE = 'button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
+
+export function Modal({ title, body, confirmLabel, cancelLabel, danger = false, cancelDanger = false, single = false, wide = false, onConfirm, onCancel }: ModalProps): React.ReactElement {
+  const dialogRef = React.useRef<HTMLDivElement>(null);
+  const confirmRef = React.useRef<HTMLButtonElement>(null);
+  const titleId = React.useId();
+
+  React.useEffect((): (() => void) => {
+    const previous = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    // A field marked `data-autofocus` (e.g. the rename prompt) takes focus; else the confirm button.
+    const field = dialogRef.current?.querySelector<HTMLElement>('[data-autofocus]');
+    (field ?? confirmRef.current)?.focus();
+    if (field instanceof HTMLInputElement) field.select();
+    return () => previous?.focus();
+  }, []);
+
+  const onKeyDown = (event: React.KeyboardEvent<HTMLDivElement>): void => {
+    if (event.key === 'Escape') {
+      event.preventDefault();
+      event.stopPropagation();
+      onCancel();
+      return;
+    }
+    // Enter inside a single-line text field submits the dialog (a textarea keeps Enter for itself).
+    if (event.key === 'Enter' && event.target instanceof HTMLInputElement && event.target.type !== 'textarea') {
+      event.preventDefault();
+      onConfirm();
+      return;
+    }
+    if (event.key !== 'Tab' || dialogRef.current === null) return;
+    const items = Array.from(dialogRef.current.querySelectorAll<HTMLElement>(FOCUSABLE)).filter((el) => el.offsetParent !== null);
+    if (items.length === 0) return;
+    const first = items[0] as HTMLElement;
+    const last = items[items.length - 1] as HTMLElement;
+    if (event.shiftKey && document.activeElement === first) {
+      event.preventDefault();
+      last.focus();
+    } else if (!event.shiftKey && document.activeElement === last) {
+      event.preventDefault();
+      first.focus();
+    }
+  };
+
+  return (
+    <>
+      <Style css={AN_CSS} />
+      <div
+        className="an-modal-mask"
+        onPointerDown={(event) => {
+          if (event.target === event.currentTarget && !single) onCancel();
+        }}
+      >
+        <div ref={dialogRef} className={wide ? 'an-modal an-modal--wide' : 'an-modal'} role="dialog" aria-modal="true" aria-labelledby={titleId} onKeyDown={onKeyDown}>
+          <h2 id={titleId} className="an-modal-title">{title}</h2>
+          {body === undefined ? null : <div className="an-modal-body">{body}</div>}
+          <div className="an-modal-actions">
+            {single ? null : <Button className={cancelDanger ? 'an-btn--danger' : undefined} onClick={onCancel}>{cancelLabel}</Button>}
+            <Button buttonRef={confirmRef} className={danger ? 'an-btn--danger' : undefined} onClick={onConfirm}>
+              {confirmLabel}
+            </Button>
+          </div>
+        </div>
+      </div>
+    </>
+  );
+}
