@@ -20,7 +20,7 @@ import type { ComponentProps } from 'react';
 import type { Run } from '../../shared/run-types.ts';
 import { cardBadge, cardRunState, nodeElapsedMs, runningRows, type CardBadge, type ChildLive } from '../run/runLive.ts';
 import type { CameraApi } from './useCamera.ts';
-import { ORIGIN_ZERO, hasInputPort, hitEdge, hitNode, placeNodeWorld, rowCountOf, worldOf, type Camera, type Pt } from './geometry.ts';
+import { ORIGIN_ZERO, hasInputPort, hitEdge, hitNode, nodeRect, placeNodeWorld, rowCountOf, worldOf, type Camera, type Pt } from './geometry.ts';
 import { portAt } from './ports.ts';
 import { EdgeLayer, LinkPreviewLayer } from './EdgeLayer.tsx';
 import { CARD_CSS, NodeCard } from './NodeCard.tsx';
@@ -127,6 +127,8 @@ export interface GraphCanvasProps {
   now?: number;
   /** Node whose card flashes briefly (its conversation was just opened; S4-3). */
   flash?: NodeId | null;
+  /** Increment to frame the whole graph in the view (S6-5「整理布局」). */
+  fitRequest?: number;
   t: Translate;
 }
 
@@ -167,7 +169,7 @@ function wheelPixels(event: WheelEvent, pageHeight: number): number {
   return event.deltaY * scale;
 }
 
-export function GraphCanvas({ graph, camera, selection, pending, link, onPlaceNode, onLinkStart, onUnplugEdge, onLinkFinish, onMoveNodes, onNodeOpen, onDeleteSelection, run, childLive, now, flash, t }: GraphCanvasProps): React.ReactElement {
+export function GraphCanvas({ graph, camera, selection, pending, link, onPlaceNode, onLinkStart, onUnplugEdge, onLinkFinish, onMoveNodes, onNodeOpen, onDeleteSelection, run, childLive, now, flash, fitRequest, t }: GraphCanvasProps): React.ReactElement {
   const rootRef = React.useRef<HTMLDivElement>(null);
   const dragRef = React.useRef<Drag | null>(null);
   const [size, setSize] = React.useState<{ w: number; h: number }>({ w: 0, h: 0 });
@@ -191,6 +193,25 @@ export function GraphCanvas({ graph, camera, selection, pending, link, onPlaceNo
     observer.observe(el);
     return () => observer.disconnect();
   }, []);
+
+  // 「整理布局」(S6-5): frame every card, measured at zoom 1 (card sizes scale with zoom).
+  React.useEffect(() => {
+    if (fitRequest === undefined || graph === null || graph.nodes.length === 0 || size.w <= 0 || size.h <= 0) return;
+    let minX = Number.POSITIVE_INFINITY;
+    let minY = Number.POSITIVE_INFINITY;
+    let maxX = Number.NEGATIVE_INFINITY;
+    let maxY = Number.NEGATIVE_INFINITY;
+    for (const node of graph.nodes) {
+      const r = nodeRect(node, { pan: { x: 0, y: 0 }, zoom: 1 }, ORIGIN_ZERO);
+      minX = Math.min(minX, r.x);
+      minY = Math.min(minY, r.y);
+      maxX = Math.max(maxX, r.x + r.w);
+      maxY = Math.max(maxY, r.y + r.h);
+    }
+    camera.fit({ x: minX, y: minY, w: maxX - minX, h: maxY - minY }, size);
+    // `fitRequest` is the trigger; `size` and `graph` are read as of this frame.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [fitRequest]);
 
   // React registers `onWheel` as passive, so `preventDefault` needs a listener attached by hand (docs/03 F51).
   React.useEffect(() => {

@@ -84,6 +84,19 @@ export function zoomedCamera(cam: Camera, origin: Pt, p: Pt, wheelDelta: number)
   return { zoom, pan: { x: p.x - origin.x - before.x * zoom, y: p.y - origin.y - before.y * zoom } };
 }
 
+/**
+ * The camera that frames a world-space rectangle inside a viewport with `padding` on every side,
+ * never zooming past 1 (cards stop growing) and never below ZOOM_MIN. Null for empty inputs.
+ */
+export function fittedCamera(bounds: Rect, viewport: { w: number; h: number }, padding = 40): Camera | null {
+  if (bounds.w <= 0 || bounds.h <= 0 || viewport.w <= 0 || viewport.h <= 0) return null;
+  const zoom = Math.min(1, Math.max(ZOOM_MIN, Math.min((viewport.w - padding * 2) / bounds.w, (viewport.h - padding * 2) / bounds.h)));
+  // screen = origin + pan + world * zoom → pan puts the bounds' centre at the viewport's centre.
+  const cx = bounds.x + bounds.w / 2;
+  const cy = bounds.y + bounds.h / 2;
+  return { zoom, pan: { x: viewport.w / 2 - cx * zoom, y: viewport.h / 2 - cy * zoom } };
+}
+
 export function nodeRect(node: GraphNode, cam: Camera, origin: Pt, rows: number = rowCountOf(node)): Rect {
   const min = screenOf(cam, origin, { x: node.pos[0], y: node.pos[1] });
   return { x: min.x, y: min.y, w: CARD_W * cam.zoom, h: cardHeight(rows) * cam.zoom };

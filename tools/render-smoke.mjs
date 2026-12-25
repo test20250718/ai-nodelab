@@ -309,6 +309,10 @@ smoke('agent selected', agentSeeds);
   if (!importBtn) throw new Error('toolbar lacks the import button');
   if (!text.includes('导入 JSON…')) throw new Error('import button text missing');
   console.log('  import button: present');
+  // S6-5: the toolbar offers 「整理布局」.
+  if (!out.data.some((d) => /^button\[data-ai-node-tidy=""\]/.test(d))) throw new Error('toolbar lacks the tidy-layout button');
+  if (!text.includes('整理布局')) throw new Error('tidy-layout button text missing');
+  console.log('  tidy-layout button: present');
   // S6-4: the import preview's pure logic (the dialog component itself is rendered through the
   // view when `importDialog` is true; here we check what it will show for each kind of input).
   const { parse: parseGraph, validateGraph } = await import(pathToFileURL(resolve(root, 'packages/graph-model/src/index.ts')).href);

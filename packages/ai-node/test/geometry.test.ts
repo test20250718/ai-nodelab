@@ -17,6 +17,7 @@ import {
   distToSegment,
   edgePath,
   edgePoints,
+  fittedCamera,
   hitEdge,
   hitNode,
   hitPort,
@@ -214,4 +215,31 @@ test('hitEdge picks the edge under the pointer (≤ 6 px), nearest first, else n
   assert.equal(hitEdge(g.edges, g.nodes, { x: 5000, y: 5000 }, IDENTITY, ORIGIN_ZERO), null);
   // edges referencing unknown nodes are ignored instead of throwing
   assert.equal(hitEdge([{ id: 'e9', from: 'n1', to: 'nope' }], g.nodes, a, IDENTITY, ORIGIN_ZERO), null);
+
+});
+
+test('fittedCamera frames a bounds inside the viewport: centred, padded, zoom clamped to [ZOOM_MIN, 1]', () => {
+  // A wide graph in a narrow viewport → zoomed out so the width fits with padding, centred.
+  const cam = fittedCamera({ x: 0, y: 0, w: 1000, h: 200 }, { w: 540, h: 400 });
+  assert.ok(cam !== null);
+  assert.equal(cam.zoom, 0.46, '(540 - 80) / 1000');
+  assert.equal(cam.pan.x, 270 - 500 * cam.zoom, 'bounds centre x lands at the viewport centre');
+  assert.equal(cam.pan.y, 200 - 100 * cam.zoom);
+  // The screen-space bounds stay inside the viewport minus padding.
+  const left = cam.pan.x + 0 * cam.zoom;
+  const right = cam.pan.x + 1000 * cam.zoom;
+  assert.ok(left >= 39.9 && right <= 500.1, `bounds fit horizontally: ${left}..${right}`);
+  // A small graph never zooms past 1.
+  const small = fittedCamera({ x: 0, y: 0, w: 200, h: 100 }, { w: 1000, h: 800 });
+  assert.equal(small?.zoom, 1);
+  // Never below ZOOM_MIN even for a huge graph.
+  const huge = fittedCamera({ x: 0, y: 0, w: 100_000, h: 100_000 }, { w: 500, h: 500 });
+  assert.equal(huge?.zoom, ZOOM_MIN);
+  // Degenerate inputs → null (caller keeps the camera).
+  assert.equal(fittedCamera({ x: 0, y: 0, w: 0, h: 10 }, { w: 100, h: 100 }), null);
+  assert.equal(fittedCamera({ x: 0, y: 0, w: 10, h: 10 }, { w: 0, h: 100 }), null);
+  // Framing is exact: screenOf(bounds centre) === viewport centre.
+  const centre = screenOf(cam as Camera, ORIGIN_ZERO, { x: 500, y: 100 });
+  assert.equal(centre.x, 270);
+  assert.equal(centre.y, 200);
 });

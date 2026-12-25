@@ -235,6 +235,9 @@ window.__ModuleLoader__.load({
       "chain.saved": "\u5192\u6CE1\u94FE\u5DF2\u4FDD\u5B58\u5230\u8FD9\u5F20\u56FE\uFF08\u8BB0\u5F97\u4FDD\u5B58\u56FE\uFF09",
       "chain.resetDone": "\u5DF2\u6062\u590D\u4E3A\u5168\u5C40\u9ED8\u8BA4\uFF08\u8BB0\u5F97\u4FDD\u5B58\u56FE\uFF09",
       "chain.reset": "\u6062\u590D\u5168\u5C40\u9ED8\u8BA4",
+      "layout.tidy": "\u6574\u7406\u5E03\u5C40",
+      "layout.done": "\u5DF2\u6574\u7406\u5E03\u5C40",
+      "layout.unchanged": "\u5E03\u5C40\u5DF2\u7ECF\u5F88\u6574\u9F50",
       "run.starting": "\u6B63\u5728\u542F\u52A8\u2026",
       "run.again": "\u518D\u8DD1\u4E00\u6B21",
       "run.disabled.running": "\u8FD9\u4E2A\u4F1A\u8BDD\u6709\u56FE\u6B63\u5728\u8FD0\u884C\uFF0C\u5148\u505C\u6B62\u6216\u7B49\u5B83\u7ED3\u675F",
@@ -475,6 +478,9 @@ window.__ModuleLoader__.load({
       "chain.saved": "Chain saved to this graph (remember to save the graph)",
       "chain.resetDone": "Restored the deployment default (remember to save the graph)",
       "chain.reset": "Restore the default",
+      "layout.tidy": "Tidy layout",
+      "layout.done": "Layout tidied",
+      "layout.unchanged": "Layout is already tidy",
       "run.starting": "Starting\u2026",
       "run.again": "Run again",
       "run.disabled.running": "a graph is already running in this session; stop it or wait for it to finish",
@@ -1082,10 +1088,55 @@ window.__ModuleLoader__.load({
       const rows = specOf(node.op).summarize(node, 0).length;
       return Math.max(HEAD_H + PAD, HEAD_H + PAD * 0.5 + rows * ROW_H + PAD);
     }
+    function orderColumns(columns, edges) {
+      const neighbours = /* @__PURE__ */ new Map();
+      for (const edge of edges) {
+        (neighbours.get(edge.from) ?? { up: [], down: [] }).down.push(edge.to);
+        (neighbours.get(edge.to) ?? { up: [], down: [] }).up.push(edge.from);
+        if (!neighbours.has(edge.from)) neighbours.set(edge.from, { up: [], down: [edge.to] });
+        if (!neighbours.has(edge.to)) neighbours.set(edge.to, { up: [edge.from], down: [] });
+      }
+      const columnOf = /* @__PURE__ */ new Map();
+      columns.forEach((column, index) => {
+        for (const node of column) columnOf.set(node.id, index);
+      });
+      const centreOf = (column) => {
+        const centres = /* @__PURE__ */ new Map();
+        let y = 0;
+        for (const node of column) {
+          centres.set(node.id, y + cardHeight(node) / 2);
+          y += cardHeight(node) + LAYOUT_ROW_GAP;
+        }
+        return centres;
+      };
+      const orderByBarycentre = (column, index, direction) => {
+        const adjacent = ordered[index + (direction === "up" ? -1 : 1)];
+        if (adjacent === void 0) return column;
+        const centres = centreOf(adjacent);
+        const keyed = column.map((node, order) => {
+          const links = neighbours.get(node.id)?.[direction] ?? [];
+          const positions = links.map((id) => centres.get(id)).filter((c) => c !== void 0);
+          const bary = positions.length === 0 ? void 0 : positions.reduce((a, b) => a + b, 0) / positions.length;
+          return { node, order, key: bary ?? Number.POSITIVE_INFINITY };
+        });
+        keyed.sort((a, b) => {
+          if (a.key === b.key) return a.order - b.order;
+          if (a.key === Number.POSITIVE_INFINITY) return 1;
+          if (b.key === Number.POSITIVE_INFINITY) return -1;
+          return a.key - b.key;
+        });
+        return keyed.map((item) => item.node);
+      };
+      let ordered = columns.map((column) => [...column]);
+      for (let i = 1; i < ordered.length; i++) ordered[i] = orderByBarycentre(ordered[i], i, "up");
+      for (let i = ordered.length - 2; i >= 0; i--) ordered[i] = orderByBarycentre(ordered[i], i, "down");
+      return ordered;
+    }
     function layoutGraph(graph, now = Date.now()) {
       const plan = buildPlan(graph);
       const byId = new Map(graph.nodes.map((node) => [node.id, node]));
-      const columns = plan.waves.map((wave) => wave.map((entry) => byId.get(entry.nodeId)).filter((n) => n !== void 0));
+      const rawColumns = plan.waves.map((wave) => wave.map((entry) => byId.get(entry.nodeId)).filter((n) => n !== void 0));
+      const columns = orderColumns(rawColumns, graph.edges);
       const columnHeights = columns.map((column) => column.reduce((sum, node) => sum + cardHeight(node) + LAYOUT_ROW_GAP, -LAYOUT_ROW_GAP));
       const tallest = Math.max(0, ...columnHeights);
       const pos = /* @__PURE__ */ new Map();
@@ -2248,6 +2299,13 @@ window.__ModuleLoader__.load({
       const before = worldOf(cam, origin, p);
       const zoom = clampZoom(cam.zoom * (1 - wheelDelta * WHEEL_FACTOR));
       return { zoom, pan: { x: p.x - origin.x - before.x * zoom, y: p.y - origin.y - before.y * zoom } };
+    }
+    function fittedCamera(bounds, viewport, padding = 40) {
+      if (bounds.w <= 0 || bounds.h <= 0 || viewport.w <= 0 || viewport.h <= 0) return null;
+      const zoom = Math.min(1, Math.max(ZOOM_MIN, Math.min((viewport.w - padding * 2) / bounds.w, (viewport.h - padding * 2) / bounds.h)));
+      const cx = bounds.x + bounds.w / 2;
+      const cy = bounds.y + bounds.h / 2;
+      return { zoom, pan: { x: viewport.w / 2 - cx * zoom, y: viewport.h / 2 - cy * zoom } };
     }
     function nodeRect(node, cam, origin, rows = rowCountOf(node)) {
       const min = screenOf(cam, origin, { x: node.pos[0], y: node.pos[1] });
@@ -3673,7 +3731,7 @@ window.__ModuleLoader__.load({
       const scale = event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? Math.max(pageHeight, 1) : 1;
       return event.deltaY * scale;
     }
-    function GraphCanvas({ graph, camera, selection, pending, link, onPlaceNode, onLinkStart, onUnplugEdge, onLinkFinish, onMoveNodes, onNodeOpen, onDeleteSelection, run, childLive, now, flash, t }) {
+    function GraphCanvas({ graph, camera, selection, pending, link, onPlaceNode, onLinkStart, onUnplugEdge, onLinkFinish, onMoveNodes, onNodeOpen, onDeleteSelection, run, childLive, now, flash, fitRequest, t }) {
       const rootRef = React38.useRef(null);
       const dragRef = React38.useRef(null);
       const [size, setSize] = React38.useState({ w: 0, h: 0 });
@@ -3693,6 +3751,21 @@ window.__ModuleLoader__.load({
         observer.observe(el);
         return () => observer.disconnect();
       }, []);
+      React38.useEffect(() => {
+        if (fitRequest === void 0 || graph === null || graph.nodes.length === 0 || size.w <= 0 || size.h <= 0) return;
+        let minX = Number.POSITIVE_INFINITY;
+        let minY = Number.POSITIVE_INFINITY;
+        let maxX = Number.NEGATIVE_INFINITY;
+        let maxY = Number.NEGATIVE_INFINITY;
+        for (const node of graph.nodes) {
+          const r = nodeRect(node, { pan: { x: 0, y: 0 }, zoom: 1 }, ORIGIN_ZERO);
+          minX = Math.min(minX, r.x);
+          minY = Math.min(minY, r.y);
+          maxX = Math.max(maxX, r.x + r.w);
+          maxY = Math.max(maxY, r.y + r.h);
+        }
+        camera.fit({ x: minX, y: minY, w: maxX - minX, h: maxY - minY }, size);
+      }, [fitRequest]);
       React38.useEffect(() => {
         const el = rootRef.current;
         if (el === null) return void 0;
@@ -4023,7 +4096,11 @@ window.__ModuleLoader__.load({
       const reset = React39.useCallback(() => {
         setCam({ pan: { ...initial.pan }, zoom: initial.zoom });
       }, [initial]);
-      return { pan: cam.pan, zoom: cam.zoom, toScreen, toWorld, zoomAt, panBy, reset };
+      const fit = React39.useCallback((bounds, viewport, padding = 40) => {
+        const next = fittedCamera(bounds, viewport, padding);
+        if (next !== null) setCam(next);
+      }, []);
+      return { pan: cam.pan, zoom: cam.zoom, toScreen, toWorld, zoomAt, panBy, reset, fit };
     }
     
     // src/client/view/useConfirm.tsx
@@ -4551,6 +4628,18 @@ window.__ModuleLoader__.load({
         notify(t("import.done", { name: result.value.graph.name }), "ok");
         return { ok: true, graph: result.value.graph };
       };
+      const [fitRequest, setFitRequest] = React42.useState(0);
+      const tidyLayout = () => {
+        if (state.graph === null) return;
+        let moved = false;
+        state.setGraph((g) => {
+          const laid = layoutGraph(g);
+          if (laid !== g) moved = true;
+          return laid;
+        });
+        setFitRequest((n) => n + 1);
+        notify(moved ? t("layout.done") : t("layout.unchanged"), "ok");
+      };
       const reportSave = (outcome) => {
         if (!outcome.ok && !("superseded" in outcome && outcome.superseded)) notify(t("save.failed", { message: outcome.message }));
       };
@@ -4752,7 +4841,7 @@ window.__ModuleLoader__.load({
           onRetry: () => void state.reload(),
           t
         }
-      ), /* @__PURE__ */ React42.createElement("span", { className: "an-toolbar-spacer" }), /* @__PURE__ */ React42.createElement(Button, { disabled: !state.dirty || state.graph === null || state.saving, onClick: () => void save() }, state.saving ? t("picker.loading") : t("save.label")), /* @__PURE__ */ React42.createElement(Button, { disabled: state.graph === null || state.saving, onClick: () => void saveAs() }, t("saveAs.label")), /* @__PURE__ */ React42.createElement(Button, { className: "an-btn--ghost", disabled: state.graph === null, onClick: () => void openChainEditor(), data: { "data-ai-node-open-chain": state.graph?.chain === void 0 ? "default" : "custom" } }, t("chain.title"), state.graph?.chain === void 0 ? "" : " \u2022"), /* @__PURE__ */ React42.createElement(Tooltip, { text: runDisabledReason ?? "" }, /* @__PURE__ */ React42.createElement(Button, { className: "an-btn--run", disabled: runDisabledReason !== null, onClick: run, data: { "data-run-state": liveRun?.status ?? (sessionActive ? "other-graph" : "idle") } }, liveRun === null ? t("run.label") : liveRun.status === "done" || liveRun.status === "failed" || liveRun.status === "stopped" ? t("run.again") : t("run.label")))), /* @__PURE__ */ React42.createElement("div", { className: "an-body" }, /* @__PURE__ */ React42.createElement(Palette, { pendingOp: pending.op, onPick: pickNode, t }), /* @__PURE__ */ React42.createElement(
+      ), /* @__PURE__ */ React42.createElement("span", { className: "an-toolbar-spacer" }), /* @__PURE__ */ React42.createElement(Button, { disabled: !state.dirty || state.graph === null || state.saving, onClick: () => void save() }, state.saving ? t("picker.loading") : t("save.label")), /* @__PURE__ */ React42.createElement(Button, { disabled: state.graph === null || state.saving, onClick: () => void saveAs() }, t("saveAs.label")), /* @__PURE__ */ React42.createElement(Button, { className: "an-btn--ghost", disabled: state.graph === null, onClick: () => void openChainEditor(), data: { "data-ai-node-open-chain": state.graph?.chain === void 0 ? "default" : "custom" } }, t("chain.title"), state.graph?.chain === void 0 ? "" : " \u2022"), /* @__PURE__ */ React42.createElement(Button, { className: "an-btn--ghost", disabled: state.graph === null || state.graph.nodes.length === 0, onClick: tidyLayout, data: { "data-ai-node-tidy": "" } }, t("layout.tidy")), /* @__PURE__ */ React42.createElement(Tooltip, { text: runDisabledReason ?? "" }, /* @__PURE__ */ React42.createElement(Button, { className: "an-btn--run", disabled: runDisabledReason !== null, onClick: run, data: { "data-run-state": liveRun?.status ?? (sessionActive ? "other-graph" : "idle") } }, liveRun === null ? t("run.label") : liveRun.status === "done" || liveRun.status === "failed" || liveRun.status === "stopped" ? t("run.again") : t("run.label")))), /* @__PURE__ */ React42.createElement("div", { className: "an-body" }, /* @__PURE__ */ React42.createElement(Palette, { pendingOp: pending.op, onPick: pickNode, t }), /* @__PURE__ */ React42.createElement(
         GraphCanvas,
         {
           graph: state.graph,
@@ -4769,6 +4858,7 @@ window.__ModuleLoader__.load({
           onDeleteSelection: deleteSelection,
           run: liveRun,
           flash,
+          fitRequest,
           childLive,
           now: runState.now,
           t

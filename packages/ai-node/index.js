@@ -710,10 +710,55 @@ function cardHeight(node) {
   const rows = specOf(node.op).summarize(node, 0).length;
   return Math.max(HEAD_H + PAD, HEAD_H + PAD * 0.5 + rows * ROW_H + PAD);
 }
+function orderColumns(columns, edges) {
+  const neighbours = /* @__PURE__ */ new Map();
+  for (const edge of edges) {
+    (neighbours.get(edge.from) ?? { up: [], down: [] }).down.push(edge.to);
+    (neighbours.get(edge.to) ?? { up: [], down: [] }).up.push(edge.from);
+    if (!neighbours.has(edge.from)) neighbours.set(edge.from, { up: [], down: [edge.to] });
+    if (!neighbours.has(edge.to)) neighbours.set(edge.to, { up: [edge.from], down: [] });
+  }
+  const columnOf = /* @__PURE__ */ new Map();
+  columns.forEach((column, index) => {
+    for (const node of column) columnOf.set(node.id, index);
+  });
+  const centreOf = (column) => {
+    const centres = /* @__PURE__ */ new Map();
+    let y = 0;
+    for (const node of column) {
+      centres.set(node.id, y + cardHeight(node) / 2);
+      y += cardHeight(node) + LAYOUT_ROW_GAP;
+    }
+    return centres;
+  };
+  const orderByBarycentre = (column, index, direction) => {
+    const adjacent = ordered[index + (direction === "up" ? -1 : 1)];
+    if (adjacent === void 0) return column;
+    const centres = centreOf(adjacent);
+    const keyed = column.map((node, order) => {
+      const links = neighbours.get(node.id)?.[direction] ?? [];
+      const positions = links.map((id) => centres.get(id)).filter((c) => c !== void 0);
+      const bary = positions.length === 0 ? void 0 : positions.reduce((a, b) => a + b, 0) / positions.length;
+      return { node, order, key: bary ?? Number.POSITIVE_INFINITY };
+    });
+    keyed.sort((a, b) => {
+      if (a.key === b.key) return a.order - b.order;
+      if (a.key === Number.POSITIVE_INFINITY) return 1;
+      if (b.key === Number.POSITIVE_INFINITY) return -1;
+      return a.key - b.key;
+    });
+    return keyed.map((item) => item.node);
+  };
+  let ordered = columns.map((column) => [...column]);
+  for (let i = 1; i < ordered.length; i++) ordered[i] = orderByBarycentre(ordered[i], i, "up");
+  for (let i = ordered.length - 2; i >= 0; i--) ordered[i] = orderByBarycentre(ordered[i], i, "down");
+  return ordered;
+}
 function layoutGraph(graph, now = Date.now()) {
   const plan = buildPlan(graph);
   const byId = new Map(graph.nodes.map((node) => [node.id, node]));
-  const columns = plan.waves.map((wave) => wave.map((entry) => byId.get(entry.nodeId)).filter((n) => n !== void 0));
+  const rawColumns = plan.waves.map((wave) => wave.map((entry) => byId.get(entry.nodeId)).filter((n) => n !== void 0));
+  const columns = orderColumns(rawColumns, graph.edges);
   const columnHeights = columns.map((column) => column.reduce((sum, node) => sum + cardHeight(node) + LAYOUT_ROW_GAP, -LAYOUT_ROW_GAP));
   const tallest = Math.max(0, ...columnHeights);
   const pos = /* @__PURE__ */ new Map();

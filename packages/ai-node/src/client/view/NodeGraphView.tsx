@@ -15,7 +15,7 @@
 import * as React from 'react';
 
 import type { EscalationChain, Graph, GraphNode, NodeId, NodeOp } from '../../../../graph-model/src/index.ts';
-import { setChain } from '../../../../graph-model/src/index.ts';
+import { setChain, layoutGraph } from '../../../../graph-model/src/index.ts';
 import type { Run } from '../../shared/run-types.ts';
 import { specOf } from '../../../../graph-model/src/catalog.ts';
 import { updateNode } from '../../../../graph-model/src/graph.ts';
@@ -326,6 +326,19 @@ export function NodeGraphView({ sessionId, rpc, remote, sessionsList, sidebarRig
     return { ok: true, graph: result.value.graph };
   };
 
+  // 「整理布局」(S6-5): re-lay the graph in place (undoable like any edit) and frame it.
+  const [fitRequest, setFitRequest] = React.useState(0);
+  const tidyLayout = (): void => {
+    if (state.graph === null) return;
+    let moved = false;
+    state.setGraph((g) => {
+      const laid = layoutGraph(g);
+      if (laid !== g) moved = true;
+      return laid;
+    });
+    setFitRequest((n) => n + 1);
+    notify(moved ? t('layout.done') : t('layout.unchanged'), 'ok');
+  };
   /** A save that was superseded (the user moved on, or edited meanwhile) is not an error to show. */
   const reportSave = (outcome: Awaited<ReturnType<typeof state.save>>): void => {
     if (!outcome.ok && !('superseded' in outcome && outcome.superseded)) notify(t('save.failed', { message: outcome.message }));
@@ -600,6 +613,9 @@ export function NodeGraphView({ sessionId, rpc, remote, sessionsList, sidebarRig
           <Button className="an-btn--ghost" disabled={state.graph === null} onClick={() => void openChainEditor()} data={{ 'data-ai-node-open-chain': state.graph?.chain === undefined ? 'default' : 'custom' }}>
             {t('chain.title')}{state.graph?.chain === undefined ? '' : ' •'}
           </Button>
+          <Button className="an-btn--ghost" disabled={state.graph === null || state.graph.nodes.length === 0} onClick={tidyLayout} data={{ 'data-ai-node-tidy': '' }}>
+            {t('layout.tidy')}
+          </Button>
           <Tooltip text={runDisabledReason ?? ''}>
             <Button className="an-btn--run" disabled={runDisabledReason !== null} onClick={run} data={{ 'data-run-state': liveRun?.status ?? (sessionActive ? 'other-graph' : 'idle') }}>
               {liveRun === null ? t('run.label') : liveRun.status === 'done' || liveRun.status === 'failed' || liveRun.status === 'stopped' ? t('run.again') : t('run.label')}
@@ -623,6 +639,7 @@ export function NodeGraphView({ sessionId, rpc, remote, sessionsList, sidebarRig
             onDeleteSelection={deleteSelection}
             run={liveRun}
             flash={flash}
+            fitRequest={fitRequest}
             childLive={childLive}
             now={runState.now}
             t={t}

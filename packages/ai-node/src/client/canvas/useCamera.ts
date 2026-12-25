@@ -6,7 +6,7 @@
  */
 import * as React from 'react';
 
-import { ORIGIN_ZERO, screenOf, worldOf, zoomedCamera, type Camera, type Pt } from './geometry.ts';
+import { fittedCamera, ORIGIN_ZERO, screenOf, worldOf, zoomedCamera, type Camera, type Pt } from './geometry.ts';
 
 export const DEFAULT_CAMERA: Camera = { pan: { x: 0, y: 0 }, zoom: 1 };
 
@@ -21,6 +21,8 @@ export interface CameraApi {
   zoomAt(p: Pt, origin: Pt, wheelDelta: number): void;
   panBy(delta: Pt): void;
   reset(): void;
+  /** Frame a world-space rectangle inside a viewport of the given size, with padding. */
+  fit(bounds: { x: number; y: number; w: number; h: number }, viewport: { w: number; h: number }, padding?: number): void;
 }
 
 export function useCamera(initial: Camera = DEFAULT_CAMERA): CameraApi {
@@ -37,6 +39,10 @@ export function useCamera(initial: Camera = DEFAULT_CAMERA): CameraApi {
   const reset = React.useCallback((): void => {
     setCam({ pan: { ...initial.pan }, zoom: initial.zoom });
   }, [initial]);
+  const fit = React.useCallback((bounds: { x: number; y: number; w: number; h: number }, viewport: { w: number; h: number }, padding = 40): void => {
+    const next = fittedCamera(bounds, viewport, padding);
+    if (next !== null) setCam(next);
+  }, []);
 
-  return { pan: cam.pan, zoom: cam.zoom, toScreen, toWorld, zoomAt, panBy, reset };
+  return { pan: cam.pan, zoom: cam.zoom, toScreen, toWorld, zoomAt, panBy, reset, fit };
 }

@@ -24,6 +24,58 @@ function cardHeight(node: GraphNode): number {
 }
 
 /**
+ * Order the nodes of each column to reduce edge crossings (S6-5): the barycentre heuristic. Each
+ * node's desired position is the mean centre of its neighbours in the adjacent column(s); two
+ * sweeps (downstream, then upstream) are enough for a DAG and keep the result deterministic —
+ * ties fall back to the current order, then to id order, so the same graph always lays out the same.
+ */
+export function orderColumns(columns: GraphNode[][], edges: readonly { from: NodeId; to: NodeId }[]): GraphNode[][] {
+  const neighbours = new Map<NodeId, { up: NodeId[]; down: NodeId[] }>();
+  for (const edge of edges) {
+    (neighbours.get(edge.from) ?? { up: [], down: [] }).down.push(edge.to);
+    (neighbours.get(edge.to) ?? { up: [], down: [] }).up.push(edge.from);
+    if (!neighbours.has(edge.from)) neighbours.set(edge.from, { up: [], down: [edge.to] });
+    if (!neighbours.has(edge.to)) neighbours.set(edge.to, { up: [edge.from], down: [] });
+  }
+  const columnOf = new Map<NodeId, number>();
+  columns.forEach((column, index) => { for (const node of column) columnOf.set(node.id, index); });
+  const centreOf = (column: GraphNode[]): Map<NodeId, number> => {
+    const centres = new Map<NodeId, number>();
+    let y = 0;
+    for (const node of column) {
+      centres.set(node.id, y + cardHeight(node) / 2);
+      y += cardHeight(node) + LAYOUT_ROW_GAP;
+    }
+    return centres;
+  };
+  const orderByBarycentre = (column: GraphNode[], index: number, direction: 'up' | 'down'): GraphNode[] => {
+    // Measure the adjacent column as it is NOW (after earlier sweeps), not as it started.
+    const adjacent = ordered[index + (direction === 'up' ? -1 : 1)];
+    if (adjacent === undefined) return column;
+    const centres = centreOf(adjacent);
+    const keyed = column.map((node, order) => {
+      const links = neighbours.get(node.id)?.[direction] ?? [];
+      const positions = links.map((id) => centres.get(id)).filter((c): c is number => c !== undefined);
+      const bary = positions.length === 0 ? undefined : positions.reduce((a, b) => a + b, 0) / positions.length;
+      return { node, order, key: bary ?? Number.POSITIVE_INFINITY };
+    });
+    // Nodes with no link to the adjacent column keep their relative place: rank them by their
+    // current order, interleaved after the linked ones in that order.
+    keyed.sort((a, b) => {
+      if (a.key === b.key) return a.order - b.order;
+      if (a.key === Number.POSITIVE_INFINITY) return 1;
+      if (b.key === Number.POSITIVE_INFINITY) return -1;
+      return a.key - b.key;
+    });
+    return keyed.map((item) => item.node);
+  };
+  let ordered = columns.map((column) => [...column]);
+  for (let i = 1; i < ordered.length; i++) ordered[i] = orderByBarycentre(ordered[i] as GraphNode[], i, 'up');
+  for (let i = ordered.length - 2; i >= 0; i--) ordered[i] = orderByBarycentre(ordered[i] as GraphNode[], i, 'down');
+  return ordered;
+}
+
+/**
  * Layered layout: returns the same graph with every executable node's `pos` set, or the input
  * graph (identity) when nothing has to move.
  */
@@ -31,7 +83,8 @@ export function layoutGraph(graph: Graph, now: number = Date.now()): Graph {
   const plan = buildPlan(graph);
   const byId = new Map(graph.nodes.map((node) => [node.id, node]));
   // Column x: each wave starts after the previous column's width plus the gap.
-  const columns: GraphNode[][] = plan.waves.map((wave) => wave.map((entry) => byId.get(entry.nodeId)).filter((n): n is GraphNode => n !== undefined));
+  const rawColumns: GraphNode[][] = plan.waves.map((wave) => wave.map((entry) => byId.get(entry.nodeId)).filter((n): n is GraphNode => n !== undefined));
+  const columns = orderColumns(rawColumns, graph.edges);
   const columnHeights = columns.map((column) => column.reduce((sum, node) => sum + cardHeight(node) + LAYOUT_ROW_GAP, -LAYOUT_ROW_GAP));
   const tallest = Math.max(0, ...columnHeights);
   const pos = new Map<NodeId, [number, number]>();
