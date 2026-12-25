@@ -3,7 +3,9 @@
 - **层**：Host
 - **阶段**：S5
 - **依赖**：S5-1（`onEscalate` 接入点、上报包）、S0-2（U1/U2 的续聊/生成签名）
-- **状态**：⬜
+- **状态**：✅ 2026-12-25（真实监督者决策待用户目视，见产出记录）
+
+> **⚠ 前提修订（2026-12-25，F65/F66）**：`guide` 不能 `sendMessage` 续聊（schema 子代理提交后 `INPUT_CLOSED`）——`guide`/`reassign`/`answer` 三种决定**都用新子代理重跑节点**；human 层已随 S5-1 落地（挂起等人），不再 `failed`。监督者通过 `Spawner.decide()` 用 `DECISION_SCHEMA` 一次性生成，`parseDecision` 读结果。
 
 > **⚠ 前提变更（2026-12-24，S0-2）**：`supervisorDecide` 用 `ctx.subagents.startActivation({ provider:'spawn', delivery:'caller', outputSchema: <Decision 的 JSON Schema>, parent: rootAgent, … })`，`result.structured` 即 Decision（不再需要自定义 `decide` 工具）。`guide` → `ctx.subagents.sendMessage(rootAgent, childId, [{type:'text',text}], {signal})`，然后等下一次 `subagent/end`(childId) 取产出；`reassign` → `ctx.subagents.interrupt(childId, { kind:'user' })` 后重生。`docs/02` §6 已更新。
 
@@ -61,6 +63,17 @@ packages/ai-node/src/host/
 
 ## 产出记录（完成后填）
 
-- 监督者调用方式：
-- 续聊 API：
-- 给下游卡的提醒（S6-1 替换 human 层分支的位置、S6-2 读取 chain 的位置）：
+- **日期**：2026-12-25。**状态**：✅ 124/124（runner 新增/重写 7 条：give_up 上冒到 human 挂起、guide 重跑、reassign 换配置重跑、监督者四种"无决定"（off-schema / error / 启动失败 / 空 guidance）、链耗尽、human 层挂起→答复→完成、再问再挂、停止/重跑失败）；tsc 零错误；两个 smoke 过；重载 `applied`。**真实监督者决策由用户目视**。
+- **前提修订（随 F65/F66）**：卡顶写的"`guide` → `sendMessage` 续聊"**不可行**（schema 子代理提交后 `INPUT_CLOSED`），三种决定**全部走重跑**：`guide` → 重跑 + prompt 追加「【上级指导】…」；`reassign` → 重跑 + 覆盖 model/role/task（`overriddenPrompt` 用同一上游 outputs 解析新 task 的模板；model 走 spawner）；`give_up` → 原因并入 packet，走下一层。human 层已随 S5-1 落地，不再 `failed`。
+- **监督者调用方式**：`Spawner.decide(spec)`——与 `spawn` 共用 `DshSpawner.activate()`，但 `outputSchema = DECISION_SCHEMA`、**不装节点观察器**（它不是节点的子代理）、名字 `sup-<nodeId>-<suffix>`、目录标签 `supervisor · <节点标题>`、`maxSteps = 6`。`supervisorDecide()`（`host/supervisor.ts`）**永不抛**：`stopReason !== 'completed'` 或 `parseDecision` 得 `undefined` → `give_up`，reason 写明原因（「监督者未给出有效决定」/「监督者未完成（error：…）」/「监督者无法启动（START_FAILED: …）」）。提示词 `supervisorPrompt`：分节文本（节点/角色/任务/上游输入/原因/请示/已尝试/部分产出）+ 三选一说明，**明确"请示本质是需要人拍板 → give_up"**（避免监督者替人做需求确认）。
+- **链遍历**（`Runner.escalate`）：`layer = escalations.length`（第 n 次上报从第 n 层开始，与 docs/02 §6 一致）；`ai` 层 → 记 `escalated`（角标「冒泡 L{n+1}」）→ `supervisorDecide` → `recordDecision`（写 `escalations[L].decision` + `supervisorSessionId`）；`human` 层 → 记 `waiting_human` → `park` 等 `answer()`；`layer >= layers.length || >= maxEscalations` → `failed: ESCALATE: 冒泡链耗尽：<最后原因>`。`give_up` 的 reason 会覆盖 packet.reason 往下传。`Runner.start(…, { chain })` 可覆盖链（S6-2 的配置入口；`RunStore.create` 本就支持）。
+- **续聊 API**：不用（F65）。重跑用 `childName` 取新名字；旧子会话留在目录。
+- **用户手测反馈（2026-12-25 15:20）**：① 看到「冒泡 L1」角标但没留意顺序；② **找不到监督者子会话**。排查：监督者 `stopReason:'error'`（`give_up: 监督者未完成（error）`）——日志显示它**一步没走就结束**，`assistant/attempt.finish.reason` 是 `400 [1210][max_tokens参数非法：限制数值范围[1,131072]]`：监督者继承了节点 `maxTokens=200000`，而它走会话默认路由 glmxx（上限 131072）→ **F67**。监督者其实在父会话目录里（`subagent/catalog` #71），但标签 `supervisor · 需求确认`、名字 `node-sup-n2-…` 和普通节点子代理混在一起。**修**：监督者固定 `SUPERVISOR_MAX_TOKENS=8192`；graph-model `SAFE_MAX_TOKENS=65536` + 默认值 + `BAD_BUDGET` 校验 + `fromJSON` clamp + Host clamp（否则不选模型的 agent 节点也会撞同一堵墙）；监督者标签改 `🔍 监督者 · <节点>`、名字 `node-supervisor-<id>-…`；ResultPanel 展开节点显示**冒泡历史**（每层：L{n} · 监督者指导/换配置/上冒 · 你的答复 + 详情）和「看监督者」按钮（直接打开监督者对话，不用去目录里找）。单测 126/126。**追问（15:30）「目录里还是找不到 supervisor · 需求确认，只有 AI 代理的节点」**：核实父会话日志 `subagent/catalog` #71 确有该条目（Host 侧目录投影 `catalog.ts` 不过滤；Client `SubagentHeaderLineage` 也不过滤）——所以是**淹没**：它前后被 3 个「需求确认/需求分解/执行」夹着，而且那次监督者秒挂没跑任何步、在菜单里连"已完成"标记都没有。且改标签后用户还没跑过。**结论：不依赖头部菜单找监督者**——入口做进节点图自己：`DecisionDialog` 顶部显示「监督者上冒 · 需求确认需由人拍板 [看监督者]」块（`supervisorLayers`），ResultPanel 展开节点有冒泡历史 + 「看监督者」。render-smoke 待决策场景加监督者层断言（`supervisors=1 openSupervisor=1`）。
+- **用户真实运行（2026-12-25 15:36）→ ✅ 监督层链路跑通（在监督者失败的情况下）**：「确实有监督」，监督者被 glm 配额拒绝（`429 rate_limit_error(1308) 已达到 5 小时的使用上限，19:20 重置`）→ 自动 `give_up` → 弹窗给用户 → 答「A」→ n2 重跑 4 步完成 → 下游继续。**韧性验证**：监督者不可用时流程不卡死、不误判，照常上冒到人。**顺手修**：此前 reason 只有「监督者未完成（error）」——`decide()` 没监听 `agent/error`（F59），429 文本丢了 → 给监督者装轻量观察器截获错误文本，`briefFailure()` 把 provider JSON 信封缩成「429 rate_limit_error(1308) [1308][…]」，弹窗里能看到真实原因与重置时间。单测 127/127（含真实 429 文本）。**待 19:20 配额重置后看监督者真正给出决定**（期望 `give_up: 需求确认需由人拍板`）。
+- **用户提议（2026-12-25 16:35）「监督者应该在节点属性里暴露出来，让我选模型和注意事项，现在是内置的」→ 已做**。今天两次实测印证了必要性：内置监督者走会话默认路由（glmxx）撞了配额；而"该不该替人确认"明显因节点而异。**设计**：`AgentArgs.supervisor: { model: '', notes: '' }`（graph-model；`fromJSON` 给旧图补默认）——**按节点配**而不是按图配（比 S6-2 的链配置更贴身）。属性面板 AI 节点表单末尾加可折叠段「监督者（这个节点上报时谁来裁决）」：模型下拉（复用 `models`，空 = 跟随冒泡链/会话默认）+ 注意事项 Textarea。**优先级**：`node.supervisor.model` > `chain.layers[L].model` > 会话路由。**角色分层（安全规则不可丢）**：内置角色（人拍板就上冒 / 不编造）→ 链层 role（作「冒泡链对这个监督者的要求」）→ 节点 notes（作「关于这个节点的注意事项（节点作者写给你）」）；每层只追加不替换——测试里曾因链 role 短而丢掉 give_up 规则，这个失败促成了分层设计。单测 128/128（新增 1 条：无覆盖 vs 有覆盖的 model/system/存储往返）；render-smoke 断言 `details[data-ai-node-supervisor-config]` 存在且三段文案可见。已重载。
+- **给下游卡的提醒**：
+  - **S5-3**：预算卡要处理 **F67**——`SAFE_MAX_TOKENS` 是全局保守值，若将来目录暴露模型输出上限，改为按路由 clamp；监督者 60 s 超时（`SUPERVISOR_TIMEOUT_MS` 常量已定义，`decide` 没传 timer）。
+  - **S6-2**：链配置读 `run.chain`；`RunStart` 可加 `chain` 透传到 `Runner.start` 的 options；`EscalationLayer.model` 为空继承会话路由。
+  - **S6-1**：human 分支已在 `escalate()` 里；Client 的 `DecisionDialog` 显示 `packet.question ?? reason`，监督者 give_up 的 reason 现在会覆盖 packet.reason——弹窗会显示监督者的 reason 而非子代理原始 reason，若要两者都显示，`EscalationRecord` 里 `packet.reason` 仍是原始值（覆盖发生在往下传的副本上）。
+  - **S7-2**：ResultPanel 已能展开 `escalations[]`（每层 decision + 「看监督者」）；可再加：NodePanel `running` 态的「打开对话」、DecisionDialog 的「查看对话」。
+  - **S5-3**：监督者超时 60 s 还没接（`SUPERVISOR_TIMEOUT_MS` 常量已定义，`decide` 没传 timer）——预算卡一起做。

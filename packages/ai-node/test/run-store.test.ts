@@ -80,7 +80,7 @@ function harness() {
     setTimer: (fn, ms) => { timers.push({ fn, ms }); return timers.length; },
     clearTimer: () => {},
   });
-  const runner = new Runner(runs, graphs);
+  const runner = new Runner({ runs, graphs, spawner: undefined, now: () => now, setTimer: (fn, ms) => { timers.push({ fn, ms }); return timers.length; }, clearTimer: () => {} });
   const service = new AiNodeService({ graphs, runs, runner });
   return { graphs, runs, runner, service, table, timers, tick: () => { while (timers.length) timers.shift()!.fn(); } };
 }
@@ -154,28 +154,22 @@ describe('Runner (skeleton) + AiNodeService', () => {
     if (!noInputs.ok) assert.equal(noInputs.code, 'MISSING_INPUTS');
   });
 
-  test('start creates a Run that the skeleton marks failed; stop refuses non-running; busy session is enforced', async () => {
+  test('busy session is enforced; without the subagent seam start is UNAVAILABLE; stop refuses non-running', async () => {
     const h = harness();
     const graph = await h.graphs.save(validGraph('v'));
-    // Keep the skeleton's execute from settling instantly so we can observe the busy rule.
     const created = h.runs.create({ graph, sessionId: 's1', inputs: { n1: 'x' } });
     const busy = await h.runner.start('s1', graph.id, { n1: 'x' });
     assert.equal(busy.ok, false);
     if (!busy.ok) assert.equal(busy.code, 'ALREADY_RUNNING');
     h.runs.patch(created.id, { status: 'stopped' });
 
-    const started = await h.runner.start('s1', graph.id, { n1: 'x' });
-    assert.ok(started.ok);
-    const run = started.ok ? started.run : (undefined as never);
-    assert.match(run.id, /^r_/);
-    assert.equal(run.sessionId, 's1');
-    assert.equal(run.graphSnapshot.id, graph.id);
-    assert.equal(run.status, 'failed', 'skeleton ends immediately');
-    assert.ok(run.error?.includes('S4-1'));
-    assert.ok(Object.values(run.nodes).every((n) => n.status === 'skipped'));
-    assert.equal(h.runs.latestBySession('s1')?.id, run.id);
+    // No spawner (the optional `subagents`/`agents` scope is absent): refused before a Run exists.
+    const unavailable = await h.runner.start('s1', graph.id, { n1: 'x' });
+    assert.equal(unavailable.ok, false);
+    if (!unavailable.ok) assert.equal(unavailable.code, 'UNAVAILABLE');
+    assert.equal(h.runs.isSessionBusy('s1'), false);
 
-    const stop = h.runner.stop(run.id);
+    const stop = h.runner.stop(created.id);
     assert.equal(stop.ok, false);
     if (!stop.ok) assert.equal(stop.code, 'NOT_RUNNING');
     assert.equal((await h.service.runStop({ runId: 'nope' })).ok, false);
@@ -199,11 +193,13 @@ describe('Runner (skeleton) + AiNodeService', () => {
     if (!noSession.ok) assert.equal(noSession.code, 'BAD_REQUEST');
 
     const started = await h.service.runStart({ graphId: graph.id, inputs: { n1: 'x' }, sessionId: 's9' });
-    assert.ok(started.ok);
-    const runId = started.ok ? started.data.run.id : '';
+    assert.equal(started.ok, false, 'without the subagent seam the service refuses to start');
+    if (!started.ok) assert.equal(started.code, 'UNAVAILABLE');
+    // The run list envelope is covered with a record created directly.
+    const created = h.runs.create({ graph, sessionId: 's9', inputs: { n1: 'x' } });
     const runs = await h.service.runListBySession({ sessionId: 's9' });
     assert.ok(runs.ok);
-    assert.equal(runs.ok && runs.data.runs[0]?.id, runId);
+    assert.equal(runs.ok && runs.data.runs[0]?.id, created.id);
     const ping = await h.service.ping({ text: 'hi' });
     assert.ok(ping.ok && ping.data.text === 'hi');
 

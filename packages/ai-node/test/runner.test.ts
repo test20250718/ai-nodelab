@@ -1,0 +1,1306 @@
+import assert from 'node:assert/strict';
+import { describe, test } from 'node:test';
+
+import { addNode, connect, createGraph, parseDecision, updateNode } from '../../graph-model/src/index.ts';
+import type { Graph, Result } from '../../graph-model/src/index.ts';
+import { GraphStore } from '../src/host/graph-store.ts';
+import type { Run } from '../src/shared/run-types.ts';
+import type { GraphTable } from '../src/host/graph-store.ts';
+import { RunStore } from '../src/host/run-store.ts';
+import { Runner } from '../src/host/runner.ts';
+import { DshSpawner, SpawnError, makeLlmModelResolver, type ChildHandle, type ChildOutcome, type ChildSpec, type ChildObservers, type DecisionOutcome, type DecisionSpec, type Spawner } from '../src/host/spawn.ts';
+import { childName, nodePrompt } from '../src/host/prompts.ts';
+import { describeAgentError } from '../src/host/node-tools.ts';
+import { truncate } from '../src/host/escalation.ts';
+import { runWithCap } from '../src/host/parallel.ts';
+import { SUPERVISOR_MAX_TOKENS, briefFailure } from '../src/host/supervisor.ts';
+import type { AgentCtxLike, AgentLike, SubagentActivationLike, SubagentResultLike } from '../src/host/cordis-types.ts';
+
+function ok<T>(r: Result<T>): T {
+  if (r.ok) return r.value;
+  throw r.error;
+}
+
+class MemoryTable {
+  readonly map = new Map<string, unknown>();
+  get(key: string) {
+    return this.map.get(key);
+  }
+  entries() {
+    return this.map.entries() as IterableIterator<[string, never]>;
+  }
+  get size() {
+    return this.map.size;
+  }
+  async put(key: string, value: unknown) {
+    this.map.set(key, structuredClone(value));
+  }
+  async delete(key: string) {
+    return this.map.delete(key);
+  }
+}
+
+/** input(n1) → agent A(n2, task uses {{n1}}) → agent B(n3, task uses {{n2}}) → output(n4); role/task set. */
+function seedLikeGraph(): Graph {
+  let g = createGraph('seed-like', 1);
+  g = ok(addNode(g, 'input', [0, 0], 1)).graph;
+  const a = ok(addNode(g, 'agent', [220, 0], 1));
+  g = updateNode(a.graph, a.node.id, { title: 'A', args: { ...a.node.args, role: 'role A', task: 'A task {{n1}}' } }, 1);
+  const b = ok(addNode(g, 'agent', [440, 0], 1));
+  g = updateNode(b.graph, b.node.id, { title: 'B', args: { ...b.node.args, role: 'role B', task: 'B task {{n2}}', model: 'm-b', preset: 'standard' } }, 1);
+  const out = ok(addNode(g, 'output', [660, 0], 1));
+  g = out.graph;
+  g = ok(connect(g, 'n1', 'n2', 1));
+  g = ok(connect(g, 'n2', 'n3', 1));
+  g = ok(connect(g, 'n3', 'n4', 1));
+  return g;
+}
+
+interface Scripted {
+  spec: ChildSpec;
+  observers: ChildObservers;
+  handle: ChildHandle;
+  resolve(outcome: ChildOutcome): void;
+  cancelled: () => boolean;
+}
+
+/** A spawner whose children settle only when the test says so (or when cancelled → aborted). */
+function fakeSpawner(): Spawner & { calls: Scripted[]; decisions: DecisionSpec[]; scriptedDecision?: (spec: DecisionSpec) => DecisionOutcome | Promise<DecisionOutcome>; auto?: (spec: ChildSpec) => ChildOutcome | Promise<ChildOutcome> } {
+  const calls: Scripted[] = [];
+  const decisions: DecisionSpec[] = [];
+  return {
+    calls,
+    decisions,
+    async spawn(spec, observers) {
+      let resolveResult!: (outcome: ChildOutcome) => void;
+      let cancelled = false;
+      const result = new Promise<ChildOutcome>((resolve) => {
+        resolveResult = (outcome) => resolve(outcome);
+      });
+      const handle: ChildHandle = {
+        childId: `child-${spec.nodeId}`,
+        result,
+        cancel: () => {
+          cancelled = true;
+          resolveResult({ stopReason: 'aborted', text: '' });
+        },
+      };
+      calls.push({ spec, observers, handle, resolve: resolveResult, cancelled: () => cancelled });
+      const auto = this.auto;
+      if (auto !== undefined) {
+        // Resolve the outcome in the background so a never-settling `auto` (a child that hangs until
+        // cancelled) does not hold up `spawn` returning the handle.
+        void Promise.resolve(auto(spec)).then((outcome) => {
+          if (!cancelled) resolveResult(outcome);
+        });
+      }
+      return handle;
+    },
+    // A supervisor: settles at once with the scripted decision (default: an error → give_up).
+    async decide(spec) {
+      decisions.push(spec);
+      const outcome: DecisionOutcome = this.scriptedDecision === undefined ? { stopReason: 'error', diagnostic: 'no supervisor scripted' } : await this.scriptedDecision(spec);
+      return {
+        childId: `sup-${spec.name}`,
+        result: Promise.resolve({ stopReason: outcome.stopReason, text: '', diagnostic: outcome.diagnostic }),
+        decision: Promise.resolve(outcome),
+        cancel: () => undefined,
+      };
+    },
+  };
+}
+
+function harness(spawner: Spawner | undefined, opts: { parallelCap?: number } = {}) {
+  let now = 1000;
+  const timers: { fn: () => void; ms: number }[] = [];
+  const graphs = GraphStore.fromTable({ table: new MemoryTable() as unknown as GraphTable, close: async () => {}, now: () => (now += 1) });
+  const runs = RunStore.fromTable({
+    table: new MemoryTable(),
+    close: async () => {},
+    now: () => (now += 1),
+    setTimer: (fn, ms) => {
+      timers.push({ fn, ms });
+      return timers.length;
+    },
+    clearTimer: () => {},
+  });
+  const runner = new Runner({ runs, graphs, spawner, parallelCap: opts.parallelCap, now: () => now, setTimer: (fn, ms) => {
+    timers.push({ fn, ms });
+    return timers.length;
+  }, clearTimer: () => {} });
+  return { graphs, runs, runner, timers, fire: () => { while (timers.length) timers.shift()!.fn(); } };
+}
+
+const settle = async (): Promise<void> => { for (let i = 0; i < 4; i++) await new Promise((resolve) => setTimeout(resolve, 0)); };
+
+async function* collectFrames(h: { runs: RunStore; graphs: GraphStore; runner: Runner }, runId: string, signal: AbortSignal): AsyncIterable<Run> {
+  // Mirrors the Remote's watchRun: the current run, then every change, ending on the first non-running frame.
+  let current = h.runs.get(runId);
+  if (current === undefined) return;
+  const queue: Run[] = [];
+  let wake: (() => void) | undefined;
+  const unsubscribe = h.runs.subscribe((run) => {
+    if (run.id !== runId) return;
+    queue.push(run);
+    wake?.();
+    wake = undefined;
+  });
+  const aborted = new Promise<undefined>((resolve) => signal.addEventListener('abort', () => { resolve(undefined); wake?.(); }, { once: true }));
+  try {
+    yield current;
+    while (current.status === 'running' || current.status === 'paused') {
+      const next = queue.shift();
+      if (next === undefined) {
+        const item = await Promise.race([new Promise<Run>((resolve) => { wake = () => resolve(queue.shift() as Run); }), aborted]);
+        if (item === undefined) return;
+        current = item;
+      } else {
+        current = next;
+      }
+      yield current;
+    }
+  } finally {
+    unsubscribe();
+  }
+}
+
+describe('Runner (serial subagent loop)', () => {
+  test('seed-shaped graph runs node by node: outputs flow down the edges, child ids are recorded, run is done', async () => {
+    const spawner = fakeSpawner();
+    spawner.auto = (spec) => ({ stopReason: 'completed', structured: { outcome: 'done', text: `out:${spec.nodeId}`, reason: '', attempted: '', partial: '', question: '' } });
+    const h = harness(spawner);
+    const graph = await h.graphs.save(seedLikeGraph());
+    const started = await h.runner.start('sess-1', graph.id, { n1: 'the input' });
+    assert.ok(started.ok);
+    await settle();
+    const run = h.runs.get(started.ok ? started.run.id : '')!;
+    assert.equal(run.status, 'done', run.error);
+    assert.deepEqual(spawner.calls.map((c) => c.spec.nodeId), ['n2', 'n3'], 'topological order, one node at a time');
+    assert.deepEqual(spawner.calls.map((c) => c.spec.name).map((n) => n.replace(/-[0-9a-z]{1,4}$/, '')), ['node-n2', 'node-n3'], 'run-unique suffix');
+    const [a, b] = spawner.calls;
+    assert.ok(a && b);
+    assert.ok(!a.spec.user.includes('the input') === false, 'A has no upstream section but its task template is resolved');
+    assert.match(a.spec.user, /A task the input/);
+    assert.equal(a.spec.system, 'role A');
+    assert.match(b.spec.user, /# 上游输入[\s\S]*## A[\s\S]*out:n2/, 'B receives A’s output');
+    assert.match(b.spec.user, /B task out:n2/);
+    assert.equal(b.spec.model, 'm-b');
+    assert.equal(b.spec.preset, 'standard');
+    assert.equal(run.nodes.n1?.output, 'the input');
+    assert.equal(run.nodes.n2?.output, 'out:n2');
+    assert.equal(run.nodes.n2?.childSessionId, 'child-n2');
+    assert.equal(run.nodes.n3?.childSessionId, 'child-n3');
+    assert.match(run.nodes.n4?.output ?? '', /out:n3/, 'output node renders its upstream');
+    assert.ok(Object.values(run.nodes).every((n) => n.status === 'done'));
+    assert.equal(h.runs.isSessionBusy('sess-1'), false);
+  });
+
+  test('a child that finishes without a structured submission is done with a NO_SUBMIT warning and the assistant text', async () => {
+    const spawner = fakeSpawner();
+    spawner.auto = () => ({ stopReason: 'completed', text: 'plain answer' });
+    const h = harness(spawner);
+    const graph = await h.graphs.save(seedLikeGraph());
+    const started = await h.runner.start('s', graph.id, { n1: 'x' });
+    assert.ok(started.ok);
+    await settle();
+    const run = h.runs.get(started.run.id)!;
+    assert.equal(run.status, 'done');
+    assert.equal(run.nodes.n2?.status, 'done');
+    assert.equal(run.nodes.n2?.warning, 'NO_SUBMIT');
+    assert.equal(run.nodes.n2?.output, 'plain answer');
+  });
+
+  test('an escalation goes through the chain: a supervisor that gives up bubbles to the human layer, which parks the node', async () => {
+    const spawner = fakeSpawner();
+    spawner.auto = () => ({ stopReason: 'completed', structured: { outcome: 'escalate', text: '', reason: 'no data', attempted: 'tried', partial: 'half', question: '' } });
+    // No decision scripted → the supervisor "did not decide" → give_up → next layer (human).
+    const h = harness(spawner);
+    const graph = await h.graphs.save(seedLikeGraph());
+    const started = await h.runner.start('s', graph.id, { n1: 'x' });
+    assert.ok(started.ok);
+    await settle();
+    const run = h.runs.get(started.run.id)!;
+    assert.equal(run.status, 'running', 'the run waits for the human');
+    assert.equal(run.nodes.n2?.status, 'waiting_human');
+    assert.equal(spawner.decisions.length, 1, 'one supervisor call');
+    assert.match(spawner.decisions[0]!.user, /它停下来的原因\nno data/, 'the supervisor got the packet');
+    assert.match(spawner.decisions[0]!.user, /它目前的部分产出\nhalf/);
+    assert.match(spawner.decisions[0]!.system, /监督者/, 'the default supervisor role');
+    assert.match(spawner.decisions[0]!.title, /监督者 · /, 'the catalog label marks the supervisor');
+    assert.match(spawner.decisions[0]!.name, /^node-supervisor-n2-/, 'the child name marks the supervisor');
+    assert.equal(spawner.decisions[0]!.maxTokens, SUPERVISOR_MAX_TOKENS, 'a supervisor never inherits a node’s output budget (F67)');
+    assert.ok(spawner.decisions[0]!.maxTokens <= 65_536, 'and stays under the lowest provider cap');
+    const escalations = run.nodes.n2!.escalations;
+    assert.equal(escalations.length, 2, 'AI layer record + human layer record');
+    assert.equal(escalations[0]?.layer, 0);
+    assert.deepEqual(escalations[0]?.decision, { action: 'give_up', reason: '监督者未完成（error：no supervisor scripted）' }, 'an undecided supervisor is a give_up carrying the cause');
+    assert.equal(escalations[0]?.supervisorSessionId, `sup-${spawner.decisions[0]!.name}`);
+    assert.equal(escalations[1]?.layer, 1);
+    assert.equal(escalations[1]?.decision, undefined, 'waiting for the human');
+    assert.equal(run.nodes.n3?.status, 'pending');
+  });
+  test('a child error (stopReason error) fails the node with a readable code', async () => {
+    const spawner = fakeSpawner();
+    spawner.auto = () => ({ stopReason: 'error', text: '', diagnostic: 'provider down' });
+    const h = harness(spawner);
+    const graph = await h.graphs.save(seedLikeGraph());
+    const started = await h.runner.start('s', graph.id, { n1: 'x' });
+    assert.ok(started.ok);
+    await settle();
+    const run = h.runs.get(started.run.id)!;
+    assert.equal(run.status, 'failed');
+    assert.equal(run.nodes.n2?.error, 'CHILD_error: provider down');
+    assert.equal(run.error, 'CHILD_error@n2');
+  });
+
+  test('S5-3 budget exhaustion is an automatic escalation, not a failure: steps / repeat / timeout carry a [预算] reason into the chain', async () => {
+    // Chain [ai] only, the supervisor guides once → the node re-runs and completes.
+    const chain = { maxEscalations: 3, layers: [{ kind: 'ai' as const, model: '', role: '' }] };
+    let guides = 0;
+    const scripted = (): DecisionOutcome => ({ stopReason: 'completed', decision: { action: 'guide', guidance: `budget advice ${++guides}` } });
+
+    // (1) step budget: the child is cancelled by the pre-step guard; the spawner reports a budget outcome.
+    const steps = fakeSpawner();
+    steps.auto = (spec) => spec.nodeId === 'n2' && guides === 0
+      ? { stopReason: 'budget', text: 'partial after 3 steps', budget: { kind: 'steps', detail: '步数达到上限 3', steps: 4, elapsedMs: 1200 } }
+      : { stopReason: 'completed', structured: { outcome: 'done', text: 'done after guidance', reason: '', attempted: '', partial: '', question: '' } };
+    steps.scriptedDecision = scripted;
+    const hs = harness(steps);
+    const gs = await hs.graphs.save(seedLikeGraph());
+    const ss = await hs.runner.start('s', gs.id, { n1: 'x' }, { chain });
+    assert.ok(ss.ok);
+    await settle();
+    const runS = hs.runs.get(ss.run.id)!;
+    assert.equal(runS.status, 'done', 'the guided re-run completed the node');
+    assert.equal(runS.nodes.n2?.escalations.length, 1);
+    assert.match(runS.nodes.n2?.escalations[0]?.reason ?? '', /^\[预算\] 步数达到上限 3$/);
+    assert.match(runS.nodes.n2?.escalations[0]?.packet?.attempted ?? '', /由系统上报/);
+    assert.match(runS.nodes.n2?.escalations[0]?.packet?.partialOutput ?? '', /partial after 3 steps/, 'what the child had so far travels as the partial output');
+    assert.deepEqual(runS.nodes.n2?.budgetUsage, { steps: 4, elapsedMs: 1200 });
+    assert.match(steps.decisions[0]!.user, /\[预算\] 步数达到上限 3/, 'the supervisor sees it was a budget cut-off');
+    assert.match(steps.calls[1]!.spec.user, /budget advice 1/);
+
+    // (2) repeat guard: same tool + same arguments three times in a row.
+    const repeat = fakeSpawner();
+    repeat.auto = (spec) => spec.nodeId === 'n2' && guides === 1
+      ? { stopReason: 'budget', text: '', budget: { kind: 'repeat', detail: '重复调用 read 3 次（参数相同）', steps: 3, elapsedMs: 900 } }
+      : { stopReason: 'completed', structured: { outcome: 'done', text: 'ok', reason: '', attempted: '', partial: '', question: '' } };
+    repeat.scriptedDecision = scripted;
+    const hr = harness(repeat);
+    const gr = await hr.graphs.save(seedLikeGraph());
+    const sr = await hr.runner.start('s', gr.id, { n1: 'x' }, { chain });
+    assert.ok(sr.ok);
+    await settle();
+    assert.match(hr.runs.get(sr.run.id)?.nodes.n2?.escalations[0]?.reason ?? '', /^\[预算\] 重复调用 read 3 次/);
+    assert.equal(hr.runs.get(sr.run.id)?.status, 'done');
+
+    // (3) timeout: the runner's own timer cancels the child (aborted), which becomes a timeout escalation.
+    const slow = fakeSpawner(); // the first child hangs until cancelled; the re-run completes at once
+    let slowCalls = 0;
+    slow.auto = (spec) => {
+      if (spec.nodeId === 'n2' && slowCalls++ === 0) return new Promise<ChildOutcome>(() => undefined);
+      return { stopReason: 'completed', structured: { outcome: 'done', text: 'fast this time', reason: '', attempted: '', partial: '', question: '' } };
+    };
+    slow.scriptedDecision = scripted;
+    const ht = harness(slow);
+    const base = seedLikeGraph();
+    const g3 = updateNode(base, 'n2', { args: { ...base.nodes.find((n) => n.id === 'n2')!.args, budget: { maxSteps: 40, maxTokens: 4096, timeoutMs: 50 } } });
+    const gt = await ht.graphs.save(g3);
+    const st = await ht.runner.start('s', gt.id, { n1: 'x' }, { chain });
+    assert.ok(st.ok);
+    await settle();
+    assert.equal(ht.timers[0]?.ms, 50, 'the deadline is the node budget’s timeout');
+    ht.fire();
+    await settle();
+    const runT = ht.runs.get(st.run.id)!;
+    assert.equal(runT.nodes.n2?.escalations.length, 1, 'the timed-out attempt escalated');
+    assert.match(runT.nodes.n2?.escalations[0]?.reason ?? '', /^\[预算\] 超过时长上限 0 秒/, 'a 50 ms budget reads as 0 whole seconds');
+    assert.equal(slow.calls[0]!.cancelled(), true, 'the child was cancelled by the timer');
+    assert.equal(runT.status, 'done', 'the re-run completed under the same budget');
+    assert.equal(runT.nodes.n2?.output, 'fast this time');
+    assert.equal(guides, 3, 'three escalations, three guides');
+  });
+
+  test('S5-3: with the chain exhausted a budget escalation fails the node with the [预算] reason; a budget hit parks on the human layer like any escalation', async () => {
+    // No AI layer: a budget escalation parks on the human.
+    const spawner = fakeSpawner();
+    spawner.auto = () => ({ stopReason: 'budget', text: 'partial', budget: { kind: 'steps', detail: '步数达到上限 40', steps: 41, elapsedMs: 5 } });
+    const h = harness(spawner);
+    const graph = await h.graphs.save(seedLikeGraph());
+    const started = await h.runner.start('s', graph.id, { n1: 'x' });
+    assert.ok(started.ok);
+    await settle();
+    const run = h.runs.get(started.run.id)!;
+    assert.equal(run.nodes.n2?.status, 'waiting_human', 'the human decides what to do with a budget cut-off');
+    assert.match(run.nodes.n2?.escalations[0]?.reason ?? '', /^\[预算\] 步数达到上限 40$/);
+    assert.deepEqual(run.nodes.n2?.budgetUsage, { steps: 41, elapsedMs: 5 });
+    // Chain with no layers at all: exhaustion → failed, reason preserved.
+    const bare = fakeSpawner();
+    bare.auto = () => ({ stopReason: 'budget', text: '', budget: { kind: 'timeout', detail: '超过时长上限 1 秒', steps: 2, elapsedMs: 1000 } });
+    const h2 = harness(bare);
+    const g2 = await h2.graphs.save(seedLikeGraph());
+    const s2 = await h2.runner.start('s', g2.id, { n1: 'x' }, { chain: { maxEscalations: 0, layers: [] } });
+    assert.ok(s2.ok);
+    await settle();
+    const run2 = h2.runs.get(s2.run.id)!;
+    assert.equal(run2.status, 'failed');
+    assert.equal(run2.nodes.n2?.status, 'failed');
+    assert.match(run2.nodes.n2?.error ?? '', /^ESCALATE: 冒泡链耗尽：\[预算\] 超过时长上限 1 秒$/);
+    assert.deepEqual(run2.nodes.n2?.budgetUsage, { steps: 2, elapsedMs: 1000 });
+  });
+
+  test('stop mid-run cancels the live child, marks it stopped, and skips everything after it', async () => {
+    const spawner = fakeSpawner(); // children hang until cancelled
+    const h = harness(spawner);
+    const graph = await h.graphs.save(seedLikeGraph());
+    const started = await h.runner.start('s', graph.id, { n1: 'x' });
+    assert.ok(started.ok);
+    await settle();
+    assert.equal(spawner.calls.length, 1, 'A is running, B has not started');
+    const stopped = h.runner.stop(started.run.id);
+    assert.ok(stopped.ok);
+    assert.equal(stopped.run.status, 'stopped');
+    assert.equal(spawner.calls[0]?.cancelled(), true, 'the live child was cancelled');
+    await settle();
+    const run = h.runs.get(started.run.id)!;
+    assert.equal(run.status, 'stopped');
+    assert.equal(run.nodes.n2?.status, 'failed');
+    assert.equal(run.nodes.n2?.error, 'STOPPED');
+    assert.equal(run.nodes.n3?.status, 'skipped');
+    assert.equal(run.nodes.n4?.status, 'skipped');
+    assert.equal(spawner.calls.length, 1, 'no further child is spawned after a stop');
+  });
+
+  test('a node that exceeds its timeout is cancelled by the timer and escalates with a [预算] reason (S5-3)', async () => {
+    const spawner = fakeSpawner();
+    const h = harness(spawner);
+    const graph = await h.graphs.save(seedLikeGraph());
+    const started = await h.runner.start('s', graph.id, { n1: 'x' });
+    assert.ok(started.ok);
+    await settle();
+    assert.equal(h.timers[0]?.ms, 20 * 60 * 1000, 'the deadline is the node budget’s timeout');
+    h.fire(); // drains the pending timers
+    await settle();
+    const run = h.runs.get(started.run.id)!;
+    assert.equal(spawner.calls[0]?.cancelled(), true);
+    assert.equal(run.status, 'running', 'the chain parks the node on the human layer');
+    assert.equal(run.nodes.n2?.status, 'waiting_human');
+    assert.match(run.nodes.n2?.escalations[0]?.reason ?? '', /^\[预算\] 超过时长上限 1200 秒$/);
+    assert.equal(h.timers.length, 0, 'no deadline timer is armed while the node is parked');
+  });
+  test('S5-4 parallel waves: parallelSafe siblings of one wave run together; non-safe ones stay sequential; the join waits for both', async () => {
+    // input(n1) → b(n2) , c(n3) → output(n4); b and c are both fed by n1 and both feed n4.
+    const diamond = (): Graph => {
+      let g = createGraph('diamond', 1);
+      g = ok(addNode(g, 'input', [0, 0], 1)).graph;
+      const b = ok(addNode(g, 'agent', [220, -80], 1));
+      g = updateNode(b.graph, b.node.id, { title: 'B', args: { ...b.node.args, role: 'rb', task: 'B {{n1}}', parallelSafe: true } }, 1);
+      const c = ok(addNode(g, 'agent', [220, 80], 1));
+      g = updateNode(c.graph, c.node.id, { title: 'C', args: { ...c.node.args, role: 'rc', task: 'C {{n1}}', parallelSafe: true } }, 1);
+      const out = ok(addNode(g, 'output', [440, 0], 1));
+      g = out.graph;
+      g = ok(connect(g, 'n1', 'n2', 1));
+      g = ok(connect(g, 'n1', 'n3', 1));
+      g = ok(connect(g, 'n2', 'n4', 1));
+      g = ok(connect(g, 'n3', 'n4', 1));
+      return g;
+    };
+    const done = (text: string): ChildOutcome => ({ stopReason: 'completed', structured: { outcome: 'done', text, reason: '', attempted: '', partial: '', question: '' } });
+    const releaseAll = (spawner: ReturnType<typeof fakeSpawner>) => { for (const c of spawner.calls) c.resolve(done(`out:${c.spec.nodeId}`)); };
+
+    // (1) parallel: both children exist (running) before either is released.
+    const par = fakeSpawner(); // children hang until the test releases them
+    const hp = harness(par);
+    const gp = await hp.graphs.save(diamond());
+    const sp = await hp.runner.start('s', gp.id, { n1: 'x' });
+    assert.ok(sp.ok);
+    await settle();
+    assert.deepEqual(par.calls.map((c) => c.spec.nodeId), ['n2', 'n3'], 'both siblings started before either finished');
+    const running = hp.runs.get(sp.run.id)!;
+    assert.equal(running.nodes.n2?.status, 'running');
+    assert.equal(running.nodes.n3?.status, 'running');
+    assert.equal(running.nodes.n4?.status, 'pending', 'the join waits');
+    assert.match(par.calls[0]!.spec.user, /并行运行[\s\S]*只读取文件/, 'a parallelSafe node is told it shares the workspace');
+    releaseAll(par);
+    await settle();
+    const doneRun = hp.runs.get(sp.run.id)!;
+    assert.equal(doneRun.status, 'done');
+    assert.match(doneRun.nodes.n4?.output ?? '', /out:n2[\s\S]*out:n3/, 'the output node saw both branches');
+
+    // (2) sequential: without parallelSafe the second child starts only after the first completes.
+    const seq = fakeSpawner();
+    const hs = harness(seq);
+    const gs = await hs.graphs.save(updateNode(diamond(), 'n2', { args: { ...diamond().nodes.find((n) => n.id === 'n2')!.args, parallelSafe: false } }));
+    const ss = await hs.runner.start('s', gs.id, { n1: 'x' });
+    assert.ok(ss.ok);
+    await settle();
+    assert.deepEqual(seq.calls.map((c) => c.spec.nodeId), ['n2'], 'n3 waits for n2');
+    seq.calls[0]!.resolve(done('b'));
+    await settle();
+    assert.deepEqual(seq.calls.map((c) => c.spec.nodeId), ['n2', 'n3']);
+    releaseAll(seq);
+    await settle();
+    assert.equal(hs.runs.get(ss.run.id)?.status, 'done');
+    assert.ok(!seq.calls[0]!.spec.user.includes('并行运行'), 'a sequential node gets no parallel reminder');
+  });
+
+  test('S5-4: one branch failing does not cancel its sibling; the join is skipped and the run fails; cap 1 degrades to sequential; stop cancels all', async () => {
+    const diamond = (): Graph => {
+      let g = createGraph('diamond', 1);
+      g = ok(addNode(g, 'input', [0, 0], 1)).graph;
+      const b = ok(addNode(g, 'agent', [220, -80], 1));
+      g = updateNode(b.graph, b.node.id, { title: 'B', args: { ...b.node.args, role: 'rb', task: 'B {{n1}}', parallelSafe: true } }, 1);
+      const c = ok(addNode(g, 'agent', [220, 80], 1));
+      g = updateNode(c.graph, c.node.id, { title: 'C', args: { ...c.node.args, role: 'rc', task: 'C {{n1}}', parallelSafe: true } }, 1);
+      const out = ok(addNode(g, 'output', [440, 0], 1));
+      g = out.graph;
+      g = ok(connect(g, 'n1', 'n2', 1));
+      g = ok(connect(g, 'n1', 'n3', 1));
+      g = ok(connect(g, 'n2', 'n4', 1));
+      g = ok(connect(g, 'n3', 'n4', 1));
+      return g;
+    };
+    const done = (text: string): ChildOutcome => ({ stopReason: 'completed', structured: { outcome: 'done', text, reason: '', attempted: '', partial: '', question: '' } });
+
+    // (1) b fails, c still finishes
+    const fail = fakeSpawner();
+    const hf = harness(fail);
+    const gf = await hf.graphs.save(diamond());
+    const sf = await hf.runner.start('s', gf.id, { n1: 'x' });
+    assert.ok(sf.ok);
+    await settle();
+    fail.calls[0]!.resolve({ stopReason: 'error', text: '', diagnostic: 'boom' });
+    await settle();
+    assert.equal(fail.calls[1]!.cancelled(), false, 'the sibling was not cancelled');
+    fail.calls[1]!.resolve(done('c fine'));
+    await settle();
+    const run = hf.runs.get(sf.run.id)!;
+    assert.equal(run.status, 'failed');
+    assert.equal(run.error, 'CHILD_error@n2');
+    assert.equal(run.nodes.n3?.status, 'done', 'the sibling completed on its own');
+    assert.equal(run.nodes.n3?.output, 'c fine');
+    assert.equal(run.nodes.n4?.status, 'skipped', 'the join never ran');
+
+    // (2) cap 1 → sequential
+    const cap1 = fakeSpawner();
+    cap1.auto = (spec) => done(`o:${spec.nodeId}`);
+    const h1 = harness(cap1, { parallelCap: 1 });
+    const g1 = await h1.graphs.save(diamond());
+    const s1 = await h1.runner.start('s', g1.id, { n1: 'x' });
+    assert.ok(s1.ok);
+    await settle();
+    assert.equal(h1.runs.get(s1.run.id)?.status, 'done');
+    const order = cap1.calls.map((c) => c.spec.nodeId);
+    assert.deepEqual(order, ['n2', 'n3'], 'still both run, just not at the same time');
+
+    // (3) stop while both run → both cancelled
+    const stop = fakeSpawner();
+    const hst = harness(stop);
+    const gst = await hst.graphs.save(diamond());
+    const sst = await hst.runner.start('s', gst.id, { n1: 'x' });
+    assert.ok(sst.ok);
+    await settle();
+    assert.equal(stop.calls.length, 2);
+    assert.ok(hst.runner.stop(sst.run.id).ok);
+    await settle();
+    assert.deepEqual(stop.calls.map((c) => c.cancelled()), [true, true], 'every running child is interrupted');
+    assert.equal(hst.runs.get(sst.run.id)?.status, 'stopped');
+  });
+
+  test('runWithCap respects the cap, keeps order, and never leaves a task behind on rejection', async () => {
+    let inFlight = 0;
+    let peak = 0;
+    const task = (id: number, ms: number) => async (): Promise<string> => {
+      inFlight++;
+      peak = Math.max(peak, inFlight);
+      await new Promise((r) => setTimeout(r, ms));
+      inFlight--;
+      return `t${id}`;
+    };
+    const out = await runWithCap([task(1, 10), task(2, 5), task(3, 1), task(4, 1)], 2);
+    assert.deepEqual(out, ['t1', 't2', 't3', 't4'], 'results in task order');
+    assert.ok(peak <= 2, `cap honoured (peak ${peak})`);
+    const failing = [async () => 'a', async () => { throw new Error('x'); }, async () => 'c'];
+    await assert.rejects(runWithCap(failing, 3), /x/);
+    assert.deepEqual(await runWithCap([], 3), []);
+    assert.deepEqual(await runWithCap([async () => 1], 0), [1], 'cap < 1 is treated as 1');
+  });
+
+  test('step and tool observers update the node record while the child runs', async () => {
+    const spawner = fakeSpawner();
+    const h = harness(spawner);
+    const graph = await h.graphs.save(seedLikeGraph());
+    const started = await h.runner.start('s', graph.id, { n1: 'x' });
+    assert.ok(started.ok);
+    await settle();
+    spawner.calls[0]!.observers.onStep(1);
+    spawner.calls[0]!.observers.onTool('read');
+    spawner.calls[0]!.observers.onStep(2);
+    const node = h.runs.get(started.run.id)!.nodes.n2!;
+    assert.equal(node.steps, 2);
+    assert.equal(node.lastTool, 'read');
+    spawner.calls[0]!.resolve({ stopReason: 'completed', structured: { outcome: 'done', text: 'ok', reason: '', attempted: '', partial: '', question: '' } });
+    await settle();
+    assert.equal(spawner.calls.length, 2, 'B starts once A is done');
+    spawner.calls[1]!.resolve({ stopReason: 'completed', structured: { outcome: 'done', text: 'ok', reason: '', attempted: '', partial: '', question: '' } });
+    await settle();
+    assert.equal(h.runs.get(started.run.id)?.status, 'done');
+  });
+
+  test('a spawn failure (parent offline) fails the node without ever recording a child id', async () => {
+    const spawner: Spawner = {
+      async spawn() {
+        throw new SpawnError('PARENT_OFFLINE', 'orchestrating session s has no live agent');
+      },
+      async decide() {
+        throw new SpawnError('PARENT_OFFLINE', 'orchestrating session s has no live agent');
+      },
+    };
+    const h = harness(spawner);
+    const graph = await h.graphs.save(seedLikeGraph());
+    const started = await h.runner.start('s', graph.id, { n1: 'x' });
+    assert.ok(started.ok);
+    await settle();
+    const run = h.runs.get(started.run.id)!;
+    assert.equal(run.status, 'failed');
+    assert.equal(run.nodes.n2?.status, 'failed');
+    assert.match(run.nodes.n2?.error ?? '', /^PARENT_OFFLINE/);
+    assert.equal(run.nodes.n2?.childSessionId, undefined);
+  });
+
+  test('an input node’s default value is used when the run supplies none', async () => {
+    const spawner = fakeSpawner();
+    spawner.auto = (spec) => ({ stopReason: 'completed', structured: { outcome: 'done', text: `o:${spec.nodeId}`, reason: '', attempted: '', partial: '', question: '' } });
+    const h = harness(spawner);
+    let g = seedLikeGraph();
+    const input = g.nodes.find((n) => n.id === 'n1')!;
+    if (input.op === 'input') g = updateNode(g, 'n1', { args: { ...input.args, value: 'default value' } }, 1);
+    const graph = await h.graphs.save(g);
+    const started = await h.runner.start('s', graph.id, {});
+    assert.ok(started.ok);
+    await settle();
+    assert.equal(h.runs.get(started.run.id)?.nodes.n1?.output, 'default value');
+  });
+
+  test('a schema child that ends without submitting is reported as error without diagnostic: kept as done + NO_SUBMIT, while a real error still fails', async () => {
+    const unsubmitted = fakeSpawner();
+    unsubmitted.auto = () => ({ stopReason: 'error', text: 'here is my answer anyway' });
+    const h = harness(unsubmitted);
+    const graph = await h.graphs.save(seedLikeGraph());
+    const started = await h.runner.start('s', graph.id, { n1: 'x' });
+    assert.ok(started.ok);
+    await settle();
+    const run = h.runs.get(started.run.id)!;
+    assert.equal(run.status, 'done');
+    assert.equal(run.nodes.n2?.status, 'done');
+    assert.equal(run.nodes.n2?.warning, 'NO_SUBMIT');
+    assert.equal(run.nodes.n2?.output, 'here is my answer anyway');
+
+    const realError = fakeSpawner();
+    realError.auto = () => ({ stopReason: 'error', text: 'partial text', diagnostic: 'provider down' });
+    const h2 = harness(realError);
+    const g2 = await h2.graphs.save(seedLikeGraph());
+    const s2 = await h2.runner.start('s', g2.id, { n1: 'x' });
+    assert.ok(s2.ok);
+    await settle();
+    assert.equal(h2.runs.get(s2.run.id)?.nodes.n2?.status, 'failed');
+    assert.equal(h2.runs.get(s2.run.id)?.nodes.n2?.error, 'CHILD_error: provider down');
+  });
+
+  test('the terminal frame already carries every node’s final state (watchRun ends on the first non-running frame)', async () => {
+    const spawner = fakeSpawner();
+    spawner.auto = () => ({ stopReason: 'completed', structured: { outcome: 'escalate', text: '', reason: 'nope', attempted: '', partial: '', question: '' } });
+    // A chain with no human layer: the give_up exhausts it at once.
+    const h = harness(spawner);
+    const graph = await h.graphs.save(seedLikeGraph());
+    const started = await h.runner.start('s', graph.id, { n1: 'x' }, { chain: { maxEscalations: 3, layers: [{ kind: 'ai', model: '', role: '' }] } });
+    assert.ok(started.ok);
+    await settle();
+    const frames: Run[] = [];
+    const controller = new AbortController();
+    for await (const frame of collectFrames(h, started.run.id, controller.signal)) frames.push(frame);
+    const last = frames[frames.length - 1]!;
+    assert.equal(last.status, 'failed');
+    assert.equal(last.nodes.n2?.status, 'failed');
+    assert.match(last.nodes.n2?.error ?? '', /^ESCALATE: 冒泡链耗尽/);
+    assert.equal(last.nodes.n3?.status, 'skipped', 'downstream nodes are skipped in the terminal frame');
+    assert.equal(last.nodes.n4?.status, 'skipped');
+  });
+
+  test('AI layer: a guide decision re-runs the node with the supervisor’s guidance and it completes', async () => {
+    const spawner = fakeSpawner();
+    let asked = false;
+    spawner.auto = (spec) => {
+      if (spec.nodeId === 'n2' && !asked) {
+        asked = true;
+        return { stopReason: 'completed', structured: { outcome: 'escalate', text: '', reason: 'missing input format', attempted: 'tried json', partial: '', question: '' } };
+      }
+      return { stopReason: 'completed', structured: { outcome: 'done', text: spec.nodeId === 'n2' ? 'guided output' : `out:${spec.nodeId}`, reason: '', attempted: '', partial: '', question: '' } };
+    };
+    spawner.scriptedDecision = () => ({ stopReason: 'completed', decision: { action: 'guide', guidance: '输入是 Markdown，按 ## 标题分段解析。' } });
+    const h = harness(spawner);
+    const graph = await h.graphs.save(seedLikeGraph());
+    const started = await h.runner.start('s', graph.id, { n1: 'x' });
+    assert.ok(started.ok);
+    await settle();
+    const run = h.runs.get(started.run.id)!;
+    assert.equal(run.status, 'done');
+    assert.equal(run.nodes.n2?.status, 'done');
+    assert.equal(run.nodes.n2?.output, 'guided output');
+    assert.equal(run.nodes.n2?.escalations.length, 1, 'one escalation, decided by the AI layer');
+    assert.deepEqual(run.nodes.n2?.escalations[0]?.decision, { action: 'guide', guidance: '输入是 Markdown，按 ## 标题分段解析。' });
+    assert.equal(spawner.decisions.length, 1);
+    assert.equal(spawner.calls.length, 3, 'n2 asked, n2 re-ran with the guidance, n3 ran');
+    const rerun = spawner.calls[1]!.spec;
+    assert.equal(rerun.nodeId, 'n2');
+    assert.match(rerun.user, /【上级指导】\n输入是 Markdown/, 'the guidance is handed to the re-run');
+    assert.match(rerun.user, /missing input format/, 'so is what went wrong');
+    assert.equal(h.runs.isSessionBusy('s'), false);
+  });
+
+  test('AI layer: a reassign decision re-runs the node with the new role/task (and model), keeping the old child id in the record', async () => {
+    const spawner = fakeSpawner();
+    let asked = false;
+    spawner.auto = (spec) => {
+      if (spec.nodeId === 'n2' && !asked) {
+        asked = true;
+        return { stopReason: 'completed', structured: { outcome: 'escalate', text: '', reason: 'cannot write poetry', attempted: '', partial: '', question: '' } };
+      }
+      return { stopReason: 'completed', structured: { outcome: 'done', text: `by ${spec.model || 'inherited'}: ${spec.system.slice(0, 12)}`, reason: '', attempted: '', partial: '', question: '' } };
+    };
+    spawner.scriptedDecision = () => ({ stopReason: 'completed', decision: { action: 'reassign', model: 'poet-model', role: 'You are a poet.', task: 'Write a haiku about {{n1}}.' } });
+    const h = harness(spawner);
+    const graph = await h.graphs.save(seedLikeGraph());
+    const started = await h.runner.start('s', graph.id, { n1: 'x' });
+    assert.ok(started.ok);
+    await settle();
+    const run = h.runs.get(started.run.id)!;
+    assert.equal(run.status, 'done');
+    const firstChild = run.nodes.n2?.escalations[0]?.packet?.nodeId;
+    void firstChild;
+    assert.deepEqual(run.nodes.n2?.escalations[0]?.decision, { action: 'reassign', model: 'poet-model', role: 'You are a poet.', task: 'Write a haiku about {{n1}}.' });
+    const rerun = spawner.calls[1]!.spec;
+    assert.equal(rerun.model, 'poet-model', 'the model override reaches the spawner');
+    assert.equal(rerun.system, 'You are a poet.');
+    assert.match(rerun.user, /Write a haiku about x\./, 'the new task is template-resolved against the upstream outputs');
+    assert.match(run.nodes.n2?.output ?? '', /^by poet-model/, 'downstream got the reassigned child’s output');
+    assert.equal(run.nodes.n3?.status, 'done');
+  });
+
+  test('AI layer: a supervisor that fails to start, errors, or answers off-schema is a give_up with the cause; a guide with empty guidance is no decision', async () => {
+    const escalate = (spec: ChildSpec) => spec.nodeId === 'n2'
+      ? { stopReason: 'completed' as const, structured: { outcome: 'escalate' as const, text: '', reason: 'stuck', attempted: '', partial: '', question: '' } }
+      : { stopReason: 'completed' as const, structured: { outcome: 'done' as const, text: 'o', reason: '', attempted: '', partial: '', question: '' } };
+    // (1) off-schema answer
+    const a = fakeSpawner();
+    a.auto = escalate;
+    a.scriptedDecision = () => ({ stopReason: 'completed' });
+    const ha = harness(a);
+    const ga = await ha.graphs.save(seedLikeGraph());
+    const sa = await ha.runner.start('s', ga.id, { n1: 'x' }, { chain: { maxEscalations: 3, layers: [{ kind: 'ai', model: '', role: '' }] } });
+    assert.ok(sa.ok);
+    await settle();
+    assert.equal(ha.runs.get(sa.run.id)?.nodes.n2?.status, 'failed');
+    assert.match(ha.runs.get(sa.run.id)?.nodes.n2?.error ?? '', /监督者未给出有效决定/);
+    // (2) errored supervisor
+    const b = fakeSpawner();
+    b.auto = escalate;
+    b.scriptedDecision = () => ({ stopReason: 'error', diagnostic: 'provider down' });
+    const hb = harness(b);
+    const gb = await hb.graphs.save(seedLikeGraph());
+    const sb = await hb.runner.start('s', gb.id, { n1: 'x' }, { chain: { maxEscalations: 3, layers: [{ kind: 'ai', model: '', role: '' }] } });
+    assert.ok(sb.ok);
+    await settle();
+    assert.match(hb.runs.get(sb.run.id)?.nodes.n2?.error ?? '', /监督者未完成（error：provider down）/);
+    // (3) supervisor cannot start (spawner throws)
+    const c = fakeSpawner();
+    c.auto = escalate;
+    c.decide = async () => { throw new SpawnError('START_FAILED', 'no live root'); };
+    const hc = harness(c);
+    const gc = await hc.graphs.save(seedLikeGraph());
+    const sc = await hc.runner.start('s', gc.id, { n1: 'x' }, { chain: { maxEscalations: 3, layers: [{ kind: 'ai', model: '', role: '' }] } });
+    assert.ok(sc.ok);
+    await settle();
+    assert.match(hc.runs.get(sc.run.id)?.nodes.n2?.error ?? '', /监督者无法启动（START_FAILED: no live root）/);
+    // (4) guide with blank guidance is not a decision
+    assert.equal(parseDecision({ action: 'guide', guidance: '   ' }), undefined);
+    assert.equal(parseDecision('nope'), undefined);
+    assert.equal(parseDecision({ action: 'give_up' })?.action, 'give_up');
+  });
+
+  test('per-node supervisor config (S5-2): the node’s model beats the chain layer’s, and its notes are appended to the built-in role', async () => {
+    const chain = { maxEscalations: 3, layers: [{ kind: 'ai' as const, model: 'chain-model', role: 'chain role' }, { kind: 'human' as const }] };
+    const escalate = (spec: ChildSpec): ChildOutcome => spec.nodeId === 'n2'
+      ? { stopReason: 'completed', structured: { outcome: 'escalate', text: '', reason: 'stuck', attempted: '', partial: '', question: 'q' } }
+      : { stopReason: 'completed', structured: { outcome: 'done', text: 'o', reason: '', attempted: '', partial: '', question: '' } };
+    const giveUp = () => ({ stopReason: 'completed' as const, decision: { action: 'give_up' as const, reason: 'to the human' } });
+
+    // (1) No node override: the chain layer's model and role are used, no notes block.
+    const a = fakeSpawner();
+    a.auto = escalate;
+    a.scriptedDecision = giveUp;
+    const ha = harness(a);
+    const ga = await ha.graphs.save(seedLikeGraph());
+    const sa = await ha.runner.start('s', ga.id, { n1: 'x' }, { chain });
+    assert.ok(sa.ok);
+    await settle();
+    assert.equal(a.decisions[0]!.model, 'chain-model');
+    assert.match(a.decisions[0]!.system, /^你是一名 AI 工作流的监督者/, 'the built-in role always leads');
+    assert.match(a.decisions[0]!.system, /# 冒泡链对这个监督者的要求\nchain role/, 'the chain role is layered on top');
+    assert.ok(!a.decisions[0]!.system.includes('关于这个节点的注意事项'), 'no notes block when the node has none');
+
+    // (2) The node pins its own supervisor model and writes notes.
+    const b = fakeSpawner();
+    b.auto = escalate;
+    b.scriptedDecision = giveUp;
+    const hb = harness(b);
+    const base = seedLikeGraph();
+    const g2 = updateNode(base, 'n2', { args: { ...base.nodes.find((n) => n.id === 'n2')!.args, supervisor: { model: 'node-sup-model', notes: '涉及需求取舍一律上冒' } } });
+    const gb = await hb.graphs.save(g2);
+    const sb = await hb.runner.start('s', gb.id, { n1: 'x' }, { chain });
+    assert.ok(sb.ok);
+    await settle();
+    const decided = b.decisions[0]!;
+    assert.equal(decided.model, 'node-sup-model', 'the node’s supervisor model wins over the chain layer’s');
+    assert.match(decided.system, /^你是一名 AI 工作流的监督者/, 'the built-in role still leads');
+    assert.match(decided.system, /# 冒泡链对这个监督者的要求\nchain role/, 'the chain role is still layered on top');
+    assert.match(decided.system, /关于这个节点的注意事项[^\n]*\n涉及需求取舍一律上冒/, 'the node notes are appended');
+    assert.match(decided.system, /信息不足时选择 give_up/, 'the built-in rule survives — no layer can drop it');
+    // The stored graph round-trips the config (fromJSON fills it for graphs saved before it existed).
+    const stored = hb.graphs.get(gb.id)!.nodes.find((n) => n.id === 'n2')!;
+    assert.deepEqual((stored.op === 'agent' ? stored.args.supervisor : undefined), { model: 'node-sup-model', notes: '涉及需求取舍一律上冒' });
+    const storedA = ha.graphs.get(ga.id)!.nodes.find((n) => n.id === 'n2')!;
+    assert.deepEqual((storedA.op === 'agent' ? storedA.args.supervisor : undefined), { model: '', notes: '' });
+  });
+
+  test('chain exhausted: repeated escalations past maxEscalations fail the node with the last reason', async () => {
+    const spawner = fakeSpawner();
+    let n = 0;
+    spawner.auto = (spec) => {
+      if (spec.nodeId === 'n2') {
+        n += 1;
+        return { stopReason: 'completed', structured: { outcome: 'escalate', text: '', reason: `stuck #${n}`, attempted: '', partial: '', question: '' } };
+      }
+      return { stopReason: 'completed', structured: { outcome: 'done', text: 'o', reason: '', attempted: '', partial: '', question: '' } };
+    };
+    // The supervisor always guides → the node re-runs → it escalates again. Chain [ai, human], max 2:
+    // #1 → layer 0 (guide) → #2 → layer 1 (human, park) → answer → #3 → layer 2 ≥ max → exhausted.
+    let guides = 0;
+    spawner.scriptedDecision = () => ({ stopReason: 'completed', decision: { action: 'guide', guidance: `try again ${++guides}` } });
+    const h = harness(spawner);
+    const graph = await h.graphs.save(seedLikeGraph());
+    const started = await h.runner.start('s', graph.id, { n1: 'x' }, { chain: { maxEscalations: 2, layers: [{ kind: 'ai', model: '', role: '' }, { kind: 'human' }] } });
+    assert.ok(started.ok);
+    await settle();
+    const runId = started.run.id;
+    assert.equal(h.runs.get(runId)?.nodes.n2?.status, 'waiting_human', 'the second escalation reached the human layer');
+    assert.equal(guides, 1, 'one guide before the human layer');
+    assert.ok((await h.runner.answer(runId, 'n2', 'go on')).ok);
+    await settle();
+    const run = h.runs.get(runId)!;
+    assert.equal(run.status, 'failed');
+    assert.equal(run.nodes.n2?.status, 'failed');
+    assert.match(run.nodes.n2?.error ?? '', /冒泡链耗尽：stuck #3/);
+    assert.equal(run.nodes.n2?.escalations.length, 2, 'two records: layer 0 and layer 1');
+    assert.equal(run.nodes.n3?.status, 'skipped');
+  });
+
+  test('human layer: an escalation with a question parks the node (after the AI layer gives up); answer() re-runs it with the decision; the node completes', async () => {
+    const spawner = fakeSpawner();
+    // The first child of n2 asks; the supervisor defers to the human; every re-run of n2 completes.
+    let asked = false;
+    spawner.auto = (spec) => {
+      if (spec.nodeId === 'n2' && !asked) {
+        asked = true;
+        return { stopReason: 'completed', structured: { outcome: 'escalate', text: '', reason: 'need confirmation', attempted: 'drafted', partial: 'draft v1', question: '确认这份需求？' } };
+      }
+      return { stopReason: 'completed', structured: { outcome: 'done', text: spec.nodeId === 'n2' ? 'confirmed output' : `out:${spec.nodeId}`, reason: '', attempted: '', partial: '', question: '' } };
+    };
+    spawner.scriptedDecision = () => ({ stopReason: 'completed', decision: { action: 'give_up', reason: '需求确认需由人拍板' } });
+    const h = harness(spawner);
+    const graph = await h.graphs.save(seedLikeGraph());
+    const started = await h.runner.start('s', graph.id, { n1: 'x' });
+    assert.ok(started.ok);
+    await settle();
+    const runId = started.run.id;
+    let run = h.runs.get(runId)!;
+    assert.equal(run.status, 'running');
+    assert.equal(run.nodes.n2?.status, 'waiting_human');
+    assert.equal(run.nodes.n2?.escalations.length, 2, 'AI layer (give_up) then human layer');
+    assert.equal(run.nodes.n2?.escalations[1]?.layer, 1, 'the default chain puts the human at layer 1');
+    assert.equal(run.nodes.n2?.escalations[1]?.packet?.question, '确认这份需求？');
+    assert.deepEqual(run.nodes.n2?.escalations[1]?.packet?.upstream.map((u) => u.nodeId), ['n1']);
+    assert.equal(run.nodes.n3?.status, 'pending', 'downstream waits');
+    assert.equal(spawner.calls.length, 1, 'no re-run before the answer');
+
+    // Refusals before answering.
+    assert.equal((await h.runner.answer(runId, 'n2', '   ')).ok, false, 'blank answer refused');
+    const notParked = await h.runner.answer(runId, 'n3', 'x');
+    assert.ok(!notParked.ok);
+    assert.equal(notParked.code, 'NOT_WAITING', 'a node that is not parked');
+    const noRun = await h.runner.answer('r_nope', 'n2', 'x');
+    assert.ok(!noRun.ok);
+    assert.equal(noRun.code, 'NOT_FOUND');
+
+    // Answer → the node is re-run as a NEW child whose prompt carries the question and the answer.
+    const answered = await h.runner.answer(runId, 'n2', '确认，按方案 A。');
+    assert.ok(answered.ok);
+    await settle();
+    run = h.runs.get(runId)!;
+    assert.deepEqual(run.nodes.n2?.escalations[1]?.decision, { action: 'answer', answer: '确认，按方案 A。' });
+    assert.equal(run.status, 'done');
+    assert.equal(run.nodes.n2?.status, 'done');
+    assert.equal(run.nodes.n2?.output, 'confirmed output');
+    assert.equal(run.nodes.n3?.status, 'done', 'downstream received the confirmed output');
+    assert.equal(spawner.calls.length, 3, 'n2 asked once, n2 re-ran once, n3 ran once');
+    const rerun = spawner.calls[1]!.spec;
+    assert.equal(rerun.nodeId, 'n2');
+    assert.match(rerun.user, /确认这份需求？/, 'the re-run prompt carries the question');
+    assert.match(rerun.user, /确认，按方案 A。/, 'the re-run prompt carries the answer');
+    assert.match(rerun.user, /draft v1/, 'the re-run prompt carries the partial output');
+    assert.match(rerun.user, /不要再问同一个问题/);
+    assert.notEqual(rerun.name, spawner.calls[0]!.spec.name, 'a re-run takes a fresh, unique child name');
+    assert.match(spawner.calls[2]!.spec.user, /confirmed output/);
+    assert.equal(h.runs.isSessionBusy('s'), false);
+  });
+
+  test('human layer: a re-run that asks again parks again; past maxEscalations the node fails', async () => {
+    const spawner = fakeSpawner();
+    let escalations = 0;
+    spawner.auto = (spec) => {
+      if (spec.nodeId === 'n2' && escalations < 10) {
+        escalations += 1;
+        return { stopReason: 'completed', structured: { outcome: 'escalate', text: '', reason: 'again', attempted: '', partial: '', question: `再确认一次？#${escalations}` } };
+      }
+      return { stopReason: 'completed', structured: { outcome: 'done', text: 'ok', reason: '', attempted: '', partial: '', question: '' } };
+    };
+    spawner.scriptedDecision = () => ({ stopReason: 'completed', decision: { action: 'give_up', reason: 'needs a human' } });
+    // Chain [ai, human] with maxEscalations 3: escalation 1 → ai(0) → human(1) park; answer → escalation 2 → ai(0)… 
+    // The layer index is the escalation count, so: #1 records 0+1, #2 starts at layer 2 → exhausted.
+    const h = harness(spawner);
+    const graph = await h.graphs.save(seedLikeGraph());
+    const started = await h.runner.start('s', graph.id, { n1: 'x' }, { chain: { maxEscalations: 4, layers: [{ kind: 'ai', model: '', role: '' }, { kind: 'human' }, { kind: 'human' }, { kind: 'human' }] } });
+    assert.ok(started.ok);
+    await settle();
+    const runId = started.run.id;
+    assert.equal(h.runs.get(runId)?.nodes.n2?.status, 'waiting_human');
+    assert.ok((await h.runner.answer(runId, 'n2', 'a1')).ok);
+    await settle();
+    assert.equal(h.runs.get(runId)?.nodes.n2?.status, 'waiting_human', 'parked again at the next human layer');
+    assert.equal(h.runs.get(runId)?.nodes.n2?.escalations.length, 3, 'ai(0)+human(1), then human(2)');
+    assert.ok((await h.runner.answer(runId, 'n2', 'a2')).ok);
+    await settle();
+    assert.equal(h.runs.get(runId)?.nodes.n2?.status, 'waiting_human');
+    assert.ok((await h.runner.answer(runId, 'n2', 'a3')).ok);
+    await settle();
+    const run = h.runs.get(runId)!;
+    assert.equal(run.status, 'failed');
+    assert.equal(run.nodes.n2?.status, 'failed');
+    assert.match(run.nodes.n2?.error ?? '', /冒泡链耗尽/);
+    assert.equal(run.nodes.n3?.status, 'skipped');
+    assert.equal(escalations, 4);
+  });
+
+  test('human layer: stop() while parked marks the node stopped; a re-run that cannot start fails the node', async () => {
+    // stop while parked
+    const spawner = fakeSpawner();
+    spawner.auto = () => ({ stopReason: 'completed', structured: { outcome: 'escalate', text: '', reason: 'r', attempted: '', partial: '', question: 'q' } });
+    spawner.scriptedDecision = () => ({ stopReason: 'completed', decision: { action: 'give_up', reason: 'for the human' } });
+    const h = harness(spawner);
+    const graph = await h.graphs.save(seedLikeGraph());
+    const started = await h.runner.start('s', graph.id, { n1: 'x' });
+    assert.ok(started.ok);
+    await settle();
+    assert.equal(h.runs.get(started.run.id)?.nodes.n2?.status, 'waiting_human');
+    assert.ok(h.runner.stop(started.run.id).ok);
+    await settle();
+    const stopped = h.runs.get(started.run.id)!;
+    assert.equal(stopped.status, 'stopped');
+    assert.equal(stopped.nodes.n2?.status, 'failed');
+    assert.equal(stopped.nodes.n2?.error, 'STOPPED');
+    const late = await h.runner.answer(started.run.id, 'n2', 'late');
+    assert.ok(!late.ok);
+    assert.equal(late.code, 'NOT_WAITING');
+
+    // the re-run cannot be spawned
+    const broken = fakeSpawner();
+    let asked = false;
+    broken.auto = (spec) => {
+      if (spec.nodeId === 'n2' && !asked) {
+        asked = true;
+        return { stopReason: 'completed', structured: { outcome: 'escalate', text: '', reason: 'r', attempted: '', partial: '', question: 'q' } };
+      }
+      return { stopReason: 'completed', structured: { outcome: 'done', text: 'ok', reason: '', attempted: '', partial: '', question: '' } };
+    };
+    broken.scriptedDecision = () => ({ stopReason: 'completed', decision: { action: 'give_up', reason: 'human' } });
+    const inner = broken.spawn.bind(broken);
+    let spawns = 0;
+    broken.spawn = async (spec, observers) => {
+      spawns += 1;
+      if (spawns === 2) throw new SpawnError('START_FAILED', 'model route gone');
+      return inner(spec, observers);
+    };
+    const h3 = harness(broken);
+    const g3 = await h3.graphs.save(seedLikeGraph());
+    const s3 = await h3.runner.start('s', g3.id, { n1: 'x' });
+    assert.ok(s3.ok);
+    await settle();
+    assert.equal(h3.runs.get(s3.run.id)?.nodes.n2?.status, 'waiting_human');
+    assert.ok((await h3.runner.answer(s3.run.id, 'n2', 'yes')).ok);
+    await settle();
+    assert.equal(h3.runs.get(s3.run.id)?.nodes.n2?.status, 'failed');
+    assert.match(h3.runs.get(s3.run.id)?.nodes.n2?.error ?? '', /^START_FAILED: model route gone/);
+  });
+  test('escalation packets are bounded: long upstream/partial text is truncated head+tail', async () => {
+    const spawner = fakeSpawner();
+    const long = 'a'.repeat(5000);
+    spawner.auto = (spec) => spec.nodeId === 'n2'
+      ? { stopReason: 'completed', structured: { outcome: 'done', text: long, reason: '', attempted: '', partial: '', question: '' } }
+      : { stopReason: 'completed', structured: { outcome: 'escalate', text: '', reason: 'r', attempted: '', partial: long, question: 'q' } };
+    const h = harness(spawner);
+    const graph = await h.graphs.save(seedLikeGraph());
+    const started = await h.runner.start('s', graph.id, { n1: 'x' });
+    assert.ok(started.ok);
+    await settle();
+    const packet = h.runs.get(started.run.id)?.nodes.n3?.escalations[0]?.packet;
+    assert.ok(packet);
+    assert.ok(packet.upstream[0]!.output.length < 5000);
+    assert.match(packet.upstream[0]!.output, /已截断/);
+    assert.ok((packet.partialOutput ?? '').length < 5000);
+    assert.equal(truncate('short'), 'short');
+  });
+
+  test('stop() while a child is still starting cancels it the moment it appears', async () => {
+    const spawner = fakeSpawner();
+    // The spawn itself hangs until the test releases it (the "stop during spawn" window).
+    let releaseSpawn!: () => void;
+    const gate = new Promise<void>((resolve) => { releaseSpawn = resolve; });
+    const slow: Spawner = {
+      async spawn(spec, observers) {
+        await gate;
+        return spawner.spawn(spec, observers);
+      },
+      decide: (spec) => spawner.decide(spec),
+    };
+    const h = harness(slow);
+    const graph = await h.graphs.save(seedLikeGraph());
+    const started = await h.runner.start('s', graph.id, { n1: 'x' });
+    assert.ok(started.ok);
+    await settle();
+    const stopped = h.runner.stop(started.run.id);
+    assert.ok(stopped.ok);
+    releaseSpawn();
+    await settle();
+    assert.equal(spawner.calls.length, 1);
+    assert.equal(spawner.calls[0]?.cancelled(), true, 'the late child is cancelled, not left running');
+    const run = h.runs.get(started.run.id)!;
+    assert.equal(run.status, 'stopped');
+    assert.equal(run.nodes.n2?.status, 'failed');
+    assert.equal(run.nodes.n2?.error, 'STOPPED');
+    assert.equal(run.nodes.n3?.status, 'skipped');
+  });
+
+  test('childName and nodePrompt follow the Host’s naming and prompt rules', () => {
+    assert.equal(childName('n12', 'ab'), 'node-n12-ab');
+    assert.equal(childName('My Node!', 'ab'), 'node-my-node-ab');
+    assert.equal(childName('n1', 'ab', new Set(['node-n1-ab'])), 'node-n1-ab-2');
+    assert.equal(childName('x'.repeat(40), 'zzzz').length <= 32, true);
+    assert.match(childName('n1', 'zzzz'), /^[a-z][a-z0-9-]{0,31}$/);
+    const graph = seedLikeGraph();
+    const agentB = graph.nodes.find((n) => n.id === 'n3')!;
+    if (agentB.op !== 'agent') throw new Error('n3 must be an agent');
+    const prompt = nodePrompt(graph, agentB, { n2: 'A OUTPUT' });
+    assert.equal(prompt.system, 'role B');
+    assert.match(prompt.user, /B task A OUTPUT/);
+    assert.match(prompt.user, /# 上游输入\n## A\nA OUTPUT/);
+    assert.match(prompt.user, /# 产出要求/);
+  });
+});
+
+/** A fake child agent context: records listeners and sections, runs effect disposers. */
+function fakeAgent(id: string): { agent: AgentLike; ctx: AgentCtxLike; listeners: Map<string, (...args: unknown[]) => unknown>; sections: unknown[]; cancels: unknown[]; dispose: () => void } {
+  const listeners = new Map<string, (...args: unknown[]) => unknown>();
+  const sections: unknown[] = [];
+  const cancels: unknown[] = [];
+  const effectDisposers: Array<() => void> = [];
+  const ctx: AgentCtxLike = {
+    effect: (setup) => {
+      const dispose = setup();
+      effectDisposers.push(() => void dispose());
+      return dispose;
+    },
+    on: (name, listener) => {
+      listeners.set(name, listener);
+      return () => listeners.delete(name);
+    },
+    systemPrompt: {
+      section: (section) => {
+        sections.push(section);
+        return () => sections.splice(sections.indexOf(section), 1);
+      },
+    },
+  };
+  const agent: AgentLike = {
+    id,
+    ctx,
+    options: { provider: 'glmxx', model: 'glm-5.4' },
+    cancel: (cause) => {
+      cancels.push(cause);
+    },
+  };
+  return { agent, ctx, listeners, sections, cancels, dispose: () => { for (const d of effectDisposers.splice(0)) d(); } };
+}
+
+describe('DshSpawner + child observers', () => {
+  /** `ctx.subagents` double: announces the reserved child id like `agent/created` would (before start resolves). */
+  function subagentsDouble(makeAgent: (childId: string) => AgentLike, result: Promise<SubagentResultLike>) {
+    const calls: unknown[] = [];
+    const messages: { target: string; text: string }[] = [];
+    const ref: { spawner?: DshSpawner; agents: Record<string, ReturnType<typeof fakeAgent>> } = { agents: {} };
+    let lastSignal: AbortSignal | undefined;
+    let disposed = 0;
+    const subagents = {
+      async startActivation(spec: unknown) {
+        calls.push(spec);
+        const s = spec as { childId: string; signal: AbortSignal };
+        lastSignal = s.signal;
+        const agent = makeAgent(s.childId);
+        ref.agents[agent.id] = fakeAgent(s.childId);
+        ref.spawner?.onAgentCreated(ref.agents[agent.id]!.agent);
+        return { childId: s.childId, name: 'node-n2', result, dispose: async () => { disposed += 1; } } as SubagentActivationLike;
+      },
+      interrupt: () => undefined,
+      // The manager resumes a continuable child with a NEW agent for the same id (F65): announce it.
+      async sendMessage(_sender: AgentLike, targetId: string, content: { type: string; text?: string }[]) {
+        messages.push({ target: targetId, text: content.map((b) => b.text ?? '').join('') });
+        ref.agents[targetId] = fakeAgent(targetId);
+        ref.spawner?.onAgentCreated(ref.agents[targetId]!.agent);
+        return 'm1';
+      },
+    };
+    return { calls, subagents, ref, messages, aborted: () => lastSignal?.aborted ?? false, disposedCount: () => disposed };
+  }
+
+  const SPEC = { sessionId: 's', nodeId: 'n2', title: 'A', name: 'node-n2', system: 'role A', user: 'do it', model: 'm', maxTokens: 400, preset: 'standard', maxSteps: 3 };
+  const NOOP = { onStep: () => undefined, onTool: () => undefined, onError: () => undefined, onStructured: () => undefined, onBudget: () => undefined };
+
+  test('a reserved child id gets observers installed on agent/created; the outcome maps structured/text; cancel aborts and disposes', async () => {
+    let settle!: (value: SubagentResultLike) => void;
+    const double = subagentsDouble((childId) => fakeAgent(childId).agent, new Promise<SubagentResultLike>((resolve) => { settle = resolve; }));
+    const spawner = new DshSpawner({ subagents: double.subagents, agents: { get: () => fakeAgent('session-parent').agent }, resolveModel: async (id) => ({ provider: 'glmxx', model: id }) });
+    double.ref.spawner = spawner;
+    assert.equal(spawner.onAgentCreated(fakeAgent('session-other').agent), false, 'unknown agents are ignored');
+    const steps: number[] = [];
+    const tools: string[] = [];
+    const errors: string[] = [];
+    const budgets: [string, string][] = [];
+    const handle = await spawner.spawn(SPEC, { onStep: (n) => steps.push(n), onTool: (t) => tools.push(t), onError: (e) => errors.push(e), onStructured: () => undefined, onBudget: (k, d) => budgets.push([k, d]) });
+    const fake = double.ref.agents[handle.childId]!;
+    assert.ok(fake, 'the child agent was announced with the reserved id');
+    assert.equal(spawner.observed, 1);
+    const spec = double.calls[0] as { provider: string; childId: string; delivery: string; agentOptions: unknown; agentPreset: string; outputSchema: unknown; prompt: unknown };
+    assert.equal(spec.provider, 'spawn');
+    assert.equal(spec.delivery, 'caller');
+    assert.equal(spec.childId, handle.childId);
+    assert.deepEqual(spec.agentOptions, { provider: 'glmxx', model: 'm', maxTokens: 400 }, 'model id resolved to provider+model');
+    assert.equal(spec.agentPreset, 'standard');
+    assert.equal(spec.outputSchema, (await import('../../graph-model/src/compile.ts')).NODE_OUTPUT_SCHEMA);
+    assert.deepEqual(spec.prompt, [{ type: 'text', text: 'do it' }]);
+
+    // role section without interpolation
+    const section = fake.sections[0] as { name: string; text: string; interpolate: boolean };
+    assert.equal(section.name, 'ai-node:role');
+    assert.equal(section.text, 'role A');
+    assert.equal(section.interpolate, false);
+
+    // pre-step waterfall: counts, reports, passes the decision through, cancels past the budget
+    const preStep = fake.listeners.get('agent/pre-step')!;
+    const decision = { kind: 'enter', messages: [] };
+    assert.equal(await preStep({}, () => Promise.resolve(decision)), decision, 'must return next()');
+    assert.equal(await preStep({}, () => Promise.resolve(decision)), decision);
+    assert.deepEqual(steps, [1, 2]);
+    await preStep({}, () => Promise.resolve(decision)); // 3 = budget
+    await preStep({}, () => Promise.resolve(decision)); // 4 > budget → cancel once
+    await preStep({}, () => Promise.resolve(decision)); // 5 → still one cancel
+    assert.deepEqual(steps, [1, 2, 3, 4, 5]);
+    assert.equal(fake.cancels.length, 1);
+    assert.equal((fake.cancels[0] as { kind: string }).kind, 'hook');
+    assert.deepEqual(budgets, [['steps', '步数达到上限 3']], 'the runner is told why');
+
+    const toolResult = fake.listeners.get('tools/result')!;
+    toolResult({ name: 'read' });
+    toolResult(undefined);
+    // The repeat guard never fires once a budget already cut this child off.
+    toolResult({ name: 'read', arguments: { path: 'a' } });
+    toolResult({ name: 'read', arguments: { path: 'a' } });
+    toolResult({ name: 'read', arguments: { path: 'a' } });
+    assert.equal(fake.cancels.length, 1, 'no second cancel');
+    assert.deepEqual(tools, ['read', 'read', 'read', 'read']);
+
+    // agent/error (an LlmError-like payload) is captured as the diagnostic the local provider omits
+    const agentError = fake.listeners.get('agent/error')!;
+    agentError({ turn: 1, step: 1, error: { failure: { message: 'pi-ai provider has no configured model', code: 'UNKNOWN_MODEL' } } });
+    assert.deepEqual(errors, ['pi-ai provider has no configured model (UNKNOWN_MODEL)']);
+    agentError({ turn: 1, step: 2, error: new Error('second failure') });
+    assert.equal(errors[1], 'second failure');
+    assert.equal(describeAgentError('plain'), 'plain');
+    assert.equal(describeAgentError({ code: 'X' }), 'X');
+    // The settled result carries the error text as its diagnostic when DSH gives none
+    settle({ output: [], stopReason: 'error' });
+    const errored = await handle.result;
+    assert.equal(errored.stopReason, 'budget', 'the budget cancellation wins over the raw stop reason');
+    assert.equal(errored.diagnostic, 'pi-ai provider has no configured model (UNKNOWN_MODEL); second failure');
+    await new Promise((r) => setTimeout(r, 0));
+    assert.equal(double.disposedCount(), 1, 'the activation is released after settlement');
+
+    assert.equal(spawner.onAgentDisposed(fake.agent), true);
+    assert.equal(spawner.observed, 0);
+    fake.dispose();
+    assert.equal(fake.listeners.size, 0, 'agent.ctx.effect disposal unwinds the listeners');
+    assert.equal(fake.sections.length, 0);
+  });
+
+  test('repeat guard: three identical tool calls in a row cancel the child; a different tool or different arguments resets the count', async () => {
+    const parent = fakeAgent('session-parent');
+    const double = subagentsDouble((childId) => fakeAgent(childId).agent, new Promise<SubagentResultLike>(() => undefined));
+    const spawner = new DshSpawner({ subagents: double.subagents, agents: { get: () => parent.agent }, resolveModel: async (id) => ({ provider: 'glmxx', model: id }) });
+    double.ref.spawner = spawner;
+    const budgets: [string, string][] = [];
+    const handle = await spawner.spawn({ ...SPEC, maxSteps: 40 }, { onStep: () => undefined, onTool: () => undefined, onError: () => undefined, onStructured: () => undefined, onBudget: (k, d) => budgets.push([k, d]) });
+    const fake = double.ref.agents[handle.childId]!;
+    const toolResult = fake.listeners.get('tools/result')!;
+    // Different arguments each time: a loop that is making progress is not a repeat.
+    toolResult({ name: 'read', arguments: { path: 'a' } });
+    toolResult({ name: 'read', arguments: { path: 'b' } });
+    toolResult({ name: 'read', arguments: { path: 'c' } });
+    // A different tool in between resets the run.
+    toolResult({ name: 'grep', arguments: { q: 'x' } });
+    toolResult({ name: 'read', arguments: { path: 'a' } });
+    toolResult({ name: 'read', arguments: { path: 'a' } });
+    toolResult({ name: 'grep', arguments: { q: 'x' } });
+    assert.equal(fake.cancels.length, 0, 'no three-in-a-row yet');
+    toolResult({ name: 'read', arguments: { path: 'a' } });
+    toolResult({ name: 'read', arguments: { path: 'a' } });
+    toolResult({ name: 'read', arguments: { path: 'a' } });
+    assert.equal(fake.cancels.length, 1, 'three identical calls cancel once');
+    assert.deepEqual(budgets, [['repeat', '重复调用 read 3 次（参数相同）']]);
+    assert.equal((fake.cancels[0] as { kind: string }).kind, 'hook');
+    toolResult({ name: 'read', arguments: { path: 'a' } });
+    assert.equal(fake.cancels.length, 1, 'no second cancel');
+  });
+
+  test('cancel aborts the start signal and disposes; a rejecting activation.result becomes an error outcome; spawn failures wrap', async () => {
+    const parent = fakeAgent('session-parent');
+    const double = subagentsDouble((childId) => fakeAgent(childId).agent, new Promise<SubagentResultLike>(() => undefined));
+    const spawner = new DshSpawner({ subagents: double.subagents, agents: { get: () => undefined }, resolveModel: async (id) => ({ provider: 'glmxx', model: id }) });
+    double.ref.spawner = spawner;
+    await assert.rejects(spawner.spawn(SPEC, NOOP), (error: unknown) => error instanceof SpawnError && error.code === 'PARENT_OFFLINE');
+
+    const spawner2 = new DshSpawner({ subagents: double.subagents, agents: { get: () => parent.agent }, resolveModel: async (id) => ({ provider: 'glmxx', model: id }) });
+    double.ref.spawner = spawner2;
+    const handle = await spawner2.spawn(SPEC, NOOP);
+    assert.equal(spawner2.observed, 1, 'announced during startActivation');
+    handle.cancel();
+    assert.equal(double.aborted(), true);
+    await new Promise((r) => setTimeout(r, 0));
+    assert.ok(double.disposedCount() >= 1);
+
+    const rejecting = new DshSpawner({
+      subagents: { ...double.subagents, startActivation: async () => ({ childId: 'session-r', name: 'node-n1', result: Promise.reject(new Error('infra')), dispose: async () => undefined }) as unknown as SubagentActivationLike },
+      agents: { get: () => parent.agent },
+      resolveModel: async (id) => ({ provider: 'glmxx', model: id }),
+    });
+    const h3 = await rejecting.spawn(SPEC, NOOP);
+    const outcome = await h3.result;
+    assert.equal(outcome.stopReason, 'error');
+    assert.equal(outcome.diagnostic, 'infra');
+
+    const failing = new DshSpawner({ subagents: { ...double.subagents, startActivation: async () => { throw new Error('UNAUTHORIZED'); } }, agents: { get: () => parent.agent }, resolveModel: async (id) => ({ provider: 'glmxx', model: id }) });
+    await assert.rejects(spawner.spawn(SPEC, NOOP), SpawnError);
+    await assert.rejects(
+      failing.spawn(SPEC, NOOP),
+      (error: unknown) => error instanceof SpawnError && error.code === 'START_FAILED',
+    );
+  });
+
+  test('a node-level model id is resolved to provider+model through the registry; an unknown id fails with UNKNOWN_MODEL', async () => {
+    const parent = fakeAgent('session-parent');
+    const seen: { agentOptions?: { provider?: string; model?: string; maxTokens?: number } }[] = [];
+    const llm = {
+      listProviders: () => [{ id: 'glmxx', name: 'GLM' }, { id: 'longcat', name: 'LongCat' }],
+      listModels: async (providerId: string) => (providerId === 'glmxx' ? [{ id: 'glm-5.4', name: 'glm-5.4' }] : [{ id: 'LongCat-2.6-Flash-Preview', name: 'LongCat' }]),
+    };
+    // Existing spawner tests pass a bare `model`; give them a registry that knows it.
+    const resolver = makeLlmModelResolver(llm);
+    const double = subagentsDouble((childId) => fakeAgent(childId).agent, new Promise<SubagentResultLike>(() => undefined));
+    double.subagents.startActivation = async (spec) => {
+      seen.push(spec as { agentOptions?: { provider?: string; model?: string } });
+      const s = spec as { childId: string };
+      double.ref.spawner?.onAgentCreated((double.ref.agents[s.childId] ??= fakeAgent(s.childId)).agent);
+      return { childId: s.childId, name: 'node-n1', result: new Promise<SubagentResultLike>(() => undefined), dispose: async () => undefined } as SubagentActivationLike;
+    };
+    const spawner = new DshSpawner({ subagents: double.subagents, agents: { get: () => parent.agent }, resolveModel: makeLlmModelResolver(llm) });
+    double.ref.spawner = spawner;
+    await spawner.spawn({ ...SPEC, model: 'LongCat-2.6-Flash-Preview' }, NOOP);
+    assert.deepEqual(seen[0]?.agentOptions, { provider: 'longcat', model: 'LongCat-2.6-Flash-Preview', maxTokens: 400 }, 'the model is looked up under ITS provider, not the parent’s');
+    await spawner.spawn({ ...SPEC, model: 'glm-5.4', maxTokens: 0 }, NOOP);
+    assert.deepEqual(seen[1]?.agentOptions, { provider: 'glmxx', model: 'glm-5.4' }, 'an id offered by several providers prefers the parent’s provider');
+    await spawner.spawn({ ...SPEC, model: '', maxTokens: 0 }, NOOP);
+    assert.equal(seen[2]?.agentOptions, undefined, 'no model → inherit the session route entirely');
+    await assert.rejects(
+      spawner.spawn({ ...SPEC, model: 'no-such-model', maxTokens: 0 }, NOOP),
+      (error: unknown) => error instanceof SpawnError && error.code === 'UNKNOWN_MODEL',
+    );
+    // Without a registry (no ctx.llm) a node-level model is refused rather than mis-routed.
+    const bare = new DshSpawner({ subagents: double.subagents, agents: { get: () => parent.agent } });
+    double.ref.spawner = bare;
+    await assert.rejects(bare.spawn({ ...SPEC, model: 'LongCat-2.6-Flash-Preview', maxTokens: 0 }, NOOP), (error: unknown) => error instanceof SpawnError && error.code === 'UNKNOWN_MODEL');
+  });
+
+  test('disposeAll unwinds every child the spawner still observes (plugin unload)', async () => {
+    const parent = fakeAgent('session-parent');
+    const double = subagentsDouble((childId) => fakeAgent(childId).agent, new Promise<SubagentResultLike>(() => undefined));
+    const spawner = new DshSpawner({ subagents: double.subagents, agents: { get: () => parent.agent }, resolveModel: async (id) => ({ provider: 'glmxx', model: id }) });
+    double.ref.spawner = spawner;
+    const handle = await spawner.spawn(SPEC, NOOP);
+    assert.equal(spawner.observed, 1);
+    spawner.disposeAll();
+    assert.equal(spawner.observed, 0);
+    assert.equal(double.ref.agents[handle.childId]?.listeners.size, 0);
+  });
+
+  test('decide(): the supervisor gets DECISION_SCHEMA, no role section, and its model errors are captured (F59/F67)', async () => {
+    const parent = fakeAgent('session-parent');
+    let settle!: (value: SubagentResultLike) => void;
+    const double = subagentsDouble((childId) => fakeAgent(childId).agent, new Promise<SubagentResultLike>((resolve) => { settle = resolve; }));
+    const spawner = new DshSpawner({ subagents: double.subagents, agents: { get: () => parent.agent }, resolveModel: async (id) => ({ provider: 'glmxx', model: id }) });
+    double.ref.spawner = spawner;
+    const handle = await spawner.decide({ sessionId: 's', title: '🔍 监督者 · A', name: 'node-supervisor-n2-abcd', system: '监督者角色', user: '上报包', model: '', maxTokens: 8192, maxSteps: 6 });
+    const spec = double.calls[0] as { outputSchema: unknown; agentOptions?: unknown; label: string; name: string };
+    assert.equal(spec.outputSchema, (await import('../../graph-model/src/compile.ts')).DECISION_SCHEMA);
+    assert.deepEqual(spec.agentOptions, { maxTokens: 8192 }, 'a blank model inherits the route; the modest maxTokens is still sent (F67)');
+    assert.equal(spec.label, '🔍 监督者 · A');
+    const fake = double.ref.agents[handle.childId]!;
+    assert.ok(fake, 'the supervisor agent got the error listener');
+    assert.equal(fake.sections.length, 1, 'the supervisor gets its role as the prompt section, like any child');
+    assert.equal((fake.sections[0] as { text: string }).text, '监督者角色');
+    // A quota failure surfaces as a bare stopReason:'error' (F59) — the listener supplies the text.
+    fake.listeners.get('agent/error')!({ turn: 1, step: 1, error: { failure: { message: '429 {"type":"error","error":{"type":"rate_limit_error","code":"1308","message":"[1308][已达到 5 小时的使用上限。]"}, "request_id":"x"}', code: 'RATE_LIMIT' } } });
+    settle({ output: [], stopReason: 'error' });
+    const outcome = await handle.decision;
+    assert.equal(outcome.decision, undefined, 'no structured answer → no decision');
+    assert.equal(outcome.stopReason, 'error');
+    assert.match(outcome.diagnostic ?? '', /429 .*1308/);
+    assert.equal(briefFailure(outcome.diagnostic ?? ''), '429 rate_limit_error(1308) [1308][已达到 5 小时的使用上限。] (RATE_LIMIT)');
+    assert.equal(briefFailure('plain text'), 'plain text');
+    assert.equal(briefFailure('400 not json {"x":'), '400 not json {"x":');
+    // A real glm quota failure (seen 2026-12-25 15:36).
+    assert.equal(
+      briefFailure('429 {"type":"error","error":{"type":"rate_limit_error","code":"1308","message":"[1308][已达到 5 小时的使用上限。您的限额将在 2026-12-25 19:20:12 重置。][202612251536293d40907b55e34bef]"},"request_id":"202612251536293d40907b55e34bef"} (UNKNOWN_MODEL)'),
+      '429 rate_limit_error(1308) [1308][已达到 5 小时的使用上限。您的限额将在 2026-12-25 19:20:12 重置。] (UNKNOWN_MODEL)',
+    );
+    await new Promise((r) => setTimeout(r, 0));
+    assert.equal(double.disposedCount(), 1, 'the supervisor activation is released');
+  });
+});
+

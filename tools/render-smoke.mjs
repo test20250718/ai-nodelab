@@ -1,0 +1,455 @@
+// render-smoke.mjs — load the REAL built client bundle (packages/ai-node/client.js) the way the DSH
+// browser module loader does, hand it a minimal React shim, and render the registered view
+// synchronously in several states. It only proves that module evaluation and the render path do not
+// throw; it does not run effects, layout or the DOM (no visual verification).
+//
+//   node tools/render-smoke.mjs            (from the workspace root)
+import { readFileSync } from 'node:fs';
+import { dirname, resolve } from 'node:path';
+import { fileURLToPath, pathToFileURL } from 'node:url';
+
+const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
+const bundle = resolve(root, 'packages/ai-node/client.js');
+// `--presets` simulates a composition where `remote.agentPresets` is mounted; without it the
+// optional scope never activates and the toolset field must hide without breaking the view.
+const presetsAvailable = process.argv.includes('--presets');
+const { seedGraph } = await import(pathToFileURL(resolve(root, 'packages/ai-node/src/host/graph-store.ts')).href);
+const { selectNode } = await import(pathToFileURL(resolve(root, 'packages/ai-node/src/client/view/selection.ts')).href);
+
+// ---- minimal React shim -------------------------------------------------------------
+const Fragment = Symbol('Fragment');
+let current = null; // { name, useStateCount, refs }
+const seeds = new Map(); // componentName -> { useStateIndex -> value }
+const instances = [];
+
+function hookHost(name) {
+  if (current === null) throw new Error(`hook used outside render (${name})`);
+  return current;
+}
+const React = {
+  Fragment,
+  createElement(type, props, ...children) {
+    return { type, props: props === null ? { children } : { ...props, children } };
+  },
+  memo(fn) {
+    return { $$memo: true, fn, name: fn.name };
+  },
+  useState(initial) {
+    const inst = hookHost('useState');
+    const index = inst.useStateCount++;
+    const seed = seeds.get(inst.name);
+    const seeded = seed && index in seed;
+    // Multi-frame scenes keep real state: the seed of EACH frame is written into the slot first
+    // (a frame may inject a new Host snapshot, e.g. run → done), then setters update it; a frame
+    // without a seed for that slot keeps whatever the previous frame left (React semantics).
+    if (multiFrame) {
+      inst.state ??= {};
+      if (seeded) inst.state[index] = seed[index];
+      else if (!(index in inst.state)) inst.state[index] = typeof initial === 'function' ? initial() : initial;
+      const slot = index;
+      return [inst.state[slot], (next) => {
+        inst.state[slot] = typeof next === 'function' ? next(inst.state[slot]) : next;
+      }];
+    }
+    const value = seeded ? seed[index] : typeof initial === 'function' ? initial() : initial;
+    return [value, () => {}];
+  },
+  useRef(initial) {
+    const inst = hookHost('useRef');
+    // Like React: a ref keeps its identity across FRAMES of the same mounted tree (multi-frame
+    // scenes), so "what did I see last render" logic (run live → finished) behaves for real.
+    const index = inst.refCount++;
+    const ref = inst.refs[index] ?? { current: initial };
+    inst.refs[index] = ref;
+    return ref;
+  },
+  useMemo: (fn) => fn(),
+  useCallback: (fn) => fn,
+  useEffect(effect) {
+    // Effects run after the frame, and their cleanups before the next frame / at scene end — like
+    // a mounted tree — so intervals (the 1 s run clock) never keep the process alive.
+    if (multiFrame) effects.push(effect);
+  },
+  useLayoutEffect() {},
+  useId: () => 'smoke-id',
+  isValidElement: (e) => e !== null && typeof e === 'object' && 'type' in e,
+};
+
+function renderNode(node, out) {
+  if (node === null || node === undefined || typeof node === 'boolean') return;
+  if (typeof node === 'string' || typeof node === 'number') {
+    out.text.push(String(node));
+    return;
+  }
+  if (Array.isArray(node)) {
+    for (const child of node) renderNode(child, out);
+    return;
+  }
+  if (typeof node === 'object' && '$$memo' in node) {
+    renderComponent(node.fn, node.props, node.name || 'memo', out);
+    return;
+  }
+  const { type, props } = node;
+  if (type === Fragment) {
+    renderNode(props.children, out);
+    return;
+  }
+  if (typeof type === 'object' && type !== null && '$$memo' in type) {
+    renderComponent(type.fn, props, type.name || type.fn.name || 'memo', out);
+    return;
+  }
+  if (typeof type === 'function') {
+    renderComponent(type, props, type.name || 'anon', out);
+    return;
+  }
+  if (typeof type === 'string') {
+    out.tags[type] = (out.tags[type] ?? 0) + 1;
+    const data = Object.keys(props)
+      .filter((k) => k.startsWith('data-') && typeof props[k] !== 'function' && props[k] !== undefined)
+      .map((k) => `${k}=${JSON.stringify(props[k])}`);
+    if (data.length > 0) out.data.push(`${type}[${data.join(' ')}]`);
+    if (type === 'style') return; // CSS text is not UI text
+    renderNode(props.children, out);
+    return;
+  }
+  throw new Error(`unknown element type ${String(type)}`);
+}
+
+// ---- persistent tree memory for MULTI-FRAME scenes only ---------------------------------
+// Each `smoke*` scene renders a fresh tree (refs/state reset). A scene that needs "what did I see
+// last render" (run live → finished) renders several frames into the same mounted tree via
+// `frames()`: component instances are keyed by their call path within the root component, so a
+// ref keeps its `.current` from one frame to the next like in a real React tree.
+const mounted = new Map(); // treePath -> instance; empty unless a multi-frame scene is active
+let multiFrame = false;
+let treePath = [];
+const effects = [];
+const cleanups = [];
+
+function renderComponent(fn, props, name, out) {
+  const slot = `${treePath.length}:${name}`;
+  treePath.push(slot);
+  let inst;
+  if (multiFrame) {
+    const path = treePath.join('/');
+    inst = mounted.get(path);
+    if (inst === undefined) {
+      inst = { name, useStateCount: 0, refs: [], refCount: 0, state: undefined };
+      mounted.set(path, inst);
+    }
+    // Seeds apply only on the FIRST frame of the scene (they are the "mounted with" values);
+    // later frames evolve that state through setters.
+    inst.useStateCount = 0;
+    inst.refCount = 0;
+  } else {
+    inst = { name, useStateCount: 0, refs: [], refCount: 0 };
+  }
+  instances.push(inst);
+  const previous = current;
+  current = inst;
+  try {
+    const result = fn(props === undefined ? {} : props);
+    renderNode(result, out);
+  } catch (error) {
+    error.message = `while rendering <${name}>: ${error.message}`;
+    throw error;
+  } finally {
+    treePath.pop();
+    current = previous;
+  }
+}
+
+// ---- load the bundle like the DSH module loader -------------------------------------
+let loaded = null;
+// Browser globals the effects touch: no-op listeners (nothing is dispatched offline), a reduced-
+// motion query, and rAF that never fires (coalesced drags simply do not flush here).
+const noop = () => undefined;
+globalThis.window = {
+  __ModuleLoader__: {
+    load(mod) {
+      loaded = mod;
+    },
+  },
+  addEventListener: noop,
+  removeEventListener: noop,
+  matchMedia: () => ({ matches: false, addEventListener: noop, removeEventListener: noop, addListener: noop, removeListener: noop }),
+  requestAnimationFrame: () => 0,
+  cancelAnimationFrame: noop,
+  setTimeout,
+  clearTimeout,
+};
+globalThis.requestAnimationFrame = globalThis.window.requestAnimationFrame;
+globalThis.document = { activeElement: null }; // only referenced inside event handlers
+const fakeRequire = (id) => {
+  if (id === 'react') return React;
+  throw new Error(`bundle requires "${id}", which the module table does not provide`);
+};
+readFileSync(bundle, 'utf8'); // syntax check happens on import
+await import(pathToFileURL(bundle).href);
+if (loaded === null) throw new Error('bundle did not call window.__ModuleLoader__.load');
+const clientModule = loaded.factory(fakeRequire);
+console.log(`module loaded: inject=${JSON.stringify(clientModule.inject)} keys=${Object.keys(clientModule).join(',')}`);
+
+// ---- apply() with a fake client context ----------------------------------------------
+let registered = null;
+let dictionaries = null;
+let presetScopeActive = presetsAvailable; // is `remote.agentPresets` mounted in this composition?
+const presetRoster = {
+  list: async () => ({ ok: true, value: { presets: [{ id: 'standard', name: 'Standard', isDefault: true }, { id: 'broken', broken: 'boom' }] } }),
+};
+// Cordis enforces inject per nested path: reading remote.<ns> without declaring it on the accessing
+// fiber throws (docs/03 F55). Each fiber (plugin root, `ctx.inject` child scope) has its own list.
+const remoteValues = {
+  session: { modelCatalog: async () => ({ ok: true, value: { groups: [] } }) },
+  ...(presetScopeActive ? { agentPresets: presetRoster } : {}),
+};
+function makeRemoteProxy(injectList) {
+  return new Proxy(remoteValues, {
+    get(target, prop) {
+      if (typeof prop !== 'string') return target[prop];
+      if (!(prop in target)) return undefined;
+      if (!injectList.includes(`remote.${prop}`)) {
+        throw new Error(`cannot get property "remote.${prop}" without inject`);
+      }
+      return target[prop];
+    },
+  });
+}
+const remoteProxy = makeRemoteProxy(clientModule.inject);
+const ctx = {
+  effect: (setup) => setup(),
+  // `ctx.inject(deps, cb)`: runs cb in a child scope once every dep exists (skipped while a dep is missing).
+  inject: (deps, callback) => {
+    if (deps.includes('remote.agentPresets') && !presetScopeActive) return undefined;
+    const scope = {
+      remote: makeRemoteProxy(deps),
+      effect: (setup) => setup(),
+    };
+    callback(scope);
+    return scope;
+  },
+  locale: {
+    register: (ns, dicts) => {
+      dictionaries = dicts;
+      return () => {};
+    },
+    bind: (ns) => (key, params) => {
+      const template = dictionaries.zh[key];
+      if (template === undefined) return `??${key}??`;
+      if (!params) return template;
+      return template.replace(/\{(\w+)\}/g, (m, name) => (name in params ? String(params[name]) : m));
+    },
+  },
+  slots: {
+    inject: (owner, setup) => setup(),
+    register: (options, component) => {
+      registered = { options, component };
+      return () => {};
+    },
+  },
+  connection: { rpc: { call: async () => ({ ok: true, value: { ok: true, data: {} } }) } },
+  remote: remoteProxy,
+};
+clientModule.apply(ctx);
+if (registered === null) throw new Error('apply() registered nothing');
+console.log(`slot: ${registered.options.name}#${registered.options.id} order=${registered.options.order} label=${registered.options.label()}`);
+const viewProps = registered.options.inject('session-smoke');
+console.log(`injected props: ${Object.keys(viewProps).join(', ')}`);
+const t = ctx.locale.bind('ai-node');
+
+function smoke(label, seedFor) {
+  seeds.clear();
+  if (seedFor) seeds.set('NodeGraphView', seedFor);
+  instances.length = 0;
+  const out = { tags: {}, text: [], data: [] };
+  renderComponent(registered.component, { ...viewProps, t }, 'NodeGraphView', out);
+  const count = (re) => out.data.filter((d) => re.test(d)).length;
+  console.log(`\n[${label}] ok — ${instances.length} component instances, ${Object.values(out.tags).reduce((a, b) => a + b, 0)} elements`);
+  console.log(`  cards=${count(/^div\[data-ai-node-card=/)} edges=${count(/^g\[data-ai-node-edge=/)} palette=${count(/^button\[data-ai-node-palette=/)} fields=${out.tags.input ?? 0} inputs / ${out.tags.textarea ?? 0} textareas / ${out.tags.select ?? 0} selects`);
+  const status = out.text.length > 0 ? out.text.join(' ').replace(/\s+/g, ' ').slice(0, 160) : '';
+  console.log(`  first text: ${status}`);
+}
+
+// State 1: nothing loaded yet (initial render).
+smoke('initial (no graph)');
+// State 2: seed graph loaded, nothing selected.
+const graph = seedGraph(1);
+// Custom hooks are plain functions, so EVERY `useState` inside them is counted on the calling
+// component (NodeGraphView) in call order. Declaration order in NodeGraphView:
+//   useGraphState 0..6 (summaries, graph, openingId, loading, saving, error, pendingDraft)
+//   useCamera 7 · usePendingNode 8,9 · useLinkDrag 10 · useConfirm 11 · useSelection 12
+//   notice 13 · noticeTone 14 · starting 15 · useRun 16..19 (loading, streaming, now, run)
+//   useChildLive 20 · runDialog 21
+const baseSeeds = {
+  0: [{ id: graph.id, name: graph.name, nodeCount: graph.nodes.length, updatedAt: graph.updatedAt }],
+  1: graph,
+};
+const agentSeeds = { ...baseSeeds, 12: { graphId: graph.id, sel: selectNode('n2') } };
+smoke('seed graph loaded', baseSeeds);
+smoke('agent selected', agentSeeds);
+// S5-2: the agent form carries the per-node supervisor section (collapsed by default) with both fields.
+{
+  seeds.clear();
+  seeds.set('NodeGraphView', agentSeeds);
+  instances.length = 0;
+  const out = { tags: {}, text: [], data: [] };
+  renderComponent(registered.component, { ...viewProps, t }, 'NodeGraphView', out);
+  if (!out.data.some((d) => /^details\[data-ai-node-supervisor-config="n2"/.test(d))) throw new Error('agent form lacks the supervisor section');
+  const text = out.text.join(' ');
+  for (const needle of ['监督者（这个节点上报时谁来裁决）', '监督者模型', '给监督者的注意事项']) if (!text.includes(needle)) throw new Error(`supervisor section text lacks "${needle}"`);
+  console.log('  supervisor section: present (model select + notes textarea)');
+}
+// State 4: a live run of the seed graph (n1 done → n2 running with a child → n3/n4 pending), the
+// run dialog closed, a child live fact for n2. NodeGraphView hook seeds (in call order):
+// useGraphState(0..9) · useCamera(10,11) · usePendingNode(12,13) · useLinkDrag(14,15) · useSelection(16)
+// · useConfirm(17) · useState notice(18) · noticeTone(19) · starting(20) · selectionState moved into
+// useSelection · runDialog(21) — then useRun(22 loading, 23 streaming, 24 now, 25 run) — order as
+// declared; verify by the printed state below.
+const runId = 'r_smoke';
+const nodes = {
+  n1: { status: 'done', steps: 0, escalations: [], output: '写一首关于秋天的短诗' },
+  n2: { status: 'running', steps: 3, escalations: [], startedAt: Date.now() - 65_000, lastTool: 'read', childSessionId: 'session-child-n2' },
+  n3: { status: 'pending', steps: 0, escalations: [] },
+  n4: { status: 'pending', steps: 0, escalations: [] },
+};
+const liveRun = { id: runId, graphId: graph.id, graphName: graph.name, graphSnapshot: graph, sessionId: 'session-smoke', status: 'running', inputs: { n1: 'x' }, nodes, chain: { maxEscalations: 3, layers: [] }, startedAt: Date.now() - 70_000 };
+const failedRun = { ...liveRun, status: 'failed', nodes: { ...nodes, n2: { ...nodes.n2, status: 'failed', endedAt: Date.now(), error: 'CHILD_error: pi-ai provider has no configured model (UNKNOWN_MODEL)' }, n3: { ...nodes.n3, status: 'skipped' }, n4: { ...nodes.n4, status: 'skipped' } }, endedAt: Date.now(), error: 'CHILD_error@n2' };
+const sessionList = {
+  getSnapshot: () => ({
+    byId: { 'session-child-n2': { running: true } },
+    projectionsBySession: {
+      'session-smoke': { values: { subagentCatalog: [{ id: 'session-child-n2' }] } },
+      'session-child-n2': { values: { tokenUsage: { uncachedInputTokens: 1200, outputTokens: 34, cacheReadTokens: 0, cacheWriteTokens: 0 }, subagentTiming: { settledMs: 0, active: { since: Date.now() - 65_000, through: Date.now() } } } },
+    },
+  }),
+  subscribe: () => () => undefined,
+};
+// The rpc stub answers the unary methods `useRun` calls with well-formed (empty) replies, so the
+// effects that really run in multi-frame scenes take the "no run on the Host" path.
+const rpcStub = {
+  call: async (_channel, endpoint) => ({ ok: true, value: endpoint.endsWith('/runListBySession') ? { ok: true, data: { runs: [] } } : { ok: true, data: { run: null } } }),
+  open: () => (async function* () {})(),
+};
+const extra = { sessionsList: sessionList, rpc: rpcStub, sidebarRight: { openResource: () => undefined } };
+function smokeRun(label, run) {
+  seeds.clear();
+  // Same declaration order as above, with useRun (16 run, 17 loading, 18 streaming, 19 now) and
+  // useChildLive (20 snapshot) seeded.
+  seeds.set('NodeGraphView', {
+    ...baseSeeds,
+    16: run, 17: false, 18: run.status === 'running', 19: Date.now(),
+    20: sessionList.getSnapshot(),
+  });
+  instances.length = 0;
+  const out = { tags: {}, text: [], data: [] };
+  renderComponent(registered.component, { ...viewProps, ...extra, t }, 'NodeGraphView', out);
+  const count = (re) => out.data.filter((d) => re.test(d)).length;
+  console.log(`\n[${label}] ok — ${instances.length} component instances`);
+  console.log(`  cards=${count(/^div\[data-ai-node-card=/)} run-states=${out.data.filter((d) => /data-ai-node-run=/.test(d)).map((d) => (d.match(/data-ai-node-run="([^"]+)"/) ?? [])[1]).join(',')} edges=${out.data.filter((d) => /data-ai-node-edge-run=/.test(d)).map((d) => (d.match(/data-ai-node-edge-run="([^"]+)"/) ?? [])[1]).join(',') || '-'} badges=${out.data.filter((d) => /data-ai-node-badge=/.test(d)).map((d) => (d.match(/data-ai-node-badge="([^"]+)"/) ?? [])[1]).join(',') || '-'} stop=${count(/^button\[data-ai-node-stop/)} results=${count(/^section\[data-ai-node-result-panel/)} resultRows=${count(/^div\[data-ai-node-result=/)}`);
+  const ui = out.text.join(' ').replace(/\s+/g, ' ');
+  for (const needle of ['运行中 1/4', '停止', 'read', '3/40', '子代理出错', '已跳过', '失败']) if (ui.includes(needle)) console.log(`  text has "${needle}"`);
+}
+smokeRun('run live (n2 running)', liveRun);
+smokeRun('run failed (n2 failed, n3/n4 skipped)', failedRun);
+// State 5: n2 parked on the human layer with a question → the decision dialog pops (question,
+// folded why/attempted/partial, answer box, "answer and continue" / "later").
+const waitingRun = {
+  ...liveRun,
+  nodes: {
+    ...nodes,
+    n2: {
+      status: 'waiting_human', steps: 4, startedAt: Date.now() - 65_000, childSessionId: 'session-child-n2',
+      escalations: [
+        // S5-2: the AI layer first — a supervisor that passed the question up.
+        { layer: 0, at: Date.now() - 2000, reason: 'need confirmation', decision: { action: 'give_up', reason: '需求确认需由人拍板' }, supervisorSessionId: 'session-sup-n2', packet: { runId: 'r_smoke', graphId: graph.id, nodeTitle: '分析需求', role: 'r', task: 't', upstream: [], attempted: 'drafted v1', reason: 'need confirmation', question: '确认这份需求？', partialOutput: '草稿…', layer: 0 } },
+        { layer: 1, at: Date.now(), reason: '需求确认需由人拍板', packet: { runId: 'r_smoke', graphId: graph.id, nodeTitle: '分析需求', role: 'r', task: 't', upstream: [], attempted: 'drafted v1', reason: 'need confirmation', question: '确认这份需求？', partialOutput: '草稿…', layer: 1 } },
+      ],
+    },
+  },
+};
+{
+  seeds.clear();
+  seeds.set('NodeGraphView', { ...baseSeeds, 16: waitingRun, 17: false, 18: false, 19: Date.now(), 20: sessionList.getSnapshot() });
+  instances.length = 0;
+  const out = { tags: {}, text: [], data: [] };
+  renderComponent(registered.component, { ...viewProps, ...extra, t }, 'NodeGraphView', out);
+  const count = (re) => out.data.filter((d) => re.test(d)).length;
+  const text = out.text.join(' ').replace(/\s+/g, ' ');
+  console.log(`\n[node waiting for a decision] ok — dialog=${count(/^div\[data-ai-node-decision=/)} badge=${out.data.filter((d) => /data-ai-node-badge="waiting"/.test(d)).length} stop=${count(/^button\[data-ai-node-stop/)} supervisors=${count(/^div\[data-ai-node-decision-supervisors=/)} openSupervisor=${count(/^button\[data-ai-node-open-supervisor=/)}`);
+  for (const needle of ['需要你的决策', '确认这份需求？', '你的答复', '答复并继续', '稍后再说', '冒泡 L1', '待决策', '监督者上冒', '需求确认需由人拍板', '看监督者']) if (!text.includes(needle)) throw new Error(`decision dialog text lacks "${needle}"`);
+  if (count(/^div\[data-ai-node-decision=/) !== 1) throw new Error('decision dialog should appear for a waiting node');
+  if (count(/^div\[data-ai-node-rr-run=/) !== 0) throw new Error('no result dialog while a run is still live');
+  if (count(/^div\[data-ai-node-decision-supervisors=/) !== 1) throw new Error('the dialog should show the supervisor layer that passed the question up');
+}
+// State 6: the view WATCHED a run go live → done: the result dialog pops once (outputs up front,
+// other nodes collapsed under <details>). A run restored on open (no live frame seen) must NOT pop.
+{
+  const doneRun = { ...liveRun, status: 'done', endedAt: Date.now(), nodes: { ...nodes, n2: { ...nodes.n2, status: 'done', endedAt: Date.now(), output: 'n2 产出' }, n3: { ...nodes.n3, status: 'done', output: 'n3 产出' }, n4: { ...nodes.n4, status: 'done', output: '## 最终输出\nn3 产出' } } };
+  const liveSeeds = { ...baseSeeds, 16: liveRun, 17: false, 18: true, 19: Date.now(), 20: sessionList.getSnapshot() };
+  const doneSeeds = { ...baseSeeds, 16: doneRun, 17: false, 18: false, 19: Date.now(), 20: sessionList.getSnapshot() };
+  mounted.clear();
+  multiFrame = true;
+  const frame = (seed, settle = true) => {
+    seeds.clear();
+    seeds.set('NodeGraphView', seed);
+    instances.length = 0;
+    const o = { tags: {}, text: [], data: [] };
+    renderComponent(registered.component, { ...viewProps, ...extra, t }, 'NodeGraphView', o);
+    // Run the effects this frame queued; a returned function is that effect's cleanup.
+    if (settle && effects.length > 0) {
+      for (const effect of effects.splice(0)) {
+        const cleanup = effect();
+        if (typeof cleanup === 'function') cleanups.push(cleanup);
+      }
+    }
+    return o;
+  };
+  /** End the scene like an unmount: run every pending effect cleanup (clears intervals). */
+  const unmount = () => {
+    multiFrame = true;
+    for (const cleanup of cleanups.splice(0).reverse()) cleanup();
+    multiFrame = false;
+  };
+  try {
+    frame(liveSeeds);
+    frame(doneSeeds);
+    // The finishing frame's effect sets `resultRun`; the next frame is the one the user sees.
+    const out = frame(doneSeeds, false);
+    const out2 = frame(doneSeeds, false);
+    const count = (o, re) => o.data.filter((d) => re.test(d)).length;
+    const dialogRe = /^div\[data-ai-node-rr-run=/;
+    console.log(`\n[run finished while watching] ok — result dialog frame3=${count(out, dialogRe)} frame4=${count(out2, dialogRe)} (same run, stays open) finalOutput=${out.text.join(' ').includes('## 最终输出')}`);
+  // S4-3: every result row of a node with a child session offers 「打开对话」 (input/output rows do not).
+  const openButtons = out.data.filter((d) => /^button\[data-ai-node-open-child=/.test(d)).map((d) => (d.match(/data-ai-node-open-child="([^"]+)"/) ?? [])[1]);
+  console.log(`  open-conversation buttons on: ${openButtons.join(',') || '-'}`);
+  if (!openButtons.includes('n2') || openButtons.includes('n1') || openButtons.includes('n4')) throw new Error(`open-conversation buttons should be on agent rows only, got ${openButtons.join(',')}`);
+    if (count(out, dialogRe) !== 1) throw new Error(`result dialog should appear once the watched run finishes, got ${count(out, dialogRe)}`);
+    const text = out.text.join(' ').replace(/\s+/g, ' ');
+    for (const needle of ['运行完毕', '## 最终输出', '关闭']) if (!text.includes(needle)) throw new Error(`result dialog text lacks "${needle}"`);
+    // Closing it and re-rendering must not pop it again for the same run.
+    const root = mounted.get('0:NodeGraphView');
+    // Close it: the `resultRun` slot holds a Run object (id `r_smoke`); set it to null by identity,
+    // not by index — NodeGraphView keeps adding state slots as cards grow.
+    // Close it: find NodeGraphView's own `resultRun` slot — a Run WITHOUT `graphSnapshot` is not
+    // possible (it is the same object), so match by identity with the value the dialog was given
+    // and skip the `useRun.run` slot (index 16, seeded). Set it to null by identity, not by index.
+    const resultSlot = Object.keys(root.state).find((key) => key !== '16' && root.state[key]?.id === 'r_smoke' && root.state[key]?.status === 'done' && root.state[key]?.nodes !== undefined);
+    if (resultSlot === undefined) throw new Error('resultRun state slot not found');
+    root.state[resultSlot] = null;
+    const outClosed = frame(doneSeeds, false);
+    if (count(outClosed, dialogRe) !== 0) throw new Error('the result dialog must stay closed once dismissed');
+  } finally {
+    unmount();
+  }
+  multiFrame = false;
+  // Restored-on-open finished run (no live frame seen by this view): no dialog, only the panel.
+  seeds.clear();
+  seeds.set('NodeGraphView', doneSeeds);
+  instances.length = 0;
+  const out3 = { tags: {}, text: [], data: [] };
+  renderComponent(registered.component, { ...viewProps, ...extra, t }, 'NodeGraphView', out3);
+  const restored = out3.data.filter((d) => /^div\[data-ai-node-rr-run=/.test(d)).length;
+  console.log(`[run restored on open] ok — result dialog=${restored} (expected 0) resultPanel=${out3.data.filter((d) => /^section\[data-ai-node-result-panel/.test(d)).length}`);
+  if (restored !== 0) throw new Error('a restored run must not pop the result dialog');
+}
+console.log('\nrender smoke: all states rendered without throwing');

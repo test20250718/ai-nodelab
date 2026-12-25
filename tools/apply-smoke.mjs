@@ -1,0 +1,207 @@
+// apply-smoke.mjs — run the REAL built Host bundle's `apply()` against a Cordis-like context that
+// enforces the same inject guard as the real one (docs/03 F55/F61): reading `ctx.<service>` for a
+// name outside the accessing fiber's inject list throws, while `ctx.get(name)` is an optional lookup.
+// Then drive the subagent seam end to end with a scripted subagent double.
+//
+//   node tools/apply-smoke.mjs            (from the workspace root)
+//
+// It proves module evaluation + apply wiring + the serial loop do not throw; it does not run DSH.
+import { readFileSync } from 'node:fs';
+import { dirname, resolve } from 'node:path';
+import { fileURLToPath, pathToFileURL } from 'node:url';
+
+const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
+const bundle = resolve(root, 'packages/ai-node/index.js');
+const bundleText = readFileSync(bundle, 'utf8');
+
+// ---- the bundle is ESM and resolves DSH modules through dsh-modules.ts' anchors; none exist in
+// plain Node, so give it an anchor: a fake install dir with a node_modules tree holding stand-ins.
+const installDir = resolve(root, '.spike/apply-smoke-install');
+const fakePkg = resolve(installDir, 'node_modules/@deepseek-ai/x');
+const { mkdirSync, writeFileSync, rmSync } = await import('node:fs');
+rmSync(installDir, { recursive: true, force: true });
+mkdirSync(fakePkg, { recursive: true });
+writeFileSync(resolve(fakePkg, 'package.json'), '{ "name": "@deepseek-ai/x" }');
+const standIns = {
+  '@deepseek-ai/dsh-storage-domain': `
+    export function defineDomain(spec) { return spec; }
+    export function domainTable(schema) { return { schema }; }
+  `,
+  '@deepseek-ai/dsh-typert-protocol': `
+    export class TypertRemoteService { constructor(ctx, key, options) { this.ctx = ctx; this.key = key; this.options = options; } }
+    export function Remote() { return () => undefined; }
+  `,
+};
+for (const [name, code] of Object.entries(standIns)) {
+  const dir = resolve(installDir, 'node_modules', name);
+  mkdirSync(dir, { recursive: true });
+  writeFileSync(resolve(dir, 'package.json'), JSON.stringify({ name, type: 'module', main: 'index.js', exports: './index.js' }));
+  writeFileSync(resolve(dir, 'index.js'), code);
+}
+// dsh-modules.ts reads process.argv[2] (the install root) and requires it to end with "dsh".
+const dshRoot = resolve(installDir, 'dsh');
+mkdirSync(resolve(dshRoot, 'node_modules'), { recursive: true });
+// symlink the stand-ins under the dsh root's node_modules via junction-free copy
+const { cpSync } = await import('node:fs');
+mkdirSync(resolve(dshRoot, 'node_modules'), { recursive: true });
+cpSync(resolve(installDir, 'node_modules'), resolve(dshRoot, 'node_modules'), { recursive: true });
+mkdirSync(resolve(dshRoot, 'node_modules/zod'), { recursive: true });
+writeFileSync(resolve(dshRoot, 'node_modules/zod/package.json'), JSON.stringify({ name: 'zod', type: 'module', main: 'index.js' }));
+writeFileSync(resolve(dshRoot, 'node_modules/zod/index.js'), `
+  // Minimal chainable zod stand-in: enough for z.object/z.string/z.number/z.record/z.literal(...).
+  const make = (kind) => {
+    const api = { _kind: kind, optional: () => api, _prop: undefined };
+    return new Proxy(api, {
+      get(target, prop) {
+        if (prop in target) return target[prop];
+        if (typeof prop !== 'string') return undefined;
+        // z.string() / z.object({...}) / z.number() / z.record(k, v) / z.literal(v)
+        return (...args) => make(prop, args);
+      },
+    });
+  };
+  export const z = make('z');
+`);
+process.argv[2] = dshRoot;
+
+// ---- Cordis-like context with the inject guard -------------------------------------
+class Ctx {
+  constructor(services, injectList, bus, parent) {
+    this.services = services;
+    this.injectList = injectList;
+    this.bus = bus;
+    this.parent = parent;
+    this.disposers = [];
+  }
+  makeProxy() {
+    const ctx = this;
+    return new Proxy(ctx, {
+      get(target, prop) {
+        if (typeof prop !== 'string' || prop in target) return Reflect.get(target, prop, target);
+        if (!target.injectList.includes(prop)) throw new Error(`cannot get property "${prop}" without inject`);
+        return target.services[prop];
+      },
+    });
+  }
+  effect(setup, label) {
+    const dispose = setup();
+    this.disposers.push({ dispose, label });
+    return dispose;
+  }
+  inject(deps, callback) {
+    if (deps.some((name) => this.services[name] === undefined)) return { state: 'pending' };
+    const child = new Ctx(this.services, [...this.injectList, ...deps], this.bus, this);
+    try {
+      callback(child.makeProxy());
+    } catch (error) {
+      console.error(`[smoke] inject scope ${JSON.stringify(deps)} threw: ${error.message}`);
+      threw.push(`${deps.join(',')}: ${error.message}`);
+      throw error;
+    }
+    this.disposers.push({ dispose: () => child.disposeAll(), label: `inject ${deps.join(',')}` });
+    return { state: 'active', ctx: child };
+  }
+  on(name, listener) {
+    const set = this.bus.get(name) ?? new Set();
+    set.add(listener);
+    this.bus.set(name, set);
+    return () => set.delete(listener);
+  }
+  get(name) {
+    return this.services[name];
+  }
+  plugin(Plugin, config) {
+    // Same shape as the real mount: `ctx.plugin(RemoteClass, deps)` — the class takes (ctx, deps).
+    const instance = new Plugin(this.makeProxy(), config);
+    this.disposers.push({ dispose: () => instance.dispose?.(), label: 'plugin' });
+    // Cordis returns a fiber that is also promise-like (`then` settles after loading).
+    const fiber = { service: instance, then: (onFulfilled) => Promise.resolve(fiber).then(onFulfilled) };
+    return fiber;
+  }
+  disposeAll() {
+    for (const { dispose } of this.disposers.splice(0).reverse()) void dispose?.();
+  }
+}
+const threw = [];
+
+// ---- services: a scripted subagent seam ----------------------------------------------
+const bus = new Map();
+const spawned = [];
+const subagents = {
+  async startActivation(spec) {
+    spawned.push({ name: spec.name, label: spec.label, agentOptions: spec.agentOptions, hasSchema: spec.outputSchema !== undefined });
+    const agent = {
+      id: spec.childId,
+      options: { provider: 'glmxx', model: 'glm-5.4' },
+      cancel: () => undefined,
+    };
+    agent.ctx = new Ctx({ tools: {}, systemPrompt: { section: () => () => undefined } }, ['tools', 'systemPrompt'], bus, null);
+    for (const listener of bus.get('agent/created') ?? []) await listener({ agent });
+    return {
+      childId: spec.childId,
+      name: spec.name,
+      result: new Promise((resolveResult) => setTimeout(() => resolveResult({
+        output: [{ type: 'text', text: 'final' }],
+        structured: { outcome: 'done', text: `out:${spec.label}`, reason: '', attempted: '', partial: '' },
+        stopReason: 'completed',
+      }), 5)),
+      dispose: async () => undefined,
+    };
+  },
+  interrupt: () => undefined,
+};
+const llm = {
+  listProviders: () => [{ id: 'glmxx', name: 'glmxx' }, { id: 'longcat', name: 'LongCat2.5' }],
+  listModels: async (providerId) => (providerId === 'longcat' ? [{ id: 'LongCat-2.6-Flash-Preview', name: 'LongCat' }] : [{ id: 'glm-5.4', name: 'glm-5.4' }]),
+};
+const memoryTables = new Map();
+const storageDomain = {
+  open: async (spec) => ({
+    table: (name) => {
+      const key = `${spec.name}.${name}`;
+      if (!memoryTables.has(key)) memoryTables.set(key, new Map());
+      const map = memoryTables.get(key);
+      return { get: (k) => map.get(k), entries: () => map.entries(), size: map.size, put: async (k, v) => void map.set(k, v), delete: async (k) => map.delete(k) };
+    },
+    close: async () => undefined,
+  }),
+};
+const parentAgent = { id: 'session-orch', options: { provider: 'glmxx', model: 'glm-5.4' }, cancel: () => undefined, ctx: new Ctx({}, [], bus, null) };
+const services = { storageDomain, subagents, agents: { get: (id) => (id === parentAgent.id ? parentAgent : undefined) }, llm, tools: { register: () => () => undefined } };
+
+// ---- load the real Host bundle and apply ---------------------------------------------
+const mod = await import(pathToFileURL(bundle).href + `?smoke=${Date.now()}`);
+const rootCtx = new Ctx(services, [], bus, null);
+mod.apply(rootCtx.makeProxy());
+// let the async storage scope settle
+for (let i = 0; i < 10; i++) await new Promise((r) => setTimeout(r, 5));
+console.log(`scopes: ${rootCtx.disposers.map((d) => d.label).join(' | ')}`);
+const remote = mod.getRemote();
+if (remote === undefined) throw new Error('Remote was not mounted');
+
+// Run the seed graph end to end through the Remote face (what the Client's runStart reaches).
+const graphs = await remote.graphList({});
+const graphId = graphs.ok ? graphs.data.graphs[0]?.id : undefined;
+if (graphId === undefined) throw new Error('seed graph missing');
+const graph = await remote.graphGet({ graphId });
+const inputId = graph.ok ? graph.data.graph.nodes.find((node) => node.op === 'input')?.id : undefined;
+const started = await remote.runStart({ graphId, inputs: inputId === undefined ? {} : { [inputId]: 'a poem about autumn' }, sessionId: parentAgent.id });
+if (!started.ok) throw new Error(`runStart refused: ${started.code} ${started.message}`);
+for (let i = 0; i < 60 && spawned.length < 2; i++) await new Promise((r) => setTimeout(r, 5));
+for (let i = 0; i < 40; i++) {
+  const current = await remote.runGet({ runId: started.data.run.id });
+  if (current.ok && current.data.run.status !== 'running') break;
+  await new Promise((r) => setTimeout(r, 5));
+}
+const run = await remote.runGet({ runId: started.data.run.id });
+const nodes = run.ok ? Object.fromEntries(Object.entries(run.data.run.nodes).map(([id, n]) => [id, `${n.status}${n.output ? `:${n.output.slice(0, 40)}` : ''}${n.error ? `!${n.error}` : ''}`])) : {};
+console.log(`run ${run.ok ? `${run.data.run.status} ${JSON.stringify(nodes)}` : run.code} · spawned=${JSON.stringify(spawned.map((s) => ({ name: s.name, agentOptions: s.agentOptions, schema: s.hasSchema })))}`);
+console.log(`threw: ${JSON.stringify(threw)}`);
+rootCtx.disposeAll();
+rmSync(installDir, { recursive: true, force: true });
+if (threw.length > 0) process.exit(1);
+if (!run.ok || run.data.run.status !== 'done') {
+  console.error('apply smoke: run did not finish done');
+  process.exit(1);
+}
+console.log('apply smoke: done');

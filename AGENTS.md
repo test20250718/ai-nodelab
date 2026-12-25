@@ -31,11 +31,11 @@ docs/
   02-架构设计.md             ← 分层、数据模型、执行模型、冒泡协议、包布局
   03-DSH事实与坑.md          ← 已核实的 DSH 事实（带出处）、红线、待验证清单
   04-参考项目映射.md          ← 从 lattice-ui 节点编辑器搬什么、文件行号
-  任务卡/                    ← README(索引/状态表/约定) + 24 张卡
+  任务卡/                    ← README(索引/状态表/约定) + 26 张卡（含 2026-12-25 追加的 S6-4 AI 生成与导入、S6-5 自动布局）
 packages/                   ← S0-1 创建
   graph-model/              ← 纯逻辑：图模型、校验、编译（无 DSH 依赖，可单测）
   ai-node/                  ← DSH bundle：Host 半边 + Client 半边 + locale/icon
-tools/                      ← asar.ps1 + asar.mjs（读 app.asar 内源码：ls / grep）、restart-dsh.ps1、probe-s0-2/（S0-2 探针源码，已卸载）
+tools/                      ← asar.ps1 + asar.mjs（读 app.asar 内源码：ls / grep）、restart-dsh.ps1、probe-s0-2/（S0-2 探针源码，已卸载）、render-smoke.mjs（Client：真实 client.js 离线渲染冒烟，见 F55；多帧场景支持 useState/useRef/useEffect 真实语义）、apply-smoke.mjs（Host：真实 index.js 的 apply() + 串行运行全链路冒烟，见 F61）、session-digest.mjs + session-show.mjs（解压子会话 zstd 日志看子代理到底做了什么，见 F64）
 .spike/                     ← 本地探针产物（gitignore）：host-apply.log、probe-results.json
 ```
 
@@ -66,7 +66,7 @@ tools/                      ← asar.ps1 + asar.mjs（读 app.asar 内源码：l
 
 ## 完成一张卡（收尾清单，缺一不可）
 
-1. 单测通过（根目录 `node --test "packages/*/test/*.test.ts"`）；类型检查通过（`node node_modules/typescript/bin/tsc --noEmit -p packages/graph-model/tsconfig.json` 和 `-p packages/ai-node/tsconfig.json`）；`node packages/ai-node/build.mjs` 构建通过。
+1. 单测通过（根目录 `node --test "packages/*/test/*.test.ts"`）；类型检查通过（`node node_modules/typescript/bin/tsc --noEmit -p packages/graph-model/tsconfig.json` 和 `-p packages/ai-node/tsconfig.json`）；`node packages/ai-node/build.mjs` 构建通过。**改了 Client 代码再加一步**：`node tools/render-smoke.mjs`（以及 `--presets`）必须三种状态都 `ok`；**改了 Host 代码再加一步**：`node tools/apply-smoke.mjs` 必须 `apply smoke: done`（三作用域激活 + `runStart → done`）。两个 smoke 都用真实产物跑，并模拟 Cordis 的 inject 守卫（F55/F61：读写未声明的 `ctx.<service>` 会抛且被静默吞掉，**可选服务一律 `ctx.get(name)`**），能抓住「视图整片空白」「作用域静默缺失」这类崩溃；它们不替代目视和真实运行。
 2. 构建后让 DSH 加载新代码：**首次**用 `plugin_manager install_bundle`（target = `D:\works2\ai-node\packages\ai-node`）；**之后每次重建**用 `set_plugin target=include:ai-node enabled=false` → `enabled=true` 触发重组（已安装的链接包再调 `install_bundle` 只返回 `already-installed`，不会重载）。读 `application` / `warnings`。链接包重建后 HMR **免重启**替换 Host、**免刷新**替换 Client（`docs/03` F27，S0-1 已实测）；若返回 `restart-required`，**按「重启协议」执行：保存进度、报告、停下等用户**。
 3. 逐条自测卡内「验收」，如无浏览器控制，明确写出「视觉未验证」。
 4. 在卡末尾「产出记录」填写：改了哪些文件、关键 API 实际签名、未验证项、给下游卡的提醒。
@@ -76,6 +76,7 @@ tools/                      ← asar.ps1 + asar.mjs（读 app.asar 内源码：l
 
 - Node / pnpm 路径用 `load_workspace_dependencies` 取；不要猜 PATH。
 - **PowerShell 脚本一律纯 ASCII**：本机把无 BOM 的 UTF-8 `.ps1` 当 ANSI 读，中文会撑坏语法（`tools/restart-dsh.ps1` 已踩过）。
+- **改中文 Markdown 不要用 PowerShell 管道 / `Set-Content` / `>` 重定向**：5.1 会写成 UTF-16 或撑坏编码（`docs/02` 被清空过一次，靠 `git show HEAD:<path>` 恢复）。用 `edit` 工具；多行匹配失败时用 `.spike/` 下的一次性 Node 脚本做 `includes`/`split` 替换，并先 `git diff --stat` 核对。
 - 开发依赖（工作区根）：`esbuild`（打包）、`typescript` 7 + `@types/react` 18 + `@types/node` 24（类型检查）。`react` 在 Client 侧由浏览器模块表提供（`require('react')`），**不安装**。`pnpm-workspace.yaml` 的 `allowBuilds: { esbuild: false }` 让 `pnpm install` 退出码为 0。
 - `packages/ai-node/index.js` 与 `client.js` 是构建产物，必须提交（本地目录安装直接读它们）。
 
