@@ -25,6 +25,18 @@ export interface AgentBudget {
   timeoutMs: number;
 }
 
+/**
+ * How THIS node is supervised when it escalates (docs/02 §6, S5-2). Per node, because what needs a
+ * human differs per task: a requirements node should pass confirmations up, a code node may take
+ * guidance. Both fields are optional overrides of the chain's AI layer.
+ */
+export interface SupervisorConfig {
+  /** Model id for the supervisor; '' inherits the chain layer's model, else the session route. */
+  model: string;
+  /** Extra instructions appended to the supervisor's built-in role ("what to watch out for"). */
+  notes: string;
+}
+
 /** `agent`: one full tool-using subagent conversation. */
 export interface AgentArgs {
   /** Persona; becomes the system-prompt lead. */
@@ -38,6 +50,8 @@ export interface AgentArgs {
   budget: AgentBudget;
   /** Declared read-only safe, so the runner may execute it in parallel with siblings. */
   parallelSafe: boolean;
+  /** Supervisor overrides for this node's escalation (model + notes). */
+  supervisor: SupervisorConfig;
 }
 
 /** `input`: a value the user supplies before a run. */
@@ -100,6 +114,13 @@ export interface EscalationChain {
   maxEscalations: number;
   layers: EscalationLayer[];
 }
+
+/** What an escalation layer decides (docs/02 §3, §6). `answer` is the human layer's only move. */
+export type EscalationDecision =
+  | { action: 'guide'; guidance: string }
+  | { action: 'reassign'; model?: string; role?: string; task?: string }
+  | { action: 'answer'; answer: string }
+  | { action: 'give_up'; reason: string };
 
 export interface Graph {
   schema: typeof GRAPH_SCHEMA;

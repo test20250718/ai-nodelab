@@ -6,6 +6,7 @@ import {
   GRAPH_SCHEMA,
   GraphError,
   MIGRATIONS,
+  SAFE_MAX_TOKENS,
   addNode,
   connect,
   createGraph,
@@ -71,7 +72,7 @@ describe('serialize', () => {
     assert.deepEqual(g.nodes.map((n) => n.id), ['n1', 'n2']);
     const agent = asNode(g.nodes[0], 'agent');
     assert.equal(agent.title, 'AI 代理', 'blank title falls back to the catalog label');
-    assert.deepEqual(agent.args.budget, { maxSteps: 40, maxTokens: 200_000, timeoutMs: 1_200_000 });
+    assert.deepEqual(agent.args.budget, { maxSteps: 40, maxTokens: SAFE_MAX_TOKENS, timeoutMs: 1_200_000 });
     assert.equal(agent.args.role, 'writer');
     const input = asNode(g.nodes[1], 'input');
     assert.deepEqual(input.pos, [0, 0]);
@@ -86,8 +87,15 @@ describe('serialize', () => {
       edges: [],
     });
     const agent = asNode(g.nodes[0], 'agent');
-    assert.deepEqual(agent.args.budget, { maxSteps: 3, maxTokens: 200_000, timeoutMs: 1_200_000 });
+    assert.deepEqual(agent.args.budget, { maxSteps: 3, maxTokens: SAFE_MAX_TOKENS, timeoutMs: 1_200_000 });
     assert.equal(agent.args.parallelSafe, false, 'wrong-typed field keeps the default');
+  });
+
+  test('a maxTokens above the safe cap (graphs saved before F67) is clamped on load, so the graph keeps running', () => {
+    const g = fromJSON({ schema: GRAPH_SCHEMA, nodes: [{ id: 'n1', op: 'agent', pos: [0, 0], args: { budget: { maxTokens: 200_000 } } }], edges: [] });
+    assert.equal(asNode(g.nodes[0], 'agent').args.budget.maxTokens, SAFE_MAX_TOKENS);
+    const ok = fromJSON({ schema: GRAPH_SCHEMA, nodes: [{ id: 'n1', op: 'agent', pos: [0, 0], args: { budget: { maxTokens: 8_192 } } }], edges: [] });
+    assert.equal(asNode(ok.nodes[0], 'agent').args.budget.maxTokens, 8_192, 'a value under the cap is kept');
   });
 
   test('migration hook is consulted before validation; unknown older schemas are rejected', () => {

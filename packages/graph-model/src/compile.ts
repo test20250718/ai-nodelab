@@ -3,7 +3,7 @@
  * output rendering, and the structured-output contract every `agent` node submits to.
  * Pure functions over `Graph`; the runner (Host) consumes `buildPlan` / `buildPrompt`.
  */
-import type { Graph, GraphNodeOf, NodeId, Result } from './types.ts';
+import type { EscalationDecision, Graph, GraphNodeOf, NodeId, Result } from './types.ts';
 import { GraphError, err, ok } from './types.ts';
 import { compareIds, upstreamNodes } from './graph.ts';
 
@@ -109,7 +109,12 @@ export const OUTPUT_REQUIREMENT = [
   '# 产出要求',
   '完成后通过结构化产出提交结果：outcome 为 done 并在 text 写入你的产出。',
   '若确实无法完成（缺信息、缺权限、反复失败、超出能力范围），outcome 为 escalate 并如实填写 reason / attempted / partial，不要编造结果。',
+  '若任务要求先与人确认（需求确认、方案选择、需要对方拍板），outcome 为 escalate，在 question 里写清要请对方确认的内容与可选项，然后结束本轮；对方的答复会作为新消息发给你，届时再继续。',
+  '不要用 ask_user_question、send_message 或 wait_agent 去等人：子会话里人工交互不可用，等待不会得到回应。',
 ].join('\n');
+
+/** Added to the prompt of a `parallelSafe` node (docs/01 D7): it shares the workspace with running siblings. */
+export const PARALLEL_SAFE_REQUIREMENT = '你与同一波次的其它节点并行运行，共享同一个工作目录：只读取文件，不要创建、修改或删除任何文件。';
 
 /** Build the system/user prompt for an `agent` node exactly in the docs/02 §4 layout. */
 export function buildPrompt(node: GraphNodeOf<'agent'>, ctx: PromptContext): Prompt {
@@ -125,6 +130,7 @@ export function buildPrompt(node: GraphNodeOf<'agent'>, ctx: PromptContext): Pro
     sections.push(block.join('\n'));
   }
   sections.push(OUTPUT_REQUIREMENT);
+  if (node.args.parallelSafe) sections.push(PARALLEL_SAFE_REQUIREMENT);
   if (ctx.chainHint && ctx.chainHint.trim()) sections.push(ctx.chainHint.trim());
   return { system: node.args.role.trim() || DEFAULT_ROLE, user: sections.join('\n\n') };
 }
@@ -200,6 +206,7 @@ export const NODE_OUTPUT_SCHEMA = {
     reason: { type: 'string' },
     attempted: { type: 'string' },
     partial: { type: 'string' },
+    question: { type: 'string' },
   },
   required: ['outcome'],
 } as const;
@@ -210,6 +217,8 @@ export interface NodeOutput {
   reason: string;
   attempted: string;
   partial: string;
+  /** When the child needs a human (or supervisor) decision: the concrete question (F64). */
+  question: string;
 }
 
 export const DECISION_SCHEMA = {
@@ -225,17 +234,36 @@ export const DECISION_SCHEMA = {
   required: ['action'],
 } as const;
 
+/** Defensive read of a supervisor's `structured_output`; anything malformed is `undefined` (→ `give_up`). */
+export function parseDecision(structured: unknown): EscalationDecision | undefined {
+  const s = (typeof structured === 'object' && structured !== null ? structured : {}) as Record<string, unknown>;
+  const str = (key: string): string => (typeof s[key] === 'string' ? (s[key] as string).trim() : '');
+  switch (s.action) {
+    case 'guide':
+      return str('guidance') === '' ? undefined : { action: 'guide', guidance: str('guidance') };
+    case 'reassign':
+      return { action: 'reassign', ...(str('model') === '' ? {} : { model: str('model') }), ...(str('role') === '' ? {} : { role: str('role') }), ...(str('task') === '' ? {} : { task: str('task') }) };
+    case 'give_up':
+      return { action: 'give_up', reason: str('reason') || '监督者未说明原因' };
+    default:
+      return undefined;
+  }
+}
+
 /** Defensive read of `result.structured`; anything malformed becomes an `escalate` with the reason filled. */
 export function parseNodeOutput(structured: unknown): NodeOutput {
   const s = (typeof structured === 'object' && structured !== null ? structured : {}) as Record<string, unknown>;
   const str = (key: string): string => (typeof s[key] === 'string' ? (s[key] as string) : '');
   const outcome = s.outcome === 'done' ? 'done' : 'escalate';
+  const question = outcome === 'escalate' ? str('question') : '';
   return {
     outcome,
     text: str('text'),
-    reason: str('reason') || (outcome === 'escalate' && str('text') === '' ? '子代理未给出原因' : ''),
+    // A question makes an escalation a request for a decision (F64) and serves as its reason.
+    reason: str('reason') || question || (outcome === 'escalate' && str('text') === '' ? '子代理未给出原因' : ''),
     attempted: str('attempted'),
     partial: str('partial') || (outcome === 'escalate' ? str('text') : ''),
+    question,
   };
 }
 

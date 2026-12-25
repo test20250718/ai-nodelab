@@ -20,7 +20,14 @@ export interface OpSpec {
 }
 
 const DEFAULT_MAX_STEPS = 40;
-const DEFAULT_MAX_TOKENS = 200_000;
+/**
+ * Per-request output budget of an agent node. A provider rejects `max_tokens` above its own cap
+ * with a 400 before the model runs (glm routes: 131072 — seen 2026-12-25 with 200000, F67), and
+ * the catalog does not disclose that cap, so the default stays under the lowest known route cap.
+ * A node's whole output is far smaller than this anyway.
+ */
+export const SAFE_MAX_TOKENS = 65_536;
+const DEFAULT_MAX_TOKENS = SAFE_MAX_TOKENS;
 const DEFAULT_TIMEOUT_MS = 20 * 60 * 1000;
 
 export const DEFAULT_AGENT_BUDGET = {
@@ -28,6 +35,11 @@ export const DEFAULT_AGENT_BUDGET = {
   maxTokens: DEFAULT_MAX_TOKENS,
   timeoutMs: DEFAULT_TIMEOUT_MS,
 } as const;
+
+/** Largest `maxTokens` a node may ask for; `validateGraph` reports anything above as an issue. */
+export function isBudgetMaxTokensAllowed(maxTokens: number): boolean {
+  return Number.isInteger(maxTokens) && maxTokens >= 0 && maxTokens <= SAFE_MAX_TOKENS;
+}
 
 export function defaultAgentArgs(): AgentArgs {
   return {
@@ -37,8 +49,12 @@ export function defaultAgentArgs(): AgentArgs {
     preset: '',
     budget: { ...DEFAULT_AGENT_BUDGET },
     parallelSafe: false,
+    supervisor: { ...DEFAULT_SUPERVISOR_CONFIG },
   };
 }
+
+/** No per-node override: the supervisor inherits the chain's model and gets no extra notes. */
+export const DEFAULT_SUPERVISOR_CONFIG = { model: '', notes: '' } as const;
 
 /** Truncate to `max` code points, appending an ellipsis when something was cut. */
 export function truncate(text: string, max: number): string {

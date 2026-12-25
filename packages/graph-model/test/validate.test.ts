@@ -3,6 +3,7 @@ import { describe, test } from 'node:test';
 
 import type { Graph, Result } from '../src/index.ts';
 import {
+  SAFE_MAX_TOKENS,
   addNode,
   connect,
   createGraph,
@@ -49,6 +50,19 @@ describe('validateGraph', () => {
   test('chain input → agent → output is clean; input value may stay empty', () => {
     const { g } = build(['input', 'agent', 'output']);
     assert.deepEqual(validateGraph(g), []);
+  });
+
+  test('BAD_BUDGET: a maxTokens over the safe cap, a non-positive maxSteps, or a negative timeout is reported before a run', () => {
+    const { g, ids } = build(['input', 'agent', 'output']);
+    const agentId = ids[1] as string;
+    const withBudget = (budget: Record<string, unknown>) => updateNode(g, agentId, { args: { ...g.nodes.find((n) => n.id === agentId)!.args, budget: { maxSteps: 40, maxTokens: SAFE_MAX_TOKENS, timeoutMs: 60_000, ...budget } } as never }, FIXED_NOW);
+    assert.deepEqual(validateGraph(withBudget({})), [], 'the defaults pass');
+    assert.equal(codes(withBudget({ maxTokens: 200_000 })).filter((c) => c === 'BAD_BUDGET').length, 1, 'an over-cap maxTokens is a run error (F67)');
+    assert.equal(codes(withBudget({ maxTokens: 0 })).includes('BAD_BUDGET'), false, '0 (inherit) is allowed');
+    assert.equal(codes(withBudget({ maxSteps: 0 })).includes('BAD_BUDGET'), true);
+    assert.equal(codes(withBudget({ maxSteps: 2.5 })).includes('BAD_BUDGET'), true);
+    assert.equal(codes(withBudget({ timeoutMs: -1 })).includes('BAD_BUDGET'), true);
+    assert.equal(codes(withBudget({ timeoutMs: 0 })).includes('BAD_BUDGET'), false, '0 = no timeout is allowed');
   });
 
   test('reports missing output, cycle, orphan agent, empty role/task — all at once', () => {

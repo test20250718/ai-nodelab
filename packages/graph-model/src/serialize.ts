@@ -7,6 +7,7 @@ import type { Graph, GraphNode, NodeArgs, NodeOp } from './types.ts';
 import { GRAPH_SCHEMA, GraphError } from './types.ts';
 import { NODE_CATALOG, defaultAgentArgs, isNodeOp } from './catalog.ts';
 import { createGraph, normalizeIds } from './graph.ts';
+import { SAFE_MAX_TOKENS } from './catalog.ts';
 
 /**
  * Migrations keyed by the schema they upgrade FROM. Register future versions here:
@@ -29,7 +30,25 @@ function mergeDefaultArgs(op: NodeOp, raw: unknown): NodeArgs {
     const fallback = defaultsRecord[key];
     if (fallback !== undefined && typeof fallback !== typeof value) continue;
     if (op === 'agent' && key === 'budget') {
-      merged.budget = isRecord(value) ? { ...(defaults as { budget: object }).budget, ...value } : fallback;
+      const budget = isRecord(value) ? { ...(defaults as { budget: object }).budget, ...value } : fallback;
+      // Graphs saved before F67 may carry a per-request cap above what providers accept; clamp on
+      // load so an old graph keeps running instead of failing validation (F67).
+      const maxTokens = (budget as { maxTokens?: unknown }).maxTokens;
+      if (typeof maxTokens === 'number' && maxTokens > SAFE_MAX_TOKENS) {
+        (budget as { maxTokens: number }).maxTokens = SAFE_MAX_TOKENS;
+      }
+      merged.budget = budget;
+      continue;
+    }
+    // Graphs saved before the per-node supervisor config (S5-2) have no `supervisor` key: the
+    // defaults above already hold the "no override" value, so only a well-shaped record replaces it.
+    if (op === 'agent' && key === 'supervisor') {
+      if (isRecord(value)) {
+        merged.supervisor = {
+          model: typeof value.model === 'string' ? value.model : '',
+          notes: typeof value.notes === 'string' ? value.notes : '',
+        };
+      }
       continue;
     }
     merged[key] = value;

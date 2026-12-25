@@ -6,6 +6,7 @@
 import type { Graph, NodeId } from './types.ts';
 import { downstreamOf, upstreamNodes, upstreamOf } from './graph.ts';
 import { collectRefs, topoOrder } from './compile.ts';
+import { isBudgetMaxTokensAllowed, SAFE_MAX_TOKENS } from './catalog.ts';
 
 export type IssueCode =
   | 'NO_OUTPUT'
@@ -14,7 +15,8 @@ export type IssueCode =
   | 'BAD_REF'
   | 'EMPTY_TASK'
   | 'EMPTY_ROLE'
-  | 'UNREACHABLE_OUTPUT';
+  | 'UNREACHABLE_OUTPUT'
+  | 'BAD_BUDGET';
 
 export interface GraphIssue {
   code: IssueCode;
@@ -63,6 +65,16 @@ export function validateGraph(graph: Graph): GraphIssue[] {
         issues.push({ code: 'EMPTY_TASK', nodeId: node.id, message: `「${node.title}」没有设置任务` });
       }
       checkRefs(node.id, node.title, node.args.task, upstream, issues);
+      // A provider rejects `max_tokens` over its cap before the model runs (F67); stop at the door.
+      if (!isBudgetMaxTokensAllowed(node.args.budget.maxTokens)) {
+        issues.push({ code: 'BAD_BUDGET', nodeId: node.id, message: `「${node.title}」的单次输出上限 ${node.args.budget.maxTokens} 超过允许的最大值 ${SAFE_MAX_TOKENS}` });
+      }
+      if (!Number.isInteger(node.args.budget.maxSteps) || node.args.budget.maxSteps < 1) {
+        issues.push({ code: 'BAD_BUDGET', nodeId: node.id, message: `「${node.title}」的步数上限必须是不小于 1 的整数` });
+      }
+      if (!Number.isInteger(node.args.budget.timeoutMs) || node.args.budget.timeoutMs < 0) {
+        issues.push({ code: 'BAD_BUDGET', nodeId: node.id, message: `「${node.title}」的超时必须是 0（不限）或正整数毫秒` });
+      }
     }
 
     if (node.op === 'output') {
