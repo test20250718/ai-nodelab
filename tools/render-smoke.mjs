@@ -296,8 +296,10 @@ smoke('agent selected', agentSeeds);
   renderComponent(registered.component, { ...viewProps, t }, 'NodeGraphView', out);
   if (!out.data.some((d) => /^details\[data-ai-node-supervisor-config="n2"/.test(d))) throw new Error('agent form lacks the supervisor section');
   const text = out.text.join(' ');
-  for (const needle of ['监督者（这个节点上报时谁来裁决）', '监督者模型', '给监督者的注意事项']) if (!text.includes(needle)) throw new Error(`supervisor section text lacks "${needle}"`);
-  console.log('  supervisor section: present (model select + notes textarea)');
+  // Off by default (2026-12-25): the switch and the "off" hint show; model/notes only when enabled.
+  for (const needle of ['监督者（这个节点上报时先由 AI 裁决）', '启用监督者', '未启用——这个节点上报时直接冒泡给你']) if (!text.includes(needle)) throw new Error(`supervisor section text lacks "${needle}"`);
+  if (text.includes('监督者模型')) throw new Error('supervisor model/notes must be hidden while the supervisor is off');
+  console.log('  supervisor section: present, off by default (switch + hint)');
   // S6-2: the toolbar has a 「冒泡链」 button (marks a custom chain with a dot).
   const chainBtn = out.data.find((d) => /^button\[data-ai-node-open-chain=/.test(d));
   if (!chainBtn) throw new Error('toolbar lacks the chain button');

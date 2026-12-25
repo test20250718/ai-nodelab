@@ -107,28 +107,37 @@ export function AgentNodeForm({ node, graph, onArgs, models, presets, t }: Agent
           nodes are fine with the chain's defaults; open it to pin a model (e.g. one with its own
           quota) or to tell the supervisor what to watch out for on this node. */}
       <details className="an-props-section an-props-supervisor" data-ai-node-supervisor-config={node.id}>
-        <summary>{t('props.supervisor.section')}</summary>
-        <Field label={t('props.supervisor.model')} hint={t('props.supervisor.modelHint')}>
-          {models.status === 'ready' && models.options.length > 0 ? (
-            <Select
-              ariaLabel={t('props.supervisor.model')}
-              value={args.supervisor.model}
-              options={[{ id: '', label: t('props.supervisor.modelChain') }, ...models.options]}
-              onChange={(model) => onArgs((current) => ({ ...current, supervisor: { ...current.supervisor, model } }))}
-            />
-          ) : (
-            <TextInput ariaLabel={t('props.supervisor.model')} value={args.supervisor.model} placeholder={t('props.supervisor.modelChain')} mono onChange={(model) => onArgs((current) => ({ ...current, supervisor: { ...current.supervisor, model } }))} />
-          )}
+        <summary>{t('props.supervisor.section')}{args.supervisor.enabled ? ' •' : ''}</summary>
+        <Field label={t('props.supervisor.enable')} hint={t('props.supervisor.enableHint')}>
+          <Switch label={t('props.supervisor.enable')} checked={args.supervisor.enabled} onChange={(enabled) => onArgs((current) => ({ ...current, supervisor: { ...current.supervisor, enabled } }))} />
         </Field>
-        <Field label={t('props.supervisor.notes')} hint={t('props.supervisor.notesHint')}>
-          <Textarea
-            ariaLabel={t('props.supervisor.notes')}
-            rows={4}
-            value={args.supervisor.notes}
-            placeholder={t('props.supervisor.notesPlaceholder')}
-            onChange={(notes) => onArgs((current) => ({ ...current, supervisor: { ...current.supervisor, notes } }))}
-          />
-        </Field>
+        {args.supervisor.enabled ? (
+          <>
+            <Field label={t('props.supervisor.model')} hint={t('props.supervisor.modelHint')}>
+              {models.status === 'ready' && models.options.length > 0 ? (
+                <Select
+                  ariaLabel={t('props.supervisor.model')}
+                  value={args.supervisor.model}
+                  options={[{ id: '', label: t('props.supervisor.modelChain') }, ...models.options]}
+                  onChange={(model) => onArgs((current) => ({ ...current, supervisor: { ...current.supervisor, model } }))}
+                />
+              ) : (
+                <TextInput ariaLabel={t('props.supervisor.model')} value={args.supervisor.model} placeholder={t('props.supervisor.modelChain')} mono onChange={(model) => onArgs((current) => ({ ...current, supervisor: { ...current.supervisor, model } }))} />
+              )}
+            </Field>
+            <Field label={t('props.supervisor.notes')} hint={t('props.supervisor.notesHint')}>
+              <Textarea
+                ariaLabel={t('props.supervisor.notes')}
+                rows={4}
+                value={args.supervisor.notes}
+                placeholder={t('props.supervisor.notesPlaceholder')}
+                onChange={(notes) => onArgs((current) => ({ ...current, supervisor: { ...current.supervisor, notes } }))}
+              />
+            </Field>
+          </>
+        ) : (
+          <p className="an-field-hint" data-ai-node-supervisor-off="">{t('props.supervisor.offHint')}</p>
+        )}
       </details>
     </>
   );

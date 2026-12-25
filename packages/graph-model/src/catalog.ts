@@ -53,8 +53,8 @@ export function defaultAgentArgs(): AgentArgs {
   };
 }
 
-/** No per-node override: the supervisor inherits the chain's model and gets no extra notes. */
-export const DEFAULT_SUPERVISOR_CONFIG = { model: '', notes: '' } as const;
+/** Supervisors are opt-in per node (2026-12-25 user decision): off, inherit the chain's model, no notes. */
+export const DEFAULT_SUPERVISOR_CONFIG = { enabled: false, model: '', notes: '' } as const;
 
 /** Truncate to `max` code points, appending an ellipsis when something was cut. */
 export function truncate(text: string, max: number): string {

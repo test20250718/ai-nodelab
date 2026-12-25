@@ -58,7 +58,7 @@ function defaultAgentArgs() {
     supervisor: { ...DEFAULT_SUPERVISOR_CONFIG }
   };
 }
-var DEFAULT_SUPERVISOR_CONFIG = { model: "", notes: "" };
+var DEFAULT_SUPERVISOR_CONFIG = { enabled: false, model: "", notes: "" };
 function truncate(text, max) {
   const chars = Array.from(text.trim());
   if (chars.length <= max) return chars.join("");
@@ -535,6 +535,7 @@ function mergeDefaultArgs(op, raw) {
     if (op === "agent" && key === "supervisor") {
       if (isRecord(value)) {
         merged.supervisor = {
+          enabled: value.enabled === true,
           model: typeof value.model === "string" ? value.model : "",
           notes: typeof value.notes === "string" ? value.notes : ""
         };
@@ -1776,6 +1777,7 @@ var Runner = class {
     if (run === void 0) return { kind: "stopped" };
     const chain = run.chain;
     let reason = packet.reason;
+    const supervised = node.args.supervisor.enabled;
     for (let layer = this.escalationCount(runId, node.id); ; layer++) {
       if (stoppedMeanwhile()) return { kind: "stopped" };
       if (layer >= chain.layers.length || layer >= chain.maxEscalations) {
@@ -1783,6 +1785,7 @@ var Runner = class {
       }
       const spec = chain.layers[layer];
       if (spec === void 0) return { kind: "failed", reason: `\u5192\u6CE1\u94FE\u8017\u5C3D\uFF1A${reason}` };
+      if (!supervised && spec.kind === "ai") continue;
       if (spec.kind === "human") {
         this.recordEscalation(runId, node.id, { layer, at: this.now(), reason, packet: { ...packet, layer, reason } }, "waiting_human");
         const wait = this.park(runId, node.id);

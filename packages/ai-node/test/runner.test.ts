@@ -111,10 +111,15 @@ function fakeSpawner(): Spawner & { calls: Scripted[]; decisions: DecisionSpec[]
   };
 }
 
-function harness(spawner: Spawner | undefined, opts: { parallelCap?: number; defaultChain?: EscalationChain } = {}) {
+function harness(spawner: Spawner | undefined, opts: { parallelCap?: number; defaultChain?: EscalationChain; supervise?: boolean } = {}) {
   let now = 1000;
   const timers: { fn: () => void; ms: number }[] = [];
+  // Most runner tests exercise the supervisor path; supervisors are opt-in per node (2026-12-25),
+  // so the harness turns them on for every agent unless a test says otherwise.
+  const supervise = opts.supervise ?? true;
   const graphs = GraphStore.fromTable({ table: new MemoryTable() as unknown as GraphTable, close: async () => {}, now: () => (now += 1) });
+  const save = graphs.save.bind(graphs);
+  graphs.save = (graph: Graph) => save(supervise ? enableSupervisors(graph) : graph);
   const runs = RunStore.fromTable({
     table: new MemoryTable(),
     close: async () => {},
@@ -133,6 +138,16 @@ function harness(spawner: Spawner | undefined, opts: { parallelCap?: number; def
 }
 
 const settle = async (): Promise<void> => { for (let i = 0; i < 4; i++) await new Promise((resolve) => setTimeout(resolve, 0)); };
+
+/** Flip `supervisor.enabled` on for every agent of a graph (the harness default for supervisor-path tests). */
+function enableSupervisors(graph: Graph): Graph {
+  let out = graph;
+  for (const node of graph.nodes) {
+    if (node.op !== 'agent' || node.args.supervisor.enabled) continue;
+    out = updateNode(out, node.id, { args: { ...node.args, supervisor: { ...node.args.supervisor, enabled: true } } });
+  }
+  return out;
+}
 
 async function* collectFrames(h: { runs: RunStore; graphs: GraphStore; runner: Runner }, runId: string, signal: AbortSignal): AsyncIterable<Run> {
   // Mirrors the Remote's watchRun: the current run, then every change, ending on the first non-running frame.
@@ -527,6 +542,39 @@ describe('Runner (serial subagent loop)', () => {
     assert.deepEqual(await runWithCap([async () => 1], 0), [1], 'cap < 1 is treated as 1');
   });
 
+  test('supervisors are opt-in per node (2026-12-25): a node that did not enable one skips every AI layer and escalates straight to the human', async () => {
+    const escalate = (spec: ChildSpec): ChildOutcome => spec.nodeId === 'n2'
+      ? { stopReason: 'completed', structured: { outcome: 'escalate', text: '', reason: 'needs you', attempted: '', partial: '', question: '确认这份需求？' } }
+      : { stopReason: 'completed', structured: { outcome: 'done', text: 'o', reason: '', attempted: '', partial: '', question: '' } };
+    const spawner = fakeSpawner();
+    let asked = false;
+    spawner.auto = (spec) => {
+      if (spec.nodeId === 'n2' && !asked) {
+        asked = true;
+        return escalate(spec);
+      }
+      return { stopReason: 'completed', structured: { outcome: 'done', text: 'confirmed', reason: '', attempted: '', partial: '', question: '' } };
+    };
+    spawner.scriptedDecision = () => ({ stopReason: 'completed', decision: { action: 'give_up', reason: 'should never be reached' } });
+    const h = harness(spawner, { supervise: false }); // default chain [ai, human], but the node opted out
+    const graph = await h.graphs.save(seedLikeGraph());
+    const n2 = graph.nodes.find((n) => n.id === 'n2')!;
+    assert.equal(n2.op === 'agent' && n2.args.supervisor.enabled, false, 'off by default');
+    const started = await h.runner.start('s', graph.id, { n1: 'x' });
+    assert.ok(started.ok);
+    await settle();
+    const run = h.runs.get(started.run.id)!;
+    assert.equal(run.nodes.n2?.status, 'waiting_human');
+    assert.equal(spawner.decisions.length, 0, 'no supervisor was ever started');
+    assert.equal(run.nodes.n2?.escalations.length, 1, 'one record: the human layer');
+    assert.equal(run.nodes.n2?.escalations[0]?.layer, 1, 'the AI layer (0) was skipped');
+    assert.equal(run.nodes.n2?.escalations[0]?.packet?.question, '确认这份需求？');
+    assert.ok((await h.runner.answer(started.run.id, 'n2', 'A')).ok);
+    await settle();
+    assert.equal(h.runs.get(started.run.id)?.status, 'done');
+    assert.equal(spawner.decisions.length, 0);
+  });
+
   test('S6-2 chain precedence: caller override > graph.chain > Runner default; run.chain records what was used; three AI layers then a human', async () => {
     const escalate = (spec: ChildSpec): ChildOutcome => spec.nodeId === 'n2'
       ? { stopReason: 'completed', structured: { outcome: 'escalate', text: '', reason: 'stuck', attempted: '', partial: '', question: '' } }
@@ -848,7 +896,7 @@ describe('Runner (serial subagent loop)', () => {
     b.scriptedDecision = giveUp;
     const hb = harness(b);
     const base = seedLikeGraph();
-    const g2 = updateNode(base, 'n2', { args: { ...base.nodes.find((n) => n.id === 'n2')!.args, supervisor: { model: 'node-sup-model', notes: '涉及需求取舍一律上冒' } } });
+    const g2 = updateNode(base, 'n2', { args: { ...base.nodes.find((n) => n.id === 'n2')!.args, supervisor: { enabled: true, model: 'node-sup-model', notes: '涉及需求取舍一律上冒' } } });
     const gb = await hb.graphs.save(g2);
     const sb = await hb.runner.start('s', gb.id, { n1: 'x' }, { chain });
     assert.ok(sb.ok);
@@ -861,9 +909,9 @@ describe('Runner (serial subagent loop)', () => {
     assert.match(decided.system, /信息不足时选择 give_up/, 'the built-in rule survives — no layer can drop it');
     // The stored graph round-trips the config (fromJSON fills it for graphs saved before it existed).
     const stored = hb.graphs.get(gb.id)!.nodes.find((n) => n.id === 'n2')!;
-    assert.deepEqual((stored.op === 'agent' ? stored.args.supervisor : undefined), { model: 'node-sup-model', notes: '涉及需求取舍一律上冒' });
+    assert.deepEqual((stored.op === 'agent' ? stored.args.supervisor : undefined), { enabled: true, model: 'node-sup-model', notes: '涉及需求取舍一律上冒' });
     const storedA = ha.graphs.get(ga.id)!.nodes.find((n) => n.id === 'n2')!;
-    assert.deepEqual((storedA.op === 'agent' ? storedA.args.supervisor : undefined), { model: '', notes: '' });
+    assert.deepEqual((storedA.op === 'agent' ? storedA.args.supervisor : undefined), { enabled: true, model: '', notes: '' }, 'the harness turned the supervisor on; no per-node model/notes');
   });
 
   test('chain exhausted: repeated escalations past maxEscalations fail the node with the last reason', async () => {

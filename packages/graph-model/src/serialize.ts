@@ -45,6 +45,7 @@ function mergeDefaultArgs(op: NodeOp, raw: unknown): NodeArgs {
     if (op === 'agent' && key === 'supervisor') {
       if (isRecord(value)) {
         merged.supervisor = {
+          enabled: value.enabled === true,
           model: typeof value.model === 'string' ? value.model : '',
           notes: typeof value.notes === 'string' ? value.notes : '',
         };

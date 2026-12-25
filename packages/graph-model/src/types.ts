@@ -31,6 +31,11 @@ export interface AgentBudget {
  * guidance. Both fields are optional overrides of the chain's AI layer.
  */
 export interface SupervisorConfig {
+  /**
+   * Whether the chain's AI layers run for this node at all (2026-12-25 user decision: off by
+   * default). Off → an escalation goes straight to the human, whatever the chain says.
+   */
+  enabled: boolean;
   /** Model id for the supervisor; '' inherits the chain layer's model, else the session route. */
   model: string;
   /** Extra instructions appended to the supervisor's built-in role ("what to watch out for"). */
@@ -125,7 +130,7 @@ export type EscalationDecision =
 /** Built-in default supervisor persona (docs/02 §6); a chain layer's `role` adds to it, never replaces it. */
 export const DEFAULT_SUPERVISOR_ROLE = '你是一名 AI 工作流的监督者。你只拿到下属的上报包，看不到完整对话。你的职责是给出可立即执行的下一步；信息不足时选择 give_up。';
 
-/** The deployment-default chain (docs/01 D4): one AI layer, then the human. */
+/** The deployment-default chain (docs/01 D4): straight to the human. AI layers are opt-in per node (`SupervisorConfig.enabled`). */
 export const DEFAULT_CHAIN: EscalationChain = {
   maxEscalations: 3,
   layers: [

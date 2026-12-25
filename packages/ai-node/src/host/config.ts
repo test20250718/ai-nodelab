@@ -19,6 +19,10 @@ export interface EscalationChainLike {
 }
 export type EscalationLayerLike = { kind: 'ai'; model: string; role: string } | { kind: 'human' };
 
+/**
+ * The chain's AI layers only run for nodes that opted in (`SupervisorConfig.enabled`, 2026-12-25
+ * user decision: supervisors are off by default). A node that did not goes straight to the human.
+ */
 export const DEFAULT_CONFIG: Readonly<AiNodeConfig> = Object.freeze({
   escalationChain: {
     maxEscalations: 3,

@@ -443,6 +443,9 @@ export class Runner {
     if (run === undefined) return { kind: 'stopped' };
     const chain = run.chain;
     let reason = packet.reason;
+    // Supervisors are opt-in per node (2026-12-25 user decision): a node that did not ask for one
+    // skips every AI layer and goes straight to the human, whatever the chain holds.
+    const supervised = node.args.supervisor.enabled;
     for (let layer = this.escalationCount(runId, node.id); ; layer++) {
       if (stoppedMeanwhile()) return { kind: 'stopped' };
       if (layer >= chain.layers.length || layer >= chain.maxEscalations) {
@@ -450,6 +453,7 @@ export class Runner {
       }
       const spec = chain.layers[layer];
       if (spec === undefined) return { kind: 'failed', reason: `冒泡链耗尽：${reason}` };
+      if (!supervised && spec.kind === 'ai') continue;
       if (spec.kind === 'human') {
         this.recordEscalation(runId, node.id, { layer, at: this.now(), reason, packet: { ...packet, layer, reason } }, 'waiting_human');
         const wait = this.park(runId, node.id);

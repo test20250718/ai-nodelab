@@ -91,6 +91,7 @@ export function ChainEditor({ chain, defaultChain, models, onSave, onReset, onCl
   const body = (
     <div className="an-chain" data-ai-node-chain-editor="">
       {isDefault ? <p className="an-field-hint">{t('chain.usingDefault')}</p> : null}
+      <p className="an-field-hint" data-ai-node-chain-note="">{t('chain.aiLayersOptIn')}</p>
       <div className="an-chain-list">
         {draft.layers.map((layer, index) => (
           <LayerRow

@@ -96,7 +96,10 @@ window.__ModuleLoader__.load({
       "props.agent.parallel": "\u5E76\u884C",
       "props.agent.parallelSafe": "\u53EA\u8BFB\u5B89\u5168",
       "props.agent.parallelHint": "\u53EA\u8BFB\u5B89\u5168\u7684\u8282\u70B9\u5141\u8BB8\u4E0E\u540C\u4E00\u6CE2\u6B21\u7684\u5176\u5B83\u8282\u70B9\u540C\u65F6\u8FD0\u884C",
-      "props.supervisor.section": "\u76D1\u7763\u8005\uFF08\u8FD9\u4E2A\u8282\u70B9\u4E0A\u62A5\u65F6\u8C01\u6765\u88C1\u51B3\uFF09",
+      "props.supervisor.section": "\u76D1\u7763\u8005\uFF08\u8FD9\u4E2A\u8282\u70B9\u4E0A\u62A5\u65F6\u5148\u7531 AI \u88C1\u51B3\uFF09",
+      "props.supervisor.enable": "\u542F\u7528\u76D1\u7763\u8005",
+      "props.supervisor.enableHint": "\u9ED8\u8BA4\u5173\u95ED\uFF1A\u8282\u70B9\u4E0A\u62A5\u65F6\u76F4\u63A5\u5192\u6CE1\u7ED9\u4F60\u3002\u6253\u5F00\u540E\uFF0C\u5148\u7531\u4E00\u4E2A\u53EA\u770B\u5230\u4E0A\u62A5\u5305\u7684 AI \u76D1\u7763\u8005\u51B3\u5B9A\u7ED9\u6307\u5BFC\u3001\u6362\u914D\u7F6E\uFF0C\u8FD8\u662F\u4EA4\u7ED9\u4F60\u3002",
+      "props.supervisor.offHint": "\u672A\u542F\u7528\u2014\u2014\u8FD9\u4E2A\u8282\u70B9\u4E0A\u62A5\u65F6\u76F4\u63A5\u5192\u6CE1\u7ED9\u4F60\uFF0C\u4E0D\u7ECF\u8FC7\u76D1\u7763\u8005\u3002",
       "props.supervisor.model": "\u76D1\u7763\u8005\u6A21\u578B",
       "props.supervisor.modelChain": "\u8DDF\u968F\u5192\u6CE1\u94FE / \u4F1A\u8BDD\u9ED8\u8BA4",
       "props.supervisor.modelHint": "\u53EF\u4EE5\u7ED9\u5B83\u6307\u5B9A\u4E00\u4E2A\u6709\u72EC\u7ACB\u914D\u989D\u7684\u6A21\u578B\uFF0C\u907F\u514D\u548C\u8282\u70B9\u62A2\u540C\u4E00\u4EFD\u989D\u5EA6",
@@ -200,6 +203,7 @@ window.__ModuleLoader__.load({
       "escalation.openSupervisor": "\u770B\u76D1\u7763\u8005",
       "chain.title": "\u5192\u6CE1\u94FE",
       "chain.usingDefault": "\u8FD9\u5F20\u56FE\u4F7F\u7528\u5168\u5C40\u9ED8\u8BA4\u7684\u5192\u6CE1\u94FE\u3002\u4FEE\u6539\u5E76\u4FDD\u5B58\u540E\uFF0C\u53EA\u6709\u8FD9\u5F20\u56FE\u53D7\u5F71\u54CD\u3002",
+      "chain.aiLayersOptIn": "AI \u5C42\u53EA\u5BF9\u300C\u5C5E\u6027 \u2192 \u76D1\u7763\u8005 \u2192 \u542F\u7528\u300D\u7684\u8282\u70B9\u751F\u6548\uFF1B\u5176\u5B83\u8282\u70B9\u4E0A\u62A5\u65F6\u8DF3\u8FC7 AI \u5C42\uFF0C\u76F4\u63A5\u5192\u6CE1\u5230\u300C\u4EBA\u300D\u3002",
       "chain.humanLayer": "\u4EBA \u2014\u2014 \u6700\u7EC8\u7531\u4EBA\u51B3\u7B56",
       "chain.model": "\u76D1\u7763\u8005\u6A21\u578B",
       "chain.modelInherit": "\u8DDF\u968F\u4F1A\u8BDD\u9ED8\u8BA4",
@@ -314,7 +318,10 @@ window.__ModuleLoader__.load({
       "props.agent.parallel": "Parallel",
       "props.agent.parallelSafe": "Read-only safe",
       "props.agent.parallelHint": "A read-only-safe node may run alongside other nodes of its wave",
-      "props.supervisor.section": "Supervisor (who decides when this node escalates)",
+      "props.supervisor.section": "Supervisor (an AI decides first when this node escalates)",
+      "props.supervisor.enable": "Enable supervisor",
+      "props.supervisor.enableHint": "Off by default: escalations go straight to you. On: an AI supervisor that sees only the escalation packet decides whether to guide, reassign, or hand it to you.",
+      "props.supervisor.offHint": "Off \u2014 escalations from this node go straight to you.",
       "props.supervisor.model": "Supervisor model",
       "props.supervisor.modelChain": "Follow the chain / session default",
       "props.supervisor.modelHint": "Pin a model with its own quota so the supervisor does not compete with the node for the same allowance",
@@ -418,6 +425,7 @@ window.__ModuleLoader__.load({
       "escalation.openSupervisor": "View supervisor",
       "chain.title": "Escalation chain",
       "chain.usingDefault": "This graph follows the deployment-default chain. Saving here overrides it for this graph only.",
+      "chain.aiLayersOptIn": "AI layers apply only to nodes with Properties \u2192 Supervisor \u2192 Enable turned on; other nodes skip them and go straight to the human.",
       "chain.humanLayer": "Human \u2014 the final decision",
       "chain.model": "Supervisor model",
       "chain.modelInherit": "Follow the session default",
@@ -545,7 +553,7 @@ window.__ModuleLoader__.load({
         supervisor: { ...DEFAULT_SUPERVISOR_CONFIG }
       };
     }
-    var DEFAULT_SUPERVISOR_CONFIG = { model: "", notes: "" };
+    var DEFAULT_SUPERVISOR_CONFIG = { enabled: false, model: "", notes: "" };
     function truncate(text, max) {
       const chars = Array.from(text.trim());
       if (chars.length <= max) return chars.join("");
@@ -916,6 +924,7 @@ window.__ModuleLoader__.load({
         if (op === "agent" && key === "supervisor") {
           if (isRecord(value)) {
             merged.supervisor = {
+              enabled: value.enabled === true,
               model: typeof value.model === "string" ? value.model : "",
               notes: typeof value.notes === "string" ? value.notes : ""
             };
@@ -2597,7 +2606,7 @@ window.__ModuleLoader__.load({
           options: [{ id: "", label: t("props.agent.presetInherit") }, ...presets.options],
           onChange: (preset) => onArgs((current) => ({ ...current, preset }))
         }
-      )) : null, /* @__PURE__ */ React19.createElement("div", { className: "an-props-section" }, t("props.agent.budget")), /* @__PURE__ */ React19.createElement("div", { className: "an-row" }, /* @__PURE__ */ React19.createElement(Field, { label: t("props.agent.maxSteps") }, /* @__PURE__ */ React19.createElement(NumberInput, { ariaLabel: t("props.agent.maxSteps"), value: args.budget.maxSteps, onCommit: (maxSteps) => onArgs((current) => ({ ...current, budget: { ...current.budget, maxSteps } })) })), /* @__PURE__ */ React19.createElement(Field, { label: t("props.agent.maxTokens") }, /* @__PURE__ */ React19.createElement(NumberInput, { ariaLabel: t("props.agent.maxTokens"), value: args.budget.maxTokens, onCommit: (maxTokens) => onArgs((current) => ({ ...current, budget: { ...current.budget, maxTokens } })) })), /* @__PURE__ */ React19.createElement(Field, { label: t("props.agent.timeoutMinutes") }, /* @__PURE__ */ React19.createElement(NumberInput, { ariaLabel: t("props.agent.timeoutMinutes"), value: msToMinutes(args.budget.timeoutMs), onCommit: (minutes) => onArgs((current) => ({ ...current, budget: { ...current.budget, timeoutMs: minutesToMs(minutes) } })) }))), /* @__PURE__ */ React19.createElement(Field, { label: t("props.agent.parallel") }, /* @__PURE__ */ React19.createElement(Tooltip, { text: t("props.agent.parallelHint") }, /* @__PURE__ */ React19.createElement(Switch, { label: t("props.agent.parallelSafe"), checked: args.parallelSafe, onChange: (parallelSafe) => onArgs((current) => ({ ...current, parallelSafe })) }))), /* @__PURE__ */ React19.createElement("details", { className: "an-props-section an-props-supervisor", "data-ai-node-supervisor-config": node.id }, /* @__PURE__ */ React19.createElement("summary", null, t("props.supervisor.section")), /* @__PURE__ */ React19.createElement(Field, { label: t("props.supervisor.model"), hint: t("props.supervisor.modelHint") }, models.status === "ready" && models.options.length > 0 ? /* @__PURE__ */ React19.createElement(
+      )) : null, /* @__PURE__ */ React19.createElement("div", { className: "an-props-section" }, t("props.agent.budget")), /* @__PURE__ */ React19.createElement("div", { className: "an-row" }, /* @__PURE__ */ React19.createElement(Field, { label: t("props.agent.maxSteps") }, /* @__PURE__ */ React19.createElement(NumberInput, { ariaLabel: t("props.agent.maxSteps"), value: args.budget.maxSteps, onCommit: (maxSteps) => onArgs((current) => ({ ...current, budget: { ...current.budget, maxSteps } })) })), /* @__PURE__ */ React19.createElement(Field, { label: t("props.agent.maxTokens") }, /* @__PURE__ */ React19.createElement(NumberInput, { ariaLabel: t("props.agent.maxTokens"), value: args.budget.maxTokens, onCommit: (maxTokens) => onArgs((current) => ({ ...current, budget: { ...current.budget, maxTokens } })) })), /* @__PURE__ */ React19.createElement(Field, { label: t("props.agent.timeoutMinutes") }, /* @__PURE__ */ React19.createElement(NumberInput, { ariaLabel: t("props.agent.timeoutMinutes"), value: msToMinutes(args.budget.timeoutMs), onCommit: (minutes) => onArgs((current) => ({ ...current, budget: { ...current.budget, timeoutMs: minutesToMs(minutes) } })) }))), /* @__PURE__ */ React19.createElement(Field, { label: t("props.agent.parallel") }, /* @__PURE__ */ React19.createElement(Tooltip, { text: t("props.agent.parallelHint") }, /* @__PURE__ */ React19.createElement(Switch, { label: t("props.agent.parallelSafe"), checked: args.parallelSafe, onChange: (parallelSafe) => onArgs((current) => ({ ...current, parallelSafe })) }))), /* @__PURE__ */ React19.createElement("details", { className: "an-props-section an-props-supervisor", "data-ai-node-supervisor-config": node.id }, /* @__PURE__ */ React19.createElement("summary", null, t("props.supervisor.section"), args.supervisor.enabled ? " \u2022" : ""), /* @__PURE__ */ React19.createElement(Field, { label: t("props.supervisor.enable"), hint: t("props.supervisor.enableHint") }, /* @__PURE__ */ React19.createElement(Switch, { label: t("props.supervisor.enable"), checked: args.supervisor.enabled, onChange: (enabled) => onArgs((current) => ({ ...current, supervisor: { ...current.supervisor, enabled } })) })), args.supervisor.enabled ? /* @__PURE__ */ React19.createElement(React19.Fragment, null, /* @__PURE__ */ React19.createElement(Field, { label: t("props.supervisor.model"), hint: t("props.supervisor.modelHint") }, models.status === "ready" && models.options.length > 0 ? /* @__PURE__ */ React19.createElement(
         Select,
         {
           ariaLabel: t("props.supervisor.model"),
@@ -2614,7 +2623,7 @@ window.__ModuleLoader__.load({
           placeholder: t("props.supervisor.notesPlaceholder"),
           onChange: (notes) => onArgs((current) => ({ ...current, supervisor: { ...current.supervisor, notes } }))
         }
-      ))));
+      ))) : /* @__PURE__ */ React19.createElement("p", { className: "an-field-hint", "data-ai-node-supervisor-off": "" }, t("props.supervisor.offHint"))));
     }
     
     // src/client/panels/NodeForms.tsx
@@ -2903,7 +2912,7 @@ window.__ModuleLoader__.load({
       const update = (layers) => setDraft((current) => ({ ...current, layers }));
       const problems = validateChain(draft);
       const humanLast = draft.layers[draft.layers.length - 1]?.kind === "human";
-      const body = /* @__PURE__ */ React27.createElement("div", { className: "an-chain", "data-ai-node-chain-editor": "" }, isDefault ? /* @__PURE__ */ React27.createElement("p", { className: "an-field-hint" }, t("chain.usingDefault")) : null, /* @__PURE__ */ React27.createElement("div", { className: "an-chain-list" }, draft.layers.map((layer, index) => /* @__PURE__ */ React27.createElement(
+      const body = /* @__PURE__ */ React27.createElement("div", { className: "an-chain", "data-ai-node-chain-editor": "" }, isDefault ? /* @__PURE__ */ React27.createElement("p", { className: "an-field-hint" }, t("chain.usingDefault")) : null, /* @__PURE__ */ React27.createElement("p", { className: "an-field-hint", "data-ai-node-chain-note": "" }, t("chain.aiLayersOptIn")), /* @__PURE__ */ React27.createElement("div", { className: "an-chain-list" }, draft.layers.map((layer, index) => /* @__PURE__ */ React27.createElement(
         LayerRow,
         {
           key: index,
