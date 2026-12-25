@@ -158,6 +158,11 @@ export class RunStore {
     return out.sort((a, b) => b.startedAt - a.startedAt);
   }
 
+  /** Every run record, oldest first (the Runner scans it for interrupted runs on startup; S6-3). */
+  listAll(): Run[] {
+    return [...this.runs.values()].sort((a, b) => a.startedAt - b.startedAt);
+  }
+
   /** Latest run of a session regardless of status (S4-2 auto-loads it when the view opens). */
   latestBySession(sessionId: string): Run | undefined {
     let latest: Run | undefined;
@@ -169,7 +174,8 @@ export class RunStore {
   }
 
   isSessionBusy(sessionId: string): boolean {
-    for (const run of this.runs.values()) if (run.sessionId === sessionId && run.status === 'running') return true;
+    // A paused run still owns its session (S6-3): two runs of one session would race on child names.
+    for (const run of this.runs.values()) if (run.sessionId === sessionId && (run.status === 'running' || run.status === 'paused')) return true;
     return false;
   }
 

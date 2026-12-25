@@ -104,6 +104,18 @@ export class AiNodeService {
     return stopped.ok ? { ok: true, data: { run: stopped.run } } : fail(stopped.code, stopped.message);
   }
 
+  /** Pause a running run (S6-3): children cancelled, nodes keep `paused`, `resume` re-enters the loop. */
+  async runPause(request: RunStopRequest): Promise<RemoteReply<{ run: Run }>> {
+    const paused = this.deps.runner.pause(request.runId);
+    return paused.ok ? { ok: true, data: { run: paused.run } } : fail(paused.code, paused.message);
+  }
+
+  /** Resume a paused run (S6-3). */
+  async runResume(request: RunStopRequest): Promise<RemoteReply<{ run: Run }>> {
+    const resumed = this.deps.runner.resume(request.runId);
+    return resumed.ok ? { ok: true, data: { run: resumed.run } } : fail(resumed.code, resumed.message);
+  }
+
   /** Human answer for a `waiting_human` node (docs/02 §6, F64): continues the child with it. */
   async runAnswer(request: RunAnswerRequest): Promise<RemoteReply<{ run: Run }>> {
     if (typeof request.answer !== 'string') return fail('BAD_REQUEST', 'answer must be a string');
@@ -191,7 +203,7 @@ export function makeRemoteClass(Base: TypertRemoteServiceBase, Remote: RemoteDec
   // 'AiNodeRemote' before initialization"). `this` inside `static {}` IS the constructor.
   const AiNodeRemote = class AiNodeRemote extends (Base as TypertRemoteServiceBase) {
     static {
-      for (const name of ['graphList', 'graphGet', 'graphSave', 'graphDelete', 'runStart', 'runStop', 'runAnswer', 'runGet', 'runListBySession', 'configGet', 'ping'] as const) {
+      for (const name of ['graphList', 'graphGet', 'graphSave', 'graphDelete', 'runStart', 'runStop', 'runPause', 'runResume', 'runAnswer', 'runGet', 'runListBySession', 'configGet', 'ping'] as const) {
         decorate(this, name);
       }
       decorate(this, 'watchRun', 'stream');
@@ -211,6 +223,8 @@ export function makeRemoteClass(Base: TypertRemoteServiceBase, Remote: RemoteDec
     graphDelete(request: GraphDeleteRequest) { return this.service.graphDelete(request); }
     runStart(request: RunStartRequest & { sessionId?: string }) { return this.service.runStart(request); }
     runStop(request: RunStopRequest) { return this.service.runStop(request); }
+    runPause(request: RunStopRequest) { return this.service.runPause(request); }
+    runResume(request: RunStopRequest) { return this.service.runResume(request); }
     runAnswer(request: RunAnswerRequest) { return this.service.runAnswer(request); }
     runGet(request: RunGetRequest) { return this.service.runGet(request); }
     runListBySession(request: RunListBySessionRequest) { return this.service.runListBySession(request); }
@@ -229,6 +243,8 @@ export interface RemoteFace {
   graphDelete(request: GraphDeleteRequest): Promise<RemoteReply<{ ok: boolean }>>;
   runStart(request: RunStartRequest & { sessionId?: string }): Promise<RemoteReply<{ run: Run }>>;
   runStop(request: RunStopRequest): Promise<RemoteReply<{ run: Run }>>;
+  runPause(request: RunStopRequest): Promise<RemoteReply<{ run: Run }>>;
+  runResume(request: RunStopRequest): Promise<RemoteReply<{ run: Run }>>;
   runAnswer(request: RunAnswerRequest): Promise<RemoteReply<{ run: Run }>>;
   runGet(request: RunGetRequest): Promise<RemoteReply<{ run: Run }>>;
   runListBySession(request: RunListBySessionRequest): Promise<RemoteReply<{ runs: RunSummary[] }>>;

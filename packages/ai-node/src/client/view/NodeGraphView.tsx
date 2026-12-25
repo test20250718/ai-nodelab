@@ -363,8 +363,8 @@ export function NodeGraphView({ sessionId, rpc, remote, sessionsList, sidebarRig
   const sessionRun = runState.run;
   const liveRun = sessionRun !== null && state.graph !== null && sessionRun.graphId === state.graph.id ? sessionRun : null;
   const sessionLive = sessionRun !== null && sessionRun.status === 'running';
-  // `paused` = a run interrupted by a Host reload; resume is S6-3. The Host's busy rule counts only
-  // `running`, so the view does the same: a paused run can be started over (Stop clears it).
+  // A paused run owns the session until resumed or stopped (S6-3): two runs of one session would
+  // race on the same child names and catalog.
   const runLive = liveRun !== null && (liveRun.status === 'running' || liveRun.status === 'paused');
   const sessionActive = sessionRun !== null && (sessionRun.status === 'running' || sessionRun.status === 'paused');
   const runDisabledReason = state.graph === null
@@ -373,8 +373,8 @@ export function NodeGraphView({ sessionId, rpc, remote, sessionsList, sidebarRig
       ? t('run.disabled.issues', { reason: issueText(issues[0] as (typeof issues)[number], state.graph, t) })
       : starting
         ? t('run.starting')
-        : sessionLive
-          ? t('run.disabled.running')
+        : sessionActive
+          ? sessionRun.status === 'paused' ? t('run.disabled.paused') : t('run.disabled.running')
           : null;
   /** Run: the Host executes the SAVED graph, so unsaved work is saved first; input nodes ask for their values (docs/01 §4.4). */
   const [runDialog, setRunDialog] = React.useState(false);
@@ -461,6 +461,14 @@ export function NodeGraphView({ sessionId, rpc, remote, sessionsList, sidebarRig
     if (!outcome.ok) notify(t('run.stop.failed', { reason: outcome.message }));
     else if (!isRun(outcome.value?.run)) notify(t('run.stop.failed', { reason: t('run.error.badReply') }));
   };
+  const pauseRun = async (): Promise<void> => {
+    const outcome = await runState.pause();
+    if (!outcome.ok) notify(t('run.pause.failed', { reason: outcome.message }));
+  };
+  const resumeRun = async (): Promise<void> => {
+    const outcome = await runState.resume();
+    if (!outcome.ok) notify(t('run.resume.failed', { reason: outcome.message }));
+  };
 
   const primary = state.graph?.nodes.find((node) => node.id === current.primary) ?? null;
   const announcement = current.edge !== null
@@ -474,7 +482,9 @@ export function NodeGraphView({ sessionId, rpc, remote, sessionsList, sidebarRig
   const runHint = sessionActive
     ? liveRun === null
       ? t('run.hint.otherGraph')
-      : t('run.hint.running')
+      : liveRun.status === 'paused'
+        ? t('run.hint.paused')
+        : t('run.hint.running')
     : liveRun === null
       ? undefined
       : t('run.hint.finished');
@@ -614,6 +624,8 @@ export function NodeGraphView({ sessionId, rpc, remote, sessionsList, sidebarRig
           run={liveRun}
           runHint={runHint}
           onStop={sessionActive ? () => void stopRun() : undefined}
+          onPause={liveRun?.status === 'running' ? () => void pauseRun() : undefined}
+          onResume={liveRun?.status === 'paused' ? () => void resumeRun() : undefined}
           t={t}
         />
         {confirmDialog.dialog}

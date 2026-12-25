@@ -81,11 +81,16 @@ export interface StatusBarProps {
   runHint?: string;
   /** Stop the live run; present only while `run.status` is `running`/`paused`. */
   onStop?: () => void;
+  /** Pause the running run / resume the paused one (S6-3). */
+  onPause?: () => void;
+  onResume?: () => void;
   t: Translate;
 }
 
-export function StatusBar({ graph, issues, dirty, zoom, hint, notice, noticeTone = 'error', announcement, run, runHint, onStop, t }: StatusBarProps): React.ReactElement {
+export function StatusBar({ graph, issues, dirty, zoom, hint, notice, noticeTone = 'error', announcement, run, runHint, onStop, onPause, onResume, t }: StatusBarProps): React.ReactElement {
   const live = run !== undefined && run !== null && (run.status === 'running' || run.status === 'paused');
+  const running = run?.status === 'running';
+  const paused = run?.status === 'paused';
   const progress = run === undefined || run === null ? null : runProgress(run);
   return (
     <>
@@ -94,6 +99,16 @@ export function StatusBar({ graph, issues, dirty, zoom, hint, notice, noticeTone
         <span className={notice === undefined ? 'an-status-hint' : `an-status-hint ${noticeTone === 'ok' ? 'an-status-ok' : 'an-status-notice'}`} role="status">
           {notice ?? runHint ?? hint ?? t('status.hint')}
         </span>
+        {running && onPause !== undefined ? (
+          <button type="button" className="an-btn an-btn--ghost an-status-stop" onClick={onPause} data-ai-node-pause="">
+            {t('run.pause')}
+          </button>
+        ) : null}
+        {paused && onResume !== undefined ? (
+          <button type="button" className="an-btn an-btn--ghost an-status-stop" onClick={onResume} data-ai-node-resume="">
+            {t('run.resume')}
+          </button>
+        ) : null}
         {live && onStop !== undefined ? (
           <button type="button" className="an-btn an-btn--ghost an-status-stop" onClick={onStop} data-ai-node-stop="">
             {t('run.stop')}

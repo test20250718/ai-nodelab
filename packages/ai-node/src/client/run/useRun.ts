@@ -31,6 +31,10 @@ export interface RunApi {
   /** Drop the attached run (switching graphs); the next open re-picks the session's latest. */
   detach(): void;
   stop(): Promise<RemoteResult<{ run: Run }>>;
+  /** Pause the live run (S6-3). */
+  pause(): Promise<RemoteResult<{ run: Run }>>;
+  /** Resume a paused run (S6-3). */
+  resume(): Promise<RemoteResult<{ run: Run }>>;
 }
 
 /** Read the session's runs once and pick the one worth showing; a malformed reply counts as "none". */
@@ -191,16 +195,19 @@ export function useRun(rpc: RpcStreamCall | undefined, sessionId: string, graphI
     return () => clearInterval(timer);
   }, [runId]);
 
-  const stop = React.useCallback(async (): Promise<RemoteResult<{ run: Run }>> => {
+  const control = React.useCallback(async (method: 'runStop' | 'runPause' | 'runResume'): Promise<RemoteResult<{ run: Run }>> => {
     const current = runRef.current;
     if (rpc === undefined || current === null) return { ok: false, code: 'NO_RUN', message: 'no run is attached' };
-    const result = await callRemote<{ run: Run }>(rpc, 'runStop', { runId: current.id });
-    if (result.ok) {
+    const result = await callRemote<{ run: Run }>(rpc, method, { runId: current.id });
+    if (result.ok && isRun(result.value?.run)) {
       runRef.current = result.value.run;
       setRun(result.value.run);
     }
     return result;
   }, [rpc]);
+  const stop = React.useCallback((): Promise<RemoteResult<{ run: Run }>> => control('runStop'), [control]);
+  const pause = React.useCallback((): Promise<RemoteResult<{ run: Run }>> => control('runPause'), [control]);
+  const resume = React.useCallback((): Promise<RemoteResult<{ run: Run }>> => control('runResume'), [control]);
 
-  return { run, loading, streaming, now, track, detach, stop };
+  return { run, loading, streaming, now, track, detach, stop, pause, resume };
 }

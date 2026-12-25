@@ -81,6 +81,14 @@ export function apply(ctx: HostCtx, config?: unknown): void {
         const runner = new Runner({ runs, graphs, spawner: undefined, parallelCap: currentConfig.parallelCap, defaultChain: currentConfig.escalationChain });
         currentRunner = runner;
         syncSpawner();
+        // Runs left `running` by a previous process (reload, crash) are paused with their unsettled
+        // nodes marked `paused`, so the user can resume them (docs/02 §9, S6-3).
+        try {
+          const recovered = runner.recoverInterrupted();
+          diag(`recovered interrupted runs: ${recovered.length === 0 ? 'none' : recovered.join(', ')}`);
+        } catch (error) {
+          diag(`recovery failed: ${String((error as Error)?.message ?? error)}`);
+        }
         diag(`stores ready graphs=${graphs.size} seeded=${seeded ?? 'no'} runs=${runs.size} resolution=${JSON.stringify(lastDshResolution())}`);
 
         scoped.effect(() => () => {

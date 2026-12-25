@@ -128,6 +128,11 @@ window.__ModuleLoader__.load({
       "run.label": "\u8FD0\u884C",
       "run.stop": "\u505C\u6B62",
       "run.stop.failed": "\u505C\u6B62\u5931\u8D25\uFF1A{reason}",
+      "run.pause": "\u6682\u505C",
+      "run.resume": "\u7EE7\u7EED",
+      "run.pause.failed": "\u6682\u505C\u5931\u8D25\uFF1A{reason}",
+      "run.resume.failed": "\u7EE7\u7EED\u5931\u8D25\uFF1A{reason}",
+      "run.hint.paused": "\u8FD0\u884C\u5DF2\u6682\u505C\uFF1A\u5B50\u4EE3\u7406\u5DF2\u4E2D\u65AD\uFF0C\u8282\u70B9\u4FDD\u7559\u72B6\u6001\uFF1B\u70B9\u300C\u7EE7\u7EED\u300D\u4F1A\u91CD\u8DD1\u88AB\u4E2D\u65AD\u7684\u8282\u70B9\uFF08\u5DF2\u5B8C\u6210\u7684\u4FDD\u7559\uFF09",
       "run.dialog.title": "\u8FD0\u884C\u300C{name}\u300D",
       "run.dialog.start": "\u5F00\u59CB",
       "run.progress": "{status} {done}/{total}",
@@ -221,6 +226,7 @@ window.__ModuleLoader__.load({
       "run.starting": "\u6B63\u5728\u542F\u52A8\u2026",
       "run.again": "\u518D\u8DD1\u4E00\u6B21",
       "run.disabled.running": "\u8FD9\u4E2A\u4F1A\u8BDD\u6709\u56FE\u6B63\u5728\u8FD0\u884C\uFF0C\u5148\u505C\u6B62\u6216\u7B49\u5B83\u7ED3\u675F",
+      "run.disabled.paused": "\u8FD9\u4E2A\u4F1A\u8BDD\u6709\u56FE\u5DF2\u6682\u505C\uFF1A\u5148\u70B9\u300C\u7EE7\u7EED\u300D\u6216\u300C\u505C\u6B62\u300D",
       "run.started": "\u5DF2\u5F00\u59CB\u8FD0\u884C\uFF1A\u8282\u70B9\u4F1A\u6309\u987A\u5E8F\u751F\u6210\u5B50\u4EE3\u7406\uFF0C\u5728\u5B50\u4EE3\u7406\u76EE\u5F55\u91CC\u53EF\u4EE5\u770B\u5230\u5B83\u4EEC",
       "run.failed": "\u542F\u52A8\u5931\u8D25\uFF1A{reason}",
       "run.error.NOT_FOUND": "\u8FD9\u5F20\u56FE\u8FD8\u6CA1\u4FDD\u5B58\u5230 Host",
@@ -350,6 +356,11 @@ window.__ModuleLoader__.load({
       "run.label": "Run",
       "run.stop": "Stop",
       "run.stop.failed": "Could not stop: {reason}",
+      "run.pause": "Pause",
+      "run.resume": "Resume",
+      "run.pause.failed": "Could not pause: {reason}",
+      "run.resume.failed": "Could not resume: {reason}",
+      "run.hint.paused": "Paused: children were interrupted and the nodes keep their state; Resume re-runs the interrupted nodes (finished ones are kept)",
       "run.dialog.title": 'Run "{name}"',
       "run.dialog.start": "Start",
       "run.progress": "{status} {done}/{total}",
@@ -443,6 +454,7 @@ window.__ModuleLoader__.load({
       "run.starting": "Starting\u2026",
       "run.again": "Run again",
       "run.disabled.running": "a graph is already running in this session; stop it or wait for it to finish",
+      "run.disabled.paused": "a graph is paused in this session; press Resume or Stop first",
       "run.started": "Run started: nodes spawn subagents in order; they appear in the subagent catalog",
       "run.failed": "Could not start: {reason}",
       "run.error.NOT_FOUND": "this graph is not saved on the Host yet",
@@ -1167,6 +1179,10 @@ window.__ModuleLoader__.load({
     var runApi = {
       start: (rpc, request) => callRemote(rpc, "runStart", request),
       stop: (rpc, runId) => callRemote(rpc, "runStop", { runId }),
+      /** Pause a running run (S6-3). */
+      pause: (rpc, runId) => callRemote(rpc, "runPause", { runId }),
+      /** Resume a paused run (S6-3). */
+      resume: (rpc, runId) => callRemote(rpc, "runResume", { runId }),
       /** Human answer for a `waiting_human` node (docs/02 §6, F64): the Host continues the child with it. */
       answer: (rpc, request) => callRemote(rpc, "runAnswer", request),
       get: (rpc, runId) => callRemote(rpc, "runGet", { runId })
@@ -1491,17 +1507,20 @@ window.__ModuleLoader__.load({
         const timer = setInterval(() => setNow(Date.now()), 1e3);
         return () => clearInterval(timer);
       }, [runId]);
-      const stop = React4.useCallback(async () => {
+      const control = React4.useCallback(async (method) => {
         const current = runRef.current;
         if (rpc === void 0 || current === null) return { ok: false, code: "NO_RUN", message: "no run is attached" };
-        const result = await callRemote(rpc, "runStop", { runId: current.id });
-        if (result.ok) {
+        const result = await callRemote(rpc, method, { runId: current.id });
+        if (result.ok && isRun(result.value?.run)) {
           runRef.current = result.value.run;
           setRun(result.value.run);
         }
         return result;
       }, [rpc]);
-      return { run, loading, streaming, now, track, detach, stop };
+      const stop = React4.useCallback(() => control("runStop"), [control]);
+      const pause = React4.useCallback(() => control("runPause"), [control]);
+      const resume = React4.useCallback(() => control("runResume"), [control]);
+      return { run, loading, streaming, now, track, detach, stop, pause, resume };
     }
     
     // src/client/run/useChildLive.ts
@@ -3110,10 +3129,12 @@ window.__ModuleLoader__.load({
       border: 0;
     }
     `;
-    function StatusBar({ graph, issues, dirty, zoom, hint, notice, noticeTone = "error", announcement, run, runHint, onStop, t }) {
+    function StatusBar({ graph, issues, dirty, zoom, hint, notice, noticeTone = "error", announcement, run, runHint, onStop, onPause, onResume, t }) {
       const live = run !== void 0 && run !== null && (run.status === "running" || run.status === "paused");
+      const running = run?.status === "running";
+      const paused = run?.status === "paused";
       const progress = run === void 0 || run === null ? null : runProgress(run);
-      return /* @__PURE__ */ React30.createElement(React30.Fragment, null, /* @__PURE__ */ React30.createElement(Style, { css: STATUS_CSS }), /* @__PURE__ */ React30.createElement("div", { className: "an-status", role: "group", "aria-label": t("status.title") }, /* @__PURE__ */ React30.createElement("span", { className: notice === void 0 ? "an-status-hint" : `an-status-hint ${noticeTone === "ok" ? "an-status-ok" : "an-status-notice"}`, role: "status" }, notice ?? runHint ?? hint ?? t("status.hint")), live && onStop !== void 0 ? /* @__PURE__ */ React30.createElement("button", { type: "button", className: "an-btn an-btn--ghost an-status-stop", onClick: onStop, "data-ai-node-stop": "" }, t("run.stop")) : null, /* @__PURE__ */ React30.createElement("span", { className: "an-status-state" }, /* @__PURE__ */ React30.createElement("span", { role: "status" }, progress !== null ? /* @__PURE__ */ React30.createElement("span", { className: `an-status-run an-status-run--${run?.status ?? "running"}` }, t("run.progress", { done: progress.done, total: progress.total, status: t(`run.status.${progress.status}`) }), progress.waiting > 0 ? ` \xB7 ${t("run.progress.waiting", { count: progress.waiting })}` : "", progress.escalated > 0 ? ` \xB7 ${t("run.progress.escalated", { count: progress.escalated })}` : "", progress.failed > 0 ? ` \xB7 ${t("run.progress.failed", { count: progress.failed })}` : "") : graph === null ? t("status.noGraph") : issues.length === 0 ? /* @__PURE__ */ React30.createElement("span", { className: "an-status-ok" }, t("status.ready")) : /* @__PURE__ */ React30.createElement("span", { className: "an-status-warn" }, t("status.issueCount", { count: issues.length }), " \xB7 ", issueText(issues[0], graph, t)), dirty ? /* @__PURE__ */ React30.createElement(React30.Fragment, null, " \xB7 ", /* @__PURE__ */ React30.createElement("span", { className: "an-status-dirty" }, t("status.unsaved"))) : null), /* @__PURE__ */ React30.createElement("span", { className: "an-status-zoom" }, " \xB7 ", t("status.zoom", { percent: Math.round(zoom * 100) }))), /* @__PURE__ */ React30.createElement("span", { className: "an-sr-only", role: "status", "aria-atomic": "true" }, announcement ?? "")));
+      return /* @__PURE__ */ React30.createElement(React30.Fragment, null, /* @__PURE__ */ React30.createElement(Style, { css: STATUS_CSS }), /* @__PURE__ */ React30.createElement("div", { className: "an-status", role: "group", "aria-label": t("status.title") }, /* @__PURE__ */ React30.createElement("span", { className: notice === void 0 ? "an-status-hint" : `an-status-hint ${noticeTone === "ok" ? "an-status-ok" : "an-status-notice"}`, role: "status" }, notice ?? runHint ?? hint ?? t("status.hint")), running && onPause !== void 0 ? /* @__PURE__ */ React30.createElement("button", { type: "button", className: "an-btn an-btn--ghost an-status-stop", onClick: onPause, "data-ai-node-pause": "" }, t("run.pause")) : null, paused && onResume !== void 0 ? /* @__PURE__ */ React30.createElement("button", { type: "button", className: "an-btn an-btn--ghost an-status-stop", onClick: onResume, "data-ai-node-resume": "" }, t("run.resume")) : null, live && onStop !== void 0 ? /* @__PURE__ */ React30.createElement("button", { type: "button", className: "an-btn an-btn--ghost an-status-stop", onClick: onStop, "data-ai-node-stop": "" }, t("run.stop")) : null, /* @__PURE__ */ React30.createElement("span", { className: "an-status-state" }, /* @__PURE__ */ React30.createElement("span", { role: "status" }, progress !== null ? /* @__PURE__ */ React30.createElement("span", { className: `an-status-run an-status-run--${run?.status ?? "running"}` }, t("run.progress", { done: progress.done, total: progress.total, status: t(`run.status.${progress.status}`) }), progress.waiting > 0 ? ` \xB7 ${t("run.progress.waiting", { count: progress.waiting })}` : "", progress.escalated > 0 ? ` \xB7 ${t("run.progress.escalated", { count: progress.escalated })}` : "", progress.failed > 0 ? ` \xB7 ${t("run.progress.failed", { count: progress.failed })}` : "") : graph === null ? t("status.noGraph") : issues.length === 0 ? /* @__PURE__ */ React30.createElement("span", { className: "an-status-ok" }, t("status.ready")) : /* @__PURE__ */ React30.createElement("span", { className: "an-status-warn" }, t("status.issueCount", { count: issues.length }), " \xB7 ", issueText(issues[0], graph, t)), dirty ? /* @__PURE__ */ React30.createElement(React30.Fragment, null, " \xB7 ", /* @__PURE__ */ React30.createElement("span", { className: "an-status-dirty" }, t("status.unsaved"))) : null), /* @__PURE__ */ React30.createElement("span", { className: "an-status-zoom" }, " \xB7 ", t("status.zoom", { percent: Math.round(zoom * 100) }))), /* @__PURE__ */ React30.createElement("span", { className: "an-sr-only", role: "status", "aria-atomic": "true" }, announcement ?? "")));
     }
     function issueText(issue, graph, t) {
       const node = issue.nodeId === void 0 ? void 0 : graph.nodes.find((item) => item.id === issue.nodeId);
@@ -4369,7 +4390,7 @@ window.__ModuleLoader__.load({
       const sessionLive = sessionRun !== null && sessionRun.status === "running";
       const runLive = liveRun !== null && (liveRun.status === "running" || liveRun.status === "paused");
       const sessionActive = sessionRun !== null && (sessionRun.status === "running" || sessionRun.status === "paused");
-      const runDisabledReason = state.graph === null ? t("run.disabled.noGraph") : issues.length > 0 ? t("run.disabled.issues", { reason: issueText(issues[0], state.graph, t) }) : starting ? t("run.starting") : sessionLive ? t("run.disabled.running") : null;
+      const runDisabledReason = state.graph === null ? t("run.disabled.noGraph") : issues.length > 0 ? t("run.disabled.issues", { reason: issueText(issues[0], state.graph, t) }) : starting ? t("run.starting") : sessionActive ? sessionRun.status === "paused" ? t("run.disabled.paused") : t("run.disabled.running") : null;
       const [runDialog, setRunDialog] = React41.useState(false);
       const toolbarModels = useModelOptions(remote);
       const [chainDialog, setChainDialog] = React41.useState(false);
@@ -4448,10 +4469,18 @@ window.__ModuleLoader__.load({
         if (!outcome.ok) notify(t("run.stop.failed", { reason: outcome.message }));
         else if (!isRun(outcome.value?.run)) notify(t("run.stop.failed", { reason: t("run.error.badReply") }));
       };
+      const pauseRun = async () => {
+        const outcome = await runState.pause();
+        if (!outcome.ok) notify(t("run.pause.failed", { reason: outcome.message }));
+      };
+      const resumeRun = async () => {
+        const outcome = await runState.resume();
+        if (!outcome.ok) notify(t("run.resume.failed", { reason: outcome.message }));
+      };
       const primary = state.graph?.nodes.find((node) => node.id === current.primary) ?? null;
       const announcement = current.edge !== null ? t("status.selectedEdge") : current.nodes.length > 1 ? t("status.selectedMany", { count: current.nodes.length }) : primary === null ? void 0 : t("status.selected", { name: displayTitle(primary, t) });
       const linkPickup = link.link?.pickup ?? null;
-      const runHint = sessionActive ? liveRun === null ? t("run.hint.otherGraph") : t("run.hint.running") : liveRun === null ? void 0 : t("run.hint.finished");
+      const runHint = sessionActive ? liveRun === null ? t("run.hint.otherGraph") : liveRun.status === "paused" ? t("run.hint.paused") : t("run.hint.running") : liveRun === null ? void 0 : t("run.hint.finished");
       const hint = runLive ? void 0 : link.active ? t(linkPickup === null ? "status.hintLink" : "status.hintRelink") : pending.op === null ? current.edge !== null ? t("status.selectedEdge") : void 0 : t("status.hintPending", { name: t(`op.${pending.op}`) });
       const draft = state.pendingDraft;
       const [resultRun, setResultRun] = React41.useState(null);
@@ -4552,6 +4581,8 @@ window.__ModuleLoader__.load({
           run: liveRun,
           runHint,
           onStop: sessionActive ? () => void stopRun() : void 0,
+          onPause: liveRun?.status === "running" ? () => void pauseRun() : void 0,
+          onResume: liveRun?.status === "paused" ? () => void resumeRun() : void 0,
           t
         }
       ), confirmDialog.dialog, chainDialog && state.graph !== null && defaultChain !== null ? /* @__PURE__ */ React41.createElement(

@@ -8,7 +8,7 @@ import { GraphStore } from '../src/host/graph-store.ts';
 import type { Run } from '../src/shared/run-types.ts';
 import type { GraphTable } from '../src/host/graph-store.ts';
 import { RunStore } from '../src/host/run-store.ts';
-import { Runner } from '../src/host/runner.ts';
+import { Runner, isTransientFailure } from '../src/host/runner.ts';
 import { DshSpawner, SpawnError, makeLlmModelResolver, type ChildHandle, type ChildOutcome, type ChildSpec, type ChildObservers, type DecisionOutcome, type DecisionSpec, type Spawner } from '../src/host/spawn.ts';
 import { childName, nodePrompt } from '../src/host/prompts.ts';
 import { describeAgentError } from '../src/host/node-tools.ts';
@@ -665,6 +665,135 @@ describe('Runner (serial subagent loop)', () => {
     assert.equal(run.nodes.n2?.escalations[2]?.packet?.reason, 'layer 1 passes');
     assert.match(d.decisions.map((x) => x.system).join('\n'), /L0[\s\S]*L1[\s\S]*L2/, 'each supervisor got its own layer role');
     assert.match(d.calls[1]!.spec.user, /【上级指导】\nlayer 2: do this/);
+  });
+
+  test('S6-3 pause: children cancelled, their nodes keep `paused`, the run is `paused`, session stays busy; resume re-runs only the paused node and finishes', async () => {
+    const spawner = fakeSpawner(); // children hang until released
+    const h = harness(spawner);
+    const graph = await h.graphs.save(seedLikeGraph());
+    const started = await h.runner.start('s', graph.id, { n1: 'x' });
+    assert.ok(started.ok);
+    await settle();
+    assert.equal(spawner.calls.length, 1, 'n2 is running');
+    const paused = h.runner.pause(started.run.id);
+    assert.ok(paused.ok);
+    assert.equal(paused.run.status, 'paused');
+    assert.equal(spawner.calls[0]!.cancelled(), true, 'the live child was cancelled');
+    assert.equal(h.runs.get(started.run.id)?.nodes.n2?.status, 'paused', 'not failed — resume will re-run it');
+    assert.equal(h.runs.get(started.run.id)?.nodes.n3?.status, 'pending', 'untouched downstream stays pending');
+    assert.equal(h.runs.isSessionBusy('s'), true, 'a paused run still owns the session');
+    assert.equal((await h.runner.start('s', graph.id, { n1: 'x' })).ok, false, 'no second run while paused');
+    assert.equal(h.runner.pause(started.run.id).ok, false, 'cannot pause twice');
+    await settle();
+    assert.equal(h.runs.get(started.run.id)?.nodes.n3?.status, 'pending', 'the loop left quietly without skipping');
+
+    // Resume: paused → pending → re-entered loop re-runs n2 (fresh child), then n3, n4.
+    spawner.auto = (spec) => ({ stopReason: 'completed', structured: { outcome: 'done', text: `o:${spec.nodeId}`, reason: '', attempted: '', partial: '', question: '' } });
+    const resumed = h.runner.resume(started.run.id);
+    assert.ok(resumed.ok);
+    assert.equal(resumed.run.status, 'running');
+    assert.equal(resumed.run.nodes.n2?.status, 'pending');
+    await settle();
+    const run = h.runs.get(started.run.id)!;
+    assert.equal(run.status, 'done');
+    assert.equal(run.nodes.n2?.status, 'done');
+    assert.equal(run.nodes.n2?.output, 'o:n2');
+    assert.equal(run.nodes.n3?.output, 'o:n3');
+    assert.equal(spawner.calls.length, 3, 'n2 (first, paused) + n2 (re-run) + n3; n4 is an output node');
+    assert.equal(h.runs.isSessionBusy('s'), false);
+    assert.equal(h.runner.resume(started.run.id).ok, false, 'nothing to resume once done');
+  });
+
+  test('S6-3: a paused node that had already produced output is re-run with that output as context; a parked human decision survives pause/resume', async () => {
+    // n2 escalates → parks on the human (default chain [ai, human] but node opted out of supervisors).
+    const spawner = fakeSpawner();
+    let asked = false;
+    spawner.auto = (spec) => {
+      if (spec.nodeId === 'n2' && !asked) {
+        asked = true;
+        return { stopReason: 'completed', structured: { outcome: 'escalate', text: '', reason: 'confirm', attempted: '', partial: 'draft v1', question: 'Q?' } };
+      }
+      return { stopReason: 'completed', structured: { outcome: 'done', text: `o:${spec.nodeId}`, reason: '', attempted: '', partial: '', question: '' } };
+    };
+    const h = harness(spawner, { supervise: false });
+    const graph = await h.graphs.save(seedLikeGraph());
+    const started = await h.runner.start('s', graph.id, { n1: 'x' });
+    assert.ok(started.ok);
+    await settle();
+    assert.equal(h.runs.get(started.run.id)?.nodes.n2?.status, 'waiting_human');
+    assert.ok(h.runner.pause(started.run.id).ok);
+    assert.equal(h.runs.get(started.run.id)?.nodes.n2?.status, 'paused', 'a parked decision becomes paused too');
+    const whilePaused = await h.runner.answer(started.run.id, 'n2', 'A');
+    assert.ok(!whilePaused.ok);
+    assert.equal(whilePaused.code, 'NOT_WAITING', 'cannot answer while paused');
+    assert.ok(h.runner.resume(started.run.id).ok);
+    await settle();
+    // Re-run → the child escalates again (asked is already true → it completes this time) → done.
+    const run = h.runs.get(started.run.id)!;
+    assert.equal(run.nodes.n2?.status, 'done', `run ${run.status} ${run.error ?? ''} node error ${run.nodes.n2?.error ?? ''} escalations ${JSON.stringify(run.nodes.n2?.escalations.map((e) => [e.layer, e.decision?.action]))} calls ${spawner.calls.map((c) => c.spec.nodeId).join(',')} auto-returned ${JSON.stringify(spawner.calls.map((c) => c.spec.user.slice(-80)))}`);
+    assert.equal(run.nodes.n2?.escalations.length, 1, 'the earlier escalation record is kept');
+    const rerun = spawner.calls[1]!.spec.user;
+    assert.match(rerun, /draft v1/, 'the re-run prompt carries what the paused attempt had produced');
+  });
+
+  test('S6-3 transient failure: a 5xx/429 error re-runs the node once with a system note; a second failure is final; non-transient errors never retry', async () => {
+    const done = (text: string): ChildOutcome => ({ stopReason: 'completed', structured: { outcome: 'done', text, reason: '', attempted: '', partial: '', question: '' } });
+    // (1) 503 then success
+    const a = fakeSpawner();
+    let n = 0;
+    a.auto = (spec) => spec.nodeId === 'n2' && n++ === 0 ? { stopReason: 'error', text: 'partial work', diagnostic: '503 status code (no body) (SERVER)' } : done(`o:${spec.nodeId}`);
+    const ha = harness(a);
+    const ga = await ha.graphs.save(seedLikeGraph());
+    const sa = await ha.runner.start('s', ga.id, { n1: 'x' });
+    assert.ok(sa.ok);
+    await settle();
+    const runA = ha.runs.get(sa.run.id)!;
+    assert.equal(runA.status, 'done', 'the retry succeeded');
+    assert.equal(a.calls.length, 3, 'n2 twice, n3 once');
+    assert.match(a.calls[1]!.spec.user, /模型服务临时错误中断[\s\S]*503 status code/, 'the retry is told what happened');
+    assert.match(a.calls[1]!.spec.user, /从头继续完成原任务/);
+    assert.equal(isTransientFailure({ stopReason: 'error', diagnostic: '503 status code (no body) (SERVER)' }), true);
+    assert.equal(isTransientFailure({ stopReason: 'error', diagnostic: '429 rate_limit_error' }), true);
+    assert.equal(isTransientFailure({ stopReason: 'error', diagnostic: 'UNKNOWN_MODEL: no such model' }), false, 'a config error is not transient');
+    assert.equal(isTransientFailure({ stopReason: 'error', diagnostic: 'CHILD_error: bad tool args' }), false);
+    assert.equal(isTransientFailure({ stopReason: 'budget', budget: { kind: 'timeout', detail: '', steps: 0, elapsedMs: 0 } }), false, 'budget outcomes are not errors');
+
+    // (2) 503 twice → final
+    const b = fakeSpawner();
+    b.auto = (spec) => spec.nodeId === 'n2' ? { stopReason: 'error', text: '', diagnostic: '503 (SERVER)' } : done('o');
+    const hb = harness(b);
+    const gb = await hb.graphs.save(seedLikeGraph());
+    const sb = await hb.runner.start('s', gb.id, { n1: 'x' });
+    assert.ok(sb.ok);
+    await settle();
+    assert.equal(hb.runs.get(sb.run.id)?.status, 'failed');
+    assert.equal(b.calls.filter((c) => c.spec.nodeId === 'n2').length, 2, 'exactly one retry');
+    assert.match(hb.runs.get(sb.run.id)?.nodes.n2?.error ?? '', /^CHILD_error/);
+  });
+
+  test('S6-3 recoverInterrupted: runs left running by a previous process (loadAll → paused) get their unsettled nodes paused once', async () => {
+    const spawner = fakeSpawner();
+    const h = harness(spawner);
+    const graph = await h.graphs.save(seedLikeGraph());
+    const started = await h.runner.start('s', graph.id, { n1: 'x' });
+    assert.ok(started.ok);
+    await settle();
+    // Simulate the reload: a fresh store over the same table, `loadAll` flips running → paused, the node stays `running`.
+    const table = (h.runs as unknown as { deps: { table: MemoryTable } }).deps.table;
+    const reopened = RunStore.fromTable({ table, close: async () => {}, now: () => 5, setTimer: () => 0, clearTimer: () => undefined });
+    const stale = reopened.listAll()[0]!;
+    assert.equal(stale.status, 'paused', 'loadAll marks the orphaned run paused');
+    assert.equal(stale.nodes.n2?.status, 'running', 'but its node record is still stale');
+    const runner2 = new Runner({ runs: reopened, graphs: h.graphs, spawner });
+    const recovered = runner2.recoverInterrupted();
+    assert.deepEqual(recovered, [started.run.id]);
+    assert.equal(reopened.get(started.run.id)?.nodes.n2?.status, 'paused');
+    assert.deepEqual(runner2.recoverInterrupted(), [], 'idempotent');
+    // And the recovered run can be resumed on the new runner.
+    spawner.auto = (spec) => ({ stopReason: 'completed', structured: { outcome: 'done', text: `o:${spec.nodeId}`, reason: '', attempted: '', partial: '', question: '' } });
+    assert.ok(runner2.resume(started.run.id).ok);
+    await settle();
+    assert.equal(reopened.get(started.run.id)?.status, 'done');
   });
 
   test('step and tool observers update the node record while the child runs', async () => {

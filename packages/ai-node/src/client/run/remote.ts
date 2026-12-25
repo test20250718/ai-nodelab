@@ -86,6 +86,12 @@ export const runApi = {
     callRemote<{ run: Run }>(rpc, 'runStart', request),
   stop: (rpc: RpcCall, runId: string): Promise<RemoteResult<{ run: Run }>> =>
     callRemote<{ run: Run }>(rpc, 'runStop', { runId }),
+  /** Pause a running run (S6-3). */
+  pause: (rpc: RpcCall, runId: string): Promise<RemoteResult<{ run: Run }>> =>
+    callRemote<{ run: Run }>(rpc, 'runPause', { runId }),
+  /** Resume a paused run (S6-3). */
+  resume: (rpc: RpcCall, runId: string): Promise<RemoteResult<{ run: Run }>> =>
+    callRemote<{ run: Run }>(rpc, 'runResume', { runId }),
   /** Human answer for a `waiting_human` node (docs/02 §6, F64): the Host continues the child with it. */
   answer: (rpc: RpcCall, request: { runId: string; nodeId: string; answer: string }): Promise<RemoteResult<{ run: Run }>> =>
     callRemote<{ run: Run }>(rpc, 'runAnswer', request),

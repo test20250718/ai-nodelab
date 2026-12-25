@@ -40,6 +40,10 @@ export type RunnerAnswerResult =
   | { ok: true }
   | { ok: false; code: 'NOT_FOUND' | 'NOT_WAITING' | 'BAD_ANSWER' | 'UNAVAILABLE' | 'START_FAILED'; message: string };
 
+export type RunnerControlResult =
+  | { ok: true; run: Run }
+  | { ok: false; code: 'NOT_FOUND' | 'NOT_RUNNING' | 'UNAVAILABLE'; message: string };
+
 /** Why a parked node's wait ended. */
 type WakeReason = 'answered' | 'stopped';
 
@@ -54,6 +58,7 @@ export const NODE_ERROR = {
   escalate: 'ESCALATE',
   noSubmit: 'NO_SUBMIT',
   stopped: 'STOPPED',
+  paused: 'PAUSED',
 } as const;
 
 export interface RunnerDeps {
@@ -71,6 +76,24 @@ export interface RunnerDeps {
 
 /** Default concurrent `parallelSafe` agents per wave; aligned with DSH's own subagent capacity. */
 export const DEFAULT_PARALLEL_CAP = 3;
+
+/** Re-runs a node gets after a transient provider failure before the error is final (S6-3). */
+export const TRANSIENT_RETRIES = 1;
+
+/** Provider failure texts that are worth one retry: server errors, rate limits, transport hiccups. */
+const TRANSIENT_PATTERN = /\b(5\d\d)\b|\b(429)\b|rate.?limit|SERVER\b|overloaded|ECONNRESET|ETIMEDOUT|EAI_AGAIN|fetch failed|service unavailable|temporarily/i;
+
+/** Whether a child's error outcome looks like the provider's fault rather than the node's. */
+export function isTransientFailure(outcome: ChildOutcome): boolean {
+  if (outcome.stopReason !== 'error' || outcome.budget !== undefined) return false;
+  return TRANSIENT_PATTERN.test(outcome.diagnostic ?? '');
+}
+
+/** One line for the card / the retry prompt: the status code and the gist, without the JSON envelope. */
+function briefOutcome(outcome: ChildOutcome): string {
+  const text = (outcome.diagnostic ?? '').trim();
+  return text.length > 160 ? `${text.slice(0, 160)}…` : text;
+}
 
 export class Runner {
   private readonly runs: RunStore;
@@ -138,6 +161,69 @@ export class Runner {
     return stopped === undefined ? { ok: false, code: 'NOT_FOUND', message: `no run ${runId}` } : { ok: true, run: stopped };
   }
 
+  /** Pause a running run (S6-3): children are cancelled but their nodes keep `paused`; `resume()` re-enters the loop. */
+  pause(runId: string): RunnerControlResult {
+    const run = this.runs.get(runId);
+    if (run === undefined) return { ok: false, code: 'NOT_FOUND', message: `no run ${runId}` };
+    if (run.status !== 'running') return { ok: false, code: 'NOT_RUNNING', message: `run is ${run.status}` };
+    // The status flips first so the loop and the parked waits see `paused` and leave quietly.
+    this.runs.patch(runId, { status: 'paused' }, { immediate: true });
+    this.cancelChildren(runId, NODE_ERROR.paused, 'paused');
+    const nodes: Record<NodeId, NodeRun> = {};
+    for (const [id, state] of Object.entries(this.runs.get(runId)?.nodes ?? {})) {
+      if (state.status === 'running' || state.status === 'escalated' || state.status === 'waiting_human') nodes[id as NodeId] = { ...state, status: 'paused' };
+    }
+    const paused = Object.keys(nodes).length > 0 ? this.runs.patch(runId, { nodes }, { immediate: true }) : this.runs.get(runId);
+    return paused === undefined ? { ok: false, code: 'NOT_FOUND', message: `no run ${runId}` } : { ok: true, run: paused };
+  }
+
+  /**
+   * Resume a paused run (S6-3). Paused nodes go back to `pending` and the loop is re-entered: it
+   * skips what is already done and re-runs the paused nodes with a note about the earlier attempt
+   * (schema children cannot be resumed once they exist — F65 — so this is a fresh child, not a
+   * continuation). A parked human decision survives: the node is re-parked when it escalates again.
+   */
+  resume(runId: string): RunnerControlResult {
+    const run = this.runs.get(runId);
+    if (run === undefined) return { ok: false, code: 'NOT_FOUND', message: `no run ${runId}` };
+    if (run.status !== 'paused') return { ok: false, code: 'NOT_RUNNING', message: `run is ${run.status}` };
+    if (this.spawner === undefined) return { ok: false, code: 'UNAVAILABLE', message: 'subagent service unavailable' };
+    const nodes: Record<NodeId, NodeRun> = {};
+    for (const [id, state] of Object.entries(run.nodes)) {
+      if (state.status === 'paused') nodes[id as NodeId] = { ...state, status: 'pending', error: undefined, warning: undefined };
+    }
+    const resumed = this.runs.patch(runId, { status: 'running', ...(Object.keys(nodes).length > 0 ? { nodes } : {}) }, { immediate: true });
+    if (resumed === undefined) return { ok: false, code: 'NOT_FOUND', message: `no run ${runId}` };
+    // A new generation: the paused loop (if still unwinding) exits without touching the run.
+    this.generations.set(runId, (this.generations.get(runId) ?? 0) + 1);
+    void this.execute(runId).catch((error) => console.error('[ai-node] runner crashed', error));
+    return { ok: true, run: resumed };
+  }
+
+  /**
+   * Runs left `running` by a previous Host process (reload, crash) cannot have live children: mark
+   * them `paused` with their unsettled nodes `paused`, so the user can `resume()` them. Called once
+   * when the plugin's storage opens (docs/02 §9).
+   */
+  recoverInterrupted(): string[] {
+    const recovered: string[] = [];
+    for (const run of this.runs.listAll()) {
+      if (run.status !== 'paused') continue;
+      const nodes: Record<NodeId, NodeRun> = {};
+      let changed = false;
+      for (const [id, state] of Object.entries(run.nodes)) {
+        if (state.status === 'running' || state.status === 'escalated' || state.status === 'waiting_human') {
+          nodes[id as NodeId] = { ...state, status: 'paused' };
+          changed = true;
+        }
+      }
+      if (!changed) continue;
+      this.runs.patch(run.id, { nodes }, { immediate: true });
+      recovered.push(run.id);
+    }
+    return recovered;
+  }
+
   /** Plugin unload / seam gone: cancel every live child (S6-3 turns these into `paused`). */
   dispose(): void {
     for (const runId of [...this.children.keys()]) this.cancelChildren(runId, 'UNAVAILABLE');
@@ -149,17 +235,20 @@ export class Runner {
     return resolved;
   }
 
-  private cancelChildren(runId: string, reason: string): void {
+  /** Cancel every live child of a run (`paused` nodes keep their state; failed ones get `reason`). */
+  private cancelChildren(runId: string, reason: string, nodeStatus: 'failed' | 'paused' = 'failed'): void {
     const live = this.children.get(runId);
-    if (live === undefined) return;
-    for (const [nodeId, handle] of [...live]) {
-      live.delete(nodeId);
-      this.clearTimeout(runId, nodeId);
-      this.runs.patchNode(runId, nodeId, { status: 'failed', error: reason, endedAt: this.now() });
-      handle.cancel();
+    if (live !== undefined) {
+      for (const [nodeId, handle] of [...live]) {
+        live.delete(nodeId);
+        this.clearTimeout(runId, nodeId);
+        if (nodeStatus === 'failed') this.runs.patchNode(runId, nodeId, { status: 'failed', error: reason, endedAt: this.now() });
+        else this.runs.patchNode(runId, nodeId, { status: 'paused' }, { immediate: true });
+        handle.cancel();
+      }
     }
     // Parked nodes (waiting for a human) have no live child to cancel: wake their loops so they
-    // see the run's terminal status and return instead of waiting forever.
+    // see the run's status and return instead of waiting forever.
     for (const key of [...this.parked.keys()]) {
       if (key.startsWith(`${runId}:`)) this.parked.get(key)?.resolve('stopped');
     }
@@ -186,13 +275,15 @@ export class Runner {
   }
 
   private async execute(runId: string): Promise<void> {
+    const generation = this.generations.get(runId) ?? 0;
+    const superseded = (): boolean => (this.generations.get(runId) ?? 0) !== generation;
     try {
       await this.executeLoop(runId);
     } catch (error) {
       // Never leave a run `running` (the session would stay busy forever); persist the failure.
       const message = `RUNNER_ERROR: ${error instanceof Error ? error.message : String(error)}`;
       const run = this.runs.get(runId);
-      if (run !== undefined && run.status === 'running') {
+      if (!superseded() && run !== undefined && run.status === 'running') {
         this.cancelChildren(runId, message);
         const nodes: Record<NodeId, NodeRun> = {};
         for (const [id, node] of Object.entries(run.nodes)) {
@@ -201,14 +292,21 @@ export class Runner {
         this.runs.patch(runId, { status: 'failed', error: message, endedAt: this.now(), nodes });
       }
     } finally {
-      this.clearTimeouts(runId);
-      this.children.delete(runId);
+      // A superseded loop owns nothing: the resumed loop's children and timers stay.
+      if (!superseded()) {
+        this.clearTimeouts(runId);
+        this.children.delete(runId);
+      }
     }
   }
 
   private async executeLoop(runId: string): Promise<void> {
     const run = this.runs.get(runId);
     if (run === undefined) return;
+    const generation = this.generations.get(runId) ?? 0;
+    // True once this loop has been superseded (a resume re-entered the loop while this one was
+    // still unwinding a pause): it must then exit silently and leave the run to the new loop.
+    const superseded = (): boolean => (this.generations.get(runId) ?? 0) !== generation;
     const graph = run.graphSnapshot;
     const spawner = this.spawner;
     if (spawner === undefined) {
@@ -219,9 +317,14 @@ export class Runner {
     // Sibling names must stay unique across runs (earlier runs' children remain cataloged).
     const suffix = run.id.slice(-4);
     const outputs: Record<NodeId, string> = {};
+    // Idempotent re-entry (S6-3): a resumed run already holds finished nodes; their outputs feed
+    // the nodes that have not run yet, and finished nodes are skipped instead of re-run.
+    for (const [id, state] of Object.entries(run.nodes)) {
+      if (state.status === 'done' && state.output !== undefined) outputs[id as NodeId] = state.output;
+    }
     const takenNames = new Set<string>();
     const failures: { nodeId: NodeId; error: string }[] = [];
-    const notStopped = (): boolean => this.runs.get(runId)?.status === 'running';
+    const notStopped = (): boolean => !superseded() && this.runs.get(runId)?.status === 'running';
     for (const wave of plan.waves) {
       if (!notStopped()) break;
       // Within a wave (docs/01 D7): input/output run at once in order; agents that did not opt into
@@ -257,17 +360,22 @@ export class Runner {
     }
     const final = this.runs.get(runId);
     if (final === undefined) return;
+    // Superseded by a resume while this loop was unwinding: nothing here is ours any more.
+    if (superseded()) return;
+    // A paused run keeps its node states as they are (paused nodes stay paused, pending stay
+    // pending): `resume()` re-enters this loop and picks them up. Any other exit (still running →
+    // done/failed, or stopped by `stop()`) marks what never ran as skipped.
+    if (final.status === 'paused') return;
     // Mark what never ran BEFORE the terminal status: `watchRun` ends on the first non-running
     // frame, so the Client must already see every node's final state in that frame.
     const remaining = plan.order.map((entry) => entry.nodeId).filter((id) => final.nodes[id]?.status === 'pending' || final.nodes[id]?.status === 'running');
     for (const id of remaining) this.mark(runId, id, { status: 'skipped', endedAt: this.now() });
-    if (final.status === 'running') {
-      const first = failures[0];
-      if (first === undefined) {
-        this.runs.patch(runId, { status: 'done', endedAt: this.now() });
-      } else {
-        this.runs.patch(runId, { status: 'failed', endedAt: this.now(), error: `${first.error}@${first.nodeId}` });
-      }
+    if (final.status !== 'running') return;
+    const first = failures[0];
+    if (first === undefined) {
+      this.runs.patch(runId, { status: 'done', endedAt: this.now() });
+    } else {
+      this.runs.patch(runId, { status: 'failed', endedAt: this.now(), error: `${first.error}@${first.nodeId}` });
     }
     this.clearTimeouts(runId);
     this.children.delete(runId);
@@ -277,6 +385,7 @@ export class Runner {
   private async execNode(runId: string, node: GraphNode, graph: Graph, outputs: Record<NodeId, string>, spawner: Spawner, takenNames: Set<string>, suffix: string): Promise<{ nodeId: NodeId; error: string } | null> {
     const live = this.runs.get(runId);
     if (live === undefined || live.status !== 'running') return null;
+    if (live.nodes[node.id]?.status === 'done') return null; // already finished (resumed run)
     this.mark(runId, node.id, { status: 'running', startedAt: this.now(), error: undefined, warning: undefined }, true);
     if (node.op === 'input') {
       outputs[node.id] = live.inputs[node.id] ?? node.args.value;
@@ -303,6 +412,20 @@ export class Runner {
     return failure;
   }
 
+  /** What an interrupted earlier attempt left on a node record, as a continuation prompt (S6-3). */
+  private priorFromRecord(state: NodeRun | undefined): PriorAttempt | undefined {
+    if (state === undefined) return undefined;
+    const partial = state.output ?? [...state.escalations].reverse().find((record) => record.packet?.partialOutput)?.packet?.partialOutput;
+    if (partial === undefined || partial === '') return undefined;
+    const lastReason = [...state.escalations].reverse()[0]?.reason;
+    return {
+      question: [...state.escalations].reverse().find((record) => record.packet?.question)?.packet?.question ?? '',
+      reason: lastReason ?? '',
+      partial,
+      answer: '【系统提示】上一次执行被中断（暂停或服务重启），请基于你已有的产出继续完成原任务，不要从头重复已完成的部分。',
+    };
+  }
+
   /**
    * One agent node; resolves null when it produced an output, else the failure record.
    *
@@ -314,11 +437,19 @@ export class Runner {
    */
   private async runAgent(runId: string, node: GraphNodeOf<'agent'>, graph: Graph, outputs: Record<NodeId, string>, spawner: Spawner, takenNames: Set<string>, suffix: string): Promise<{ nodeId: NodeId; error: string } | null> {
     const base = nodePrompt(graph, node, outputs);
-    let prior: PriorAttempt | undefined;
+    // A resumed node (S6-3) may carry what an earlier, interrupted attempt left on its record: hand
+    // that to the fresh child so it continues instead of starting from scratch.
+    let prior: PriorAttempt | undefined = this.priorFromRecord(this.runs.get(runId)?.nodes[node.id]);
     const stoppedMeanwhile = (): boolean => (this.runs.get(runId)?.status ?? 'running') !== 'running';
+    // A run that was merely paused leaves this node `paused` (resume re-runs it); only a stopped or
+    // failed run marks it failed (S6-3). And if the run is already `running` again — the loop was
+    // resumed before this (old) attempt woke up — the node belongs to the new attempt: touch nothing.
     const failStopped = (): { nodeId: NodeId; error: string } => {
-      if (this.runs.get(runId)?.nodes[node.id]?.status !== 'failed') this.mark(runId, node.id, { status: 'failed', error: NODE_ERROR.stopped, endedAt: this.now() }, true);
-      return { nodeId: node.id, error: NODE_ERROR.stopped };
+      const current = this.runs.get(runId);
+      const status = current?.status;
+      if (status === 'running') return { nodeId: node.id, error: NODE_ERROR.paused };
+      if (status !== 'paused' && current?.nodes[node.id]?.status !== 'failed') this.mark(runId, node.id, { status: 'failed', error: NODE_ERROR.stopped, endedAt: this.now() }, true);
+      return { nodeId: node.id, error: status === 'paused' ? NODE_ERROR.paused : NODE_ERROR.stopped };
     };
     let live = this.children.get(runId);
     if (live === undefined) {
@@ -330,6 +461,8 @@ export class Runner {
     let override: EscalationDecision & { action: 'reassign' } | undefined;
     /** The prompt the current attempt was built from: `base`, or `base` with a reassign's role/task. */
     let promptBase = base;
+    /** Transient-failure retries used so far (S6-3); reset when an attempt completes cleanly. */
+    let retries = 0;
 
     for (let attempt = 0; ; attempt++) {
       if (stoppedMeanwhile()) return failStopped();
@@ -394,6 +527,15 @@ export class Runner {
         this.clearTimeoutByKey(`${runId}:${node.id}`);
       }
       if (stoppedMeanwhile()) return failStopped();
+      // Transient provider failure (S6-3; seen 2026-12-25: LongCat `503 (no body)` on a healthy
+      // node): the child did nothing wrong, so re-run it once before treating the error as final.
+      // The retry is a fresh child that is told what happened; a second failure is final.
+      if (isTransientFailure(outcome) && retries < TRANSIENT_RETRIES) {
+        retries += 1;
+        this.mark(runId, node.id, { warning: `RETRY: ${briefOutcome(outcome)}`, error: undefined }, true);
+        prior = { question: '', reason: '', partial: outcome.text ?? '', answer: `【系统提示】上一次执行因模型服务临时错误中断（${briefOutcome(outcome)}），请从头继续完成原任务。` };
+        continue;
+      }
       // Budget guards (docs/01 D5, S5-3): a child that ran out of steps, time, or kept repeating
       // itself is NOT a failure — it is an escalation the system files on the child's behalf, with
       // whatever it managed so far as the partial output. The chain decides like any other escalation.
@@ -542,6 +684,8 @@ export class Runner {
   }
   /** Nodes parked for a human answer, keyed `${runId}:${nodeId}`. */
   private readonly parked = new Map<string, { promise: Promise<WakeReason>; answer: string | undefined; resolve: (reason: WakeReason) => void }>();
+  /** Loop generation per run: `resume()` bumps it so the paused loop, which may still be unwinding, exits without touching the run (S6-3). */
+  private readonly generations = new Map<string, number>();
 
   private cancelNode(runId: string, nodeId: NodeId): void {
     this.children.get(runId)?.get(nodeId)?.cancel();

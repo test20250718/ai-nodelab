@@ -24,6 +24,8 @@ export type RemoteMethodName =
   | 'graphDelete'
   | 'runStart'
   | 'runStop'
+  | 'runPause'
+  | 'runResume'
   | 'runAnswer'
   | 'runGet'
   | 'runListBySession'

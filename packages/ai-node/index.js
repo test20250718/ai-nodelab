@@ -943,6 +943,10 @@ var RunStore = class _RunStore {
     for (const run of this.runs.values()) if (run.sessionId === sessionId) out.push(summarizeRun(run));
     return out.sort((a, b) => b.startedAt - a.startedAt);
   }
+  /** Every run record, oldest first (the Runner scans it for interrupted runs on startup; S6-3). */
+  listAll() {
+    return [...this.runs.values()].sort((a, b) => a.startedAt - b.startedAt);
+  }
   /** Latest run of a session regardless of status (S4-2 auto-loads it when the view opens). */
   latestBySession(sessionId) {
     let latest;
@@ -953,7 +957,7 @@ var RunStore = class _RunStore {
     return latest;
   }
   isSessionBusy(sessionId) {
-    for (const run of this.runs.values()) if (run.sessionId === sessionId && run.status === "running") return true;
+    for (const run of this.runs.values()) if (run.sessionId === sessionId && (run.status === "running" || run.status === "paused")) return true;
     return false;
   }
   /** Shallow-merge run fields and replace whole node records; notifies and (throttled) persists. */
@@ -1459,9 +1463,20 @@ var NODE_ERROR = {
   budget: "STEP_BUDGET",
   escalate: "ESCALATE",
   noSubmit: "NO_SUBMIT",
-  stopped: "STOPPED"
+  stopped: "STOPPED",
+  paused: "PAUSED"
 };
 var DEFAULT_PARALLEL_CAP = 3;
+var TRANSIENT_RETRIES = 1;
+var TRANSIENT_PATTERN = /\b(5\d\d)\b|\b(429)\b|rate.?limit|SERVER\b|overloaded|ECONNRESET|ETIMEDOUT|EAI_AGAIN|fetch failed|service unavailable|temporarily/i;
+function isTransientFailure(outcome) {
+  if (outcome.stopReason !== "error" || outcome.budget !== void 0) return false;
+  return TRANSIENT_PATTERN.test(outcome.diagnostic ?? "");
+}
+function briefOutcome(outcome) {
+  const text = (outcome.diagnostic ?? "").trim();
+  return text.length > 160 ? `${text.slice(0, 160)}\u2026` : text;
+}
 var Runner = class {
   runs;
   graphs;
@@ -1517,6 +1532,64 @@ var Runner = class {
     const stopped = this.runs.patch(runId, { status: "stopped", endedAt: this.now() });
     return stopped === void 0 ? { ok: false, code: "NOT_FOUND", message: `no run ${runId}` } : { ok: true, run: stopped };
   }
+  /** Pause a running run (S6-3): children are cancelled but their nodes keep `paused`; `resume()` re-enters the loop. */
+  pause(runId) {
+    const run = this.runs.get(runId);
+    if (run === void 0) return { ok: false, code: "NOT_FOUND", message: `no run ${runId}` };
+    if (run.status !== "running") return { ok: false, code: "NOT_RUNNING", message: `run is ${run.status}` };
+    this.runs.patch(runId, { status: "paused" }, { immediate: true });
+    this.cancelChildren(runId, NODE_ERROR.paused, "paused");
+    const nodes = {};
+    for (const [id, state] of Object.entries(this.runs.get(runId)?.nodes ?? {})) {
+      if (state.status === "running" || state.status === "escalated" || state.status === "waiting_human") nodes[id] = { ...state, status: "paused" };
+    }
+    const paused = Object.keys(nodes).length > 0 ? this.runs.patch(runId, { nodes }, { immediate: true }) : this.runs.get(runId);
+    return paused === void 0 ? { ok: false, code: "NOT_FOUND", message: `no run ${runId}` } : { ok: true, run: paused };
+  }
+  /**
+   * Resume a paused run (S6-3). Paused nodes go back to `pending` and the loop is re-entered: it
+   * skips what is already done and re-runs the paused nodes with a note about the earlier attempt
+   * (schema children cannot be resumed once they exist — F65 — so this is a fresh child, not a
+   * continuation). A parked human decision survives: the node is re-parked when it escalates again.
+   */
+  resume(runId) {
+    const run = this.runs.get(runId);
+    if (run === void 0) return { ok: false, code: "NOT_FOUND", message: `no run ${runId}` };
+    if (run.status !== "paused") return { ok: false, code: "NOT_RUNNING", message: `run is ${run.status}` };
+    if (this.spawner === void 0) return { ok: false, code: "UNAVAILABLE", message: "subagent service unavailable" };
+    const nodes = {};
+    for (const [id, state] of Object.entries(run.nodes)) {
+      if (state.status === "paused") nodes[id] = { ...state, status: "pending", error: void 0, warning: void 0 };
+    }
+    const resumed = this.runs.patch(runId, { status: "running", ...Object.keys(nodes).length > 0 ? { nodes } : {} }, { immediate: true });
+    if (resumed === void 0) return { ok: false, code: "NOT_FOUND", message: `no run ${runId}` };
+    this.generations.set(runId, (this.generations.get(runId) ?? 0) + 1);
+    void this.execute(runId).catch((error) => console.error("[ai-node] runner crashed", error));
+    return { ok: true, run: resumed };
+  }
+  /**
+   * Runs left `running` by a previous Host process (reload, crash) cannot have live children: mark
+   * them `paused` with their unsettled nodes `paused`, so the user can `resume()` them. Called once
+   * when the plugin's storage opens (docs/02 §9).
+   */
+  recoverInterrupted() {
+    const recovered = [];
+    for (const run of this.runs.listAll()) {
+      if (run.status !== "paused") continue;
+      const nodes = {};
+      let changed = false;
+      for (const [id, state] of Object.entries(run.nodes)) {
+        if (state.status === "running" || state.status === "escalated" || state.status === "waiting_human") {
+          nodes[id] = { ...state, status: "paused" };
+          changed = true;
+        }
+      }
+      if (!changed) continue;
+      this.runs.patch(run.id, { nodes }, { immediate: true });
+      recovered.push(run.id);
+    }
+    return recovered;
+  }
   /** Plugin unload / seam gone: cancel every live child (S6-3 turns these into `paused`). */
   dispose() {
     for (const runId of [...this.children.keys()]) this.cancelChildren(runId, "UNAVAILABLE");
@@ -1526,14 +1599,17 @@ var Runner = class {
     for (const node of graph.nodes) if (node.op === "input" && (resolved[node.id] ?? "").trim() === "") resolved[node.id] = node.args.value;
     return resolved;
   }
-  cancelChildren(runId, reason) {
+  /** Cancel every live child of a run (`paused` nodes keep their state; failed ones get `reason`). */
+  cancelChildren(runId, reason, nodeStatus = "failed") {
     const live = this.children.get(runId);
-    if (live === void 0) return;
-    for (const [nodeId, handle] of [...live]) {
-      live.delete(nodeId);
-      this.clearTimeout(runId, nodeId);
-      this.runs.patchNode(runId, nodeId, { status: "failed", error: reason, endedAt: this.now() });
-      handle.cancel();
+    if (live !== void 0) {
+      for (const [nodeId, handle] of [...live]) {
+        live.delete(nodeId);
+        this.clearTimeout(runId, nodeId);
+        if (nodeStatus === "failed") this.runs.patchNode(runId, nodeId, { status: "failed", error: reason, endedAt: this.now() });
+        else this.runs.patchNode(runId, nodeId, { status: "paused" }, { immediate: true });
+        handle.cancel();
+      }
     }
     for (const key of [...this.parked.keys()]) {
       if (key.startsWith(`${runId}:`)) this.parked.get(key)?.resolve("stopped");
@@ -1556,12 +1632,14 @@ var Runner = class {
     this.runs.patchNode(runId, nodeId, patch, { immediate });
   }
   async execute(runId) {
+    const generation = this.generations.get(runId) ?? 0;
+    const superseded = () => (this.generations.get(runId) ?? 0) !== generation;
     try {
       await this.executeLoop(runId);
     } catch (error) {
       const message = `RUNNER_ERROR: ${error instanceof Error ? error.message : String(error)}`;
       const run = this.runs.get(runId);
-      if (run !== void 0 && run.status === "running") {
+      if (!superseded() && run !== void 0 && run.status === "running") {
         this.cancelChildren(runId, message);
         const nodes = {};
         for (const [id, node] of Object.entries(run.nodes)) {
@@ -1570,13 +1648,17 @@ var Runner = class {
         this.runs.patch(runId, { status: "failed", error: message, endedAt: this.now(), nodes });
       }
     } finally {
-      this.clearTimeouts(runId);
-      this.children.delete(runId);
+      if (!superseded()) {
+        this.clearTimeouts(runId);
+        this.children.delete(runId);
+      }
     }
   }
   async executeLoop(runId) {
     const run = this.runs.get(runId);
     if (run === void 0) return;
+    const generation = this.generations.get(runId) ?? 0;
+    const superseded = () => (this.generations.get(runId) ?? 0) !== generation;
     const graph = run.graphSnapshot;
     const spawner = this.spawner;
     if (spawner === void 0) {
@@ -1586,9 +1668,12 @@ var Runner = class {
     const plan = buildPlan(graph);
     const suffix = run.id.slice(-4);
     const outputs = {};
+    for (const [id, state] of Object.entries(run.nodes)) {
+      if (state.status === "done" && state.output !== void 0) outputs[id] = state.output;
+    }
     const takenNames = /* @__PURE__ */ new Set();
     const failures = [];
-    const notStopped = () => this.runs.get(runId)?.status === "running";
+    const notStopped = () => !superseded() && this.runs.get(runId)?.status === "running";
     for (const wave of plan.waves) {
       if (!notStopped()) break;
       const agents = [];
@@ -1620,15 +1705,16 @@ var Runner = class {
     }
     const final = this.runs.get(runId);
     if (final === void 0) return;
+    if (superseded()) return;
+    if (final.status === "paused") return;
     const remaining = plan.order.map((entry) => entry.nodeId).filter((id) => final.nodes[id]?.status === "pending" || final.nodes[id]?.status === "running");
     for (const id of remaining) this.mark(runId, id, { status: "skipped", endedAt: this.now() });
-    if (final.status === "running") {
-      const first = failures[0];
-      if (first === void 0) {
-        this.runs.patch(runId, { status: "done", endedAt: this.now() });
-      } else {
-        this.runs.patch(runId, { status: "failed", endedAt: this.now(), error: `${first.error}@${first.nodeId}` });
-      }
+    if (final.status !== "running") return;
+    const first = failures[0];
+    if (first === void 0) {
+      this.runs.patch(runId, { status: "done", endedAt: this.now() });
+    } else {
+      this.runs.patch(runId, { status: "failed", endedAt: this.now(), error: `${first.error}@${first.nodeId}` });
     }
     this.clearTimeouts(runId);
     this.children.delete(runId);
@@ -1637,6 +1723,7 @@ var Runner = class {
   async execNode(runId, node, graph, outputs, spawner, takenNames, suffix) {
     const live = this.runs.get(runId);
     if (live === void 0 || live.status !== "running") return null;
+    if (live.nodes[node.id]?.status === "done") return null;
     this.mark(runId, node.id, { status: "running", startedAt: this.now(), error: void 0, warning: void 0 }, true);
     if (node.op === "input") {
       outputs[node.id] = live.inputs[node.id] ?? node.args.value;
@@ -1662,6 +1749,19 @@ var Runner = class {
     }
     return failure;
   }
+  /** What an interrupted earlier attempt left on a node record, as a continuation prompt (S6-3). */
+  priorFromRecord(state) {
+    if (state === void 0) return void 0;
+    const partial = state.output ?? [...state.escalations].reverse().find((record) => record.packet?.partialOutput)?.packet?.partialOutput;
+    if (partial === void 0 || partial === "") return void 0;
+    const lastReason = [...state.escalations].reverse()[0]?.reason;
+    return {
+      question: [...state.escalations].reverse().find((record) => record.packet?.question)?.packet?.question ?? "",
+      reason: lastReason ?? "",
+      partial,
+      answer: "\u3010\u7CFB\u7EDF\u63D0\u793A\u3011\u4E0A\u4E00\u6B21\u6267\u884C\u88AB\u4E2D\u65AD\uFF08\u6682\u505C\u6216\u670D\u52A1\u91CD\u542F\uFF09\uFF0C\u8BF7\u57FA\u4E8E\u4F60\u5DF2\u6709\u7684\u4EA7\u51FA\u7EE7\u7EED\u5B8C\u6210\u539F\u4EFB\u52A1\uFF0C\u4E0D\u8981\u4ECE\u5934\u91CD\u590D\u5DF2\u5B8C\u6210\u7684\u90E8\u5206\u3002"
+    };
+  }
   /**
    * One agent node; resolves null when it produced an output, else the failure record.
    *
@@ -1673,11 +1773,14 @@ var Runner = class {
    */
   async runAgent(runId, node, graph, outputs, spawner, takenNames, suffix) {
     const base = nodePrompt(graph, node, outputs);
-    let prior;
+    let prior = this.priorFromRecord(this.runs.get(runId)?.nodes[node.id]);
     const stoppedMeanwhile = () => (this.runs.get(runId)?.status ?? "running") !== "running";
     const failStopped = () => {
-      if (this.runs.get(runId)?.nodes[node.id]?.status !== "failed") this.mark(runId, node.id, { status: "failed", error: NODE_ERROR.stopped, endedAt: this.now() }, true);
-      return { nodeId: node.id, error: NODE_ERROR.stopped };
+      const current2 = this.runs.get(runId);
+      const status = current2?.status;
+      if (status === "running") return { nodeId: node.id, error: NODE_ERROR.paused };
+      if (status !== "paused" && current2?.nodes[node.id]?.status !== "failed") this.mark(runId, node.id, { status: "failed", error: NODE_ERROR.stopped, endedAt: this.now() }, true);
+      return { nodeId: node.id, error: status === "paused" ? NODE_ERROR.paused : NODE_ERROR.stopped };
     };
     let live = this.children.get(runId);
     if (live === void 0) {
@@ -1686,6 +1789,7 @@ var Runner = class {
     }
     let override;
     let promptBase = base;
+    let retries = 0;
     for (let attempt = 0; ; attempt++) {
       if (stoppedMeanwhile()) return failStopped();
       const prompt = prior === void 0 ? promptBase : continuationPrompt(promptBase, prior);
@@ -1742,6 +1846,12 @@ var Runner = class {
         this.clearTimeoutByKey(`${runId}:${node.id}`);
       }
       if (stoppedMeanwhile()) return failStopped();
+      if (isTransientFailure(outcome) && retries < TRANSIENT_RETRIES) {
+        retries += 1;
+        this.mark(runId, node.id, { warning: `RETRY: ${briefOutcome(outcome)}`, error: void 0 }, true);
+        prior = { question: "", reason: "", partial: outcome.text ?? "", answer: `\u3010\u7CFB\u7EDF\u63D0\u793A\u3011\u4E0A\u4E00\u6B21\u6267\u884C\u56E0\u6A21\u578B\u670D\u52A1\u4E34\u65F6\u9519\u8BEF\u4E2D\u65AD\uFF08${briefOutcome(outcome)}\uFF09\uFF0C\u8BF7\u4ECE\u5934\u7EE7\u7EED\u5B8C\u6210\u539F\u4EFB\u52A1\u3002` };
+        continue;
+      }
       const budget = timedOut ? { kind: "timeout", detail: `\u8D85\u8FC7\u65F6\u957F\u4E0A\u9650 ${Math.round(timeoutMs / 1e3)} \u79D2`, steps: this.runs.get(runId)?.nodes[node.id]?.steps ?? 0, elapsedMs: timeoutMs } : outcome.budget;
       if (budget !== void 0) {
         this.mark(runId, node.id, { budgetUsage: { steps: budget.steps, elapsedMs: budget.elapsedMs } }, true);
@@ -1868,6 +1978,8 @@ ${decision.guidance}` : "" };
   }
   /** Nodes parked for a human answer, keyed `${runId}:${nodeId}`. */
   parked = /* @__PURE__ */ new Map();
+  /** Loop generation per run: `resume()` bumps it so the paused loop, which may still be unwinding, exits without touching the run (S6-3). */
+  generations = /* @__PURE__ */ new Map();
   cancelNode(runId, nodeId) {
     this.children.get(runId)?.get(nodeId)?.cancel();
   }
@@ -2052,6 +2164,16 @@ var AiNodeService = class {
     const stopped = this.deps.runner.stop(request.runId);
     return stopped.ok ? { ok: true, data: { run: stopped.run } } : fail(stopped.code, stopped.message);
   }
+  /** Pause a running run (S6-3): children cancelled, nodes keep `paused`, `resume` re-enters the loop. */
+  async runPause(request) {
+    const paused = this.deps.runner.pause(request.runId);
+    return paused.ok ? { ok: true, data: { run: paused.run } } : fail(paused.code, paused.message);
+  }
+  /** Resume a paused run (S6-3). */
+  async runResume(request) {
+    const resumed = this.deps.runner.resume(request.runId);
+    return resumed.ok ? { ok: true, data: { run: resumed.run } } : fail(resumed.code, resumed.message);
+  }
   /** Human answer for a `waiting_human` node (docs/02 §6, F64): continues the child with it. */
   async runAnswer(request) {
     if (typeof request.answer !== "string") return fail("BAD_REQUEST", "answer must be a string");
@@ -2127,7 +2249,7 @@ function makeRemoteClass(Base, Remote) {
   };
   const AiNodeRemote = class AiNodeRemote extends Base {
     static {
-      for (const name of ["graphList", "graphGet", "graphSave", "graphDelete", "runStart", "runStop", "runAnswer", "runGet", "runListBySession", "configGet", "ping"]) {
+      for (const name of ["graphList", "graphGet", "graphSave", "graphDelete", "runStart", "runStop", "runPause", "runResume", "runAnswer", "runGet", "runListBySession", "configGet", "ping"]) {
         decorate(this, name);
       }
       decorate(this, "watchRun", "stream");
@@ -2156,6 +2278,12 @@ function makeRemoteClass(Base, Remote) {
     }
     runStop(request) {
       return this.service.runStop(request);
+    }
+    runPause(request) {
+      return this.service.runPause(request);
+    }
+    runResume(request) {
+      return this.service.runResume(request);
     }
     runAnswer(request) {
       return this.service.runAnswer(request);
@@ -2243,6 +2371,12 @@ function apply(ctx, config) {
         const runner = new Runner({ runs, graphs, spawner: void 0, parallelCap: currentConfig2.parallelCap, defaultChain: currentConfig2.escalationChain });
         currentRunner = runner;
         syncSpawner();
+        try {
+          const recovered = runner.recoverInterrupted();
+          diag(`recovered interrupted runs: ${recovered.length === 0 ? "none" : recovered.join(", ")}`);
+        } catch (error) {
+          diag(`recovery failed: ${String(error?.message ?? error)}`);
+        }
         diag(`stores ready graphs=${graphs.size} seeded=${seeded ?? "no"} runs=${runs.size} resolution=${JSON.stringify(lastDshResolution())}`);
         scoped.effect(() => () => {
           currentRunner = void 0;

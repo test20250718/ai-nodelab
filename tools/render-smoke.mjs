@@ -357,6 +357,22 @@ function smokeRun(label, run) {
 }
 smokeRun('run live (n2 running)', liveRun);
 smokeRun('run failed (n2 failed, n3/n4 skipped)', failedRun);
+// State 5b (S6-3): a paused run — n2 interrupted keeps `paused`, the status bar offers Resume + Stop.
+const pausedRun = { ...liveRun, status: 'paused', nodes: { ...nodes, n2: { ...nodes.n2, status: 'paused', lastTool: undefined } } };
+{
+  seeds.clear();
+  seeds.set('NodeGraphView', { ...baseSeeds, 16: pausedRun, 17: false, 18: false, 19: Date.now(), 20: sessionList.getSnapshot() });
+  instances.length = 0;
+  const out = { tags: {}, text: [], data: [] };
+  renderComponent(registered.component, { ...viewProps, ...extra, t }, 'NodeGraphView', out);
+  const count = (re) => out.data.filter((d) => re.test(d)).length;
+  const text = out.text.join(' ').replace(/\s+/g, ' ');
+  console.log(`\n[run paused] ok — run-states=${out.data.filter((d) => /data-ai-node-run=/.test(d)).map((d) => (d.match(/data-ai-node-run="([^"]+)"/) ?? [])[1]).join(',')} badges=${out.data.filter((d) => /data-ai-node-badge=/.test(d)).map((d) => (d.match(/data-ai-node-badge="([^"]+)"/) ?? [])[1]).join(',') || '-'} pause=${count(/^button\[data-ai-node-pause/)} resume=${count(/^button\[data-ai-node-resume/)} stop=${count(/^button\[data-ai-node-stop/)}`);
+  for (const needle of ['继续', '已暂停', '停止']) if (!text.includes(needle)) throw new Error(`paused state text lacks "${needle}"`);
+  if (count(/^button\[data-ai-node-resume/) !== 1 || count(/^button\[data-ai-node-pause/) !== 0) throw new Error('a paused run offers Resume, not Pause');
+  const runBtn = out.data.find((d) => /^button\[data-run-state=/.test(d));
+  if (!runBtn || !runBtn.includes('paused')) throw new Error(`the Run button should report the paused state: ${runBtn}`);
+}
 // State 5: n2 parked on the human layer with a question → the decision dialog pops (question,
 // folded why/attempted/partial, answer box, "answer and continue" / "later").
 const waitingRun = {
