@@ -7,7 +7,7 @@
  * own `{ ok: true, data } | { ok: false, code, message }`. `callRemote` flattens both into one
  * `RemoteResult`; business errors keep the Host's `code`.
  */
-import type { Graph, GraphNode, NodeId } from '../../../../graph-model/src/index.ts';
+import type { EscalationChain, Graph, GraphNode, NodeId } from '../../../../graph-model/src/index.ts';
 import type { GraphSummary } from '../../host/graph-store.ts';
 import type { NodeRun, Run } from '../../shared/run-types.ts';
 import { REMOTE_NAMESPACE } from '../../shared/protocol.ts';
@@ -91,6 +91,17 @@ export const runApi = {
     callRemote<{ run: Run }>(rpc, 'runAnswer', request),
   get: (rpc: RpcCall, runId: string): Promise<RemoteResult<{ run: Run }>> =>
     callRemote<{ run: Run }>(rpc, 'runGet', { runId }),
+};
+
+/** The deployment defaults the chain editor edits against (S6-2). */
+export interface AiNodeConfigView {
+  escalationChain: EscalationChain;
+  parallelCap: number;
+}
+
+export const configApi = {
+  get: (rpc: RpcCall): Promise<RemoteResult<{ config: AiNodeConfigView }>> =>
+    callRemote<{ config: AiNodeConfigView }>(rpc, 'configGet', {}),
 };
 
 /** The nodes of a run currently waiting for a human decision, in graph order. */

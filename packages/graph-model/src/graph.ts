@@ -2,7 +2,7 @@
  * Immutable graph operations, ported from the reference project's `node_graph.rs:661-870`.
  * Every operation returns a new `Graph`; nothing is mutated in place (React state / undo friendly).
  */
-import type { Graph, GraphEdge, GraphNode, NodeId, NodeOp, Result } from './types.ts';
+import type { EscalationChain, Graph, GraphEdge, GraphNode, NodeId, NodeOp, Result } from './types.ts';
 import { GRAPH_SCHEMA, GraphError, err, ok } from './types.ts';
 import { NODE_CATALOG, specOf } from './catalog.ts';
 
@@ -114,6 +114,15 @@ export function updateNode(graph: Graph, nodeId: NodeId, patch: NodePatch, now: 
 
 export function renameGraph(graph: Graph, name: string, now: number = Date.now()): Graph {
   return name === graph.name ? graph : touch(graph, { name }, now);
+}
+
+/** Set (`chain`) or clear (`undefined`) this graph's escalation-chain override (docs/01 D4, S6-2). */
+export function setChain(graph: Graph, chain: EscalationChain | undefined, now: number = Date.now()): Graph {
+  const current = graph.chain;
+  const same = current === undefined ? chain === undefined : chain !== undefined && JSON.stringify(current) === JSON.stringify(chain);
+  if (same) return graph;
+  const { chain: _dropped, ...rest } = graph;
+  return touch((chain === undefined ? rest : { ...rest, chain }) as Graph, {}, now);
 }
 
 /** Incoming edges of `nodeId`, sorted by upstream node id (ascending, numeric-aware). */

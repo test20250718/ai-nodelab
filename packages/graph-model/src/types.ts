@@ -122,6 +122,18 @@ export type EscalationDecision =
   | { action: 'answer'; answer: string }
   | { action: 'give_up'; reason: string };
 
+/** Built-in default supervisor persona (docs/02 §6); a chain layer's `role` adds to it, never replaces it. */
+export const DEFAULT_SUPERVISOR_ROLE = '你是一名 AI 工作流的监督者。你只拿到下属的上报包，看不到完整对话。你的职责是给出可立即执行的下一步；信息不足时选择 give_up。';
+
+/** The deployment-default chain (docs/01 D4): one AI layer, then the human. */
+export const DEFAULT_CHAIN: EscalationChain = {
+  maxEscalations: 3,
+  layers: [
+    { kind: 'ai', model: '', role: DEFAULT_SUPERVISOR_ROLE },
+    { kind: 'human' },
+  ],
+};
+
 export interface Graph {
   schema: typeof GRAPH_SCHEMA;
   id: string;
@@ -130,6 +142,23 @@ export interface Graph {
   edges: GraphEdge[];
   createdAt: number;
   updatedAt: number;
+  /** This graph's escalation chain override (docs/01 D4, S6-2); absent → the deployment default. */
+  chain?: EscalationChain;
+}
+
+/** Everything wrong with an escalation chain, as user-readable lines (empty = valid). */
+export function validateChain(chain: EscalationChain): string[] {
+  const problems: string[] = [];
+  if (!Array.isArray(chain.layers) || chain.layers.length === 0) problems.push('至少需要一层');
+  if (!Number.isInteger(chain.maxEscalations) || chain.maxEscalations < 1) problems.push('最大冒泡次数必须是不小于 1 的整数');
+  chain.layers.forEach((layer, index) => {
+    if (layer.kind === 'ai' && layer.role.trim() === '') problems.push(`第 ${index + 1} 层（AI）没有填写角色`);
+    if (layer.kind !== 'ai' && layer.kind !== 'human') problems.push(`第 ${index + 1} 层类型未知：${String((layer as { kind: unknown }).kind)}`);
+  });
+  // A chain that ends anywhere but a human leaves the last escalation with nowhere to go.
+  const last = chain.layers[chain.layers.length - 1];
+  if (last !== undefined && last.kind !== 'human') problems.push('最后一层必须是「人」：否则最后一个上报无处可去');
+  return problems;
 }
 
 export type GraphErrorCode =

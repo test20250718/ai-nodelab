@@ -3,8 +3,12 @@
  * executes it; node states are plain JSON so they persist in a storage domain and cross the wire.
  */
 import type { EscalationChain, EscalationDecision, Graph, NodeId } from '../../../graph-model/src/index.ts';
+import { DEFAULT_CHAIN as GRAPH_MODEL_DEFAULT_CHAIN } from '../../../graph-model/src/index.ts';
 
 export type { EscalationDecision };
+
+/** Kept as an alias for Host callers; the definition lives in graph-model (S6-2). */
+export const DEFAULT_CHAIN: EscalationChain = GRAPH_MODEL_DEFAULT_CHAIN;
 
 export type NodeStatus =
   | 'pending'
@@ -97,14 +101,6 @@ export interface RunSummary {
   /** `${done}/${total}` over executable nodes, for lists. */
   progress: string;
 }
-
-export const DEFAULT_CHAIN: EscalationChain = {
-  maxEscalations: 3,
-  layers: [
-    { kind: 'ai', model: '', role: '你是一名 AI 工作流的监督者。你只拿到下属的上报包，看不到完整对话。你的职责是给出可立即执行的下一步；信息不足时选择 give_up。' },
-    { kind: 'human' },
-  ],
-};
 
 export function newRunId(random: () => string = defaultRandom): string {
   return `r_${random()}`;

@@ -1,4 +1,4 @@
-﻿/**
+/**
  * AiNodeRemote — the Host Remote the Client calls through `ctx.connection.rpc.call('/api', 'aiNode/<method>', …)`.
  *
  * Typert SRC mode (docs/03 U8): methods take ONE named object parameter, return JSON-safe values,
@@ -8,6 +8,7 @@
  * (`__esDecorate` / `__runInitializers`, copied verbatim from DSH's compiled output — S0-2 probe).
  * esbuild is told to keep this file as-is except for type stripping.
  */
+import { getConfig, type AiNodeConfig } from './config.ts';
 import { REMOTE_NAMESPACE } from '../shared/protocol.ts';
 import type { GraphDeleteRequest, GraphGetRequest, GraphSaveRequest, PingRequest, RunGetRequest, RunAnswerRequest, RunListBySessionRequest, RunStartRequest, RunStopRequest, RemoteReply, WatchRunRequest } from '../shared/protocol.ts';
 import type { Graph } from '../../../graph-model/src/index.ts';
@@ -120,6 +121,11 @@ export class AiNodeService {
     return { ok: true, data: { runs: this.deps.runs.listBySession(request.sessionId) } };
   }
 
+  /** The deployment defaults the Client edits against (S6-2): the default chain and the parallel cap. */
+  async configGet(_request: Record<string, never>): Promise<RemoteReply<{ config: AiNodeConfig }>> {
+    return { ok: true, data: { config: getConfig() } };
+  }
+
   /** Stream: the current run immediately, then every change until the run settles or the Client cancels. */
   async *watchRun(request: WatchRunRequest, signal: AbortSignal): AsyncIterable<Run> {
     const runs = this.deps.runs;
@@ -185,7 +191,7 @@ export function makeRemoteClass(Base: TypertRemoteServiceBase, Remote: RemoteDec
   // 'AiNodeRemote' before initialization"). `this` inside `static {}` IS the constructor.
   const AiNodeRemote = class AiNodeRemote extends (Base as TypertRemoteServiceBase) {
     static {
-      for (const name of ['graphList', 'graphGet', 'graphSave', 'graphDelete', 'runStart', 'runStop', 'runAnswer', 'runGet', 'runListBySession', 'ping'] as const) {
+      for (const name of ['graphList', 'graphGet', 'graphSave', 'graphDelete', 'runStart', 'runStop', 'runAnswer', 'runGet', 'runListBySession', 'configGet', 'ping'] as const) {
         decorate(this, name);
       }
       decorate(this, 'watchRun', 'stream');
@@ -208,6 +214,7 @@ export function makeRemoteClass(Base: TypertRemoteServiceBase, Remote: RemoteDec
     runAnswer(request: RunAnswerRequest) { return this.service.runAnswer(request); }
     runGet(request: RunGetRequest) { return this.service.runGet(request); }
     runListBySession(request: RunListBySessionRequest) { return this.service.runListBySession(request); }
+    configGet(request: Record<string, never>) { return this.service.configGet(request); }
     watchRun(request: WatchRunRequest, signal: AbortSignal) { return this.service.watchRun(request, signal); }
     ping(request: PingRequest) { return this.service.ping(request); }
   };
@@ -225,6 +232,7 @@ export interface RemoteFace {
   runAnswer(request: RunAnswerRequest): Promise<RemoteReply<{ run: Run }>>;
   runGet(request: RunGetRequest): Promise<RemoteReply<{ run: Run }>>;
   runListBySession(request: RunListBySessionRequest): Promise<RemoteReply<{ runs: RunSummary[] }>>;
+  configGet(request: Record<string, never>): Promise<RemoteReply<{ config: AiNodeConfig }>>;
   watchRun(request: WatchRunRequest, signal: AbortSignal): AsyncIterable<Run>;
   ping(request: PingRequest): Promise<RemoteReply<{ text: string; at: string }>>;
 }

@@ -14,7 +14,8 @@
  */
 import * as React from 'react';
 
-import type { Graph, GraphNode, NodeId, NodeOp } from '../../../../graph-model/src/index.ts';
+import type { EscalationChain, Graph, GraphNode, NodeId, NodeOp } from '../../../../graph-model/src/index.ts';
+import { setChain } from '../../../../graph-model/src/index.ts';
 import type { Run } from '../../shared/run-types.ts';
 import { specOf } from '../../../../graph-model/src/catalog.ts';
 import { updateNode } from '../../../../graph-model/src/graph.ts';
@@ -27,7 +28,7 @@ import { usePendingNode } from '../canvas/usePendingNode.ts';
 import { useLinkDrag } from '../canvas/useLinkDrag.ts';
 import { useSelection } from '../canvas/useSelection.ts';
 import type { RemoteApi } from '../panels/remoteTypes.ts';
-import { runApi, waitingNodes, type RpcCall } from '../run/remote.ts';
+import { configApi, runApi, waitingNodes, type AiNodeConfigView, type RpcCall } from '../run/remote.ts';
 import { useRun, type RpcStreamCall } from '../run/useRun.ts';
 import { isRun } from '../run/runLive.ts';
 import { useChildLive, type SessionListLike } from '../run/useChildLive.ts';
@@ -37,6 +38,8 @@ import { GraphPicker } from '../panels/GraphPicker.tsx';
 import { Palette } from '../panels/Palette.tsx';
 import { PropertyPanel } from '../panels/PropertyPanel.tsx';
 import { RunDialog } from '../panels/RunDialog.tsx';
+import { ChainEditor } from '../panels/ChainEditor.tsx';
+import { useModelOptions } from '../panels/useModelOptions.ts';
 import { RunResultDialog } from '../panels/RunResultDialog.tsx';
 import { DecisionDialog } from '../panels/DecisionDialog.tsx';
 import { StatusBar, issueText } from '../panels/StatusBar.tsx';
@@ -375,6 +378,30 @@ export function NodeGraphView({ sessionId, rpc, remote, sessionsList, sidebarRig
           : null;
   /** Run: the Host executes the SAVED graph, so unsaved work is saved first; input nodes ask for their values (docs/01 §4.4). */
   const [runDialog, setRunDialog] = React.useState(false);
+  // Escalation-chain editor (S6-2): the deployment default is fetched once when first opened.
+  const toolbarModels = useModelOptions(remote);
+  const [chainDialog, setChainDialog] = React.useState(false);
+  const [defaultChain, setDefaultChain] = React.useState<AiNodeConfigView['escalationChain'] | null>(null);
+  const openChainEditor = async (): Promise<void> => {
+    if (state.graph === null) return;
+    setChainDialog(true);
+    if (defaultChain === null && rpc !== undefined) {
+      const result = await configApi.get(rpc);
+      if (result.ok) setDefaultChain(result.value.config.escalationChain);
+    }
+  };
+  const saveChain = (chain: EscalationChain): void => {
+    if (state.graph === null) return;
+    state.setGraph((g) => setChain(g, chain));
+    setChainDialog(false);
+    notify(t('chain.saved'), 'ok');
+  };
+  const resetChain = (): void => {
+    if (state.graph === null) return;
+    state.setGraph((g) => setChain(g, undefined));
+    setChainDialog(false);
+    notify(t('chain.resetDone'), 'ok');
+  };
   /** Run the user stopped themselves: its end is no surprise, so no result dialog. */
   const stoppedId = React.useRef<string | null>(null);
   const run = (): void => {
@@ -543,6 +570,9 @@ export function NodeGraphView({ sessionId, rpc, remote, sessionsList, sidebarRig
           <Button disabled={state.graph === null || state.saving} onClick={() => void saveAs()}>
             {t('saveAs.label')}
           </Button>
+          <Button className="an-btn--ghost" disabled={state.graph === null} onClick={() => void openChainEditor()} data={{ 'data-ai-node-open-chain': state.graph?.chain === undefined ? 'default' : 'custom' }}>
+            {t('chain.title')}{state.graph?.chain === undefined ? '' : ' •'}
+          </Button>
           <Tooltip text={runDisabledReason ?? ''}>
             <Button className="an-btn--run" disabled={runDisabledReason !== null} onClick={run} data={{ 'data-run-state': liveRun?.status ?? (sessionActive ? 'other-graph' : 'idle') }}>
               {liveRun === null ? t('run.label') : liveRun.status === 'done' || liveRun.status === 'failed' || liveRun.status === 'stopped' ? t('run.again') : t('run.label')}
@@ -587,6 +617,18 @@ export function NodeGraphView({ sessionId, rpc, remote, sessionsList, sidebarRig
           t={t}
         />
         {confirmDialog.dialog}
+        {chainDialog && state.graph !== null && defaultChain !== null ? (
+          <ChainEditor
+            key={state.graph.id}
+            chain={state.graph.chain}
+            defaultChain={defaultChain}
+            models={toolbarModels}
+            onSave={saveChain}
+            onReset={resetChain}
+            onClose={() => setChainDialog(false)}
+            t={t}
+          />
+        ) : null}
         {runDialog && state.graph !== null ? (
           <RunDialog graph={state.graph} onStart={(inputs) => void startRun(inputs)} onCancel={() => setRunDialog(false)} t={t} />
         ) : null}

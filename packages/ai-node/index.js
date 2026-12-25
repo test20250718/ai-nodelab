@@ -3,6 +3,26 @@
 // ../graph-model/src/types.ts
 var GRAPH_SCHEMA = "ai-node.graph/1";
 var NODE_OPS = ["input", "agent", "output", "note"];
+var DEFAULT_SUPERVISOR_ROLE = "\u4F60\u662F\u4E00\u540D AI \u5DE5\u4F5C\u6D41\u7684\u76D1\u7763\u8005\u3002\u4F60\u53EA\u62FF\u5230\u4E0B\u5C5E\u7684\u4E0A\u62A5\u5305\uFF0C\u770B\u4E0D\u5230\u5B8C\u6574\u5BF9\u8BDD\u3002\u4F60\u7684\u804C\u8D23\u662F\u7ED9\u51FA\u53EF\u7ACB\u5373\u6267\u884C\u7684\u4E0B\u4E00\u6B65\uFF1B\u4FE1\u606F\u4E0D\u8DB3\u65F6\u9009\u62E9 give_up\u3002";
+var DEFAULT_CHAIN = {
+  maxEscalations: 3,
+  layers: [
+    { kind: "ai", model: "", role: DEFAULT_SUPERVISOR_ROLE },
+    { kind: "human" }
+  ]
+};
+function validateChain(chain) {
+  const problems = [];
+  if (!Array.isArray(chain.layers) || chain.layers.length === 0) problems.push("\u81F3\u5C11\u9700\u8981\u4E00\u5C42");
+  if (!Number.isInteger(chain.maxEscalations) || chain.maxEscalations < 1) problems.push("\u6700\u5927\u5192\u6CE1\u6B21\u6570\u5FC5\u987B\u662F\u4E0D\u5C0F\u4E8E 1 \u7684\u6574\u6570");
+  chain.layers.forEach((layer, index) => {
+    if (layer.kind === "ai" && layer.role.trim() === "") problems.push(`\u7B2C ${index + 1} \u5C42\uFF08AI\uFF09\u6CA1\u6709\u586B\u5199\u89D2\u8272`);
+    if (layer.kind !== "ai" && layer.kind !== "human") problems.push(`\u7B2C ${index + 1} \u5C42\u7C7B\u578B\u672A\u77E5\uFF1A${String(layer.kind)}`);
+  });
+  const last = chain.layers[chain.layers.length - 1];
+  if (last !== void 0 && last.kind !== "human") problems.push("\u6700\u540E\u4E00\u5C42\u5FC5\u987B\u662F\u300C\u4EBA\u300D\uFF1A\u5426\u5219\u6700\u540E\u4E00\u4E2A\u4E0A\u62A5\u65E0\u5904\u53EF\u53BB");
+  return problems;
+}
 var GraphError = class extends Error {
   code;
   constructor(code, message) {
@@ -561,6 +581,7 @@ function fromJSON(value) {
     if (node !== void 0) nodes.push(node);
   }
   const edges = (Array.isArray(current2.edges) ? current2.edges : []).filter(isRecord).filter((edge) => typeof edge.from === "string" && typeof edge.to === "string").map((edge) => ({ id: typeof edge.id === "string" ? edge.id : "", from: edge.from, to: edge.to }));
+  const chain = isRecord(current2.chain) ? parseChain(current2.chain) : void 0;
   const graph = {
     schema: GRAPH_SCHEMA,
     id: typeof current2.id === "string" && current2.id.length > 0 ? current2.id : base.id,
@@ -568,9 +589,25 @@ function fromJSON(value) {
     nodes,
     edges,
     createdAt: typeof current2.createdAt === "number" ? current2.createdAt : now,
-    updatedAt: typeof current2.updatedAt === "number" ? current2.updatedAt : now
+    updatedAt: typeof current2.updatedAt === "number" ? current2.updatedAt : now,
+    // A per-graph chain override (S6-2); absent on graphs saved before it, and dropped when malformed
+    // so one bad hand edit never makes the whole graph unreadable.
+    ...chain === void 0 ? {} : { chain }
   };
   return normalizeIds(graph);
+}
+function parseChain(raw) {
+  const layers = [];
+  for (const item of Array.isArray(raw.layers) ? raw.layers : []) {
+    if (!isRecord(item)) continue;
+    if (item.kind === "ai") {
+      layers.push({ kind: "ai", model: typeof item.model === "string" ? item.model : "", role: typeof item.role === "string" ? item.role : "" });
+    } else if (item.kind === "human") {
+      layers.push({ kind: "human" });
+    }
+  }
+  const chain = { maxEscalations: typeof raw.maxEscalations === "number" ? raw.maxEscalations : DEFAULT_CHAIN.maxEscalations, layers };
+  return validateChain(chain).length === 0 ? chain : void 0;
 }
 
 // src/host/dsh-modules.ts
@@ -785,13 +822,7 @@ function makeGraphTool(getStore) {
 }
 
 // src/shared/run-types.ts
-var DEFAULT_CHAIN = {
-  maxEscalations: 3,
-  layers: [
-    { kind: "ai", model: "", role: "\u4F60\u662F\u4E00\u540D AI \u5DE5\u4F5C\u6D41\u7684\u76D1\u7763\u8005\u3002\u4F60\u53EA\u62FF\u5230\u4E0B\u5C5E\u7684\u4E0A\u62A5\u5305\uFF0C\u770B\u4E0D\u5230\u5B8C\u6574\u5BF9\u8BDD\u3002\u4F60\u7684\u804C\u8D23\u662F\u7ED9\u51FA\u53EF\u7ACB\u5373\u6267\u884C\u7684\u4E0B\u4E00\u6B65\uFF1B\u4FE1\u606F\u4E0D\u8DB3\u65F6\u9009\u62E9 give_up\u3002" },
-    { kind: "human" }
-  ]
-};
+var DEFAULT_CHAIN2 = DEFAULT_CHAIN;
 function newRunId(random = defaultRandom) {
   return `r_${random()}`;
 }
@@ -895,7 +926,7 @@ var RunStore = class _RunStore {
       status: "running",
       inputs: { ...input.inputs ?? {} },
       nodes: initialNodes(input.graph),
-      chain: input.chain ?? structuredClone(DEFAULT_CHAIN),
+      chain: input.chain ?? structuredClone(DEFAULT_CHAIN2),
       startedAt: now
     };
     this.runs.set(run.id, run);
@@ -1323,7 +1354,6 @@ function buildPacket(run, node, outputs, submission) {
 }
 
 // src/host/supervisor.ts
-var DEFAULT_SUPERVISOR_ROLE = "\u4F60\u662F\u4E00\u540D AI \u5DE5\u4F5C\u6D41\u7684\u76D1\u7763\u8005\u3002\u4F60\u53EA\u62FF\u5230\u4E0B\u5C5E\u7684\u4E0A\u62A5\u5305\uFF0C\u770B\u4E0D\u5230\u5B8C\u6574\u5BF9\u8BDD\u3002\u4F60\u7684\u804C\u8D23\u662F\u7ED9\u51FA\u53EF\u7ACB\u5373\u6267\u884C\u7684\u4E0B\u4E00\u6B65\uFF1B\u4FE1\u606F\u4E0D\u8DB3\u65F6\u9009\u62E9 give_up\u3002";
 var SUPERVISOR_MAX_STEPS = 6;
 var SUPERVISOR_MAX_TOKENS = 8192;
 function supervisorPrompt(layer, packet, depth, notes = "") {
@@ -1436,6 +1466,7 @@ var Runner = class {
   graphs;
   spawner;
   parallelCap;
+  defaultChain;
   now;
   setTimer;
   clearTimer;
@@ -1447,6 +1478,7 @@ var Runner = class {
     this.graphs = deps.graphs;
     this.spawner = deps.spawner;
     this.parallelCap = Math.max(1, Math.floor(deps.parallelCap ?? DEFAULT_PARALLEL_CAP));
+    this.defaultChain = deps.defaultChain ?? DEFAULT_CHAIN2;
     this.now = deps.now ?? Date.now;
     this.setTimer = deps.setTimer ?? ((fn, ms) => setTimeout(fn, ms));
     this.clearTimer = deps.clearTimer ?? ((handle) => clearTimeout(handle));
@@ -1470,7 +1502,8 @@ var Runner = class {
       return { ok: false, code: "ALREADY_RUNNING", message: "\u8FD9\u4E2A\u4F1A\u8BDD\u5DF2\u6709\u6B63\u5728\u8FD0\u884C\u7684\u56FE" };
     }
     if (this.spawner === void 0) return { ok: false, code: "UNAVAILABLE", message: "\u5B50\u4EE3\u7406\u670D\u52A1\u4E0D\u53EF\u7528\uFF0C\u65E0\u6CD5\u8FD0\u884C" };
-    const run = this.runs.create({ graph, sessionId, inputs: this.resolvedInputs(graph, inputs), ...options.chain === void 0 ? {} : { chain: options.chain } });
+    const chain = options.chain ?? graph.chain ?? this.defaultChain;
+    const run = this.runs.create({ graph, sessionId, inputs: this.resolvedInputs(graph, inputs), chain });
     void this.execute(run.id).catch((error) => console.error("[ai-node] runner crashed", error));
     return { ok: true, run };
   }
@@ -1870,6 +1903,85 @@ ${decision.guidance}` : "" };
   }
 };
 
+// src/host/config.ts
+var DEFAULT_CONFIG = Object.freeze({
+  escalationChain: {
+    maxEscalations: 3,
+    layers: [
+      { kind: "ai", model: "", role: "\u4F60\u662F\u4E00\u540D AI \u5DE5\u4F5C\u6D41\u7684\u76D1\u7763\u8005\u3002\u4F60\u53EA\u62FF\u5230\u4E0B\u5C5E\u7684\u4E0A\u62A5\u5305\uFF0C\u770B\u4E0D\u5230\u5B8C\u6574\u5BF9\u8BDD\u3002\u4F60\u7684\u804C\u8D23\u662F\u7ED9\u51FA\u53EF\u7ACB\u5373\u6267\u884C\u7684\u4E0B\u4E00\u6B65\uFF1B\u4FE1\u606F\u4E0D\u8DB3\u65F6\u9009\u62E9 give_up\u3002" },
+      { kind: "human" }
+    ]
+  },
+  parallelCap: 3
+});
+function validateConfig(raw) {
+  if (raw === void 0 || raw === null) return [];
+  if (typeof raw !== "object") return ["config \u5FC5\u987B\u662F\u5BF9\u8C61"];
+  const problems = [];
+  const record = raw;
+  if (record.escalationChain !== void 0) {
+    const chain = record.escalationChain;
+    if (!Array.isArray(chain.layers) || chain.layers.length === 0) problems.push("escalationChain.layers \u81F3\u5C11\u9700\u8981\u4E00\u5C42");
+    (chain.layers ?? []).forEach((layer, index) => {
+      if (layer === null || typeof layer !== "object") {
+        problems.push(`escalationChain \u7B2C ${index + 1} \u5C42\u4E0D\u662F\u5BF9\u8C61`);
+        return;
+      }
+      const kind = layer.kind;
+      if (kind !== "ai" && kind !== "human") problems.push(`escalationChain \u7B2C ${index + 1} \u5C42\u7C7B\u578B\u5FC5\u987B\u662F ai \u6216 human`);
+      if (kind === "ai" && typeof layer.role !== "string") problems.push(`escalationChain \u7B2C ${index + 1} \u5C42\uFF08AI\uFF09\u7F3A\u5C11 role`);
+    });
+    const last = (chain.layers ?? [])[(chain.layers ?? []).length - 1];
+    if (last !== void 0 && last.kind !== "human") problems.push("escalationChain \u6700\u540E\u4E00\u5C42\u5FC5\u987B\u662F human");
+    if (!Number.isInteger(chain.maxEscalations) || chain.maxEscalations < 1) problems.push("escalationChain.maxEscalations \u5FC5\u987B\u662F\u4E0D\u5C0F\u4E8E 1 \u7684\u6574\u6570");
+  }
+  if (record.parallelCap !== void 0 && (!Number.isInteger(record.parallelCap) || record.parallelCap < 1)) {
+    problems.push("parallelCap \u5FC5\u987B\u662F\u4E0D\u5C0F\u4E8E 1 \u7684\u6574\u6570");
+  }
+  for (const key of Object.keys(record)) {
+    if (key !== "escalationChain" && key !== "parallelCap") problems.push(`\u672A\u77E5\u7684\u914D\u7F6E\u9879\uFF1A${key}`);
+  }
+  return problems;
+}
+function normalizeConfig(raw) {
+  const record = typeof raw === "object" && raw !== null ? raw : {};
+  const chain = record.escalationChain ?? DEFAULT_CONFIG.escalationChain;
+  const rawLayers = Array.isArray(chain.layers) ? chain.layers : [...DEFAULT_CONFIG.escalationChain.layers];
+  const layers = rawLayers.flatMap((layer) => {
+    if (layer === null || typeof layer !== "object") return [];
+    const l = layer;
+    if (l.kind === "human") return [{ kind: "human" }];
+    if (l.kind === "ai") return [{ kind: "ai", model: typeof l.model === "string" ? l.model : "", role: typeof l.role === "string" ? l.role : "" }];
+    return [];
+  });
+  const cap = record.parallelCap;
+  return {
+    escalationChain: {
+      maxEscalations: Number.isInteger(chain.maxEscalations) && chain.maxEscalations >= 1 ? chain.maxEscalations : DEFAULT_CONFIG.escalationChain.maxEscalations,
+      layers
+    },
+    parallelCap: Number.isInteger(cap) && cap >= 1 ? cap : DEFAULT_CONFIG.parallelCap
+  };
+}
+var currentConfig = normalizeConfig(void 0);
+function getConfig() {
+  return currentConfig;
+}
+function setConfig(config) {
+  currentConfig = config;
+}
+var Config = {
+  "~standard": {
+    version: 1,
+    vendor: "ai-node",
+    validate(value) {
+      const problems = validateConfig(value);
+      if (problems.length > 0) return { issues: problems.map((message) => ({ message, path: [] })) };
+      return { value: normalizeConfig(value) };
+    }
+  }
+};
+
 // src/shared/protocol.ts
 var DIAG_PATH = "D:/works2/ai-node/.spike/host-diag.log";
 var REMOTE_NAMESPACE = "aiNode";
@@ -1951,6 +2063,10 @@ var AiNodeService = class {
   async runListBySession(request) {
     return { ok: true, data: { runs: this.deps.runs.listBySession(request.sessionId) } };
   }
+  /** The deployment defaults the Client edits against (S6-2): the default chain and the parallel cap. */
+  async configGet(_request) {
+    return { ok: true, data: { config: getConfig() } };
+  }
   /** Stream: the current run immediately, then every change until the run settles or the Client cancels. */
   async *watchRun(request, signal) {
     const runs = this.deps.runs;
@@ -2008,7 +2124,7 @@ function makeRemoteClass(Base, Remote) {
   };
   const AiNodeRemote = class AiNodeRemote extends Base {
     static {
-      for (const name of ["graphList", "graphGet", "graphSave", "graphDelete", "runStart", "runStop", "runAnswer", "runGet", "runListBySession", "ping"]) {
+      for (const name of ["graphList", "graphGet", "graphSave", "graphDelete", "runStart", "runStop", "runAnswer", "runGet", "runListBySession", "configGet", "ping"]) {
         decorate(this, name);
       }
       decorate(this, "watchRun", "stream");
@@ -2046,6 +2162,9 @@ function makeRemoteClass(Base, Remote) {
     }
     runListBySession(request) {
       return this.service.runListBySession(request);
+    }
+    configGet(request) {
+      return this.service.configGet(request);
     }
     watchRun(request, signal) {
       return this.service.watchRun(request, signal);
@@ -2091,8 +2210,10 @@ function syncSpawner() {
 function getRemote() {
   return mounted?.service;
 }
-function apply(ctx) {
-  diag(`apply pid=${process.pid}`);
+function apply(ctx, config) {
+  const currentConfig2 = normalizeConfig(config);
+  setConfig(currentConfig2);
+  diag(`apply pid=${process.pid} config.parallelCap=${currentConfig2.parallelCap} chain.layers=${currentConfig2.escalationChain.layers.length}`);
   ctx.inject(["storageDomain"], (scoped) => {
     let alive = true;
     scoped.effect(() => () => {
@@ -2116,7 +2237,7 @@ function apply(ctx) {
           return;
         }
         setGraphStore(graphs);
-        const runner = new Runner({ runs, graphs, spawner: void 0 });
+        const runner = new Runner({ runs, graphs, spawner: void 0, parallelCap: currentConfig2.parallelCap, defaultChain: currentConfig2.escalationChain });
         currentRunner = runner;
         syncSpawner();
         diag(`stores ready graphs=${graphs.size} seeded=${seeded ?? "no"} runs=${runs.size} resolution=${JSON.stringify(lastDshResolution())}`);
@@ -2193,6 +2314,8 @@ function apply(ctx) {
   });
 }
 export {
+  Config,
   apply,
+  getConfig,
   getRemote
 };

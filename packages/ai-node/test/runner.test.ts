@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
 
-import { addNode, connect, createGraph, parseDecision, updateNode } from '../../graph-model/src/index.ts';
+import { addNode, connect, createGraph, parseDecision, setChain, updateNode } from '../../graph-model/src/index.ts';
+import type { EscalationChain, EscalationDecision } from '../../graph-model/src/index.ts';
 import type { Graph, Result } from '../../graph-model/src/index.ts';
 import { GraphStore } from '../src/host/graph-store.ts';
 import type { Run } from '../src/shared/run-types.ts';
@@ -110,7 +111,7 @@ function fakeSpawner(): Spawner & { calls: Scripted[]; decisions: DecisionSpec[]
   };
 }
 
-function harness(spawner: Spawner | undefined, opts: { parallelCap?: number } = {}) {
+function harness(spawner: Spawner | undefined, opts: { parallelCap?: number; defaultChain?: EscalationChain } = {}) {
   let now = 1000;
   const timers: { fn: () => void; ms: number }[] = [];
   const graphs = GraphStore.fromTable({ table: new MemoryTable() as unknown as GraphTable, close: async () => {}, now: () => (now += 1) });
@@ -124,7 +125,7 @@ function harness(spawner: Spawner | undefined, opts: { parallelCap?: number } = 
     },
     clearTimer: () => {},
   });
-  const runner = new Runner({ runs, graphs, spawner, parallelCap: opts.parallelCap, now: () => now, setTimer: (fn, ms) => {
+  const runner = new Runner({ runs, graphs, spawner, parallelCap: opts.parallelCap, defaultChain: opts.defaultChain, now: () => now, setTimer: (fn, ms) => {
     timers.push({ fn, ms });
     return timers.length;
   }, clearTimer: () => {} });
@@ -524,6 +525,98 @@ describe('Runner (serial subagent loop)', () => {
     await assert.rejects(runWithCap(failing, 3), /x/);
     assert.deepEqual(await runWithCap([], 3), []);
     assert.deepEqual(await runWithCap([async () => 1], 0), [1], 'cap < 1 is treated as 1');
+  });
+
+  test('S6-2 chain precedence: caller override > graph.chain > Runner default; run.chain records what was used; three AI layers then a human', async () => {
+    const escalate = (spec: ChildSpec): ChildOutcome => spec.nodeId === 'n2'
+      ? { stopReason: 'completed', structured: { outcome: 'escalate', text: '', reason: 'stuck', attempted: '', partial: '', question: '' } }
+      : { stopReason: 'completed', structured: { outcome: 'done', text: 'o', reason: '', attempted: '', partial: '', question: '' } };
+    const defaultChain = { maxEscalations: 9, layers: [{ kind: 'ai' as const, model: '', role: 'default-role' }, { kind: 'human' as const }] };
+    const graphChain = { maxEscalations: 7, layers: [{ kind: 'ai' as const, model: '', role: 'graph-role' }, { kind: 'human' as const }] };
+    const callerChain = { maxEscalations: 5, layers: [{ kind: 'human' as const }] };
+
+    // (1) default
+    const a = fakeSpawner();
+    a.auto = escalate;
+    a.scriptedDecision = () => ({ stopReason: 'completed', decision: { action: 'give_up', reason: 'up' } });
+    const ha = harness(a, { defaultChain });
+    const ga = await ha.graphs.save(seedLikeGraph());
+    const sa = await ha.runner.start('s', ga.id, { n1: 'x' });
+    assert.ok(sa.ok);
+    await settle();
+    assert.deepEqual(ha.runs.get(sa.run.id)?.chain, defaultChain, 'the Runner default is frozen into the run');
+    assert.match(a.decisions[0]!.system, /graph-role|default-role/, 'supervisor reads the chain');
+    assert.match(a.decisions[0]!.system, /default-role/);
+    assert.equal(ha.runs.get(sa.run.id)?.nodes.n2?.status, 'waiting_human');
+
+    // (2) graph.chain beats the Runner default
+    const b = fakeSpawner();
+    b.auto = escalate;
+    b.scriptedDecision = () => ({ stopReason: 'completed', decision: { action: 'give_up', reason: 'up' } });
+    const hb = harness(b, { defaultChain });
+    const base = seedLikeGraph();
+    const gb = await hb.graphs.save(setChain(base, graphChain));
+    const sb = await hb.runner.start('s', gb.id, { n1: 'x' });
+    assert.ok(sb.ok);
+    await settle();
+    assert.deepEqual(hb.runs.get(sb.run.id)?.chain, graphChain);
+    assert.match(b.decisions[0]!.system, /graph-role/);
+    assert.ok(!b.decisions[0]!.system.includes('default-role'));
+
+    // (3) caller override beats graph.chain (and with no AI layers the escalation goes straight to the human)
+    const c = fakeSpawner();
+    c.auto = escalate;
+    const hc = harness(c, { defaultChain });
+    const gc = await hc.graphs.save(setChain(base, graphChain));
+    const sc = await hc.runner.start('s', gc.id, { n1: 'x' }, { chain: callerChain });
+    assert.ok(sc.ok);
+    await settle();
+    assert.deepEqual(hc.runs.get(sc.run.id)?.chain, callerChain);
+    assert.equal(c.decisions.length, 0, 'no AI layer → no supervisor');
+    assert.equal(hc.runs.get(sc.run.id)?.nodes.n2?.status, 'waiting_human');
+
+    // (4) three AI layers then the human: give_up, give_up, guide → done; each record carries its packet.
+    const d = fakeSpawner();
+    let asked = false;
+    d.auto = (spec) => {
+      if (spec.nodeId === 'n2' && !asked) {
+        asked = true;
+        return escalate(spec);
+      }
+      return { stopReason: 'completed', structured: { outcome: 'done', text: 'finally', reason: '', attempted: '', partial: '', question: '' } };
+    };
+    const answers: EscalationDecision[] = [
+      { action: 'give_up', reason: 'layer 0 passes' },
+      { action: 'give_up', reason: 'layer 1 passes' },
+      { action: 'guide', guidance: 'layer 2: do this' },
+    ];
+    d.scriptedDecision = (spec) => {
+      const decision = answers.shift() ?? { action: 'give_up', reason: 'out of script' };
+      // Each AI layer gets its own supervisor name/role from its chain layer.
+      void spec;
+      return { stopReason: 'completed', decision };
+    };
+    const three = { maxEscalations: 5, layers: [{ kind: 'ai' as const, model: '', role: 'L0' }, { kind: 'ai' as const, model: '', role: 'L1' }, { kind: 'ai' as const, model: '', role: 'L2' }, { kind: 'human' as const }] };
+    const hd = harness(d, { defaultChain: three });
+    const gd = await hd.graphs.save(seedLikeGraph());
+    const sd = await hd.runner.start('s', gd.id, { n1: 'x' });
+    assert.ok(sd.ok);
+    await settle();
+    const run = hd.runs.get(sd.run.id)!;
+    assert.equal(run.status, 'done', 'guided at the third layer');
+    assert.equal(run.nodes.n2?.output, 'finally');
+    assert.equal(run.nodes.n2?.escalations.length, 3);
+    assert.deepEqual(run.nodes.n2?.escalations.map((e) => e.layer), [0, 1, 2]);
+    assert.deepEqual(run.nodes.n2?.escalations.map((e) => e.decision?.action), ['give_up', 'give_up', 'guide']);
+    for (const record of run.nodes.n2!.escalations) {
+      assert.ok(record.packet, 'every record carries its packet');
+      assert.equal(record.packet?.layer, record.layer);
+    }
+    // The give_up reasons bubble down: layer 1 and 2 packets carry the previous layer's reason.
+    assert.equal(run.nodes.n2?.escalations[1]?.packet?.reason, 'layer 0 passes');
+    assert.equal(run.nodes.n2?.escalations[2]?.packet?.reason, 'layer 1 passes');
+    assert.match(d.decisions.map((x) => x.system).join('\n'), /L0[\s\S]*L1[\s\S]*L2/, 'each supervisor got its own layer role');
+    assert.match(d.calls[1]!.spec.user, /【上级指导】\nlayer 2: do this/);
   });
 
   test('step and tool observers update the node record while the child runs', async () => {

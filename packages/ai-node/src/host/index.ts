@@ -11,6 +11,12 @@ import { GraphStore } from './graph-store.ts';
 import { makeGraphTool } from './graph-tool.ts';
 import { RunStore } from './run-store.ts';
 import { Runner } from './runner.ts';
+import { Config, getConfig, normalizeConfig, setConfig, type AiNodeConfig } from './config.ts';
+
+/** Plugin config schema (Standard Schema); Cordis validates `cordis.patch.yml`'s `config:` with it. */
+export { Config };
+export { getConfig };
+void (undefined as AiNodeConfig | undefined);
 import { makeRemoteClass, type AiNodeDeps } from './remote.ts';
 import type { RemoteFace } from './remote.ts';
 import { DshSpawner, makeLlmModelResolver } from './spawn.ts';
@@ -42,8 +48,10 @@ export function getRemote(): RemoteFace | undefined {
   return mounted?.service;
 }
 
-export function apply(ctx: HostCtx): void {
-  diag(`apply pid=${process.pid}`);
+export function apply(ctx: HostCtx, config?: unknown): void {
+  const currentConfig = normalizeConfig(config);
+  setConfig(currentConfig);
+  diag(`apply pid=${process.pid} config.parallelCap=${currentConfig.parallelCap} chain.layers=${currentConfig.escalationChain.layers.length}`);
 
   ctx.inject(['storageDomain'], (scoped) => {
     // The stores open asynchronously; if the scope goes away meanwhile, close what was opened
@@ -70,7 +78,7 @@ export function apply(ctx: HostCtx): void {
           return;
         }
         setGraphStore(graphs);
-        const runner = new Runner({ runs, graphs, spawner: undefined });
+        const runner = new Runner({ runs, graphs, spawner: undefined, parallelCap: currentConfig.parallelCap, defaultChain: currentConfig.escalationChain });
         currentRunner = runner;
         syncSpawner();
         diag(`stores ready graphs=${graphs.size} seeded=${seeded ?? 'no'} runs=${runs.size} resolution=${JSON.stringify(lastDshResolution())}`);

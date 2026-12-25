@@ -3,8 +3,8 @@
  * Lenient where user data is concerned (missing arg fields fall back to catalog defaults,
  * dangling edges are dropped), strict about the envelope (schema must be known).
  */
-import type { Graph, GraphNode, NodeArgs, NodeOp } from './types.ts';
-import { GRAPH_SCHEMA, GraphError } from './types.ts';
+import type { EscalationChain, EscalationLayer, Graph, GraphNode, NodeArgs, NodeOp } from './types.ts';
+import { DEFAULT_CHAIN, GRAPH_SCHEMA, GraphError, validateChain } from './types.ts';
 import { NODE_CATALOG, defaultAgentArgs, isNodeOp } from './catalog.ts';
 import { createGraph, normalizeIds } from './graph.ts';
 import { SAFE_MAX_TOKENS } from './catalog.ts';
@@ -102,6 +102,7 @@ export function fromJSON(value: unknown): Graph {
     .filter(isRecord)
     .filter((edge) => typeof edge.from === 'string' && typeof edge.to === 'string')
     .map((edge) => ({ id: typeof edge.id === 'string' ? edge.id : '', from: edge.from as string, to: edge.to as string }));
+  const chain = isRecord(current.chain) ? parseChain(current.chain) : undefined;
   const graph: Graph = {
     schema: GRAPH_SCHEMA,
     id: typeof current.id === 'string' && current.id.length > 0 ? current.id : base.id,
@@ -110,8 +111,26 @@ export function fromJSON(value: unknown): Graph {
     edges,
     createdAt: typeof current.createdAt === 'number' ? current.createdAt : now,
     updatedAt: typeof current.updatedAt === 'number' ? current.updatedAt : now,
+    // A per-graph chain override (S6-2); absent on graphs saved before it, and dropped when malformed
+    // so one bad hand edit never makes the whole graph unreadable.
+    ...(chain === undefined ? {} : { chain }),
   };
   return normalizeIds(graph);
+}
+
+/** Lenient read of a chain override: known shapes only; a chain that fails `validateChain` is dropped. */
+function parseChain(raw: Record<string, unknown>): EscalationChain | undefined {
+  const layers: EscalationLayer[] = [];
+  for (const item of Array.isArray(raw.layers) ? raw.layers : []) {
+    if (!isRecord(item)) continue;
+    if (item.kind === 'ai') {
+      layers.push({ kind: 'ai', model: typeof item.model === 'string' ? item.model : '', role: typeof item.role === 'string' ? item.role : '' });
+    } else if (item.kind === 'human') {
+      layers.push({ kind: 'human' });
+    }
+  }
+  const chain: EscalationChain = { maxEscalations: typeof raw.maxEscalations === 'number' ? raw.maxEscalations : DEFAULT_CHAIN.maxEscalations, layers };
+  return validateChain(chain).length === 0 ? chain : undefined;
 }
 
 export function serialize(graph: Graph): string {

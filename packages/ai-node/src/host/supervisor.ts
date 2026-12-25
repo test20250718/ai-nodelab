@@ -6,12 +6,9 @@
  * `Decision`, and ends. `supervisorDecide` never throws: no decision (malformed, errored, timed
  * out, budget) becomes `give_up` with the cause as the reason, so the chain always moves.
  */
-import type { EscalationLayer } from '../../../graph-model/src/index.ts';
+import { DEFAULT_SUPERVISOR_ROLE, type EscalationLayer } from '../../../graph-model/src/index.ts';
 import type { EscalationDecision, EscalationPacket } from '../shared/run-types.ts';
 import { SpawnError, type DecisionOutcome, type DecisionSpec, type Spawner } from './spawn.ts';
-
-/** Default persona of an AI layer whose `role` is empty (docs/02 §6). */
-export const DEFAULT_SUPERVISOR_ROLE = '你是一名 AI 工作流的监督者。你只拿到下属的上报包，看不到完整对话。你的职责是给出可立即执行的下一步；信息不足时选择 give_up。';
 
 /** A supervisor gets a few steps at most: it reads one packet and decides. */
 export const SUPERVISOR_MAX_STEPS = 6;

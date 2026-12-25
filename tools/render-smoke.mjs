@@ -298,6 +298,10 @@ smoke('agent selected', agentSeeds);
   const text = out.text.join(' ');
   for (const needle of ['监督者（这个节点上报时谁来裁决）', '监督者模型', '给监督者的注意事项']) if (!text.includes(needle)) throw new Error(`supervisor section text lacks "${needle}"`);
   console.log('  supervisor section: present (model select + notes textarea)');
+  // S6-2: the toolbar has a 「冒泡链」 button (marks a custom chain with a dot).
+  const chainBtn = out.data.find((d) => /^button\[data-ai-node-open-chain=/.test(d));
+  if (!chainBtn) throw new Error('toolbar lacks the chain button');
+  console.log(`  chain button: ${chainBtn}`);
 }
 // State 4: a live run of the seed graph (n1 done → n2 running with a child → n3/n4 pending), the
 // run dialog closed, a child live fact for n2. NodeGraphView hook seeds (in call order):

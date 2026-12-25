@@ -22,13 +22,17 @@ export interface ModalProps {
   single?: boolean;
   /** A wider dialog for content-rich bodies (run results). */
   wide?: boolean;
+  /** Extra buttons between cancel and confirm (e.g. a secondary action in the chain editor). */
+  extraActions?: React.ReactNode;
+  /** Disable the confirm button (e.g. while the body has validation problems). */
+  confirmDisabled?: boolean;
   onConfirm(): void;
   onCancel(): void;
 }
 
 const FOCUSABLE = 'button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
 
-export function Modal({ title, body, confirmLabel, cancelLabel, danger = false, cancelDanger = false, single = false, wide = false, onConfirm, onCancel }: ModalProps): React.ReactElement {
+export function Modal({ title, body, confirmLabel, cancelLabel, danger = false, cancelDanger = false, single = false, wide = false, extraActions, confirmDisabled = false, onConfirm, onCancel }: ModalProps): React.ReactElement {
   const dialogRef = React.useRef<HTMLDivElement>(null);
   const confirmRef = React.useRef<HTMLButtonElement>(null);
   const titleId = React.useId();
@@ -83,7 +87,8 @@ export function Modal({ title, body, confirmLabel, cancelLabel, danger = false, 
           {body === undefined ? null : <div className="an-modal-body">{body}</div>}
           <div className="an-modal-actions">
             {single ? null : <Button className={cancelDanger ? 'an-btn--danger' : undefined} onClick={onCancel}>{cancelLabel}</Button>}
-            <Button buttonRef={confirmRef} className={danger ? 'an-btn--danger' : undefined} onClick={onConfirm}>
+            {extraActions}
+            <Button buttonRef={confirmRef} className={danger ? 'an-btn--danger' : undefined} disabled={confirmDisabled} onClick={onConfirm}>
               {confirmLabel}
             </Button>
           </div>

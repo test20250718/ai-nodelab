@@ -27,6 +27,7 @@ export type RemoteMethodName =
   | 'runAnswer'
   | 'runGet'
   | 'runListBySession'
+  | 'configGet'
   | 'watchRun'
   | 'ping';
 

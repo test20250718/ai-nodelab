@@ -14,9 +14,10 @@
 import { buildPlan, parseNodeOutput, renderOutput } from '../../../graph-model/src/compile.ts';
 import type { NodeOutput } from '../../../graph-model/src/compile.ts';
 import type { Graph, GraphNode, GraphNodeOf, NodeId } from '../../../graph-model/src/index.ts';
-import type { EscalationChain } from '../../../graph-model/src/index.ts';
 import { validateGraph } from '../../../graph-model/src/validate.ts';
+import type { EscalationChain } from '../../../graph-model/src/index.ts';
 import type { EscalationDecision, EscalationPacket, EscalationRecord, NodeRun, Run } from '../shared/run-types.ts';
+import { DEFAULT_CHAIN } from '../shared/run-types.ts';
 import type { GraphStore } from './graph-store.ts';
 import type { RunStore } from './run-store.ts';
 import { SpawnError, type ChildHandle, type ChildObservers, type ChildOutcome, type Spawner } from './spawn.ts';
@@ -61,6 +62,8 @@ export interface RunnerDeps {
   spawner: Spawner | undefined;
   /** Concurrent `parallelSafe` agents per wave (docs/01 D7); 1 makes every wave sequential. */
   parallelCap?: number;
+  /** Deployment-default escalation chain (docs/01 D4); a graph's own `chain` overrides it. */
+  defaultChain?: EscalationChain;
   now?: () => number;
   setTimer?: (fn: () => void, ms: number) => unknown;
   clearTimer?: (handle: unknown) => void;
@@ -74,6 +77,7 @@ export class Runner {
   private readonly graphs: GraphStore;
   private spawner: Spawner | undefined;
   private readonly parallelCap: number;
+  private readonly defaultChain: EscalationChain;
   private readonly now: () => number;
   private readonly setTimer: (fn: () => void, ms: number) => unknown;
   private readonly clearTimer: (handle: unknown) => void;
@@ -86,6 +90,7 @@ export class Runner {
     this.graphs = deps.graphs;
     this.spawner = deps.spawner;
     this.parallelCap = Math.max(1, Math.floor(deps.parallelCap ?? DEFAULT_PARALLEL_CAP));
+    this.defaultChain = deps.defaultChain ?? DEFAULT_CHAIN;
     this.now = deps.now ?? Date.now;
     this.setTimer = deps.setTimer ?? ((fn, ms) => setTimeout(fn, ms));
     this.clearTimer = deps.clearTimer ?? ((handle) => clearTimeout(handle as NodeJS.Timeout));
@@ -112,7 +117,10 @@ export class Runner {
       return { ok: false, code: 'ALREADY_RUNNING', message: '这个会话已有正在运行的图' };
     }
     if (this.spawner === undefined) return { ok: false, code: 'UNAVAILABLE', message: '子代理服务不可用，无法运行' };
-    const run = this.runs.create({ graph, sessionId, inputs: this.resolvedInputs(graph, inputs), ...(options.chain === undefined ? {} : { chain: options.chain }) });
+    // Chain precedence (docs/01 D4, S6-2): an explicit caller override > the graph's own `chain` > the
+    // deployment default. The chosen chain is frozen into the Run so `run.get` shows what was used.
+    const chain = options.chain ?? graph.chain ?? this.defaultChain;
+    const run = this.runs.create({ graph, sessionId, inputs: this.resolvedInputs(graph, inputs), chain });
     // The loop runs in the background; `start` answers with the fresh `running` record at once.
     // `execute` settles the run on every path itself; the catch only keeps a stray bug from
     // becoming an unhandled rejection.
