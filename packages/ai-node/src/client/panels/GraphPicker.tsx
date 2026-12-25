@@ -45,11 +45,13 @@ export interface GraphPickerProps {
   error: { code: string; message: string } | null;
   onOpen(graphId: string): void;
   onCreate(): void;
+  /** Open the "import JSON" dialog (S6-4): paste a graph written elsewhere (by an AI, by hand). */
+  onImport?(): void;
   onRetry(): void;
   t: Translate;
 }
 
-export function GraphPicker({ summaries, graph, openingId, loading, dirty, error, onOpen, onCreate, onRetry, t }: GraphPickerProps): React.ReactElement {
+export function GraphPicker({ summaries, graph, openingId, loading, dirty, error, onOpen, onCreate, onImport, onRetry, t }: GraphPickerProps): React.ReactElement {
   const currentId = openingId ?? graph?.id ?? '';
   const currentSaved = graph !== null && summaries.some((item) => item.id === graph.id);
   // Nothing to pick until the first list arrives, and nothing to pick after a failed one: disable.
@@ -84,6 +86,9 @@ export function GraphPicker({ summaries, graph, openingId, loading, dirty, error
           <Button onClick={onRetry} title={error.message}>{t('picker.retry')}</Button>
         ) : null}
         <Button onClick={onCreate}>{t('picker.new')}</Button>
+        {onImport !== undefined ? (
+          <Button className="an-btn--ghost" onClick={onImport} title={t('import.title')} data={{ 'data-ai-node-import': '' }}>{t('picker.import')}</Button>
+        ) : null}
         {/* The option already says "loading"; only a non-empty-state error needs the extra line. */}
         {error !== null && !failedEmpty ? (
           <span className="an-picker-error" role="alert">{t('error.load', { message: error.message })}</span>

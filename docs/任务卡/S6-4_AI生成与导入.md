@@ -3,7 +3,7 @@
 - **层**：两端（Host 工具 + Client 导入）
 - **阶段**：S6
 - **依赖**：S2-2（`ai_node_graph` 工具、`fromJSON`）、S3-1（画布/视图）
-- **状态**：⬜
+- **状态**：✅ 2026-12-25（AI 真写图 + 导入对话框视觉待用户目视，见产出记录）
 
 > 背景（2026-12-25 用户提议）：「能否让 AI 帮我设计一个节点图——我说要求，它出一个复杂的模式；需要让 AI 知道节点图的文件格式，并能从外部导入一个 AI 已创建好的图。」**前提已具备**：图就是 JSON（`ai-node.graph/1`，节点 + 边，`fromJSON` 宽容规范化补默认值）；编排会话已注册 `ai_node_graph` 工具（list/get/save/delete，S2-2），AI 已能把图存进图库并在节点图视图打开。本卡只补「让 AI 会写」和「从外面弄进来」两块胶水；**自动布局**是第三块，量大，拆到 S6-5。
 
@@ -51,6 +51,11 @@ packages/ai-node/src/client/
 
 ## 产出记录（完成后填）
 
-- `describe` 实际返回：
-- 布局算法：
-- 给下游卡的提醒（S6-5 自动布局的接入点；S7-2 文档）：
+- **日期**：2026-12-25。**状态**：✅ 151/151（新增 5 条：formatGuide 覆盖每个 op/字段/规则、示例可解析可跑；layout 菱形四列不重叠/已布局不动/note 偏移保留/堆叠时 note 在首节点下；graph-tool `describe` 无 store 可用、`save` 自动布局/保留手摆/带 issues 存储并给 hint）；tsc 零错误；两个 smoke 过（顶栏「导入 JSON…」按钮 + 导入预览纯逻辑）；重载 `applied`。**让 AI 真写一张图 + 导入对话框的视觉由用户目视**。
+- **`describe` 实际返回**：`{ ok: true, format: <markdown> }`——`graph-model/src/formatGuide.ts formatGuide()`：从 `NODE_CATALOG` 生成每个 op 的 label / 端口约束（`minInputs`/`maxInputs`/`hasOutput`）+ `FIELD_DOCS`（手写的字段说明，按 op 列出）+ 规则 + `FORMAT_EXAMPLE`（最小可跑示例，坐标已摆好）+ 设计建议。**不依赖 store**，模型随时可调。工具 description 改写：先调 `describe`、`save` 返回 `issues` 要修到空、坐标可留 `[0,0]` 会自动布局。
+- **布局算法（S6-4 临时版，S6-5 替换）**：`graph-model/src/layout.ts layoutGraph()`——按 `buildPlan().waves` 分列（列宽 178 + gap 48），同列纵向堆叠（行高按 catalog 摘要行数估算 + gap 28）并相对最高列居中；note 保留到最近可执行节点的相对偏移（堆叠图放首节点下方）；**只在 `needsLayout()`（≥2 节点共享同一坐标）时触发**，手摆的图原样保留。Host `save` 和 Client 导入都走同一函数。
+- **导入对话框**：`panels/ImportDialog.tsx`——大号等宽 Textarea（`Textarea` 新增 `mono`）+ 实时预览（`previewImport`：空 / 解析错误 / 就绪并列出 issues）；issues 不阻止导入（存下来在编辑器里改），解析错误禁用「导入」；保存走 `graphApi.save` → `state.reload()` → `open(id)`。入口：GraphPicker「新建」旁的「导入 JSON…」。**安全**：只是数据，`fromJSON` 做类型/范围校验 + F67 clamp；运行是用户点「运行」。
+- **给下游卡的提醒**：
+  - **S6-5**：替换 `layoutGraph` 内部实现即可，签名 `(graph, now?) => Graph` 不变；`needsLayout` 的触发条件（共享坐标）可保留；Client 顶栏「整理布局」按钮调用同一函数后 `setGraph`。
+  - **S7-2 文档**：「让 AI 帮你设计图」= 对任意会话说需求 + 让它用 `ai_node_graph`（先 describe 再 save），然后到节点图视图刷新（导入按钮旁边将来可加「刷新」）；或把 AI 给的 JSON 用「导入 JSON…」粘进来。
+  - **AI 写图的已知短板**：任务描述质量取决于模型；坐标不完美（S6-5 改善）；AI 可能忘 `describe` 直接 `save`——`save` 的 issues + hint 会把它引回正确格式。

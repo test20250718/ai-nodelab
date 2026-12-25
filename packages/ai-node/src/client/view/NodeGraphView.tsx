@@ -28,7 +28,7 @@ import { usePendingNode } from '../canvas/usePendingNode.ts';
 import { useLinkDrag } from '../canvas/useLinkDrag.ts';
 import { useSelection } from '../canvas/useSelection.ts';
 import type { RemoteApi } from '../panels/remoteTypes.ts';
-import { configApi, runApi, waitingNodes, type AiNodeConfigView, type RpcCall } from '../run/remote.ts';
+import { configApi, graphApi, runApi, waitingNodes, type AiNodeConfigView, type RpcCall } from '../run/remote.ts';
 import { useRun, type RpcStreamCall } from '../run/useRun.ts';
 import { isRun } from '../run/runLive.ts';
 import { useChildLive, type SessionListLike } from '../run/useChildLive.ts';
@@ -39,6 +39,7 @@ import { Palette } from '../panels/Palette.tsx';
 import { PropertyPanel } from '../panels/PropertyPanel.tsx';
 import { RunDialog } from '../panels/RunDialog.tsx';
 import { ChainEditor } from '../panels/ChainEditor.tsx';
+import { ImportDialog } from '../panels/ImportDialog.tsx';
 import { useModelOptions } from '../panels/useModelOptions.ts';
 import { RunResultDialog } from '../panels/RunResultDialog.tsx';
 import { DecisionDialog } from '../panels/DecisionDialog.tsx';
@@ -310,6 +311,21 @@ export function NodeGraphView({ sessionId, rpc, remote, sessionsList, sidebarRig
     await state.open(id);
   };
 
+  // Import (S6-4): the dialog parses and lays out; here the graph is persisted through the same
+  // Remote the editor uses, then opened like any other saved graph.
+  const [importDialog, setImportDialog] = React.useState(false);
+  const saveImport = async (graph: Graph): Promise<{ ok: true; graph: Graph } | { ok: false; message: string }> => {
+    if (rpc === undefined) return { ok: false, message: t('error.load', { message: 'rpc' }) };
+    const result = await graphApi.save(rpc, graph);
+    if (!result.ok) return { ok: false, message: result.message };
+    setImportDialog(false);
+    await state.reload();
+    setNotice(null);
+    await state.open(result.value.graph.id);
+    notify(t('import.done', { name: result.value.graph.name }), 'ok');
+    return { ok: true, graph: result.value.graph };
+  };
+
   /** A save that was superseded (the user moved on, or edited meanwhile) is not an error to show. */
   const reportSave = (outcome: Awaited<ReturnType<typeof state.save>>): void => {
     if (!outcome.ok && !('superseded' in outcome && outcome.superseded)) notify(t('save.failed', { message: outcome.message }));
@@ -570,6 +586,7 @@ export function NodeGraphView({ sessionId, rpc, remote, sessionsList, sidebarRig
             error={state.error}
             onOpen={(id) => void openGraph(id)}
             onCreate={() => void newGraph()}
+            onImport={() => setImportDialog(true)}
             onRetry={() => void state.reload()}
             t={t}
           />
@@ -629,6 +646,7 @@ export function NodeGraphView({ sessionId, rpc, remote, sessionsList, sidebarRig
           t={t}
         />
         {confirmDialog.dialog}
+        {importDialog ? <ImportDialog onSave={saveImport} onClose={() => setImportDialog(false)} t={t} /> : null}
         {chainDialog && state.graph !== null && defaultChain !== null ? (
           <ChainEditor
             key={state.graph.id}

@@ -304,6 +304,23 @@ smoke('agent selected', agentSeeds);
   const chainBtn = out.data.find((d) => /^button\[data-ai-node-open-chain=/.test(d));
   if (!chainBtn) throw new Error('toolbar lacks the chain button');
   console.log(`  chain button: ${chainBtn}`);
+  // S6-4: the toolbar offers 「导入 JSON…」.
+  const importBtn = out.data.find((d) => /^button\[data-ai-node-import=""\]/.test(d));
+  if (!importBtn) throw new Error('toolbar lacks the import button');
+  if (!text.includes('导入 JSON…')) throw new Error('import button text missing');
+  console.log('  import button: present');
+  // S6-4: the import preview's pure logic (the dialog component itself is rendered through the
+  // view when `importDialog` is true; here we check what it will show for each kind of input).
+  const { parse: parseGraph, validateGraph } = await import(pathToFileURL(resolve(root, 'packages/graph-model/src/index.ts')).href);
+  const sample = { schema: 'ai-node.graph/1', name: 'AI 写的图', nodes: [{ id: 'n1', op: 'input', pos: [0, 0], args: {} }, { id: 'n2', op: 'agent', pos: [0, 0], args: { role: 'r', task: 't {{n1}}' } }, { id: 'n3', op: 'output', pos: [0, 0], args: {} }], edges: [{ id: 'e1', from: 'n1', to: 'n2' }, { id: 'e2', from: 'n2', to: 'n3' }] };
+  const valid = parseGraph(JSON.stringify(sample));
+  if (validateGraph(valid).length !== 0) throw new Error('the import sample should validate clean');
+  const broken = parseGraph(JSON.stringify({ ...sample, nodes: [{ id: 'n1', op: 'agent', pos: [0, 0], args: { role: 'r' } }], edges: [] }));
+  if (validateGraph(broken).length === 0) throw new Error('the broken import sample should report issues');
+  let threw = false;
+  try { parseGraph('{not json'); } catch { threw = true; }
+  if (!threw) throw new Error('bad JSON must throw from parse()');
+  console.log('  import preview: parse ok / issues detected / bad JSON rejected');
 }
 // State 4: a live run of the seed graph (n1 done → n2 running with a child → n3/n4 pending), the
 // run dialog closed, a child live fact for n2. NodeGraphView hook seeds (in call order):

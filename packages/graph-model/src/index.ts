@@ -11,3 +11,5 @@ export * from './graph.ts';
 export * from './compile.ts';
 export * from './validate.ts';
 export * from './serialize.ts';
+export * from './formatGuide.ts';
+export * from './layout.ts';

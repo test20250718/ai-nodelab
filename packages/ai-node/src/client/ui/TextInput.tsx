@@ -100,15 +100,17 @@ export interface TextareaProps {
   placeholder?: string;
   ariaLabel: string;
   disabled?: boolean;
+  /** Monospace (code / JSON). */
+  mono?: boolean;
   /** Exposes the element so a parent can insert text at the caret. */
   textareaRef?: React.RefObject<HTMLTextAreaElement>;
 }
 
-export function Textarea({ value, onChange, rows = 4, placeholder, ariaLabel, disabled, textareaRef }: TextareaProps): React.ReactElement {
+export function Textarea({ value, onChange, rows = 4, placeholder, ariaLabel, disabled, mono = false, textareaRef }: TextareaProps): React.ReactElement {
   return (
     <textarea
       ref={textareaRef}
-      className="an-textarea"
+      className={mono ? 'an-textarea an-textarea--mono' : 'an-textarea'}
       rows={rows}
       value={value}
       placeholder={placeholder}

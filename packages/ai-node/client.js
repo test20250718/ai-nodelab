@@ -55,6 +55,18 @@ window.__ModuleLoader__.load({
       "picker.empty": "\u8FD8\u6CA1\u6709\u4FDD\u5B58\u7684\u56FE",
       "picker.unsavedOption": "{name}\uFF08\u672A\u4FDD\u5B58\uFF09",
       "picker.new": "\u65B0\u5EFA",
+      "picker.import": "\u5BFC\u5165 JSON\u2026",
+      "import.title": "\u5BFC\u5165\u8282\u70B9\u56FE\uFF08\u7C98\u8D34 JSON\uFF09",
+      "import.paste": "\u8282\u70B9\u56FE JSON",
+      "import.placeholder": "\u628A\u8282\u70B9\u56FE JSON \u7C98\u8D34\u5230\u8FD9\u91CC\u3002\u53EF\u4EE5\u662F AI \u5728\u5BF9\u8BDD\u91CC\u7528 ai_node_graph \u5DE5\u5177\u7684 describe \u683C\u5F0F\u5199\u7684\u56FE\uFF0C\u4E5F\u53EF\u4EE5\u662F\u522B\u5904\u5BFC\u51FA\u7684\u3002",
+      "import.parseError": "\u65E0\u6CD5\u89E3\u6790\uFF1A{message}",
+      "import.preview": "\u5C06\u5BFC\u5165\u300C{name}\u300D\uFF1A{nodes} \u4E2A\u8282\u70B9\uFF0C{edges} \u6761\u8FDE\u7EBF",
+      "import.valid": "\u6821\u9A8C\u901A\u8FC7\uFF0C\u53EF\u4EE5\u76F4\u63A5\u8FD0\u884C\u3002",
+      "import.issuesWarn": "\u6709 {count} \u4E2A\u95EE\u9898\uFF1A\u4F1A\u4FDD\u5B58\u4F46\u4E0D\u80FD\u8FD0\u884C\uFF0C\u5BFC\u5165\u540E\u53EF\u5728\u5C5E\u6027\u9762\u677F\u4FEE\u6B63\u3002",
+      "import.save": "\u5BFC\u5165",
+      "import.saving": "\u5BFC\u5165\u4E2D\u2026",
+      "import.saveFailed": "\u4FDD\u5B58\u5931\u8D25\uFF1A{message}",
+      "import.done": "\u5DF2\u5BFC\u5165\u300C{name}\u300D",
       "picker.retry": "\u91CD\u8BD5",
       "picker.loading": "\u52A0\u8F7D\u4E2D\u2026",
       "error.load": "\u52A0\u8F7D\u56FE\u5931\u8D25\uFF1A{message}",
@@ -283,6 +295,18 @@ window.__ModuleLoader__.load({
       "picker.empty": "No saved graphs yet",
       "picker.unsavedOption": "{name} (unsaved)",
       "picker.new": "New",
+      "picker.import": "Import JSON\u2026",
+      "import.title": "Import a node graph (paste JSON)",
+      "import.paste": "Graph JSON",
+      "import.placeholder": "Paste the graph JSON here \u2014 written by an AI in a chat with the ai_node_graph tool (describe format), or exported elsewhere.",
+      "import.parseError": "Cannot parse: {message}",
+      "import.preview": 'Will import "{name}": {nodes} nodes, {edges} edges',
+      "import.valid": "Valid \u2014 ready to run.",
+      "import.issuesWarn": "{count} issue(s): it will be saved but cannot run; fix it in the property panel after importing.",
+      "import.save": "Import",
+      "import.saving": "Importing\u2026",
+      "import.saveFailed": "Save failed: {message}",
+      "import.done": 'Imported "{name}"',
       "picker.retry": "Retry",
       "picker.loading": "Loading\u2026",
       "error.load": "Failed to load graph: {message}",
@@ -505,7 +529,7 @@ window.__ModuleLoader__.load({
     };
     
     // src/client/view/NodeGraphView.tsx
-    var React41 = __toESM(require("react"), 1);
+    var React42 = __toESM(require("react"), 1);
     
     // ../graph-model/src/types.ts
     var GRAPH_SCHEMA = "ai-node.graph/1";
@@ -840,6 +864,24 @@ window.__ModuleLoader__.load({
       "\u82E5\u4EFB\u52A1\u8981\u6C42\u5148\u4E0E\u4EBA\u786E\u8BA4\uFF08\u9700\u6C42\u786E\u8BA4\u3001\u65B9\u6848\u9009\u62E9\u3001\u9700\u8981\u5BF9\u65B9\u62CD\u677F\uFF09\uFF0Coutcome \u4E3A escalate\uFF0C\u5728 question \u91CC\u5199\u6E05\u8981\u8BF7\u5BF9\u65B9\u786E\u8BA4\u7684\u5185\u5BB9\u4E0E\u53EF\u9009\u9879\uFF0C\u7136\u540E\u7ED3\u675F\u672C\u8F6E\uFF1B\u5BF9\u65B9\u7684\u7B54\u590D\u4F1A\u4F5C\u4E3A\u65B0\u6D88\u606F\u53D1\u7ED9\u4F60\uFF0C\u5C4A\u65F6\u518D\u7EE7\u7EED\u3002",
       "\u4E0D\u8981\u7528 ask_user_question\u3001send_message \u6216 wait_agent \u53BB\u7B49\u4EBA\uFF1A\u5B50\u4F1A\u8BDD\u91CC\u4EBA\u5DE5\u4EA4\u4E92\u4E0D\u53EF\u7528\uFF0C\u7B49\u5F85\u4E0D\u4F1A\u5F97\u5230\u56DE\u5E94\u3002"
     ].join("\n");
+    function buildPlan(graph) {
+      const sorted = topoOrder(graph);
+      if (!sorted.ok) throw sorted.error;
+      const byId = new Map(graph.nodes.map((node) => [node.id, node]));
+      const planNode = /* @__PURE__ */ new Map();
+      const order = [];
+      for (const id of sorted.value) {
+        const node = byId.get(id);
+        const upstream = upstreamNodes(graph, id).filter((up) => up.op !== "note").map((up) => up.id).sort(compareIds);
+        const wave = upstream.length === 0 ? 0 : Math.max(...upstream.map((up) => planNode.get(up)?.wave ?? 0)) + 1;
+        const entry = { nodeId: id, op: node.op, wave, upstream };
+        planNode.set(id, entry);
+        order.push(entry);
+      }
+      const waves = [];
+      for (const entry of order) (waves[entry.wave] ??= []).push(entry);
+      return { order, waves };
+    }
     
     // ../graph-model/src/validate.ts
     function ancestors(graph, nodeId) {
@@ -1007,6 +1049,93 @@ window.__ModuleLoader__.load({
       }
       const chain = { maxEscalations: typeof raw.maxEscalations === "number" ? raw.maxEscalations : DEFAULT_CHAIN.maxEscalations, layers };
       return validateChain(chain).length === 0 ? chain : void 0;
+    }
+    function parse(text) {
+      let value;
+      try {
+        value = JSON.parse(text);
+      } catch (error) {
+        throw new GraphError("BAD_SCHEMA", `\u4E0D\u662F\u5408\u6CD5\u7684 JSON\uFF1A${error.message}`);
+      }
+      return fromJSON(value);
+    }
+    
+    // ../graph-model/src/formatGuide.ts
+    function needsLayout(nodes) {
+      const seen = /* @__PURE__ */ new Set();
+      for (const node of nodes) {
+        const key = `${node.pos[0]},${node.pos[1]}`;
+        if (seen.has(key)) return true;
+        seen.add(key);
+      }
+      return false;
+    }
+    
+    // ../graph-model/src/layout.ts
+    var LAYOUT_CARD_W = 178;
+    var HEAD_H = 24;
+    var ROW_H = 15;
+    var PAD = 8;
+    var LAYOUT_COLUMN_GAP = 48;
+    var LAYOUT_ROW_GAP = 28;
+    function cardHeight(node) {
+      const rows = specOf(node.op).summarize(node, 0).length;
+      return Math.max(HEAD_H + PAD, HEAD_H + PAD * 0.5 + rows * ROW_H + PAD);
+    }
+    function layoutGraph(graph, now = Date.now()) {
+      const plan = buildPlan(graph);
+      const byId = new Map(graph.nodes.map((node) => [node.id, node]));
+      const columns = plan.waves.map((wave) => wave.map((entry) => byId.get(entry.nodeId)).filter((n) => n !== void 0));
+      const columnHeights = columns.map((column) => column.reduce((sum, node) => sum + cardHeight(node) + LAYOUT_ROW_GAP, -LAYOUT_ROW_GAP));
+      const tallest = Math.max(0, ...columnHeights);
+      const pos = /* @__PURE__ */ new Map();
+      let x = 0;
+      columns.forEach((column, index) => {
+        const height = columnHeights[index] ?? 0;
+        let y = (tallest - height) / 2;
+        for (const node of column) {
+          pos.set(node.id, [x, y]);
+          y += cardHeight(node) + LAYOUT_ROW_GAP;
+        }
+        x += LAYOUT_CARD_W + LAYOUT_COLUMN_GAP;
+      });
+      const executable2 = graph.nodes.filter((node) => node.op !== "note");
+      const stacked = needsLayout(executable2);
+      for (const note of graph.nodes) {
+        if (note.op !== "note" || pos.has(note.id)) continue;
+        let anchorNode;
+        let offset = [0, 0];
+        if (!stacked && executable2.length > 0) {
+          let best = Number.POSITIVE_INFINITY;
+          for (const other of executable2) {
+            const dx = other.pos[0] - note.pos[0];
+            const dy = other.pos[1] - note.pos[1];
+            const d = dx * dx + dy * dy;
+            if (d < best) {
+              best = d;
+              anchorNode = other;
+              offset = [-dx, -dy];
+            }
+          }
+        } else {
+          anchorNode = executable2[0];
+          offset = [0, LAYOUT_ROW_GAP];
+        }
+        const anchor = anchorNode !== void 0 ? pos.get(anchorNode.id) : void 0;
+        if (anchor === void 0) {
+          pos.set(note.id, [0, tallest + LAYOUT_ROW_GAP]);
+          continue;
+        }
+        pos.set(note.id, [anchor[0] + offset[0], anchor[1] + (anchorNode !== void 0 ? cardHeight(anchorNode) : 0) + Math.max(LAYOUT_ROW_GAP, offset[1])]);
+      }
+      let changed = false;
+      const nodes = graph.nodes.map((node) => {
+        const next = pos.get(node.id);
+        if (next === void 0 || next[0] === node.pos[0] && next[1] === node.pos[1]) return node;
+        changed = true;
+        return { ...node, pos: next };
+      });
+      return changed ? { ...graph, nodes, updatedAt: now } : graph;
     }
     
     // src/client/canvas/usePendingNode.ts
@@ -1618,6 +1747,7 @@ window.__ModuleLoader__.load({
     }
     .an-input { height: 26px; }
     .an-textarea { min-height: 56px; line-height: 18px; resize: vertical; }
+    .an-textarea--mono { font-family: var(--ds-font-family-code, monospace); }
     .an-select { height: 26px; padding: 0 4px; }
     .an-input:focus-visible,
     .an-textarea:focus-visible,
@@ -1908,12 +2038,12 @@ window.__ModuleLoader__.load({
         }
       );
     }
-    function Textarea({ value, onChange, rows = 4, placeholder, ariaLabel, disabled, textareaRef }) {
+    function Textarea({ value, onChange, rows = 4, placeholder, ariaLabel, disabled, mono = false, textareaRef }) {
       return /* @__PURE__ */ React9.createElement(
         "textarea",
         {
           ref: textareaRef,
-          className: "an-textarea",
+          className: mono ? "an-textarea an-textarea--mono" : "an-textarea",
           rows,
           value,
           placeholder,
@@ -2054,7 +2184,7 @@ window.__ModuleLoader__.load({
     .an-picker-status { color: var(--dsw-alias-label-secondary); }
     .an-picker-error { color: var(--dsw-alias-state-error-primary); }
     `;
-    function GraphPicker({ summaries, graph, openingId, loading, dirty, error, onOpen, onCreate, onRetry, t }) {
+    function GraphPicker({ summaries, graph, openingId, loading, dirty, error, onOpen, onCreate, onImport, onRetry, t }) {
       const currentId = openingId ?? graph?.id ?? "";
       const currentSaved = graph !== null && summaries.some((item) => item.id === graph.id);
       const blocked = loading && summaries.length === 0 || error !== null && graph === null && summaries.length === 0;
@@ -2064,7 +2194,7 @@ window.__ModuleLoader__.load({
         if (id !== "" && id !== currentId) onOpen(id);
       };
       const placeholder = loading ? t("picker.loading") : failedEmpty ? t("error.load", { message: error.message }) : summaries.length === 0 ? t("picker.empty") : t("picker.choose");
-      return /* @__PURE__ */ React13.createElement(React13.Fragment, null, /* @__PURE__ */ React13.createElement(Style, { css: PICKER_CSS }), /* @__PURE__ */ React13.createElement("div", { className: "an-picker" }, /* @__PURE__ */ React13.createElement("select", { className: "an-picker-select", "aria-label": t("picker.label"), value: currentId, onChange, disabled: blocked }, currentId === "" ? /* @__PURE__ */ React13.createElement("option", { value: "" }, placeholder) : null, graph !== null && !currentSaved && openingId === null ? /* @__PURE__ */ React13.createElement("option", { value: graph.id }, dirty ? t("picker.unsavedOption", { name: graph.name }) : graph.name) : null, summaries.map((item) => /* @__PURE__ */ React13.createElement("option", { key: item.id, value: item.id }, item.name))), failedEmpty ? /* @__PURE__ */ React13.createElement(Button, { onClick: onRetry, title: error.message }, t("picker.retry")) : null, /* @__PURE__ */ React13.createElement(Button, { onClick: onCreate }, t("picker.new")), error !== null && !failedEmpty ? /* @__PURE__ */ React13.createElement("span", { className: "an-picker-error", role: "alert" }, t("error.load", { message: error.message })) : null));
+      return /* @__PURE__ */ React13.createElement(React13.Fragment, null, /* @__PURE__ */ React13.createElement(Style, { css: PICKER_CSS }), /* @__PURE__ */ React13.createElement("div", { className: "an-picker" }, /* @__PURE__ */ React13.createElement("select", { className: "an-picker-select", "aria-label": t("picker.label"), value: currentId, onChange, disabled: blocked }, currentId === "" ? /* @__PURE__ */ React13.createElement("option", { value: "" }, placeholder) : null, graph !== null && !currentSaved && openingId === null ? /* @__PURE__ */ React13.createElement("option", { value: graph.id }, dirty ? t("picker.unsavedOption", { name: graph.name }) : graph.name) : null, summaries.map((item) => /* @__PURE__ */ React13.createElement("option", { key: item.id, value: item.id }, item.name))), failedEmpty ? /* @__PURE__ */ React13.createElement(Button, { onClick: onRetry, title: error.message }, t("picker.retry")) : null, /* @__PURE__ */ React13.createElement(Button, { onClick: onCreate }, t("picker.new")), onImport !== void 0 ? /* @__PURE__ */ React13.createElement(Button, { className: "an-btn--ghost", onClick: onImport, title: t("import.title"), data: { "data-ai-node-import": "" } }, t("picker.import")) : null, error !== null && !failedEmpty ? /* @__PURE__ */ React13.createElement("span", { className: "an-picker-error", role: "alert" }, t("error.load", { message: error.message })) : null));
     }
     
     // src/client/panels/Palette.tsx
@@ -2088,9 +2218,9 @@ window.__ModuleLoader__.load({
     
     // src/client/canvas/geometry.ts
     var CARD_W = 178;
-    var HEAD_H = 24;
-    var ROW_H = 15;
-    var PAD = 8;
+    var HEAD_H2 = 24;
+    var ROW_H2 = 15;
+    var PAD2 = 8;
     var ZOOM_MIN = 0.35;
     var ZOOM_MAX = 2.5;
     var WHEEL_FACTOR = 15e-4;
@@ -2098,9 +2228,9 @@ window.__ModuleLoader__.load({
     var EDGE_HIT_R = 6;
     var EDGE_DX_MIN = 36;
     var ORIGIN_ZERO = Object.freeze({ x: 0, y: 0 });
-    function cardHeight(rowCount) {
+    function cardHeight2(rowCount) {
       const rows = Math.max(1, Math.floor(rowCount));
-      return HEAD_H + PAD * 0.5 + rows * ROW_H + PAD;
+      return HEAD_H2 + PAD2 * 0.5 + rows * ROW_H2 + PAD2;
     }
     function rowCountOf(node) {
       return Math.max(1, specOf(node.op).summarize(node).length);
@@ -2121,13 +2251,13 @@ window.__ModuleLoader__.load({
     }
     function nodeRect(node, cam, origin, rows = rowCountOf(node)) {
       const min = screenOf(cam, origin, { x: node.pos[0], y: node.pos[1] });
-      return { x: min.x, y: min.y, w: CARD_W * cam.zoom, h: cardHeight(rows) * cam.zoom };
+      return { x: min.x, y: min.y, w: CARD_W * cam.zoom, h: cardHeight2(rows) * cam.zoom };
     }
-    var PORT_DY = HEAD_H * 0.5 + 8;
+    var PORT_DY = HEAD_H2 * 0.5 + 8;
     function placeNodeWorld(cam, origin, screen, rows) {
       return worldOf(cam, origin, {
         x: screen.x - CARD_W * cam.zoom / 2,
-        y: screen.y - cardHeight(rows) * cam.zoom / 2
+        y: screen.y - cardHeight2(rows) * cam.zoom / 2
       });
     }
     function hasInputPort(node) {
@@ -2977,21 +3107,84 @@ window.__ModuleLoader__.load({
     .an-chain-problems { margin: 0; padding-left: 18px; color: var(--dsw-alias-state-error-primary); font: var(--dsw-font-xxs-12); line-height: 16px; }
     `;
     
-    // src/client/panels/RunResultDialog.tsx
+    // src/client/panels/ImportDialog.tsx
     var React28 = __toESM(require("react"), 1);
+    function previewImport(text) {
+      if (text.trim() === "") return { kind: "empty" };
+      let graph;
+      try {
+        graph = parse(text);
+      } catch (error) {
+        return { kind: "error", message: error.message };
+      }
+      return { kind: "ready", graph, issues: validateGraph(graph) };
+    }
+    function ImportDialog({ onSave, onClose, t }) {
+      const [text, setText] = React28.useState("");
+      const [busy, setBusy] = React28.useState(false);
+      const [error, setError] = React28.useState(void 0);
+      const preview = React28.useMemo(() => previewImport(text), [text]);
+      const submit = async () => {
+        if (preview.kind !== "ready" || busy) return;
+        setBusy(true);
+        setError(void 0);
+        try {
+          const graph = needsLayout(preview.graph.nodes) ? layoutGraph(preview.graph) : preview.graph;
+          const result = await onSave(graph);
+          if (!result.ok) setError(result.message);
+        } finally {
+          setBusy(false);
+        }
+      };
+      const body = /* @__PURE__ */ React28.createElement("div", { className: "an-import", "data-ai-node-import-dialog": "" }, /* @__PURE__ */ React28.createElement(
+        Textarea,
+        {
+          ariaLabel: t("import.paste"),
+          rows: 12,
+          mono: true,
+          value: text,
+          placeholder: t("import.placeholder"),
+          onChange: setText
+        }
+      ), preview.kind === "error" ? /* @__PURE__ */ React28.createElement("p", { className: "an-import-error", role: "alert", "data-ai-node-import-status": "error" }, t("import.parseError", { message: preview.message })) : null, preview.kind === "ready" ? /* @__PURE__ */ React28.createElement("div", { className: "an-import-preview", "data-ai-node-import-status": preview.issues.length > 0 ? "issues" : "ok" }, /* @__PURE__ */ React28.createElement("span", null, t("import.preview", { name: preview.graph.name, nodes: preview.graph.nodes.length, edges: preview.graph.edges.length })), preview.issues.length > 0 ? /* @__PURE__ */ React28.createElement(React28.Fragment, null, /* @__PURE__ */ React28.createElement("span", { className: "an-import-warn" }, t("import.issuesWarn", { count: preview.issues.length })), /* @__PURE__ */ React28.createElement("ul", { className: "an-import-issues" }, preview.issues.map((issue) => /* @__PURE__ */ React28.createElement("li", { key: `${issue.code}:${issue.nodeId ?? ""}:${issue.message}` }, issue.message)))) : /* @__PURE__ */ React28.createElement("span", { className: "an-import-ok" }, t("import.valid"))) : null, error === void 0 ? null : /* @__PURE__ */ React28.createElement("p", { className: "an-import-error", role: "alert" }, t("import.saveFailed", { message: error })));
+      return /* @__PURE__ */ React28.createElement(React28.Fragment, null, /* @__PURE__ */ React28.createElement(Style, { css: IMPORT_CSS }), /* @__PURE__ */ React28.createElement(Style, { css: AN_CSS }), /* @__PURE__ */ React28.createElement(
+        Modal,
+        {
+          wide: true,
+          title: t("import.title"),
+          body,
+          confirmLabel: busy ? t("import.saving") : t("import.save"),
+          cancelLabel: t("confirm.cancel"),
+          confirmDisabled: preview.kind !== "ready",
+          onConfirm: () => void submit(),
+          onCancel: onClose
+        }
+      ));
+    }
+    var IMPORT_CSS = `
+    .an-import { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+    .an-import-preview { display: flex; flex-direction: column; gap: 4px; padding: 6px 8px; border: 1px solid var(--dsw-alias-border-l1); border-radius: var(--dsw-radius-xs); color: var(--dsw-alias-label-secondary); font: var(--dsw-font-xxs-12); }
+    .an-import-preview[data-ai-node-import-status="issues"] { border-color: var(--dsw-alias-state-warn-primary); }
+    .an-import-ok { color: var(--dsw-alias-state-success-primary); }
+    .an-import-issues { margin: 0; padding-left: 18px; color: var(--dsw-alias-state-warn-primary); line-height: 16px; }
+    .an-import-error { margin: 0; color: var(--dsw-alias-state-error-primary); font: var(--dsw-font-xxs-12); }
+    `;
+    
+    // src/client/panels/RunResultDialog.tsx
+    var React29 = __toESM(require("react"), 1);
     function RunOutput({ node, state, t }) {
-      const [open, setOpen] = React28.useState(true);
+      const [open, setOpen] = React29.useState(true);
       const problem = state.error !== void 0 ? describeNodeError(state.error, t) : describeWarning(state.warning, t);
       const isOutput = node.op === "output";
       const title = node.title.trim() || t(`op.${node.op}`);
-      return /* @__PURE__ */ React28.createElement("div", { className: `an-rr-node ${isOutput ? "an-rr-node--output" : ""}`, "data-ai-node-rr": node.id }, /* @__PURE__ */ React28.createElement("button", { type: "button", className: "an-rr-toggle", "aria-expanded": open, onClick: () => setOpen((current) => !current) }, /* @__PURE__ */ React28.createElement("span", { className: `an-result-dot an-result-dot--${state.status}`, "aria-hidden": "true" }), /* @__PURE__ */ React28.createElement("span", { className: "an-rr-title" }, title), problem === "" ? null : /* @__PURE__ */ React28.createElement("span", { className: `an-result-problem ${state.error === void 0 ? "an-result-problem--warn" : "an-result-problem--error"}` }, problem)), open ? /* @__PURE__ */ React28.createElement("pre", { className: "an-rr-output" }, state.output ?? "") : null);
+      return /* @__PURE__ */ React29.createElement("div", { className: `an-rr-node ${isOutput ? "an-rr-node--output" : ""}`, "data-ai-node-rr": node.id }, /* @__PURE__ */ React29.createElement("button", { type: "button", className: "an-rr-toggle", "aria-expanded": open, onClick: () => setOpen((current) => !current) }, /* @__PURE__ */ React29.createElement("span", { className: `an-result-dot an-result-dot--${state.status}`, "aria-hidden": "true" }), /* @__PURE__ */ React29.createElement("span", { className: "an-rr-title" }, title), problem === "" ? null : /* @__PURE__ */ React29.createElement("span", { className: `an-result-problem ${state.error === void 0 ? "an-result-problem--warn" : "an-result-problem--error"}` }, problem)), open ? /* @__PURE__ */ React29.createElement("pre", { className: "an-rr-output" }, state.output ?? "") : null);
     }
     function RunResultDialog({ graph, run, onClose, t }) {
       const outputs = resultNodes(run).filter((node) => node.op === "output" && run.nodes[node.id]?.status === "done");
       const others = resultNodes(run).filter((node) => !outputs.includes(node));
       const elapsed = formatDuration((run.endedAt ?? Date.now()) - run.startedAt);
-      const body = /* @__PURE__ */ React28.createElement("div", { className: "an-rr", "data-ai-node-rr-run": run.id }, /* @__PURE__ */ React28.createElement("div", { className: "an-rr-head" }, /* @__PURE__ */ React28.createElement("span", { className: `an-result-status an-result-status--${run.status}` }, t(`run.status.${run.status}`)), elapsed === void 0 ? null : /* @__PURE__ */ React28.createElement("span", { className: "an-result-elapsed" }, elapsed)), run.status === "failed" || run.status === "stopped" ? /* @__PURE__ */ React28.createElement("p", { className: "an-rr-note" }, t(`run.result.note.${run.status}`)) : null, outputs.length === 0 ? /* @__PURE__ */ React28.createElement("p", { className: "an-rr-note" }, t("run.result.noOutput")) : null, outputs.map((node) => /* @__PURE__ */ React28.createElement(RunOutput, { key: node.id, node, state: run.nodes[node.id], t })), others.length > 0 ? /* @__PURE__ */ React28.createElement("details", { className: "an-rr-others" }, /* @__PURE__ */ React28.createElement("summary", { className: "an-rr-summary" }, t("run.result.others", { count: others.length })), others.map((node) => /* @__PURE__ */ React28.createElement(RunOutput, { key: node.id, node, state: run.nodes[node.id], t }))) : null);
-      return /* @__PURE__ */ React28.createElement(React28.Fragment, null, /* @__PURE__ */ React28.createElement(Style, { css: RR_CSS }), /* @__PURE__ */ React28.createElement(Style, { css: AN_CSS }), /* @__PURE__ */ React28.createElement(Modal, { wide: true, single: true, title: t("run.result.dialog.title", { name: graph.name }), body, confirmLabel: t("run.result.close"), cancelLabel: t("run.result.close"), onConfirm: onClose, onCancel: onClose }));
+      const body = /* @__PURE__ */ React29.createElement("div", { className: "an-rr", "data-ai-node-rr-run": run.id }, /* @__PURE__ */ React29.createElement("div", { className: "an-rr-head" }, /* @__PURE__ */ React29.createElement("span", { className: `an-result-status an-result-status--${run.status}` }, t(`run.status.${run.status}`)), elapsed === void 0 ? null : /* @__PURE__ */ React29.createElement("span", { className: "an-result-elapsed" }, elapsed)), run.status === "failed" || run.status === "stopped" ? /* @__PURE__ */ React29.createElement("p", { className: "an-rr-note" }, t(`run.result.note.${run.status}`)) : null, outputs.length === 0 ? /* @__PURE__ */ React29.createElement("p", { className: "an-rr-note" }, t("run.result.noOutput")) : null, outputs.map((node) => /* @__PURE__ */ React29.createElement(RunOutput, { key: node.id, node, state: run.nodes[node.id], t })), others.length > 0 ? /* @__PURE__ */ React29.createElement("details", { className: "an-rr-others" }, /* @__PURE__ */ React29.createElement("summary", { className: "an-rr-summary" }, t("run.result.others", { count: others.length })), others.map((node) => /* @__PURE__ */ React29.createElement(RunOutput, { key: node.id, node, state: run.nodes[node.id], t }))) : null);
+      return /* @__PURE__ */ React29.createElement(React29.Fragment, null, /* @__PURE__ */ React29.createElement(Style, { css: RR_CSS }), /* @__PURE__ */ React29.createElement(Style, { css: AN_CSS }), /* @__PURE__ */ React29.createElement(Modal, { wide: true, single: true, title: t("run.result.dialog.title", { name: graph.name }), body, confirmLabel: t("run.result.close"), cancelLabel: t("run.result.close"), onConfirm: onClose, onCancel: onClose }));
     }
     var RR_CSS = `
     .an-rr { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
@@ -3009,7 +3202,7 @@ window.__ModuleLoader__.load({
     `;
     
     // src/client/panels/DecisionDialog.tsx
-    var React29 = __toESM(require("react"), 1);
+    var React30 = __toESM(require("react"), 1);
     function supervisorLayers(record) {
       const out = [];
       for (const escalation of record.escalations) {
@@ -3027,10 +3220,10 @@ window.__ModuleLoader__.load({
       return record.escalations[record.escalations.length - 1]?.packet;
     }
     function DecisionDialog({ items, onAnswer, busy, error, onOpenSession, onClose, t }) {
-      const [page, setPage] = React29.useState(0);
-      const [answers, setAnswers] = React29.useState({});
+      const [page, setPage] = React30.useState(0);
+      const [answers, setAnswers] = React30.useState({});
       const current = items[Math.min(page, items.length - 1)];
-      if (current === void 0) return /* @__PURE__ */ React29.createElement(React29.Fragment, null);
+      if (current === void 0) return /* @__PURE__ */ React30.createElement(React30.Fragment, null);
       const packet = latestPacket(current.record);
       const layer = current.record.escalations[current.record.escalations.length - 1]?.layer ?? 0;
       const supervisors = supervisorLayers(current.record);
@@ -3039,7 +3232,7 @@ window.__ModuleLoader__.load({
         if (answer.trim() === "" || busy) return;
         void onAnswer(current.nodeId, answer);
       };
-      const body = /* @__PURE__ */ React29.createElement("div", { className: "an-decision", "data-ai-node-decision": current.nodeId }, items.length > 1 ? /* @__PURE__ */ React29.createElement("div", { className: "an-decision-pager" }, /* @__PURE__ */ React29.createElement(Button, { disabled: page <= 0, onClick: () => setPage((p) => Math.max(0, p - 1)) }, "\u2039"), /* @__PURE__ */ React29.createElement("span", null, t("decision.page", { index: page + 1, total: items.length })), /* @__PURE__ */ React29.createElement(Button, { disabled: page >= items.length - 1, onClick: () => setPage((p) => Math.min(items.length - 1, p + 1)) }, "\u203A")) : null, /* @__PURE__ */ React29.createElement("div", { className: "an-decision-head" }, /* @__PURE__ */ React29.createElement("span", { className: "an-decision-title" }, t("decision.title", { name: current.nodeTitle })), /* @__PURE__ */ React29.createElement("span", { className: "an-decision-layer" }, t("decision.layer", { layer }))), supervisors.length > 0 ? /* @__PURE__ */ React29.createElement("div", { className: "an-decision-supervisors", "data-ai-node-decision-supervisors": current.nodeId }, supervisors.map((item) => /* @__PURE__ */ React29.createElement("div", { key: item.layer, className: "an-decision-supervisor" }, /* @__PURE__ */ React29.createElement("span", { className: `an-esc-action an-esc-action--${item.decision.action}` }, t(`escalation.action.${item.decision.action}`)), /* @__PURE__ */ React29.createElement("span", { className: "an-decision-supervisor-reason" }, item.decision.action === "give_up" ? item.decision.reason : item.decision.action === "guide" ? item.decision.guidance : item.decision.action === "reassign" ? [item.decision.role, item.decision.task, item.decision.model].filter(Boolean).join(" \xB7 ") : ""), item.sessionId !== void 0 && onOpenSession !== void 0 ? /* @__PURE__ */ React29.createElement(Button, { data: { "data-ai-node-open-supervisor": item.sessionId }, onClick: () => onOpenSession(item.sessionId) }, t("escalation.openSupervisor")) : null))) : null, packet === void 0 ? /* @__PURE__ */ React29.createElement("p", { className: "an-decision-text" }, t("decision.noPacket")) : /* @__PURE__ */ React29.createElement(React29.Fragment, null, /* @__PURE__ */ React29.createElement("section", { className: "an-decision-section an-decision-question" }, /* @__PURE__ */ React29.createElement("h3", { className: "an-decision-label" }, t("decision.question")), /* @__PURE__ */ React29.createElement("div", { className: "an-decision-text" }, packet.question ?? packet.reason), packet.reason.startsWith("[\u9884\u7B97]") ? /* @__PURE__ */ React29.createElement("div", { className: "an-decision-note" }, t("decision.budgetNote")) : null), packet.reason !== "" && packet.reason !== packet.question ? /* @__PURE__ */ React29.createElement("details", { className: "an-decision-section" }, /* @__PURE__ */ React29.createElement("summary", { className: "an-decision-label" }, t("decision.why")), /* @__PURE__ */ React29.createElement("div", { className: "an-decision-text" }, packet.reason)) : null, packet.attempted !== "" ? /* @__PURE__ */ React29.createElement("details", { className: "an-decision-section" }, /* @__PURE__ */ React29.createElement("summary", { className: "an-decision-label" }, t("decision.attempted")), /* @__PURE__ */ React29.createElement("div", { className: "an-decision-text" }, packet.attempted)) : null, packet.partialOutput !== void 0 && packet.partialOutput !== "" ? /* @__PURE__ */ React29.createElement("details", { className: "an-decision-section" }, /* @__PURE__ */ React29.createElement("summary", { className: "an-decision-label" }, t("decision.partial")), /* @__PURE__ */ React29.createElement("pre", { className: "an-decision-output" }, packet.partialOutput)) : null), /* @__PURE__ */ React29.createElement("label", { className: "an-field an-decision-answer" }, /* @__PURE__ */ React29.createElement("span", { className: "an-field-label" }, t("decision.answer")), /* @__PURE__ */ React29.createElement(
+      const body = /* @__PURE__ */ React30.createElement("div", { className: "an-decision", "data-ai-node-decision": current.nodeId }, items.length > 1 ? /* @__PURE__ */ React30.createElement("div", { className: "an-decision-pager" }, /* @__PURE__ */ React30.createElement(Button, { disabled: page <= 0, onClick: () => setPage((p) => Math.max(0, p - 1)) }, "\u2039"), /* @__PURE__ */ React30.createElement("span", null, t("decision.page", { index: page + 1, total: items.length })), /* @__PURE__ */ React30.createElement(Button, { disabled: page >= items.length - 1, onClick: () => setPage((p) => Math.min(items.length - 1, p + 1)) }, "\u203A")) : null, /* @__PURE__ */ React30.createElement("div", { className: "an-decision-head" }, /* @__PURE__ */ React30.createElement("span", { className: "an-decision-title" }, t("decision.title", { name: current.nodeTitle })), /* @__PURE__ */ React30.createElement("span", { className: "an-decision-layer" }, t("decision.layer", { layer }))), supervisors.length > 0 ? /* @__PURE__ */ React30.createElement("div", { className: "an-decision-supervisors", "data-ai-node-decision-supervisors": current.nodeId }, supervisors.map((item) => /* @__PURE__ */ React30.createElement("div", { key: item.layer, className: "an-decision-supervisor" }, /* @__PURE__ */ React30.createElement("span", { className: `an-esc-action an-esc-action--${item.decision.action}` }, t(`escalation.action.${item.decision.action}`)), /* @__PURE__ */ React30.createElement("span", { className: "an-decision-supervisor-reason" }, item.decision.action === "give_up" ? item.decision.reason : item.decision.action === "guide" ? item.decision.guidance : item.decision.action === "reassign" ? [item.decision.role, item.decision.task, item.decision.model].filter(Boolean).join(" \xB7 ") : ""), item.sessionId !== void 0 && onOpenSession !== void 0 ? /* @__PURE__ */ React30.createElement(Button, { data: { "data-ai-node-open-supervisor": item.sessionId }, onClick: () => onOpenSession(item.sessionId) }, t("escalation.openSupervisor")) : null))) : null, packet === void 0 ? /* @__PURE__ */ React30.createElement("p", { className: "an-decision-text" }, t("decision.noPacket")) : /* @__PURE__ */ React30.createElement(React30.Fragment, null, /* @__PURE__ */ React30.createElement("section", { className: "an-decision-section an-decision-question" }, /* @__PURE__ */ React30.createElement("h3", { className: "an-decision-label" }, t("decision.question")), /* @__PURE__ */ React30.createElement("div", { className: "an-decision-text" }, packet.question ?? packet.reason), packet.reason.startsWith("[\u9884\u7B97]") ? /* @__PURE__ */ React30.createElement("div", { className: "an-decision-note" }, t("decision.budgetNote")) : null), packet.reason !== "" && packet.reason !== packet.question ? /* @__PURE__ */ React30.createElement("details", { className: "an-decision-section" }, /* @__PURE__ */ React30.createElement("summary", { className: "an-decision-label" }, t("decision.why")), /* @__PURE__ */ React30.createElement("div", { className: "an-decision-text" }, packet.reason)) : null, packet.attempted !== "" ? /* @__PURE__ */ React30.createElement("details", { className: "an-decision-section" }, /* @__PURE__ */ React30.createElement("summary", { className: "an-decision-label" }, t("decision.attempted")), /* @__PURE__ */ React30.createElement("div", { className: "an-decision-text" }, packet.attempted)) : null, packet.partialOutput !== void 0 && packet.partialOutput !== "" ? /* @__PURE__ */ React30.createElement("details", { className: "an-decision-section" }, /* @__PURE__ */ React30.createElement("summary", { className: "an-decision-label" }, t("decision.partial")), /* @__PURE__ */ React30.createElement("pre", { className: "an-decision-output" }, packet.partialOutput)) : null), /* @__PURE__ */ React30.createElement("label", { className: "an-field an-decision-answer" }, /* @__PURE__ */ React30.createElement("span", { className: "an-field-label" }, t("decision.answer")), /* @__PURE__ */ React30.createElement(
         Textarea,
         {
           ariaLabel: t("decision.answer"),
@@ -3048,8 +3241,8 @@ window.__ModuleLoader__.load({
           placeholder: t("decision.answerPlaceholder"),
           onChange: (value) => setAnswers((all) => ({ ...all, [current.nodeId]: value }))
         }
-      )), error === void 0 ? null : /* @__PURE__ */ React29.createElement("p", { className: "an-decision-error", role: "alert" }, error));
-      return /* @__PURE__ */ React29.createElement(React29.Fragment, null, /* @__PURE__ */ React29.createElement(Style, { css: DECISION_CSS }), /* @__PURE__ */ React29.createElement(Style, { css: AN_CSS }), /* @__PURE__ */ React29.createElement(
+      )), error === void 0 ? null : /* @__PURE__ */ React30.createElement("p", { className: "an-decision-error", role: "alert" }, error));
+      return /* @__PURE__ */ React30.createElement(React30.Fragment, null, /* @__PURE__ */ React30.createElement(Style, { css: DECISION_CSS }), /* @__PURE__ */ React30.createElement(Style, { css: AN_CSS }), /* @__PURE__ */ React30.createElement(
         Modal,
         {
           wide: true,
@@ -3085,7 +3278,7 @@ window.__ModuleLoader__.load({
     `;
     
     // src/client/panels/StatusBar.tsx
-    var React30 = __toESM(require("react"), 1);
+    var React31 = __toESM(require("react"), 1);
     var STATUS_CSS = `
     .an-status {
       box-sizing: border-box;
@@ -3134,7 +3327,7 @@ window.__ModuleLoader__.load({
       const running = run?.status === "running";
       const paused = run?.status === "paused";
       const progress = run === void 0 || run === null ? null : runProgress(run);
-      return /* @__PURE__ */ React30.createElement(React30.Fragment, null, /* @__PURE__ */ React30.createElement(Style, { css: STATUS_CSS }), /* @__PURE__ */ React30.createElement("div", { className: "an-status", role: "group", "aria-label": t("status.title") }, /* @__PURE__ */ React30.createElement("span", { className: notice === void 0 ? "an-status-hint" : `an-status-hint ${noticeTone === "ok" ? "an-status-ok" : "an-status-notice"}`, role: "status" }, notice ?? runHint ?? hint ?? t("status.hint")), running && onPause !== void 0 ? /* @__PURE__ */ React30.createElement("button", { type: "button", className: "an-btn an-btn--ghost an-status-stop", onClick: onPause, "data-ai-node-pause": "" }, t("run.pause")) : null, paused && onResume !== void 0 ? /* @__PURE__ */ React30.createElement("button", { type: "button", className: "an-btn an-btn--ghost an-status-stop", onClick: onResume, "data-ai-node-resume": "" }, t("run.resume")) : null, live && onStop !== void 0 ? /* @__PURE__ */ React30.createElement("button", { type: "button", className: "an-btn an-btn--ghost an-status-stop", onClick: onStop, "data-ai-node-stop": "" }, t("run.stop")) : null, /* @__PURE__ */ React30.createElement("span", { className: "an-status-state" }, /* @__PURE__ */ React30.createElement("span", { role: "status" }, progress !== null ? /* @__PURE__ */ React30.createElement("span", { className: `an-status-run an-status-run--${run?.status ?? "running"}` }, t("run.progress", { done: progress.done, total: progress.total, status: t(`run.status.${progress.status}`) }), progress.waiting > 0 ? ` \xB7 ${t("run.progress.waiting", { count: progress.waiting })}` : "", progress.escalated > 0 ? ` \xB7 ${t("run.progress.escalated", { count: progress.escalated })}` : "", progress.failed > 0 ? ` \xB7 ${t("run.progress.failed", { count: progress.failed })}` : "") : graph === null ? t("status.noGraph") : issues.length === 0 ? /* @__PURE__ */ React30.createElement("span", { className: "an-status-ok" }, t("status.ready")) : /* @__PURE__ */ React30.createElement("span", { className: "an-status-warn" }, t("status.issueCount", { count: issues.length }), " \xB7 ", issueText(issues[0], graph, t)), dirty ? /* @__PURE__ */ React30.createElement(React30.Fragment, null, " \xB7 ", /* @__PURE__ */ React30.createElement("span", { className: "an-status-dirty" }, t("status.unsaved"))) : null), /* @__PURE__ */ React30.createElement("span", { className: "an-status-zoom" }, " \xB7 ", t("status.zoom", { percent: Math.round(zoom * 100) }))), /* @__PURE__ */ React30.createElement("span", { className: "an-sr-only", role: "status", "aria-atomic": "true" }, announcement ?? "")));
+      return /* @__PURE__ */ React31.createElement(React31.Fragment, null, /* @__PURE__ */ React31.createElement(Style, { css: STATUS_CSS }), /* @__PURE__ */ React31.createElement("div", { className: "an-status", role: "group", "aria-label": t("status.title") }, /* @__PURE__ */ React31.createElement("span", { className: notice === void 0 ? "an-status-hint" : `an-status-hint ${noticeTone === "ok" ? "an-status-ok" : "an-status-notice"}`, role: "status" }, notice ?? runHint ?? hint ?? t("status.hint")), running && onPause !== void 0 ? /* @__PURE__ */ React31.createElement("button", { type: "button", className: "an-btn an-btn--ghost an-status-stop", onClick: onPause, "data-ai-node-pause": "" }, t("run.pause")) : null, paused && onResume !== void 0 ? /* @__PURE__ */ React31.createElement("button", { type: "button", className: "an-btn an-btn--ghost an-status-stop", onClick: onResume, "data-ai-node-resume": "" }, t("run.resume")) : null, live && onStop !== void 0 ? /* @__PURE__ */ React31.createElement("button", { type: "button", className: "an-btn an-btn--ghost an-status-stop", onClick: onStop, "data-ai-node-stop": "" }, t("run.stop")) : null, /* @__PURE__ */ React31.createElement("span", { className: "an-status-state" }, /* @__PURE__ */ React31.createElement("span", { role: "status" }, progress !== null ? /* @__PURE__ */ React31.createElement("span", { className: `an-status-run an-status-run--${run?.status ?? "running"}` }, t("run.progress", { done: progress.done, total: progress.total, status: t(`run.status.${progress.status}`) }), progress.waiting > 0 ? ` \xB7 ${t("run.progress.waiting", { count: progress.waiting })}` : "", progress.escalated > 0 ? ` \xB7 ${t("run.progress.escalated", { count: progress.escalated })}` : "", progress.failed > 0 ? ` \xB7 ${t("run.progress.failed", { count: progress.failed })}` : "") : graph === null ? t("status.noGraph") : issues.length === 0 ? /* @__PURE__ */ React31.createElement("span", { className: "an-status-ok" }, t("status.ready")) : /* @__PURE__ */ React31.createElement("span", { className: "an-status-warn" }, t("status.issueCount", { count: issues.length }), " \xB7 ", issueText(issues[0], graph, t)), dirty ? /* @__PURE__ */ React31.createElement(React31.Fragment, null, " \xB7 ", /* @__PURE__ */ React31.createElement("span", { className: "an-status-dirty" }, t("status.unsaved"))) : null), /* @__PURE__ */ React31.createElement("span", { className: "an-status-zoom" }, " \xB7 ", t("status.zoom", { percent: Math.round(zoom * 100) }))), /* @__PURE__ */ React31.createElement("span", { className: "an-sr-only", role: "status", "aria-atomic": "true" }, announcement ?? "")));
     }
     function issueText(issue, graph, t) {
       const node = issue.nodeId === void 0 ? void 0 : graph.nodes.find((item) => item.id === issue.nodeId);
@@ -3147,7 +3340,7 @@ window.__ModuleLoader__.load({
     }
     
     // src/client/canvas/GraphCanvas.tsx
-    var React37 = __toESM(require("react"), 1);
+    var React38 = __toESM(require("react"), 1);
     
     // src/client/canvas/ports.ts
     function portAt(nodes, p, cam, kind) {
@@ -3156,10 +3349,10 @@ window.__ModuleLoader__.load({
     }
     
     // src/client/canvas/EdgeLayer.tsx
-    var React32 = __toESM(require("react"), 1);
+    var React33 = __toESM(require("react"), 1);
     
     // src/client/canvas/CanvasSvg.tsx
-    var React31 = __toESM(require("react"), 1);
+    var React32 = __toESM(require("react"), 1);
     var SVG_CSS = `
     .an-canvas-svg {
       position: absolute;
@@ -3171,7 +3364,7 @@ window.__ModuleLoader__.load({
     }
     `;
     function CanvasSvg({ children }) {
-      return /* @__PURE__ */ React31.createElement(React31.Fragment, null, /* @__PURE__ */ React31.createElement(Style, { css: SVG_CSS }), /* @__PURE__ */ React31.createElement("svg", { className: "an-canvas-svg", "data-ai-node-edges": "", "aria-hidden": "true" }, children));
+      return /* @__PURE__ */ React32.createElement(React32.Fragment, null, /* @__PURE__ */ React32.createElement(Style, { css: SVG_CSS }), /* @__PURE__ */ React32.createElement("svg", { className: "an-canvas-svg", "data-ai-node-edges": "", "aria-hidden": "true" }, children));
     }
     
     // src/client/canvas/EdgeLayer.tsx
@@ -3194,8 +3387,8 @@ window.__ModuleLoader__.load({
     function EdgeLayer({ graph, pan, zoom, selectedEdge, runNodes }) {
       const cam = { pan, zoom };
       const nodes = graph?.nodes;
-      const byId = React32.useMemo(() => nodeIndex(nodes), [nodes]);
-      return /* @__PURE__ */ React32.createElement(React32.Fragment, null, /* @__PURE__ */ React32.createElement(Style, { css: EDGE_CSS }), /* @__PURE__ */ React32.createElement(CanvasSvg, null, graph?.edges.map((edge) => {
+      const byId = React33.useMemo(() => nodeIndex(nodes), [nodes]);
+      return /* @__PURE__ */ React33.createElement(React33.Fragment, null, /* @__PURE__ */ React33.createElement(Style, { css: EDGE_CSS }), /* @__PURE__ */ React33.createElement(CanvasSvg, null, graph?.edges.map((edge) => {
         const from = byId.get(edge.from);
         const to = byId.get(edge.to);
         if (from === void 0 || to === void 0) return null;
@@ -3203,7 +3396,7 @@ window.__ModuleLoader__.load({
         const selected = edge.id === selectedEdge;
         const runClass = edgeRunClass(edge.from, edge.to, runNodes);
         const className = ["an-edge", selected ? "an-edge--selected" : "", runClass === "" ? "" : `an-edge--${runClass}`].filter(Boolean).join(" ");
-        return /* @__PURE__ */ React32.createElement("g", { key: edge.id, "data-ai-node-edge": edge.id, "data-ai-node-edge-run": runClass === "" ? void 0 : runClass }, selected ? /* @__PURE__ */ React32.createElement("path", { className: "an-edge-halo", d }) : null, /* @__PURE__ */ React32.createElement("path", { className, d }));
+        return /* @__PURE__ */ React33.createElement("g", { key: edge.id, "data-ai-node-edge": edge.id, "data-ai-node-edge-run": runClass === "" ? void 0 : runClass }, selected ? /* @__PURE__ */ React33.createElement("path", { className: "an-edge-halo", d }) : null, /* @__PURE__ */ React33.createElement("path", { className, d }));
       })));
     }
     function LinkPreviewLayer({ graph, pan, zoom, link }) {
@@ -3211,19 +3404,19 @@ window.__ModuleLoader__.load({
       const source = nodeIndex(graph?.nodes).get(link.from);
       if (source === void 0) return null;
       const from = outputPortPos(source, { pan, zoom }, ORIGIN_ZERO);
-      return /* @__PURE__ */ React32.createElement(React32.Fragment, null, /* @__PURE__ */ React32.createElement(Style, { css: EDGE_CSS }), /* @__PURE__ */ React32.createElement(CanvasSvg, null, /* @__PURE__ */ React32.createElement("g", { "data-ai-node-link": "preview", "aria-hidden": "true" }, /* @__PURE__ */ React32.createElement("line", { className: "an-link-preview", x1: from.x, y1: from.y, x2: link.pointer.x, y2: link.pointer.y }), /* @__PURE__ */ React32.createElement("circle", { className: "an-link-origin", cx: from.x, cy: from.y, r: 4 }))));
+      return /* @__PURE__ */ React33.createElement(React33.Fragment, null, /* @__PURE__ */ React33.createElement(Style, { css: EDGE_CSS }), /* @__PURE__ */ React33.createElement(CanvasSvg, null, /* @__PURE__ */ React33.createElement("g", { "data-ai-node-link": "preview", "aria-hidden": "true" }, /* @__PURE__ */ React33.createElement("line", { className: "an-link-preview", x1: from.x, y1: from.y, x2: link.pointer.x, y2: link.pointer.y }), /* @__PURE__ */ React33.createElement("circle", { className: "an-link-origin", cx: from.x, cy: from.y, r: 4 }))));
     }
     
     // src/client/canvas/useDragNodes.ts
-    var React33 = __toESM(require("react"), 1);
+    var React34 = __toESM(require("react"), 1);
     function useDragNodes(onMove) {
-      const [primaryId, setPrimaryId] = React33.useState(null);
-      const primaryRef = React33.useRef(null);
-      const latest = React33.useRef(null);
-      const frame = React33.useRef(null);
-      const onMoveRef = React33.useRef(onMove);
+      const [primaryId, setPrimaryId] = React34.useState(null);
+      const primaryRef = React34.useRef(null);
+      const latest = React34.useRef(null);
+      const frame = React34.useRef(null);
+      const onMoveRef = React34.useRef(onMove);
       onMoveRef.current = onMove;
-      const flush = React33.useCallback(() => {
+      const flush = React34.useCallback(() => {
         frame.current = null;
         const desired = latest.current;
         const id = primaryRef.current;
@@ -3231,20 +3424,20 @@ window.__ModuleLoader__.load({
         latest.current = null;
         onMoveRef.current(id, desired);
       }, []);
-      React33.useEffect(() => () => {
+      React34.useEffect(() => () => {
         if (frame.current !== null) cancelAnimationFrame(frame.current);
       }, []);
-      const begin = React33.useCallback((id) => {
+      const begin = React34.useCallback((id) => {
         primaryRef.current = id;
         latest.current = null;
         setPrimaryId(id);
       }, []);
-      const moveTo = React33.useCallback((desired) => {
+      const moveTo = React34.useCallback((desired) => {
         if (primaryRef.current === null) return;
         latest.current = desired;
         if (frame.current === null) frame.current = requestAnimationFrame(flush);
       }, [flush]);
-      const end = React33.useCallback(() => {
+      const end = React34.useCallback(() => {
         if (frame.current !== null) {
           cancelAnimationFrame(frame.current);
           flush();
@@ -3259,21 +3452,21 @@ window.__ModuleLoader__.load({
     }
     
     // src/client/canvas/useBoxSelect.ts
-    var React34 = __toESM(require("react"), 1);
+    var React35 = __toESM(require("react"), 1);
     function useBoxSelect() {
-      const [box, setBox] = React34.useState(null);
-      const boxRef = React34.useRef(null);
-      const begin = React34.useCallback((p) => {
+      const [box, setBox] = React35.useState(null);
+      const boxRef = React35.useRef(null);
+      const begin = React35.useCallback((p) => {
         boxRef.current = { a: p, b: p };
       }, []);
-      const moveTo = React34.useCallback((p) => {
+      const moveTo = React35.useCallback((p) => {
         const current = boxRef.current;
         if (current === null) return;
         const next = { a: current.a, b: p };
         boxRef.current = next;
         setBox(next);
       }, []);
-      const end = React34.useCallback(() => {
+      const end = React35.useCallback(() => {
         const current = boxRef.current;
         boxRef.current = null;
         setBox(null);
@@ -3283,7 +3476,7 @@ window.__ModuleLoader__.load({
     }
     
     // src/client/canvas/useCanvasKeys.ts
-    var React35 = require("react");
+    var React36 = require("react");
     function isTypingTarget(target) {
       return target instanceof HTMLElement && (target.isContentEditable || target.tagName === "INPUT" || target.tagName === "TEXTAREA" || target.tagName === "SELECT");
     }
@@ -3311,7 +3504,7 @@ window.__ModuleLoader__.load({
     }
     
     // src/client/canvas/BoxSelectRect.tsx
-    var React36 = __toESM(require("react"), 1);
+    var React37 = __toESM(require("react"), 1);
     var MARQUEE_CSS = `
     .an-marquee {
       position: absolute;
@@ -3331,7 +3524,7 @@ window.__ModuleLoader__.load({
         width,
         height
       };
-      return /* @__PURE__ */ React36.createElement(React36.Fragment, null, /* @__PURE__ */ React36.createElement(Style, { css: MARQUEE_CSS }), /* @__PURE__ */ React36.createElement("div", { className: "an-marquee", style, "data-ai-node-marquee": "", "aria-hidden": "true" }));
+      return /* @__PURE__ */ React37.createElement(React37.Fragment, null, /* @__PURE__ */ React37.createElement(Style, { css: MARQUEE_CSS }), /* @__PURE__ */ React37.createElement("div", { className: "an-marquee", style, "data-ai-node-marquee": "", "aria-hidden": "true" }));
     }
     
     // src/client/view/edits.ts
@@ -3481,16 +3674,16 @@ window.__ModuleLoader__.load({
       return event.deltaY * scale;
     }
     function GraphCanvas({ graph, camera, selection, pending, link, onPlaceNode, onLinkStart, onUnplugEdge, onLinkFinish, onMoveNodes, onNodeOpen, onDeleteSelection, run, childLive, now, flash, t }) {
-      const rootRef = React37.useRef(null);
-      const dragRef = React37.useRef(null);
-      const [size, setSize] = React37.useState({ w: 0, h: 0 });
-      const [panning, setPanning] = React37.useState(false);
-      const movedRef = React37.useRef(false);
+      const rootRef = React38.useRef(null);
+      const dragRef = React38.useRef(null);
+      const [size, setSize] = React38.useState({ w: 0, h: 0 });
+      const [panning, setPanning] = React38.useState(false);
+      const movedRef = React38.useRef(false);
       const dragNodes = useDragNodes(onMoveNodes);
       const box = useBoxSelect();
-      const cameraRef = React37.useRef(camera);
+      const cameraRef = React38.useRef(camera);
       cameraRef.current = camera;
-      React37.useEffect(() => {
+      React38.useEffect(() => {
         const el = rootRef.current;
         if (el === null) return void 0;
         const measure = () => setSize({ w: el.clientWidth, h: el.clientHeight });
@@ -3500,7 +3693,7 @@ window.__ModuleLoader__.load({
         observer.observe(el);
         return () => observer.disconnect();
       }, []);
-      React37.useEffect(() => {
+      React38.useEffect(() => {
         const el = rootRef.current;
         if (el === null) return void 0;
         const onWheel = (event) => {
@@ -3512,7 +3705,7 @@ window.__ModuleLoader__.load({
       }, []);
       const cancelPending = pending.cancel;
       const pendingActive = pending.active;
-      React37.useEffect(() => {
+      React38.useEffect(() => {
         if (!pendingActive) return void 0;
         const onKey = (event) => {
           if (event.key === "Escape") cancelPending();
@@ -3522,7 +3715,7 @@ window.__ModuleLoader__.load({
       }, [pendingActive, cancelPending]);
       const finishLinkDrag = link.finish;
       const linkActive = link.active;
-      React37.useEffect(() => {
+      React38.useEffect(() => {
         if (!linkActive) return void 0;
         const onKey = (event) => {
           if (event.key !== "Escape") return;
@@ -3532,7 +3725,7 @@ window.__ModuleLoader__.load({
         window.addEventListener("keydown", onKey);
         return () => window.removeEventListener("keydown", onKey);
       }, [linkActive, finishLinkDrag]);
-      const localPoint = React37.useCallback((event) => {
+      const localPoint = React38.useCallback((event) => {
         const el = rootRef.current;
         if (el === null) return { x: event.clientX, y: event.clientY };
         const o = rectOrigin(el);
@@ -3544,9 +3737,9 @@ window.__ModuleLoader__.load({
       const edges = graph?.edges ?? [];
       const current = selection.selection;
       const graphId = graph?.id ?? null;
-      const onLinkFinishRef = React37.useRef(onLinkFinish);
+      const onLinkFinishRef = React38.useRef(onLinkFinish);
       onLinkFinishRef.current = onLinkFinish;
-      const cancelGesture = React37.useCallback(() => {
+      const cancelGesture = React38.useCallback(() => {
         const stale = dragRef.current;
         if (stale === null) return;
         dragRef.current = null;
@@ -3568,11 +3761,11 @@ window.__ModuleLoader__.load({
             box.end();
         }
       }, [link.finish, dragNodes.end, box.end]);
-      React37.useEffect(() => {
+      React38.useEffect(() => {
         window.addEventListener("blur", cancelGesture);
         return () => window.removeEventListener("blur", cancelGesture);
       }, [cancelGesture]);
-      React37.useEffect(() => {
+      React38.useEffect(() => {
         cancelGesture();
       }, [graphId, cancelGesture]);
       const onPointerDown = (event) => {
@@ -3748,7 +3941,7 @@ window.__ModuleLoader__.load({
         backgroundPosition: `${camera.pan.x}px ${camera.pan.y}px`
       };
       const emptyText = pending.active || link.active ? null : graph === null ? t("canvas.noGraph") : graph.nodes.length === 0 ? t("canvas.empty") : null;
-      const upstreamCounts = React37.useMemo(() => {
+      const upstreamCounts = React38.useMemo(() => {
         const counts = /* @__PURE__ */ new Map();
         for (const edge of edges) counts.set(edge.to, (counts.get(edge.to) ?? 0) + 1);
         return counts;
@@ -3768,8 +3961,8 @@ window.__ModuleLoader__.load({
       const linkFrom = link.from;
       const linkPointer = link.pointer;
       const marquee = box.box;
-      return /* @__PURE__ */ React37.createElement(React37.Fragment, null, /* @__PURE__ */ React37.createElement(Style, { css: `${CANVAS_CSS}
-    ${CARD_CSS}` }), /* @__PURE__ */ React37.createElement(
+      return /* @__PURE__ */ React38.createElement(React38.Fragment, null, /* @__PURE__ */ React38.createElement(Style, { css: `${CANVAS_CSS}
+    ${CARD_CSS}` }), /* @__PURE__ */ React38.createElement(
         "div",
         {
           ref: rootRef,
@@ -3790,8 +3983,8 @@ window.__ModuleLoader__.load({
           onDoubleClick,
           onKeyDown
         },
-        /* @__PURE__ */ React37.createElement(EdgeLayer, { graph, pan: camera.pan, zoom, selectedEdge: current.edge, runNodes: run === void 0 || run === null ? void 0 : run.nodes }),
-        graph?.nodes.map((node) => /* @__PURE__ */ React37.createElement(
+        /* @__PURE__ */ React38.createElement(EdgeLayer, { graph, pan: camera.pan, zoom, selectedEdge: current.edge, runNodes: run === void 0 || run === null ? void 0 : run.nodes }),
+        graph?.nodes.map((node) => /* @__PURE__ */ React38.createElement(
           NodeCard,
           {
             key: node.id,
@@ -3807,52 +4000,52 @@ window.__ModuleLoader__.load({
             flash: flash === node.id
           }
         )),
-        ghost === null ? null : /* @__PURE__ */ React37.createElement(NodeCard, { node: ghost, pan: camera.pan, zoom, selected: false, upstreamCount: 0, ghost: true, opLabel: pendingOp === null ? void 0 : t(`op.${pendingOp}`) }),
-        /* @__PURE__ */ React37.createElement(LinkPreviewLayer, { graph, pan: camera.pan, zoom, link: link.active && linkFrom !== null ? { from: linkFrom, pointer: linkPointer } : null }),
-        marquee === null ? null : /* @__PURE__ */ React37.createElement(BoxSelectRect, { box: marquee }),
-        emptyText === null ? null : /* @__PURE__ */ React37.createElement("div", { className: "an-canvas-empty" }, emptyText)
+        ghost === null ? null : /* @__PURE__ */ React38.createElement(NodeCard, { node: ghost, pan: camera.pan, zoom, selected: false, upstreamCount: 0, ghost: true, opLabel: pendingOp === null ? void 0 : t(`op.${pendingOp}`) }),
+        /* @__PURE__ */ React38.createElement(LinkPreviewLayer, { graph, pan: camera.pan, zoom, link: link.active && linkFrom !== null ? { from: linkFrom, pointer: linkPointer } : null }),
+        marquee === null ? null : /* @__PURE__ */ React38.createElement(BoxSelectRect, { box: marquee }),
+        emptyText === null ? null : /* @__PURE__ */ React38.createElement("div", { className: "an-canvas-empty" }, emptyText)
       ));
     }
     
     // src/client/canvas/useCamera.ts
-    var React38 = __toESM(require("react"), 1);
+    var React39 = __toESM(require("react"), 1);
     var DEFAULT_CAMERA = { pan: { x: 0, y: 0 }, zoom: 1 };
     function useCamera(initial = DEFAULT_CAMERA) {
-      const [cam, setCam] = React38.useState({ pan: { ...initial.pan }, zoom: initial.zoom });
-      const toScreen = React38.useCallback((world) => screenOf(cam, ORIGIN_ZERO, world), [cam]);
-      const toWorld = React38.useCallback((screen) => worldOf(cam, ORIGIN_ZERO, screen), [cam]);
-      const zoomAt = React38.useCallback((p, origin, wheelDelta) => {
+      const [cam, setCam] = React39.useState({ pan: { ...initial.pan }, zoom: initial.zoom });
+      const toScreen = React39.useCallback((world) => screenOf(cam, ORIGIN_ZERO, world), [cam]);
+      const toWorld = React39.useCallback((screen) => worldOf(cam, ORIGIN_ZERO, screen), [cam]);
+      const zoomAt = React39.useCallback((p, origin, wheelDelta) => {
         setCam((current) => zoomedCamera(current, origin, p, wheelDelta));
       }, []);
-      const panBy = React38.useCallback((delta) => {
+      const panBy = React39.useCallback((delta) => {
         setCam((current) => ({ ...current, pan: { x: current.pan.x + delta.x, y: current.pan.y + delta.y } }));
       }, []);
-      const reset = React38.useCallback(() => {
+      const reset = React39.useCallback(() => {
         setCam({ pan: { ...initial.pan }, zoom: initial.zoom });
       }, [initial]);
       return { pan: cam.pan, zoom: cam.zoom, toScreen, toWorld, zoomAt, panBy, reset };
     }
     
     // src/client/view/useConfirm.tsx
-    var React39 = __toESM(require("react"), 1);
+    var React40 = __toESM(require("react"), 1);
     function useConfirm() {
-      const [pending, setPending] = React39.useState(null);
-      const pendingRef = React39.useRef(null);
+      const [pending, setPending] = React40.useState(null);
+      const pendingRef = React40.useRef(null);
       pendingRef.current = pending;
-      const confirm = React39.useCallback((options) => {
+      const confirm = React40.useCallback((options) => {
         return new Promise((resolve) => {
           const next = { ...options, resolve };
           pendingRef.current = next;
           setPending(next);
         });
       }, []);
-      const close = React39.useCallback((answer) => {
+      const close = React40.useCallback((answer) => {
         const current = pendingRef.current;
         pendingRef.current = null;
         setPending(null);
         current?.resolve(answer);
       }, []);
-      const dialog = pending === null ? null : /* @__PURE__ */ React39.createElement(
+      const dialog = pending === null ? null : /* @__PURE__ */ React40.createElement(
         Modal,
         {
           title: pending.title,
@@ -3868,7 +4061,7 @@ window.__ModuleLoader__.load({
     }
     
     // src/client/view/useGraphState.ts
-    var React40 = __toESM(require("react"), 1);
+    var React41 = __toESM(require("react"), 1);
     
     // src/client/view/drafts.ts
     var DRAFT_PREFIX = "an-draft:";
@@ -3928,30 +4121,30 @@ window.__ModuleLoader__.load({
     }
     function useGraphState(rpc, sessionId, options) {
       const untitledName = options.untitledName;
-      const [summaries, setSummaries] = React40.useState([]);
-      const [graph, setGraphState] = React40.useState(null);
-      const [openingId, setOpeningId] = React40.useState(null);
-      const [loading, setLoading] = React40.useState(true);
-      const [saving, setSaving] = React40.useState(false);
-      const [error, setError] = React40.useState(null);
-      const [pendingDraft, setPendingDraft] = React40.useState(null);
-      const rpcRef = React40.useRef(rpc);
+      const [summaries, setSummaries] = React41.useState([]);
+      const [graph, setGraphState] = React41.useState(null);
+      const [openingId, setOpeningId] = React41.useState(null);
+      const [loading, setLoading] = React41.useState(true);
+      const [saving, setSaving] = React41.useState(false);
+      const [error, setError] = React41.useState(null);
+      const [pendingDraft, setPendingDraft] = React41.useState(null);
+      const rpcRef = React41.useRef(rpc);
       rpcRef.current = rpc;
-      const storageRef = React40.useRef(options.storage === void 0 ? browserDraftStorage() : options.storage);
+      const storageRef = React41.useRef(options.storage === void 0 ? browserDraftStorage() : options.storage);
       storageRef.current = options.storage === void 0 ? browserDraftStorage() : options.storage;
-      const generation = React40.useRef(0);
-      const saveGeneration = React40.useRef(0);
-      const savedRef = React40.useRef(null);
+      const generation = React41.useRef(0);
+      const saveGeneration = React41.useRef(0);
+      const savedRef = React41.useRef(null);
       const dirty = graph !== null && graph !== savedRef.current;
-      const currentRef = React40.useRef(null);
+      const currentRef = React41.useRef(null);
       currentRef.current = graph;
-      const current = React40.useCallback(() => currentRef.current, []);
-      const remember = React40.useCallback((graphId) => {
+      const current = React41.useCallback(() => currentRef.current, []);
+      const remember = React41.useCallback((graphId) => {
         lastOpened.set(sessionId, graphId);
         const store = storageRef.current;
         if (store !== null) rememberLast(store, sessionId, graphId);
       }, [sessionId]);
-      const adoptLoaded = React40.useCallback((loaded) => {
+      const adoptLoaded = React41.useCallback((loaded) => {
         savedRef.current = loaded;
         setPendingDraft(null);
         setGraphState(loaded);
@@ -3961,7 +4154,7 @@ window.__ModuleLoader__.load({
         const draft = readDraft(store, sessionId, loaded.id);
         if (draft !== null && isDraftNewer(draft, loaded)) setPendingDraft({ graph: loaded, draft });
       }, [sessionId, remember]);
-      const startBlank = React40.useCallback(() => {
+      const startBlank = React41.useCallback(() => {
         const created = createGraph(untitledName);
         savedRef.current = created;
         setPendingDraft(null);
@@ -3969,7 +4162,7 @@ window.__ModuleLoader__.load({
         remember(created.id);
         return created;
       }, [untitledName, remember]);
-      const open = React40.useCallback(async (graphId) => {
+      const open = React41.useCallback(async (graphId) => {
         const handle = rpcRef.current;
         if (handle === void 0) return;
         const gen = ++generation.current;
@@ -3986,7 +4179,7 @@ window.__ModuleLoader__.load({
         setError(null);
         adoptLoaded(result.value.graph);
       }, [adoptLoaded]);
-      const reload = React40.useCallback(async () => {
+      const reload = React41.useCallback(async () => {
         const handle = rpcRef.current;
         if (handle === void 0) {
           setLoading(false);
@@ -4024,13 +4217,13 @@ window.__ModuleLoader__.load({
           if (orphan !== null) setPendingDraft({ graph: null, draft: orphan });
         }
       }, [sessionId, adoptLoaded, startBlank]);
-      React40.useEffect(() => {
+      React41.useEffect(() => {
         void reload();
         return () => {
           generation.current += 1;
         };
       }, [reload]);
-      React40.useEffect(() => {
+      React41.useEffect(() => {
         if (graph === null || !dirty) return void 0;
         const timer = setTimeout(() => {
           const store = storageRef.current;
@@ -4038,19 +4231,19 @@ window.__ModuleLoader__.load({
         }, DRAFT_DEBOUNCE_MS);
         return () => clearTimeout(timer);
       }, [graph, dirty, sessionId]);
-      React40.useEffect(() => () => {
+      React41.useEffect(() => () => {
         const g = currentRef.current;
         const store = storageRef.current;
         if (g !== null && g !== savedRef.current && store !== null) writeDraft(store, sessionId, g);
       }, [sessionId]);
       const cleanId = graph !== null && !dirty ? graph.id : null;
       const pendingId = pendingDraft?.draft.graph.id ?? null;
-      React40.useEffect(() => {
+      React41.useEffect(() => {
         if (cleanId === null || cleanId === pendingId) return;
         const store = storageRef.current;
         if (store !== null) clearDraft(store, sessionId, cleanId);
       }, [cleanId, pendingId, sessionId]);
-      const createNew = React40.useCallback((name) => {
+      const createNew = React41.useCallback((name) => {
         const created = createGraph(name);
         generation.current += 1;
         setLoading(false);
@@ -4062,10 +4255,10 @@ window.__ModuleLoader__.load({
         remember(created.id);
         return created;
       }, [remember]);
-      const setGraph = React40.useCallback((updater) => {
+      const setGraph = React41.useCallback((updater) => {
         setGraphState((current2) => current2 === null ? current2 : updater(current2));
       }, []);
-      const persist = React40.useCallback(async (candidate) => {
+      const persist = React41.useCallback(async (candidate) => {
         const handle = rpcRef.current;
         if (handle === void 0) return { ok: false, code: "NO_RPC", message: "ctx.connection.rpc is unavailable" };
         const gen = ++saveGeneration.current;
@@ -4092,30 +4285,30 @@ window.__ModuleLoader__.load({
         }
         return { ok: true, graph: saved, isNew: result.value.isNew };
       }, [sessionId, remember]);
-      const save = React40.useCallback((candidate) => {
+      const save = React41.useCallback((candidate) => {
         const g = candidate ?? currentRef.current;
         if (g === null) return Promise.resolve({ ok: false, code: "NO_GRAPH", message: "no graph is open" });
         return persist(g);
       }, [persist]);
-      const saveAs = React40.useCallback((candidate) => {
+      const saveAs = React41.useCallback((candidate) => {
         const g = candidate ?? currentRef.current;
         if (g === null) return Promise.resolve({ ok: false, code: "NO_GRAPH", message: "no graph is open" });
         const taken = summaries.map((item) => item.name);
         return persist(duplicateGraph(g, copyName(g.name, "\u526F\u672C", taken)));
       }, [persist, summaries]);
-      const restoreGraph = React40.useCallback((next) => {
+      const restoreGraph = React41.useCallback((next) => {
         setGraphState(next);
       }, []);
-      const pendingRef = React40.useRef(pendingDraft);
+      const pendingRef = React41.useRef(pendingDraft);
       pendingRef.current = pendingDraft;
-      const restorePendingDraft = React40.useCallback(() => {
+      const restorePendingDraft = React41.useCallback(() => {
         const current2 = pendingRef.current;
         if (current2 === null) return;
         savedRef.current = current2.graph;
         setGraphState(current2.draft.graph);
         setPendingDraft(null);
       }, []);
-      const discardPendingDraft = React40.useCallback(() => {
+      const discardPendingDraft = React41.useCallback(() => {
         const current2 = pendingRef.current;
         if (current2 !== null) {
           const store = storageRef.current;
@@ -4123,7 +4316,7 @@ window.__ModuleLoader__.load({
         }
         setPendingDraft(null);
       }, [sessionId]);
-      const discardCurrentDraft = React40.useCallback(() => {
+      const discardCurrentDraft = React41.useCallback(() => {
         const g = currentRef.current;
         const store = storageRef.current;
         if (g !== null && store !== null) clearDraft(store, sessionId, g.id);
@@ -4198,15 +4391,15 @@ window.__ModuleLoader__.load({
       const graphId = state.graph?.id ?? null;
       const selection = useSelection(graphId);
       const current = selection.selection;
-      const currentRef = React41.useRef(current);
+      const currentRef = React42.useRef(current);
       currentRef.current = current;
       const resetCamera = camera.reset;
-      React41.useEffect(() => {
+      React42.useEffect(() => {
         resetCamera();
         void finishLinkDrag();
       }, [graphId, resetCamera, finishLinkDrag]);
       const dirty = state.dirty;
-      React41.useEffect(() => {
+      React42.useEffect(() => {
         if (!dirty) return void 0;
         const onBeforeUnload = (event) => {
           event.preventDefault();
@@ -4215,19 +4408,19 @@ window.__ModuleLoader__.load({
         window.addEventListener("beforeunload", onBeforeUnload);
         return () => window.removeEventListener("beforeunload", onBeforeUnload);
       }, [dirty]);
-      const [notice, setNotice] = React41.useState(null);
-      const [noticeTone, setNoticeTone] = React41.useState("error");
-      const [starting, setStarting] = React41.useState(false);
-      const startingRef = React41.useRef(false);
+      const [notice, setNotice] = React42.useState(null);
+      const [noticeTone, setNoticeTone] = React42.useState("error");
+      const [starting, setStarting] = React42.useState(false);
+      const startingRef = React42.useRef(false);
       const runState = useRun(rpc, sessionId, graphId);
       const childLive = useChildLive(sessionsList, sessionId, runState.run?.nodes ?? null, runState.now);
       const notify = (text, tone = "error") => {
         setNoticeTone(tone);
         setNotice(text);
       };
-      const nameInputRef = React41.useRef(null);
-      const titleFieldRef = React41.useRef(null);
-      const gestureStart = React41.useRef(null);
+      const nameInputRef = React42.useRef(null);
+      const titleFieldRef = React42.useRef(null);
+      const gestureStart = React42.useRef(null);
       const pickNode = (op) => {
         setNotice(null);
         if (pending.op === op) pending.cancel();
@@ -4296,9 +4489,9 @@ window.__ModuleLoader__.load({
         const mode = catalogMode(sessionsList?.getSnapshot().projectionsBySession[sessionId]?.values?.subagentCatalog, childSessionId);
         if (!openChildConversation(sidebarRight, sessionId, childSessionId, mode)) notify(t("openChild.failed"));
       };
-      const [flash, setFlash] = React41.useState(null);
-      const flashTimer = React41.useRef(void 0);
-      React41.useEffect(() => () => {
+      const [flash, setFlash] = React42.useState(null);
+      const flashTimer = React42.useRef(void 0);
+      React42.useEffect(() => () => {
         if (flashTimer.current !== void 0) clearTimeout(flashTimer.current);
       }, []);
       const flashOnce = (nodeId) => {
@@ -4346,6 +4539,18 @@ window.__ModuleLoader__.load({
         setNotice(null);
         await state.open(id);
       };
+      const [importDialog, setImportDialog] = React42.useState(false);
+      const saveImport = async (graph) => {
+        if (rpc === void 0) return { ok: false, message: t("error.load", { message: "rpc" }) };
+        const result = await graphApi.save(rpc, graph);
+        if (!result.ok) return { ok: false, message: result.message };
+        setImportDialog(false);
+        await state.reload();
+        setNotice(null);
+        await state.open(result.value.graph.id);
+        notify(t("import.done", { name: result.value.graph.name }), "ok");
+        return { ok: true, graph: result.value.graph };
+      };
       const reportSave = (outcome) => {
         if (!outcome.ok && !("superseded" in outcome && outcome.superseded)) notify(t("save.failed", { message: outcome.message }));
       };
@@ -4357,7 +4562,7 @@ window.__ModuleLoader__.load({
         let value = "";
         const picked = await confirmDialog.confirm({
           title: t("rename.title"),
-          body: /* @__PURE__ */ React41.createElement(NamePrompt, { initial: "", placeholder: untitled, ariaLabel: t("graph.name"), onValue: (next) => {
+          body: /* @__PURE__ */ React42.createElement(NamePrompt, { initial: "", placeholder: untitled, ariaLabel: t("graph.name"), onValue: (next) => {
             value = next;
           } }),
           confirmLabel: t("rename.confirm"),
@@ -4391,10 +4596,10 @@ window.__ModuleLoader__.load({
       const runLive = liveRun !== null && (liveRun.status === "running" || liveRun.status === "paused");
       const sessionActive = sessionRun !== null && (sessionRun.status === "running" || sessionRun.status === "paused");
       const runDisabledReason = state.graph === null ? t("run.disabled.noGraph") : issues.length > 0 ? t("run.disabled.issues", { reason: issueText(issues[0], state.graph, t) }) : starting ? t("run.starting") : sessionActive ? sessionRun.status === "paused" ? t("run.disabled.paused") : t("run.disabled.running") : null;
-      const [runDialog, setRunDialog] = React41.useState(false);
+      const [runDialog, setRunDialog] = React42.useState(false);
       const toolbarModels = useModelOptions(remote);
-      const [chainDialog, setChainDialog] = React41.useState(false);
-      const [defaultChain, setDefaultChain] = React41.useState(null);
+      const [chainDialog, setChainDialog] = React42.useState(false);
+      const [defaultChain, setDefaultChain] = React42.useState(null);
       const openChainEditor = async () => {
         if (state.graph === null) return;
         setChainDialog(true);
@@ -4415,7 +4620,7 @@ window.__ModuleLoader__.load({
         setChainDialog(false);
         notify(t("chain.resetDone"), "ok");
       };
-      const stoppedId = React41.useRef(null);
+      const stoppedId = React42.useRef(null);
       const run = () => {
         if (runDisabledReason !== null || state.current() === null) return;
         setRunDialog(true);
@@ -4483,11 +4688,11 @@ window.__ModuleLoader__.load({
       const runHint = sessionActive ? liveRun === null ? t("run.hint.otherGraph") : liveRun.status === "paused" ? t("run.hint.paused") : t("run.hint.running") : liveRun === null ? void 0 : t("run.hint.finished");
       const hint = runLive ? void 0 : link.active ? t(linkPickup === null ? "status.hintLink" : "status.hintRelink") : pending.op === null ? current.edge !== null ? t("status.selectedEdge") : void 0 : t("status.hintPending", { name: t(`op.${pending.op}`) });
       const draft = state.pendingDraft;
-      const [resultRun, setResultRun] = React41.useState(null);
+      const [resultRun, setResultRun] = React42.useState(null);
       const waiting = waitingNodes(liveRun, state.graph);
-      const [dismissed, setDismissed] = React41.useState({});
-      const [answerBusy, setAnswerBusy] = React41.useState(false);
-      const [answerError, setAnswerError] = React41.useState(void 0);
+      const [dismissed, setDismissed] = React42.useState({});
+      const [answerBusy, setAnswerBusy] = React42.useState(false);
+      const [answerError, setAnswerError] = React42.useState(void 0);
       const openDecisions = waiting.filter((item) => (dismissed[item.nodeId] ?? -1) < item.record.escalations.length);
       const answerDecision = async (nodeId, answer) => {
         if (rpc === void 0 || liveRun === null) return;
@@ -4508,19 +4713,19 @@ window.__ModuleLoader__.load({
       const closeDecisions = () => {
         for (const item of openDecisions) setDismissed((all) => ({ ...all, [item.nodeId]: item.record.escalations.length }));
       };
-      const lastLiveId = React41.useRef(null);
-      const [announced, setAnnounced] = React41.useState(() => /* @__PURE__ */ new Set());
+      const lastLiveId = React42.useRef(null);
+      const [announced, setAnnounced] = React42.useState(() => /* @__PURE__ */ new Set());
       const previousLiveId = lastLiveId.current;
       if (runLive && liveRun !== null) lastLiveId.current = liveRun.id;
       const justFinished = !runLive && liveRun !== null && liveRun.id === previousLiveId && liveRun.id !== stoppedId.current && !announced.has(liveRun.id) ? liveRun : null;
-      React41.useEffect(() => {
+      React42.useEffect(() => {
         if (justFinished !== null) {
           lastLiveId.current = null;
           setAnnounced((all) => new Set(all).add(justFinished.id));
           setResultRun(justFinished);
         }
       }, [justFinished]);
-      return /* @__PURE__ */ React41.createElement(React41.Fragment, null, /* @__PURE__ */ React41.createElement(Style, { css: VIEW_CSS }), /* @__PURE__ */ React41.createElement(Style, { css: AN_CSS }), /* @__PURE__ */ React41.createElement("div", { className: "an-view", "data-conversation-composer-overlay": "", "data-ai-node-view": VIEW_REV }, /* @__PURE__ */ React41.createElement("div", { className: "an-toolbar" }, /* @__PURE__ */ React41.createElement(
+      return /* @__PURE__ */ React42.createElement(React42.Fragment, null, /* @__PURE__ */ React42.createElement(Style, { css: VIEW_CSS }), /* @__PURE__ */ React42.createElement(Style, { css: AN_CSS }), /* @__PURE__ */ React42.createElement("div", { className: "an-view", "data-conversation-composer-overlay": "", "data-ai-node-view": VIEW_REV }, /* @__PURE__ */ React42.createElement("div", { className: "an-toolbar" }, /* @__PURE__ */ React42.createElement(
         TextInput,
         {
           ariaLabel: t("graph.name"),
@@ -4530,9 +4735,9 @@ window.__ModuleLoader__.load({
           placeholder: t("graph.untitled"),
           disabled: state.graph === null,
           onChange: rename,
-          trailing: /* @__PURE__ */ React41.createElement("span", { className: "an-name-flag" }, t("graph.name"))
+          trailing: /* @__PURE__ */ React42.createElement("span", { className: "an-name-flag" }, t("graph.name"))
         }
-      ), /* @__PURE__ */ React41.createElement(
+      ), /* @__PURE__ */ React42.createElement(
         GraphPicker,
         {
           summaries: state.summaries,
@@ -4543,10 +4748,11 @@ window.__ModuleLoader__.load({
           error: state.error,
           onOpen: (id) => void openGraph(id),
           onCreate: () => void newGraph(),
+          onImport: () => setImportDialog(true),
           onRetry: () => void state.reload(),
           t
         }
-      ), /* @__PURE__ */ React41.createElement("span", { className: "an-toolbar-spacer" }), /* @__PURE__ */ React41.createElement(Button, { disabled: !state.dirty || state.graph === null || state.saving, onClick: () => void save() }, state.saving ? t("picker.loading") : t("save.label")), /* @__PURE__ */ React41.createElement(Button, { disabled: state.graph === null || state.saving, onClick: () => void saveAs() }, t("saveAs.label")), /* @__PURE__ */ React41.createElement(Button, { className: "an-btn--ghost", disabled: state.graph === null, onClick: () => void openChainEditor(), data: { "data-ai-node-open-chain": state.graph?.chain === void 0 ? "default" : "custom" } }, t("chain.title"), state.graph?.chain === void 0 ? "" : " \u2022"), /* @__PURE__ */ React41.createElement(Tooltip, { text: runDisabledReason ?? "" }, /* @__PURE__ */ React41.createElement(Button, { className: "an-btn--run", disabled: runDisabledReason !== null, onClick: run, data: { "data-run-state": liveRun?.status ?? (sessionActive ? "other-graph" : "idle") } }, liveRun === null ? t("run.label") : liveRun.status === "done" || liveRun.status === "failed" || liveRun.status === "stopped" ? t("run.again") : t("run.label")))), /* @__PURE__ */ React41.createElement("div", { className: "an-body" }, /* @__PURE__ */ React41.createElement(Palette, { pendingOp: pending.op, onPick: pickNode, t }), /* @__PURE__ */ React41.createElement(
+      ), /* @__PURE__ */ React42.createElement("span", { className: "an-toolbar-spacer" }), /* @__PURE__ */ React42.createElement(Button, { disabled: !state.dirty || state.graph === null || state.saving, onClick: () => void save() }, state.saving ? t("picker.loading") : t("save.label")), /* @__PURE__ */ React42.createElement(Button, { disabled: state.graph === null || state.saving, onClick: () => void saveAs() }, t("saveAs.label")), /* @__PURE__ */ React42.createElement(Button, { className: "an-btn--ghost", disabled: state.graph === null, onClick: () => void openChainEditor(), data: { "data-ai-node-open-chain": state.graph?.chain === void 0 ? "default" : "custom" } }, t("chain.title"), state.graph?.chain === void 0 ? "" : " \u2022"), /* @__PURE__ */ React42.createElement(Tooltip, { text: runDisabledReason ?? "" }, /* @__PURE__ */ React42.createElement(Button, { className: "an-btn--run", disabled: runDisabledReason !== null, onClick: run, data: { "data-run-state": liveRun?.status ?? (sessionActive ? "other-graph" : "idle") } }, liveRun === null ? t("run.label") : liveRun.status === "done" || liveRun.status === "failed" || liveRun.status === "stopped" ? t("run.again") : t("run.label")))), /* @__PURE__ */ React42.createElement("div", { className: "an-body" }, /* @__PURE__ */ React42.createElement(Palette, { pendingOp: pending.op, onPick: pickNode, t }), /* @__PURE__ */ React42.createElement(
         GraphCanvas,
         {
           graph: state.graph,
@@ -4567,7 +4773,7 @@ window.__ModuleLoader__.load({
           now: runState.now,
           t
         }
-      ), /* @__PURE__ */ React41.createElement(PropertyPanel, { graph: state.graph, selection: current, remote, run: liveRun, titleInputRef: titleFieldRef, onOpenChild: openNode, onOpenSession: openSession, onPatchNode: patchNode, onPatchArgs: patchArgs, onRemoveEdge: removeEdgeById, t })), /* @__PURE__ */ React41.createElement(
+      ), /* @__PURE__ */ React42.createElement(PropertyPanel, { graph: state.graph, selection: current, remote, run: liveRun, titleInputRef: titleFieldRef, onOpenChild: openNode, onOpenSession: openSession, onPatchNode: patchNode, onPatchArgs: patchArgs, onRemoveEdge: removeEdgeById, t })), /* @__PURE__ */ React42.createElement(
         StatusBar,
         {
           graph: state.graph,
@@ -4585,7 +4791,7 @@ window.__ModuleLoader__.load({
           onResume: liveRun?.status === "paused" ? () => void resumeRun() : void 0,
           t
         }
-      ), confirmDialog.dialog, chainDialog && state.graph !== null && defaultChain !== null ? /* @__PURE__ */ React41.createElement(
+      ), confirmDialog.dialog, importDialog ? /* @__PURE__ */ React42.createElement(ImportDialog, { onSave: saveImport, onClose: () => setImportDialog(false), t }) : null, chainDialog && state.graph !== null && defaultChain !== null ? /* @__PURE__ */ React42.createElement(
         ChainEditor,
         {
           key: state.graph.id,
@@ -4597,7 +4803,7 @@ window.__ModuleLoader__.load({
           onClose: () => setChainDialog(false),
           t
         }
-      ) : null, runDialog && state.graph !== null ? /* @__PURE__ */ React41.createElement(RunDialog, { graph: state.graph, onStart: (inputs) => void startRun(inputs), onCancel: () => setRunDialog(false), t }) : null, resultRun !== null && state.graph !== null ? /* @__PURE__ */ React41.createElement(RunResultDialog, { key: resultRun.id, graph: state.graph, run: resultRun, onClose: () => setResultRun(null), t }) : null, openDecisions.length > 0 && !runDialog ? /* @__PURE__ */ React41.createElement(
+      ) : null, runDialog && state.graph !== null ? /* @__PURE__ */ React42.createElement(RunDialog, { graph: state.graph, onStart: (inputs) => void startRun(inputs), onCancel: () => setRunDialog(false), t }) : null, resultRun !== null && state.graph !== null ? /* @__PURE__ */ React42.createElement(RunResultDialog, { key: resultRun.id, graph: state.graph, run: resultRun, onClose: () => setResultRun(null), t }) : null, openDecisions.length > 0 && !runDialog ? /* @__PURE__ */ React42.createElement(
         DecisionDialog,
         {
           items: openDecisions.map((item) => ({ nodeId: item.nodeId, nodeTitle: item.node.title.trim() || t(`op.${item.node.op}`), record: item.record })),
@@ -4608,7 +4814,7 @@ window.__ModuleLoader__.load({
           onClose: closeDecisions,
           t
         }
-      ) : null, draft === null ? null : /* @__PURE__ */ React41.createElement(
+      ) : null, draft === null ? null : /* @__PURE__ */ React42.createElement(
         Modal,
         {
           title: t("draft.restore.title"),
@@ -4622,8 +4828,8 @@ window.__ModuleLoader__.load({
       )));
     }
     function NamePrompt({ initial, placeholder, ariaLabel, onValue }) {
-      const [value, setValue] = React41.useState(initial);
-      return /* @__PURE__ */ React41.createElement(
+      const [value, setValue] = React42.useState(initial);
+      return /* @__PURE__ */ React42.createElement(
         "input",
         {
           type: "text",

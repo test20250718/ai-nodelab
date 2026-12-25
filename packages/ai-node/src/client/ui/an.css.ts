@@ -26,6 +26,7 @@ export const AN_CSS = `
 }
 .an-input { height: 26px; }
 .an-textarea { min-height: 56px; line-height: 18px; resize: vertical; }
+.an-textarea--mono { font-family: var(--ds-font-family-code, monospace); }
 .an-select { height: 26px; padding: 0 4px; }
 .an-input:focus-visible,
 .an-textarea:focus-visible,

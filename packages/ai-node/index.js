@@ -611,6 +611,161 @@ function parseChain(raw) {
   return validateChain(chain).length === 0 ? chain : void 0;
 }
 
+// ../graph-model/src/formatGuide.ts
+var FIELD_DOCS = {
+  input: [
+    { name: "value", type: "string", doc: "\u9ED8\u8BA4\u503C\uFF08\u8FD0\u884C\u524D\u7528\u6237\u53EF\u5728\u8FD0\u884C\u5BF9\u8BDD\u6846\u91CC\u6539\uFF09" },
+    { name: "placeholder", type: "string", doc: "\u8F93\u5165\u6846\u5360\u4F4D\u63D0\u793A" }
+  ],
+  agent: [
+    { name: "role", type: "string", doc: "\u7CFB\u7EDF\u63D0\u793A\u524D\u5BFC\uFF08\u4EBA\u8BBE\uFF09", required: true },
+    { name: "task", type: "string", doc: "\u4EFB\u52A1\u63D0\u793A\u8BCD\u6A21\u677F\uFF1B\u7528 {{nX}} \u5F15\u7528\u4E0A\u6E38\u8282\u70B9\u7684\u4EA7\u51FA\uFF0C\u53EA\u80FD\u5F15\u7528\u76F4\u63A5\u4E0A\u6E38", required: true },
+    { name: "model", type: "string", doc: '\u6A21\u578B id\uFF1B"" = \u7EE7\u627F\u7F16\u6392\u4F1A\u8BDD\u7684\u6A21\u578B' },
+    { name: "preset", type: "string", doc: '\u5DE5\u5177\u96C6\uFF08agent preset\uFF09id\uFF1B"" = \u7EE7\u627F' },
+    { name: "parallelSafe", type: "boolean", doc: "true \u65F6\u53EF\u4E0E\u540C\u5C42\u5176\u5B83 parallelSafe \u8282\u70B9\u5E76\u884C\u8FD0\u884C\uFF08\u53EA\u8BFB\u4EFB\u52A1\u624D\u8BBE true\uFF09" },
+    { name: "budget", type: "object", doc: "{ maxSteps, maxTokens, timeoutMs } \u9884\u7B97\uFF1B\u8D85\u9650\u81EA\u52A8\u4E0A\u62A5\u5230\u5192\u6CE1\u94FE\u3002maxTokens \u2264 65536" },
+    { name: "supervisor", type: "object", doc: "{ enabled, model, notes }\uFF1A\u4E0A\u62A5\u65F6\u662F\u5426\u5148\u7531 AI \u76D1\u7763\u8005\u88C1\u51B3\uFF08\u9ED8\u8BA4 false\uFF0C\u76F4\u63A5\u5192\u6CE1\u7ED9\u4EBA\uFF09" }
+  ],
+  output: [
+    { name: "template", type: "string", doc: '\u6C47\u603B\u6A21\u677F\uFF1B"" = \u6309\u4E0A\u6E38\u987A\u5E8F\u62FC\u63A5\u3002\u53EF\u7528 {{nX}}' }
+  ],
+  note: [
+    { name: "text", type: "string", doc: "\u5907\u6CE8\u5185\u5BB9\uFF08\u753B\u5E03\u6279\u6CE8\uFF0C\u4E0D\u6267\u884C\uFF09" }
+  ]
+};
+var FORMAT_EXAMPLE = {
+  schema: "ai-node.graph/1",
+  name: "\u793A\u4F8B\uFF1A\u7FFB\u8BD1\u5E76\u6DA6\u8272",
+  nodes: [
+    { id: "n1", op: "input", pos: [0, 40], title: "\u539F\u6587", args: { value: "", placeholder: "\u8981\u7FFB\u8BD1\u7684\u6587\u672C" } },
+    { id: "n2", op: "agent", pos: [226, 40], title: "\u7FFB\u8BD1", args: { role: "\u4F60\u662F\u8D44\u6DF1\u8BD1\u8005\u3002", task: "\u628A {{n1}} \u7FFB\u8BD1\u6210\u82F1\u6587\uFF0C\u4FDD\u6301\u539F\u610F\u3002" } },
+    { id: "n3", op: "agent", pos: [452, 40], title: "\u6DA6\u8272", args: { role: "\u4F60\u662F\u82F1\u6587\u7F16\u8F91\u3002", task: "\u6DA6\u8272 {{n2}}\uFF0C\u4F7F\u5176\u81EA\u7136\u6D41\u7545\u3002" } },
+    { id: "n4", op: "output", pos: [678, 40], title: "\u7ED3\u679C", args: { template: "{{n3}}" } }
+  ],
+  edges: [
+    { id: "e1", from: "n1", to: "n2" },
+    { id: "e2", from: "n2", to: "n3" },
+    { id: "e3", from: "n3", to: "n4" }
+  ]
+};
+function formatGuide() {
+  const lines = [
+    "# \u8282\u70B9\u56FE\u683C\u5F0F\uFF08ai-node.graph/1\uFF09",
+    "",
+    "\u4E00\u5F20\u56FE = \u4E00\u4E2A JSON \u5BF9\u8C61\uFF1A`{ schema, name, nodes[], edges[], chain? }`\u3002",
+    '- `schema` \u56FA\u5B9A\u4E3A `"ai-node.graph/1"`\u3002',
+    "- `nodes[]`\uFF1A\u6BCF\u4E2A\u8282\u70B9 `{ id, op, pos: [x, y], title, args }`\u3002`id` \u7528 `n1, n2, \u2026`\uFF08\u5B57\u7B26\u4E32\uFF09\u3002`pos` \u662F\u753B\u5E03\u5750\u6807\uFF1B\u7559 `[0,0]` \u6216\u91CD\u53E0\u4E5F\u884C\uFF0C\u4FDD\u5B58\u65F6\u4F1A\u81EA\u52A8\u5206\u5C42\u5E03\u5C40\u3002",
+    "- `edges[]`\uFF1A`{ id, from, to }`\uFF0C`id` \u7528 `e1, e2, \u2026`\uFF1B`from` \u5FC5\u987B\u662F\u6709\u8F93\u51FA\u7684\u8282\u70B9\uFF0C`to` \u5FC5\u987B\u80FD\u63A5\u6536\u8F93\u5165\u3002\u4E0D\u80FD\u6210\u73AF\u3002",
+    "- `chain`\uFF08\u53EF\u9009\uFF09\uFF1A\u8FD9\u5F20\u56FE\u7684\u5192\u6CE1\u94FE\u8986\u76D6\uFF1B\u4E0D\u5199\u5C31\u7528\u5168\u5C40\u9ED8\u8BA4\u3002\u4E00\u822C\u4E0D\u7528\u5199\u3002",
+    "",
+    "## \u8282\u70B9\u7C7B\u578B\uFF08op\uFF09\u4E0E args"
+  ];
+  for (const op of NODE_OPS) {
+    const spec = NODE_CATALOG[op];
+    const ports = `${spec.minInputs === 0 ? "\u53EF\u65E0\u4E0A\u6E38" : `\u81F3\u5C11 ${spec.minInputs} \u4E2A\u4E0A\u6E38`}${spec.maxInputs === null ? "" : `\uFF0C\u81F3\u591A ${spec.maxInputs} \u4E2A`}${spec.hasOutput ? "\uFF1B\u6709\u4EA7\u51FA\u53EF\u4F9B\u4E0B\u6E38\u5F15\u7528" : "\uFF1B\u65E0\u4EA7\u51FA"}`;
+    lines.push(`### \`${op}\` \u2014 ${spec.label}\uFF08${ports}\uFF09`);
+    for (const field of FIELD_DOCS[op]) {
+      lines.push(`- \`${field.name}\` (${field.type})${field.required === true ? " **\u5FC5\u586B**" : ""}\uFF1A${field.doc}`);
+    }
+  }
+  lines.push(
+    "",
+    "## \u89C4\u5219",
+    "- \u5FC5\u987B\u81F3\u5C11\u6709\u4E00\u4E2A `output` \u8282\u70B9\uFF1B\u6BCF\u4E2A `agent` \u5FC5\u987B\u6709 `role` \u548C `task`\uFF1B\u5B64\u7ACB\u7684 agent\uFF08\u65E0\u4E0A\u6E38\u4E5F\u65E0\u4E0B\u6E38\uFF09\u4E0D\u5141\u8BB8\u3002",
+    "- `{{nX}}` \u53EA\u80FD\u5F15\u7528**\u76F4\u63A5\u4E0A\u6E38**\u8282\u70B9\u7684\u4EA7\u51FA\uFF1B\u5F15\u7528\u4E0B\u6E38\u6216\u4E0D\u5B58\u5728\u7684\u8282\u70B9\u4F1A\u6821\u9A8C\u5931\u8D25\u3002",
+    "- `agent` \u7684 `task` \u91CC\u5F15\u7528\u4E0A\u6E38\u662F\u628A\u4E0A\u6E38\u4EA7\u51FA\u62FC\u8FDB\u63D0\u793A\u8BCD\uFF1B\u4E0D\u5199\u5F15\u7528\u5219\u8BE5 agent \u770B\u4E0D\u5230\u4E0A\u6E38\u3002",
+    "- \u56FE\u5728**\u7528\u6237\u70B9\u300C\u8FD0\u884C\u300D\u65F6**\u624D\u4F1A\u6267\u884C\uFF1B\u4FDD\u5B58\u53EA\u662F\u5B58\u6570\u636E\u3002",
+    "",
+    "## \u6700\u5C0F\u53EF\u8FD0\u884C\u793A\u4F8B",
+    "```json",
+    JSON.stringify(FORMAT_EXAMPLE, null, 2),
+    "```",
+    "",
+    "## \u8BBE\u8BA1\u4E00\u5F20\u56FE\u7684\u5EFA\u8BAE",
+    "- \u7528 `input` \u627F\u63A5\u7528\u6237\u6BCF\u6B21\u8FD0\u884C\u8981\u6539\u7684\u5185\u5BB9\uFF1B\u56FA\u5B9A\u7684\u80CC\u666F\u77E5\u8BC6\u76F4\u63A5\u5199\u8FDB agent \u7684 `task` \u6216 `role`\u3002",
+    '- \u4E00\u4E2A agent \u53EA\u505A\u4E00\u4EF6\u4E8B\uFF1B\u628A"\u5206\u6790 / \u51B3\u7B56 / \u6267\u884C / \u5BA1\u6821"\u62C6\u6210\u4E32\u8054\u7684\u8282\u70B9\uFF0C\u6BD4\u4E00\u4E2A\u5927\u8282\u70B9\u7A33\u3002',
+    '- \u9700\u8981\u4EBA\u62CD\u677F\u7684\u8282\u70B9\uFF0C\u5728 `task` \u91CC\u660E\u786E\u5199"\u5148\u786E\u8BA4\u518D\u7EE7\u7EED"\u2014\u2014\u5B83\u4F1A\u901A\u8FC7\u5192\u6CE1\u94FE\u5F39\u7A97\u95EE\u4EBA\u3002',
+    "- \u5E76\u884C\u53EA\u5BF9\u53EA\u8BFB\u4EFB\u52A1\u6709\u610F\u4E49\uFF1A\u5206\u6790\u7C7B\u8282\u70B9\u53EF\u8BBE `parallelSafe: true`\u3002\u5199\u5165/\u4FEE\u6539\u7C7B\u8282\u70B9\u4FDD\u6301 false\u3002"
+  );
+  return lines.join("\n");
+}
+function needsLayout(nodes) {
+  const seen = /* @__PURE__ */ new Set();
+  for (const node of nodes) {
+    const key = `${node.pos[0]},${node.pos[1]}`;
+    if (seen.has(key)) return true;
+    seen.add(key);
+  }
+  return false;
+}
+
+// ../graph-model/src/layout.ts
+var LAYOUT_CARD_W = 178;
+var HEAD_H = 24;
+var ROW_H = 15;
+var PAD = 8;
+var LAYOUT_COLUMN_GAP = 48;
+var LAYOUT_ROW_GAP = 28;
+function cardHeight(node) {
+  const rows = specOf(node.op).summarize(node, 0).length;
+  return Math.max(HEAD_H + PAD, HEAD_H + PAD * 0.5 + rows * ROW_H + PAD);
+}
+function layoutGraph(graph, now = Date.now()) {
+  const plan = buildPlan(graph);
+  const byId = new Map(graph.nodes.map((node) => [node.id, node]));
+  const columns = plan.waves.map((wave) => wave.map((entry) => byId.get(entry.nodeId)).filter((n) => n !== void 0));
+  const columnHeights = columns.map((column) => column.reduce((sum, node) => sum + cardHeight(node) + LAYOUT_ROW_GAP, -LAYOUT_ROW_GAP));
+  const tallest = Math.max(0, ...columnHeights);
+  const pos = /* @__PURE__ */ new Map();
+  let x = 0;
+  columns.forEach((column, index) => {
+    const height = columnHeights[index] ?? 0;
+    let y = (tallest - height) / 2;
+    for (const node of column) {
+      pos.set(node.id, [x, y]);
+      y += cardHeight(node) + LAYOUT_ROW_GAP;
+    }
+    x += LAYOUT_CARD_W + LAYOUT_COLUMN_GAP;
+  });
+  const executable2 = graph.nodes.filter((node) => node.op !== "note");
+  const stacked = needsLayout(executable2);
+  for (const note of graph.nodes) {
+    if (note.op !== "note" || pos.has(note.id)) continue;
+    let anchorNode;
+    let offset = [0, 0];
+    if (!stacked && executable2.length > 0) {
+      let best = Number.POSITIVE_INFINITY;
+      for (const other of executable2) {
+        const dx = other.pos[0] - note.pos[0];
+        const dy = other.pos[1] - note.pos[1];
+        const d = dx * dx + dy * dy;
+        if (d < best) {
+          best = d;
+          anchorNode = other;
+          offset = [-dx, -dy];
+        }
+      }
+    } else {
+      anchorNode = executable2[0];
+      offset = [0, LAYOUT_ROW_GAP];
+    }
+    const anchor = anchorNode !== void 0 ? pos.get(anchorNode.id) : void 0;
+    if (anchor === void 0) {
+      pos.set(note.id, [0, tallest + LAYOUT_ROW_GAP]);
+      continue;
+    }
+    pos.set(note.id, [anchor[0] + offset[0], anchor[1] + (anchorNode !== void 0 ? cardHeight(anchorNode) : 0) + Math.max(LAYOUT_ROW_GAP, offset[1])]);
+  }
+  let changed = false;
+  const nodes = graph.nodes.map((node) => {
+    const next = pos.get(node.id);
+    if (next === void 0 || next[0] === node.pos[0] && next[1] === node.pos[1]) return node;
+    changed = true;
+    return { ...node, pos: next };
+  });
+  return changed ? { ...graph, nodes, updatedAt: now } : graph;
+}
+
 // src/host/dsh-modules.ts
 import { createRequire } from "node:module";
 import { pathToFileURL } from "node:url";
@@ -764,16 +919,23 @@ function readRecord(record) {
 
 // src/host/graph-tool.ts
 var GRAPH_TOOL_NAME = "ai_node_graph";
+var GRAPH_TOOL_DESCRIPTION = [
+  "Manage saved AI node graphs: workflows of AI agents wired as a DAG that the user runs from the node-graph view.",
+  'action "describe" returns the graph format (node types, args fields, rules) and a minimal runnable example \u2014 call it once before designing a graph.',
+  'action "list" returns summaries; "get" returns one graph by graphId;',
+  'action "save" creates or updates a graph object (schema ai-node.graph/1; unknown fields are normalised) and returns it with validation issues \u2014 fix the issues and save again until `issues` is empty. Node positions may be left as [0,0]: they are laid out automatically.',
+  'action "delete" removes a graph by graphId. Saving never runs the graph: the user runs it.'
+].join(" ");
 function makeGraphTool(getStore) {
   return {
     name: GRAPH_TOOL_NAME,
-    description: 'Manage saved AI node graphs (workflow definitions of AI agents wired as a DAG). action "list" returns summaries; "get" returns one graph by graphId; "save" creates or updates the graph object (schema ai-node.graph/1, leniently normalized) and returns it; "delete" removes it by graphId. Saving never runs the graph.',
+    description: GRAPH_TOOL_DESCRIPTION,
     parameters: {
       type: "object",
       properties: {
-        action: { type: "string", enum: ["list", "get", "save", "delete"], description: "Operation to perform." },
+        action: { type: "string", enum: ["describe", "list", "get", "save", "delete"], description: 'Operation to perform. Call "describe" first.' },
         graphId: { type: "string", description: "Graph id; required for get and delete." },
-        graph: { type: "object", description: "Full graph object; required for save." }
+        graph: { type: "object", description: 'The graph object to save; required for save. Shape: see action "describe".' }
       },
       required: ["action"]
     },
@@ -787,7 +949,9 @@ function makeGraphTool(getStore) {
     async execute(rawArgs) {
       const args = rawArgs;
       const store = getStore();
-      if (store === void 0) return { json: JSON.stringify({ ok: false, error: "STORE_UNAVAILABLE", message: "graph store is not open yet" }) };
+      const reply = (value) => ({ json: JSON.stringify(value) });
+      if (args.action === "describe") return reply({ ok: true, format: formatGuide() });
+      if (store === void 0) return reply({ ok: false, error: "STORE_UNAVAILABLE", message: "graph store is not open yet" });
       let outcome;
       try {
         switch (args.action) {
@@ -801,23 +965,30 @@ function makeGraphTool(getStore) {
           }
           case "save": {
             if (args.graph === void 0) {
-              outcome = { ok: false, error: "BAD_REQUEST", message: "save requires a graph object" };
+              outcome = { ok: false, error: "BAD_REQUEST", message: 'save requires a graph object (call action "describe" for its shape)' };
               break;
             }
-            const saved = await store.save(args.graph);
-            outcome = { ok: true, graph: saved, issues: validateGraph(saved) };
+            const toSave = needsLayout(args.graph.nodes ?? []) ? layoutGraph(args.graph) : args.graph;
+            const saved = await store.save(toSave);
+            const issues = validateGraph(saved);
+            outcome = {
+              ok: true,
+              graph: saved,
+              issues,
+              ...issues.length > 0 ? { hint: "Fix the issues and save again; the graph is stored but cannot run until `issues` is empty." } : {}
+            };
             break;
           }
           case "delete":
             outcome = await store.delete(String(args.graphId ?? "")) ? { ok: true } : { ok: false, error: "NOT_FOUND", message: `no graph ${args.graphId}` };
             break;
           default:
-            outcome = { ok: false, error: "BAD_REQUEST", message: `unknown action ${String(args.action)}` };
+            outcome = { ok: false, error: "BAD_REQUEST", message: `unknown action ${String(args.action)}; call action "describe" for the format` };
         }
       } catch (error) {
         outcome = { ok: false, error: "STORE_ERROR", message: String(error?.message ?? error) };
       }
-      return { json: JSON.stringify(outcome) };
+      return reply(outcome);
     }
   };
 }
