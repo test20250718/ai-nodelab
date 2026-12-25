@@ -69,10 +69,10 @@ window.__ModuleLoader__.load({
       "import.done": "\u5DF2\u5BFC\u5165\u300C{name}\u300D",
       "picker.retry": "\u91CD\u8BD5",
       "picker.loading": "\u52A0\u8F7D\u4E2D\u2026",
-      "error.load": "\u52A0\u8F7D\u56FE\u5931\u8D25\uFF1A{message}",
+      "error.load": "\u52A0\u8F7D\u5931\u8D25\uFF1A{message}",
       "canvas.aria": "\u8282\u70B9\u56FE\u753B\u5E03",
-      "canvas.noGraph": "\u65B0\u5EFA\u6216\u6253\u5F00\u4E00\u5F20\u56FE\uFF0C\u5F00\u59CB\u7F16\u6392",
-      "canvas.empty": "\u4ECE\u5DE6\u4FA7\u70B9\u9009\u8282\u70B9\u7C7B\u578B\uFF0C\u518D\u70B9\u51FB\u753B\u5E03\u653E\u7F6E",
+      "canvas.noGraph": "\u65B0\u5EFA\u4E00\u5F20\u56FE\uFF0C\u6216\u4ECE\u4E0A\u65B9\u4E0B\u62C9\u6253\u5F00\u4E00\u5F20",
+      "canvas.empty": "\u4ECE\u5DE6\u4FA7\u300C\u8282\u70B9\u300D\u9009\u4E00\u4E2A\u7C7B\u578B\uFF0C\u70B9\u753B\u5E03\u653E\u7F6E",
       "palette.title": "\u8282\u70B9",
       "palette.desc.input": "\u8FD0\u884C\u524D\u7531\u4F60\u586B\u5199\u7684\u503C",
       "palette.desc.agent": "\u5E26\u5DE5\u5177\u7684 AI \u5B50\u4EE3\u7406\u4F1A\u8BDD",
@@ -82,10 +82,18 @@ window.__ModuleLoader__.load({
       "op.agent": "AI \u4EE3\u7406",
       "op.output": "\u8F93\u51FA",
       "op.note": "\u5907\u6CE8",
+      "card.unsetRole": "\uFF08\u672A\u8BBE\u7F6E\u89D2\u8272\uFF09",
+      "card.unsetTask": "\uFF08\u672A\u8BBE\u7F6E\u4EFB\u52A1\uFF09",
+      "card.inheritModel": "\u7EE7\u627F\u6A21\u578B",
+      "card.unfilled": "\uFF08\u672A\u586B\u5199\uFF09",
+      "card.emptyNote": "\uFF08\u7A7A\u5907\u6CE8\uFF09",
+      "card.noUpstream": "\u6C47\u603B\u4E0A\u6E38\u4EA7\u51FA",
+      "card.outputCount": "\u6C47\u603B {count} \u4E2A\u4E0A\u6E38",
       "props.title": "\u5C5E\u6027",
-      "props.empty": "\u9009\u4E2D\u4E00\u4E2A\u8282\u70B9\u67E5\u770B\u5C5E\u6027",
+      "props.name": "\u540D\u79F0",
+      "props.empty": "\u70B9\u9009\u4E00\u4E2A\u8282\u70B9\u67E5\u770B\u548C\u7F16\u8F91\u5B83\u7684\u5C5E\u6027",
       "props.kbd.delete": "\u5220\u9664",
-      "props.kbd.escape": "\u53D6\u6D88",
+      "props.kbd.escape": "\u53D6\u6D88\u9009\u4E2D",
       "props.multiSelected": "\u5DF2\u9009\u4E2D {count} \u4E2A\u8282\u70B9\uFF0C\u663E\u793A\u4E3B\u9009\u8282\u70B9",
       "props.issues": "{count} \u4E2A\u95EE\u9898",
       "props.agent.role": "\u89D2\u8272",
@@ -107,10 +115,10 @@ window.__ModuleLoader__.load({
       "props.agent.timeoutMinutes": "\u8D85\u65F6\uFF08\u5206\u949F\uFF09",
       "props.agent.parallel": "\u5E76\u884C",
       "props.agent.parallelSafe": "\u53EA\u8BFB\u5B89\u5168",
-      "props.agent.parallelHint": "\u53EA\u8BFB\u5B89\u5168\u7684\u8282\u70B9\u5141\u8BB8\u4E0E\u540C\u4E00\u6CE2\u6B21\u7684\u5176\u5B83\u8282\u70B9\u540C\u65F6\u8FD0\u884C",
+      "props.agent.parallelHint": "\u6253\u5F00\u540E\uFF0C\u8FD9\u4E2A\u8282\u70B9\u53EF\u4EE5\u548C\u4E0E\u5B83\u4E92\u4E0D\u4F9D\u8D56\u7684\u8282\u70B9\u540C\u65F6\u8FD0\u884C",
       "props.supervisor.section": "\u76D1\u7763\u8005\uFF08\u8FD9\u4E2A\u8282\u70B9\u4E0A\u62A5\u65F6\u5148\u7531 AI \u88C1\u51B3\uFF09",
       "props.supervisor.enable": "\u542F\u7528\u76D1\u7763\u8005",
-      "props.supervisor.enableHint": "\u9ED8\u8BA4\u5173\u95ED\uFF1A\u8282\u70B9\u4E0A\u62A5\u65F6\u76F4\u63A5\u5192\u6CE1\u7ED9\u4F60\u3002\u6253\u5F00\u540E\uFF0C\u5148\u7531\u4E00\u4E2A\u53EA\u770B\u5230\u4E0A\u62A5\u5305\u7684 AI \u76D1\u7763\u8005\u51B3\u5B9A\u7ED9\u6307\u5BFC\u3001\u6362\u914D\u7F6E\uFF0C\u8FD8\u662F\u4EA4\u7ED9\u4F60\u3002",
+      "props.supervisor.enableHint": "\u9ED8\u8BA4\u5173\u95ED\uFF1A\u8282\u70B9\u4E0A\u62A5\u65F6\u76F4\u63A5\u4EA4\u7ED9\u4F60\u3002\u6253\u5F00\u540E\uFF0C\u5148\u7531\u4E00\u4E2A\u53EA\u770B\u5230\u4E0A\u62A5\u5185\u5BB9\u7684 AI \u76D1\u7763\u8005\u51B3\u5B9A\u7ED9\u6307\u5BFC\u3001\u6362\u914D\u7F6E\uFF0C\u8FD8\u662F\u4EA4\u7ED9\u4F60\u3002",
       "props.supervisor.offHint": "\u672A\u542F\u7528\u2014\u2014\u8FD9\u4E2A\u8282\u70B9\u4E0A\u62A5\u65F6\u76F4\u63A5\u5192\u6CE1\u7ED9\u4F60\uFF0C\u4E0D\u7ECF\u8FC7\u76D1\u7763\u8005\u3002",
       "props.supervisor.model": "\u76D1\u7763\u8005\u6A21\u578B",
       "props.supervisor.modelChain": "\u8DDF\u968F\u5192\u6CE1\u94FE / \u4F1A\u8BDD\u9ED8\u8BA4",
@@ -144,12 +152,14 @@ window.__ModuleLoader__.load({
       "run.resume": "\u7EE7\u7EED",
       "run.pause.failed": "\u6682\u505C\u5931\u8D25\uFF1A{reason}",
       "run.resume.failed": "\u7EE7\u7EED\u5931\u8D25\uFF1A{reason}",
-      "run.hint.paused": "\u8FD0\u884C\u5DF2\u6682\u505C\uFF1A\u5B50\u4EE3\u7406\u5DF2\u4E2D\u65AD\uFF0C\u8282\u70B9\u4FDD\u7559\u72B6\u6001\uFF1B\u70B9\u300C\u7EE7\u7EED\u300D\u4F1A\u91CD\u8DD1\u88AB\u4E2D\u65AD\u7684\u8282\u70B9\uFF08\u5DF2\u5B8C\u6210\u7684\u4FDD\u7559\uFF09",
+      "run.hint.paused": "\u5DF2\u6682\u505C\uFF1A\u70B9\u300C\u7EE7\u7EED\u300D\u4F1A\u91CD\u8DD1\u88AB\u4E2D\u65AD\u7684\u8282\u70B9\uFF08\u5DF2\u5B8C\u6210\u7684\u4FDD\u7559\uFF09",
       "run.dialog.title": "\u8FD0\u884C\u300C{name}\u300D",
       "run.dialog.start": "\u5F00\u59CB",
+      "run.dialog.noInputs": "\u8FD9\u5F20\u56FE\u6CA1\u6709\u8F93\u5165\u8282\u70B9\uFF0C\u70B9\u300C\u5F00\u59CB\u300D\u76F4\u63A5\u8FD0\u884C\u3002",
+      "run.dialog.valuesNote": "\u8FD9\u91CC\u586B\u7684\u503C\u4F1A\u4FDD\u5B58\u4E3A\u5BF9\u5E94\u8F93\u5165\u8282\u70B9\u7684\u9ED8\u8BA4\u503C\u3002",
       "run.progress": "{status} {done}/{total}",
       "run.progress.waiting": "{count} \u4E2A\u5F85\u51B3\u7B56",
-      "run.progress.escalated": "{count} \u4E2A\u5DF2\u5192\u6CE1",
+      "run.progress.escalated": "{count} \u4E2A\u5DF2\u4E0A\u62A5",
       "run.progress.failed": "{count} \u4E2A\u5931\u8D25",
       "run.status.running": "\u8FD0\u884C\u4E2D",
       "run.status.paused": "\u5DF2\u6682\u505C",
@@ -164,39 +174,39 @@ window.__ModuleLoader__.load({
       "run.result.note.stopped": "\u8FD0\u884C\u88AB\u505C\u6B62\uFF0C\u4E0B\u9762\u7684\u4EA7\u51FA\u4E0D\u5B8C\u6574\u3002",
       "run.result.others": "\u5404\u8282\u70B9\u7684\u4EA7\u51FA\uFF08{count}\uFF09",
       "result.budget": "\u9884\u7B97\u7528\u91CF\uFF1A{steps} \u6B65 \xB7 {elapsed}",
-      "decision.budgetNote": "\u8FD9\u662F\u8282\u70B9\u8017\u5C3D\u9884\u7B97\u540E\u7531\u7CFB\u7EDF\u81EA\u52A8\u4E0A\u62A5\u7684\uFF0C\u4E0D\u662F\u5B83\u4E3B\u52A8\u8BF7\u793A\u3002\u4F60\u53EF\u4EE5\u653E\u5BBD\u9884\u7B97\u540E\u8BA9\u5B83\u7EE7\u7EED\uFF0C\u6216\u76F4\u63A5\u7ED9\u6307\u793A\u3002",
-      "run.hint.running": "\u8282\u70B9\u6309\u987A\u5E8F\u8FD0\u884C\uFF1B\u53CC\u51FB\u5DF2\u5B8C\u6210\u7684\u8282\u70B9\u53EF\u6253\u5F00\u5176\u5BF9\u8BDD\uFF08S4-3\uFF09",
+      "decision.budgetNote": "\u8FD9\u4E2A\u8282\u70B9\u662F\u56E0\u4E3A\u7528\u5B8C\u9884\u7B97\u88AB\u7CFB\u7EDF\u81EA\u52A8\u4E0A\u62A5\u7684\uFF0C\u4E0D\u662F\u5B83\u4E3B\u52A8\u8BF7\u793A\u3002\u4F60\u53EF\u4EE5\u653E\u5BBD\u9884\u7B97\u540E\u8BA9\u5B83\u7EE7\u7EED\uFF0C\u6216\u76F4\u63A5\u7ED9\u6307\u793A\u3002",
+      "run.hint.running": "\u8282\u70B9\u6309\u987A\u5E8F\u8FD0\u884C \xB7 \u53CC\u51FB\u5DF2\u5B8C\u6210\u7684\u8282\u70B9\u53EF\u6253\u5F00\u5B83\u7684\u5BF9\u8BDD",
       "run.hint.otherGraph": "\u53E6\u4E00\u5F20\u56FE\u6B63\u5728\u8FD9\u4E2A\u4F1A\u8BDD\u91CC\u8FD0\u884C\uFF1B\u5207\u56DE\u90A3\u5F20\u56FE\u53EF\u770B\u5230\u8FDB\u5EA6\uFF0C\u6216\u70B9\u300C\u505C\u6B62\u300D",
-      "run.hint.finished": "\u7ED3\u679C\u5728\u53F3\u4FA7\u9762\u677F\uFF1B\u518D\u6B21\u70B9\u300C\u8FD0\u884C\u300D\u53EF\u91CD\u8DD1",
-      "run.badge.escalated": "\u5192\u6CE1 L{layer}",
+      "run.hint.finished": "\u7ED3\u679C\u5728\u53F3\u4FA7\u9762\u677F\uFF1B\u70B9\u300C\u518D\u8DD1\u4E00\u6B21\u300D\u53EF\u91CD\u8DD1",
+      "run.badge.escalated": "\u5DF2\u4E0A\u62A5 \xB7 \u7B2C {layer} \u7EA7",
       "run.badge.waiting": "\u5F85\u51B3\u7B56",
       "run.badge.paused": "\u5DF2\u6682\u505C",
       "run.badge.failed": "\u5931\u8D25",
       "run.badge.skipped": "\u8DF3\u8FC7",
-      "run.warning.noSubmit": "\u5B50\u4EE3\u7406\u7ED3\u675F\u65F6\u672A\u8C03\u7528\u7ED3\u6784\u5316\u8F93\u51FA\uFF0C\u5DF2\u4FDD\u7559\u5176\u6700\u7EC8\u56DE\u590D",
+      "run.warning.noSubmit": "\u8282\u70B9\u7ED3\u675F\u65F6\u6CA1\u6709\u7ED9\u51FA\u6B63\u5F0F\u7ED3\u679C\uFF0C\u5DF2\u4FDD\u7559\u5B83\u7684\u6700\u540E\u4E00\u6761\u56DE\u590D",
       "run.warning.missingRef": "\u6A21\u677F\u5F15\u7528\u4E86\u6CA1\u6709\u4EA7\u51FA\u7684\u8282\u70B9\uFF1A{refs}",
       "run.error.code.PARENT_OFFLINE": "\u7F16\u6392\u4F1A\u8BDD\u4E0D\u5728\u7EBF",
-      "run.error.code.START_FAILED": "\u5B50\u4EE3\u7406\u542F\u52A8\u5931\u8D25",
+      "run.error.code.START_FAILED": "AI \u4EE3\u7406\u542F\u52A8\u5931\u8D25",
       "run.error.code.UNKNOWN_MODEL": "\u8282\u70B9\u6307\u5B9A\u7684\u6A21\u578B\u4E0D\u5728\u6A21\u578B\u76EE\u5F55\u91CC",
-      "run.error.code.CHILD_error": "\u5B50\u4EE3\u7406\u51FA\u9519",
-      "run.error.code.CHILD_aborted": "\u5B50\u4EE3\u7406\u88AB\u4E2D\u65AD",
-      "run.error.code.CHILD_max-tokens": "\u5B50\u4EE3\u7406\u8D85\u51FA\u8F93\u51FA\u4E0A\u9650",
+      "run.error.code.CHILD_error": "AI \u4EE3\u7406\u51FA\u9519",
+      "run.error.code.CHILD_aborted": "AI \u4EE3\u7406\u88AB\u4E2D\u65AD",
+      "run.error.code.CHILD_max-tokens": "AI \u4EE3\u7406\u8D85\u51FA\u8F93\u51FA\u4E0A\u9650",
       "run.error.code.CHILD_refusal": "\u6A21\u578B\u62D2\u7EDD\u4E86\u4EFB\u52A1",
       "run.error.code.TIMEOUT": "\u8282\u70B9\u8D85\u65F6",
-      "run.error.code.STEP_BUDGET": "\u5B50\u4EE3\u7406\u8D85\u8FC7\u6B65\u6570\u9884\u7B97",
-      "run.error.code.ESCALATE": "\u5B50\u4EE3\u7406\u4E0A\u62A5\u65E0\u6CD5\u5B8C\u6210",
+      "run.error.code.STEP_BUDGET": "AI \u4EE3\u7406\u8D85\u8FC7\u6B65\u6570\u9884\u7B97",
+      "run.error.code.ESCALATE": "AI \u4EE3\u7406\u4E0A\u62A5\u65E0\u6CD5\u5B8C\u6210",
       "run.error.code.STOPPED": "\u8FD0\u884C\u88AB\u505C\u6B62",
-      "run.error.code.UNAVAILABLE": "\u5B50\u4EE3\u7406\u670D\u52A1\u4E0D\u53EF\u7528",
-      "run.error.code.RUNNER_ERROR": "\u8FD0\u884C\u5668\u5185\u90E8\u9519\u8BEF",
-      "run.error.code.NO_SUBMIT": "\u5B50\u4EE3\u7406\u672A\u63D0\u4EA4\u7ED3\u6784\u5316\u4EA7\u51FA",
+      "run.error.code.UNAVAILABLE": "AI \u4EE3\u7406\u670D\u52A1\u4E0D\u53EF\u7528",
+      "run.error.code.RUNNER_ERROR": "\u8FD0\u884C\u8FC7\u7A0B\u51FA\u9519\uFF0C\u8BF7\u91CD\u8BD5",
+      "run.error.code.NO_SUBMIT": "\u8282\u70B9\u6CA1\u6709\u63D0\u4EA4\u6B63\u5F0F\u7ED3\u679C",
       "run.error.code.MISSING_REF": "\u6A21\u677F\u5F15\u7528\u4E86\u7F3A\u5931\u7684\u4EA7\u51FA",
       "run.thinking": "\u601D\u8003\u4E2D\u2026",
-      "run.error.badReply": "\u8FD0\u884C\u5668\u8FD4\u56DE\u4E86\u65E0\u6CD5\u8BC6\u522B\u7684\u6570\u636E",
-      "run.error.NOT_WAITING": "\u8FD9\u4E2A\u8282\u70B9\u5DF2\u7ECF\u4E0D\u5728\u7B49\u5F85\u51B3\u7B56\u4E86",
-      "run.error.generic": "\u64CD\u4F5C\u5931\u8D25",
+      "run.error.badReply": "\u8BFB\u53D6\u8FD0\u884C\u72B6\u6001\u5931\u8D25",
+      "run.error.NOT_WAITING": "\u8FD9\u4E2A\u8282\u70B9\u5DF2\u7ECF\u4E0D\u5728\u7B49\u4F60\u7B54\u590D\u4E86",
+      "run.error.generic": "\u64CD\u4F5C\u6CA1\u6709\u5B8C\u6210",
       "decision.dialogTitle": "\u9700\u8981\u4F60\u7684\u51B3\u7B56",
       "decision.title": "{name} \u9700\u8981\u4F60\u786E\u8BA4",
-      "decision.layer": "\u5192\u6CE1 L{layer}",
+      "decision.layer": "\u7B2C {layer} \u7EA7",
       "decision.page": "{index}/{total}",
       "decision.question": "\u5B83\u60F3\u786E\u8BA4\u7684\u4E8B",
       "decision.why": "\u4E3A\u4EC0\u4E48\u505C\u4E0B\u6765",
@@ -206,21 +216,21 @@ window.__ModuleLoader__.load({
       "decision.answerPlaceholder": "\u5199\u4E0B\u786E\u8BA4\u3001\u4FEE\u6539\u610F\u89C1\u6216\u9009\u62E9\uFF0C\u4F1A\u539F\u6837\u53D1\u7ED9\u8FD9\u4E2A\u8282\u70B9\u7EE7\u7EED\u6267\u884C\u2026",
       "decision.send": "\u7B54\u590D\u5E76\u7EE7\u7EED",
       "decision.sending": "\u53D1\u9001\u4E2D\u2026",
-      "decision.later": "\u7A0D\u540E\u518D\u8BF4",
+      "decision.later": "\u7A0D\u540E\u518D\u7B54",
       "decision.noPacket": "\u8FD9\u4E2A\u8282\u70B9\u5728\u7B49\u4F60\u7684\u51B3\u7B56\uFF08\u6CA1\u6709\u6536\u5230\u5177\u4F53\u95EE\u9898\uFF09\u3002",
       "openChild.label": "\u6253\u5F00\u5BF9\u8BDD",
-      "openChild.failed": "\u65E0\u6CD5\u6253\u5F00\u8FD9\u4E2A\u8282\u70B9\u7684\u5BF9\u8BDD\uFF08\u8FB9\u680F\u4E0D\u53EF\u7528\u6216\u5B50\u4F1A\u8BDD\u5DF2\u4E0D\u5B58\u5728\uFF09",
+      "openChild.failed": "\u6253\u4E0D\u5F00\u8FD9\u4E2A\u8282\u70B9\u7684\u5BF9\u8BDD\uFF08\u8FB9\u680F\u4E0D\u53EF\u7528\u6216\u5B50\u4F1A\u8BDD\u5DF2\u4E0D\u5B58\u5728\uFF09",
       "escalation.count": "\u5192\u6CE1 {count}",
-      "escalation.layer": "L{layer}",
-      "escalation.action.guide": "\u76D1\u7763\u8005\u6307\u5BFC",
-      "escalation.action.reassign": "\u76D1\u7763\u8005\u6362\u914D\u7F6E",
-      "escalation.action.give_up": "\u76D1\u7763\u8005\u4E0A\u5192",
+      "escalation.layer": "\u7B2C {layer} \u7EA7",
+      "escalation.action.guide": "\u76D1\u7763\u8005\u7ED9\u4E86\u6307\u5BFC",
+      "escalation.action.reassign": "\u76D1\u7763\u8005\u6362\u4E86\u914D\u7F6E",
+      "escalation.action.give_up": "\u76D1\u7763\u8005\u4EA4\u7ED9\u4F60\u51B3\u5B9A",
       "escalation.action.answer": "\u4F60\u7684\u7B54\u590D",
       "escalation.action.pending": "\u7B49\u5F85\u4E2D",
       "escalation.openSupervisor": "\u770B\u76D1\u7763\u8005",
       "chain.title": "\u5192\u6CE1\u94FE",
       "chain.usingDefault": "\u8FD9\u5F20\u56FE\u4F7F\u7528\u5168\u5C40\u9ED8\u8BA4\u7684\u5192\u6CE1\u94FE\u3002\u4FEE\u6539\u5E76\u4FDD\u5B58\u540E\uFF0C\u53EA\u6709\u8FD9\u5F20\u56FE\u53D7\u5F71\u54CD\u3002",
-      "chain.aiLayersOptIn": "AI \u5C42\u53EA\u5BF9\u300C\u5C5E\u6027 \u2192 \u76D1\u7763\u8005 \u2192 \u542F\u7528\u300D\u7684\u8282\u70B9\u751F\u6548\uFF1B\u5176\u5B83\u8282\u70B9\u4E0A\u62A5\u65F6\u8DF3\u8FC7 AI \u5C42\uFF0C\u76F4\u63A5\u5192\u6CE1\u5230\u300C\u4EBA\u300D\u3002",
+      "chain.aiLayersOptIn": "AI \u5C42\u53EA\u5BF9\u300C\u5C5E\u6027 \u2192 \u76D1\u7763\u8005 \u2192 \u542F\u7528\u300D\u7684\u8282\u70B9\u751F\u6548\uFF1B\u5176\u5B83\u8282\u70B9\u4E0A\u62A5\u65F6\u76F4\u63A5\u4EA4\u7ED9\u4EBA\u3002",
       "chain.humanLayer": "\u4EBA \u2014\u2014 \u6700\u7EC8\u7531\u4EBA\u51B3\u7B56",
       "chain.model": "\u76D1\u7763\u8005\u6A21\u578B",
       "chain.modelInherit": "\u8DDF\u968F\u4F1A\u8BDD\u9ED8\u8BA4",
@@ -232,9 +242,10 @@ window.__ModuleLoader__.load({
       "chain.moveDown": "\u4E0B\u79FB",
       "chain.remove": "\u5220\u9664\u8FD9\u4E00\u5C42",
       "chain.save": "\u4FDD\u5B58",
-      "chain.saved": "\u5192\u6CE1\u94FE\u5DF2\u4FDD\u5B58\u5230\u8FD9\u5F20\u56FE\uFF08\u8BB0\u5F97\u4FDD\u5B58\u56FE\uFF09",
-      "chain.resetDone": "\u5DF2\u6062\u590D\u4E3A\u5168\u5C40\u9ED8\u8BA4\uFF08\u8BB0\u5F97\u4FDD\u5B58\u56FE\uFF09",
+      "chain.saved": "\u5192\u6CE1\u94FE\u5DF2\u66F4\u65B0\uFF1B\u8FD9\u5F20\u56FE\u8FD8\u6CA1\u4FDD\u5B58",
+      "chain.resetDone": "\u5DF2\u6062\u590D\u4E3A\u5168\u5C40\u9ED8\u8BA4\uFF1B\u8FD9\u5F20\u56FE\u8FD8\u6CA1\u4FDD\u5B58",
       "chain.reset": "\u6062\u590D\u5168\u5C40\u9ED8\u8BA4",
+      "chain.loadFailed": "\u8BFB\u4E0D\u5230\u5168\u5C40\u9ED8\u8BA4\u7684\u5192\u6CE1\u94FE\uFF1A{message}",
       "layout.tidy": "\u6574\u7406\u5E03\u5C40",
       "layout.done": "\u5DF2\u6574\u7406\u5E03\u5C40",
       "layout.unchanged": "\u5E03\u5C40\u5DF2\u7ECF\u5F88\u6574\u9F50",
@@ -243,12 +254,12 @@ window.__ModuleLoader__.load({
       "run.disabled.running": "\u8FD9\u4E2A\u4F1A\u8BDD\u6709\u56FE\u6B63\u5728\u8FD0\u884C\uFF0C\u5148\u505C\u6B62\u6216\u7B49\u5B83\u7ED3\u675F",
       "run.disabled.paused": "\u8FD9\u4E2A\u4F1A\u8BDD\u6709\u56FE\u5DF2\u6682\u505C\uFF1A\u5148\u70B9\u300C\u7EE7\u7EED\u300D\u6216\u300C\u505C\u6B62\u300D",
       "run.started": "\u5DF2\u5F00\u59CB\u8FD0\u884C\uFF1A\u8282\u70B9\u4F1A\u6309\u987A\u5E8F\u751F\u6210\u5B50\u4EE3\u7406\uFF0C\u5728\u5B50\u4EE3\u7406\u76EE\u5F55\u91CC\u53EF\u4EE5\u770B\u5230\u5B83\u4EEC",
-      "run.failed": "\u542F\u52A8\u5931\u8D25\uFF1A{reason}",
-      "run.error.NOT_FOUND": "\u8FD9\u5F20\u56FE\u8FD8\u6CA1\u4FDD\u5B58\u5230 Host",
+      "run.failed": "\u8FD0\u884C\u5931\u8D25\uFF1A{reason}",
+      "run.error.NOT_FOUND": "\u627E\u4E0D\u5230\u8FD9\u5F20\u56FE\u7684\u4FDD\u5B58\u8BB0\u5F55\uFF0C\u8BF7\u5148\u70B9\u300C\u4FDD\u5B58\u300D",
       "run.error.INVALID_GRAPH": "\u56FE\u6709\u95EE\u9898\uFF0C\u4E0D\u80FD\u8FD0\u884C",
       "run.error.MISSING_INPUTS": "\u6709\u8F93\u5165\u8282\u70B9\u8FD8\u6CA1\u586B\u503C",
       "run.error.ALREADY_RUNNING": "\u8FD9\u4E2A\u4F1A\u8BDD\u5DF2\u6709\u6B63\u5728\u8FD0\u884C\u7684\u56FE",
-      "run.error.UNAVAILABLE": "\u5B50\u4EE3\u7406\u670D\u52A1\u4E0D\u53EF\u7528",
+      "run.error.UNAVAILABLE": "AI \u4EE3\u7406\u670D\u52A1\u4E0D\u53EF\u7528",
       "run.disabled.noGraph": "\u5148\u6253\u5F00\u6216\u65B0\u5EFA\u4E00\u5F20\u56FE",
       "run.disabled.issues": "\u5148\u4FEE\u590D\u56FE\u4E2D\u7684\u95EE\u9898\uFF1A{reason}",
       "confirm.leave.title": "\u653E\u5F03\u672A\u4FDD\u5B58\u7684\u4FEE\u6539\uFF1F",
@@ -268,11 +279,12 @@ window.__ModuleLoader__.load({
       "issue.EMPTY_TASK": "\u6CA1\u6709\u8BBE\u7F6E\u4EFB\u52A1",
       "issue.EMPTY_ROLE": "\u6CA1\u6709\u8BBE\u7F6E\u89D2\u8272",
       "issue.UNREACHABLE_OUTPUT": "\u6CA1\u6709\u53EF\u7528\u7684\u4E0A\u6E38",
+      "issue.BAD_BUDGET": "\u9884\u7B97\u8BBE\u7F6E\u4E0D\u5408\u6CD5\uFF08\u5355\u6B21\u8F93\u51FA\u4E0A\u9650\u4E0D\u80FD\u8D85\u8FC7 65536\uFF09",
       "status.title": "\u8282\u70B9\u56FE\u72B6\u6001",
-      "status.hint": "\u70B9\u9009\u8C03\u8272\u677F\u540E\u5728\u753B\u5E03\u843D\u70B9 \xB7 \u70B9\u8FDE\u7EBF\u53EF\u9009\u4E2D \xB7 Delete \u5220\u9664\u6240\u9009 \xB7 \u53CC\u51FB\u8282\u70B9\u6253\u5F00",
+      "status.hint": "\u4ECE\u5DE6\u4FA7\u300C\u8282\u70B9\u300D\u9009\u4E00\u4E2A\u7C7B\u578B\uFF0C\u518D\u70B9\u753B\u5E03\u653E\u7F6E \xB7 \u70B9\u8FDE\u7EBF\u53EF\u9009\u4E2D \xB7 Delete \u5220\u9664 \xB7 \u53CC\u51FB\u8282\u70B9\u6253\u5F00\u5B83\u7684\u5BF9\u8BDD",
       "status.ready": "\u53EF\u8FD0\u884C",
       "status.issueCount": "{count} \u4E2A\u95EE\u9898",
-      "status.hintPending": "\u70B9\u51FB\u753B\u5E03\u653E\u7F6E\u300C{name}\u300D \xB7 Esc \u53D6\u6D88",
+      "status.hintPending": "\u70B9\u753B\u5E03\u653E\u7F6E\u300C{name}\u300D\uFF1BEsc \u53D6\u6D88",
       "status.hintLink": "\u677E\u5F00\u5230\u8F93\u5165\u7AEF\u53E3\u5373\u8FDE\u63A5 \xB7 \u677E\u5230\u7A7A\u767D\u5904\u53D6\u6D88",
       "status.hintRelink": "\u677E\u5F00\u5230\u8F93\u5165\u7AEF\u53E3\u5373\u6539\u63A5 \xB7 \u677E\u5230\u522B\u5904\u63A5\u56DE\u539F\u7EBF",
       "status.selectedEdge": "\u5DF2\u9009\u4E2D\u8FDE\u7EBF \xB7 Delete \u5220\u9664",
@@ -312,10 +324,10 @@ window.__ModuleLoader__.load({
       "import.done": 'Imported "{name}"',
       "picker.retry": "Retry",
       "picker.loading": "Loading\u2026",
-      "error.load": "Failed to load graph: {message}",
+      "error.load": "Could not load: {message}",
       "canvas.aria": "Node graph canvas",
-      "canvas.noGraph": "Create or open a graph to start orchestrating",
-      "canvas.empty": "Pick a node type on the left, then click the canvas to place it",
+      "canvas.noGraph": "Create a graph, or open one from the dropdown above",
+      "canvas.empty": "Pick a node type on the left and click the canvas to place it",
       "palette.title": "Nodes",
       "palette.desc.input": "Fill in before a run",
       "palette.desc.agent": "Tool-using AI subagent",
@@ -325,10 +337,18 @@ window.__ModuleLoader__.load({
       "op.agent": "AI agent",
       "op.output": "Output",
       "op.note": "Note",
+      "card.unsetRole": "(no role)",
+      "card.unsetTask": "(no task)",
+      "card.inheritModel": "inherits model",
+      "card.unfilled": "(empty)",
+      "card.emptyNote": "(empty note)",
+      "card.noUpstream": "Collects upstream output",
+      "card.outputCount": "Collects {count} upstream",
       "props.title": "Properties",
-      "props.empty": "Select a node to see its properties",
-      "props.kbd.delete": "delete",
-      "props.kbd.escape": "cancel",
+      "props.name": "Name",
+      "props.empty": "Select a node to see and edit its properties",
+      "props.kbd.delete": "removes",
+      "props.kbd.escape": "deselects",
       "props.multiSelected": "{count} nodes selected; showing the primary",
       "props.issues": "{count} issues",
       "props.agent.role": "Role",
@@ -350,7 +370,7 @@ window.__ModuleLoader__.load({
       "props.agent.timeoutMinutes": "Timeout (min)",
       "props.agent.parallel": "Parallel",
       "props.agent.parallelSafe": "Read-only safe",
-      "props.agent.parallelHint": "A read-only-safe node may run alongside other nodes of its wave",
+      "props.agent.parallelHint": "When on, this node may run alongside nodes it does not depend on",
       "props.supervisor.section": "Supervisor (an AI decides first when this node escalates)",
       "props.supervisor.enable": "Enable supervisor",
       "props.supervisor.enableHint": "Off by default: escalations go straight to you. On: an AI supervisor that sees only the escalation packet decides whether to guide, reassign, or hand it to you.",
@@ -374,7 +394,7 @@ window.__ModuleLoader__.load({
       "props.edge.desc": "The upstream output is spliced into the downstream prompt; after deletion its {ref} references break.",
       "props.edge.delete": "Delete edge",
       "save.label": "Save",
-      "save.failed": "Save failed: {message}",
+      "save.failed": "Could not save: {message}",
       "saveAs.label": "Save as copy",
       "graph.name": "Graph name",
       "graph.nameTitle": "Click to rename this graph",
@@ -387,9 +407,11 @@ window.__ModuleLoader__.load({
       "run.resume": "Resume",
       "run.pause.failed": "Could not pause: {reason}",
       "run.resume.failed": "Could not resume: {reason}",
-      "run.hint.paused": "Paused: children were interrupted and the nodes keep their state; Resume re-runs the interrupted nodes (finished ones are kept)",
+      "run.hint.paused": "Paused: Resume re-runs the interrupted nodes (finished ones are kept)",
       "run.dialog.title": 'Run "{name}"',
       "run.dialog.start": "Start",
+      "run.dialog.noInputs": "This graph has no input nodes; Start runs it right away.",
+      "run.dialog.valuesNote": "The values you type here are saved as the matching input nodes' default values.",
       "run.progress": "{status} {done}/{total}",
       "run.progress.waiting": "{count} awaiting decision",
       "run.progress.escalated": "{count} escalated",
@@ -407,39 +429,39 @@ window.__ModuleLoader__.load({
       "run.result.note.stopped": "The run was stopped; the output below is incomplete.",
       "run.result.others": "Per-node output ({count})",
       "result.budget": "Budget used: {steps} steps \xB7 {elapsed}",
-      "decision.budgetNote": "This was escalated automatically because the node ran out of budget, not by the node itself. You can let it continue with more budget, or give instructions directly.",
-      "run.hint.running": "Nodes run in order; double-click a finished node to open its conversation (S4-3)",
+      "decision.budgetNote": "This node was escalated automatically because it ran out of budget, not by the node itself. Give it more budget and let it continue, or answer directly.",
+      "run.hint.running": "Nodes run in order \xB7 double-click a finished node to open its conversation",
       "run.hint.otherGraph": "Another graph is running in this session; switch to it to see progress, or press Stop",
-      "run.hint.finished": "Results are in the right panel; press Run again to re-run",
-      "run.badge.escalated": "Escalated L{layer}",
+      "run.hint.finished": 'Results are in the right panel; press "Run again" to re-run',
+      "run.badge.escalated": "Escalated \xB7 level {layer}",
       "run.badge.waiting": "Decision needed",
       "run.badge.paused": "Paused",
       "run.badge.failed": "Failed",
       "run.badge.skipped": "Skipped",
-      "run.warning.noSubmit": "The subagent finished without a structured output; its final reply was kept",
+      "run.warning.noSubmit": "The node finished without a formal result; its last reply was kept",
       "run.warning.missingRef": "The template references nodes without output: {refs}",
       "run.error.code.PARENT_OFFLINE": "the orchestrating session is offline",
-      "run.error.code.START_FAILED": "the subagent could not start",
+      "run.error.code.START_FAILED": "the AI agent could not start",
       "run.error.code.UNKNOWN_MODEL": "the node\u2019s model is not in the model catalog",
-      "run.error.code.CHILD_error": "the subagent failed",
-      "run.error.code.CHILD_aborted": "the subagent was interrupted",
-      "run.error.code.CHILD_max-tokens": "the subagent exceeded its output limit",
+      "run.error.code.CHILD_error": "the AI agent failed",
+      "run.error.code.CHILD_aborted": "the AI agent was interrupted",
+      "run.error.code.CHILD_max-tokens": "the AI agent exceeded its output limit",
       "run.error.code.CHILD_refusal": "the model refused the task",
       "run.error.code.TIMEOUT": "the node timed out",
-      "run.error.code.STEP_BUDGET": "the subagent exceeded its step budget",
-      "run.error.code.ESCALATE": "the subagent reported that it cannot finish",
+      "run.error.code.STEP_BUDGET": "the AI agent exceeded its step budget",
+      "run.error.code.ESCALATE": "the AI agent reported it cannot finish",
       "run.error.code.STOPPED": "the run was stopped",
-      "run.error.code.UNAVAILABLE": "the subagent service is unavailable",
-      "run.error.code.RUNNER_ERROR": "internal runner error",
-      "run.error.code.NO_SUBMIT": "the subagent did not submit a structured output",
+      "run.error.code.UNAVAILABLE": "the AI agent service is unavailable",
+      "run.error.code.RUNNER_ERROR": "the run hit an internal error; please retry",
+      "run.error.code.NO_SUBMIT": "the node did not submit a formal result",
       "run.error.code.MISSING_REF": "the template references missing outputs",
       "run.thinking": "Thinking\u2026",
-      "run.error.badReply": "the runner returned data the view cannot read",
-      "run.error.NOT_WAITING": "this node is no longer waiting for a decision",
-      "run.error.generic": "the operation failed",
+      "run.error.badReply": "could not read the run state",
+      "run.error.NOT_WAITING": "this node is no longer waiting for you",
+      "run.error.generic": "the operation did not complete",
       "decision.dialogTitle": "Your decision is needed",
       "decision.title": "{name} needs your confirmation",
-      "decision.layer": "Escalated L{layer}",
+      "decision.layer": "Level {layer}",
       "decision.page": "{index}/{total}",
       "decision.question": "What it wants to confirm",
       "decision.why": "Why it stopped",
@@ -454,16 +476,16 @@ window.__ModuleLoader__.load({
       "openChild.label": "Open conversation",
       "openChild.failed": "Could not open this node's conversation (sidebar unavailable or the child session is gone)",
       "escalation.count": "Escalated {count}",
-      "escalation.layer": "L{layer}",
+      "escalation.layer": "Level {layer}",
       "escalation.action.guide": "Supervisor guided",
       "escalation.action.reassign": "Supervisor reassigned",
-      "escalation.action.give_up": "Supervisor passed up",
+      "escalation.action.give_up": "Supervisor handed it to you",
       "escalation.action.answer": "Your answer",
       "escalation.action.pending": "Waiting",
       "escalation.openSupervisor": "View supervisor",
       "chain.title": "Escalation chain",
       "chain.usingDefault": "This graph follows the deployment-default chain. Saving here overrides it for this graph only.",
-      "chain.aiLayersOptIn": "AI layers apply only to nodes with Properties \u2192 Supervisor \u2192 Enable turned on; other nodes skip them and go straight to the human.",
+      "chain.aiLayersOptIn": "AI layers apply only to nodes with Properties \u2192 Supervisor \u2192 Enable on; other nodes go straight to the human.",
       "chain.humanLayer": "Human \u2014 the final decision",
       "chain.model": "Supervisor model",
       "chain.modelInherit": "Follow the session default",
@@ -475,9 +497,10 @@ window.__ModuleLoader__.load({
       "chain.moveDown": "Move down",
       "chain.remove": "Remove this layer",
       "chain.save": "Save",
-      "chain.saved": "Chain saved to this graph (remember to save the graph)",
-      "chain.resetDone": "Restored the deployment default (remember to save the graph)",
+      "chain.saved": "Chain updated; this graph is not saved yet",
+      "chain.resetDone": "Restored the deployment default; this graph is not saved yet",
       "chain.reset": "Restore the default",
+      "chain.loadFailed": "Could not read the deployment-default chain: {message}",
       "layout.tidy": "Tidy layout",
       "layout.done": "Layout tidied",
       "layout.unchanged": "Layout is already tidy",
@@ -486,12 +509,12 @@ window.__ModuleLoader__.load({
       "run.disabled.running": "a graph is already running in this session; stop it or wait for it to finish",
       "run.disabled.paused": "a graph is paused in this session; press Resume or Stop first",
       "run.started": "Run started: nodes spawn subagents in order; they appear in the subagent catalog",
-      "run.failed": "Could not start: {reason}",
-      "run.error.NOT_FOUND": "this graph is not saved on the Host yet",
+      "run.failed": "Could not run: {reason}",
+      "run.error.NOT_FOUND": "This graph has no saved record yet; press Save first",
       "run.error.INVALID_GRAPH": "the graph has issues and cannot run",
       "run.error.MISSING_INPUTS": "an input node has no value yet",
       "run.error.ALREADY_RUNNING": "this session already has a running graph",
-      "run.error.UNAVAILABLE": "the subagent service is unavailable",
+      "run.error.UNAVAILABLE": "the AI agent service is unavailable",
       "run.disabled.noGraph": "Open or create a graph first",
       "run.disabled.issues": "Fix the graph first: {reason}",
       "confirm.leave.title": "Discard unsaved changes?",
@@ -511,11 +534,12 @@ window.__ModuleLoader__.load({
       "issue.EMPTY_TASK": "task is empty",
       "issue.EMPTY_ROLE": "role is empty",
       "issue.UNREACHABLE_OUTPUT": "has no usable upstream",
+      "issue.BAD_BUDGET": "has an invalid budget (per-request output cap must not exceed 65536)",
       "status.title": "Node graph status",
-      "status.hint": "Pick a node type, then click the canvas \xB7 Click an edge to select it \xB7 Delete removes the selection \xB7 Double-click a node to open it",
+      "status.hint": "Pick a node type on the left, then click the canvas to place it \xB7 click a wire to select it \xB7 Delete removes \xB7 double-click a node to open its conversation",
       "status.ready": "Ready to run",
       "status.issueCount": "{count} issues",
-      "status.hintPending": 'Click the canvas to place "{name}" \xB7 Esc to cancel',
+      "status.hintPending": 'Click the canvas to place "{name}"; Esc cancels',
       "status.hintLink": "Release on an input port to connect \xB7 Release on blank to cancel",
       "status.hintRelink": "Release on an input port to re-route \xB7 Release elsewhere to put the wire back",
       "status.selectedEdge": "Edge selected \xB7 Delete to remove",
@@ -602,9 +626,9 @@ window.__ModuleLoader__.load({
       return chars.slice(0, max).join("") + "\u2026";
     }
     var summarizeAgent = (args) => [
-      args.role.trim() ? truncate(args.role, 18) : "\uFF08\u672A\u8BBE\u7F6E\u89D2\u8272\uFF09",
-      args.task.trim() ? truncate(args.task, 24) : "\uFF08\u672A\u8BBE\u7F6E\u4EFB\u52A1\uFF09",
-      args.model.trim() || "\u7EE7\u627F\u6A21\u578B"
+      args.role.trim() ? { text: truncate(args.role, 18) } : { key: "unsetRole" },
+      args.task.trim() ? { text: truncate(args.task, 24) } : { key: "unsetTask" },
+      args.model.trim() ? { text: args.model } : { key: "inheritModel" }
     ];
     var NODE_CATALOG = {
       input: {
@@ -617,7 +641,7 @@ window.__ModuleLoader__.load({
         defaultArgs: () => ({ value: "", placeholder: "\u63CF\u8FF0\u8FD9\u9879\u8F93\u5165\u2026" }),
         summarize: (node) => {
           const args = node.args;
-          return [args.value.trim() ? truncate(args.value, 24) : "\uFF08\u672A\u586B\u5199\uFF09"];
+          return [args.value.trim() ? { text: truncate(args.value, 24) } : { key: "unfilled" }];
         }
       },
       agent: {
@@ -639,7 +663,7 @@ window.__ModuleLoader__.load({
         hasOutput: false,
         defaultArgs: () => ({ template: "" }),
         summarize: (_node, upstreamCount) => [
-          upstreamCount === void 0 ? "\u6C47\u603B\u4E0A\u6E38\u4EA7\u51FA" : `\u6C47\u603B ${upstreamCount} \u4E2A\u4E0A\u6E38`
+          upstreamCount === void 0 || upstreamCount === 0 ? { key: "noUpstream" } : { key: "outputCount", count: upstreamCount }
         ]
       },
       note: {
@@ -652,7 +676,7 @@ window.__ModuleLoader__.load({
         defaultArgs: () => ({ text: "" }),
         summarize: (node) => {
           const args = node.args;
-          return [args.text.trim() ? truncate(args.text, 24) : "\uFF08\u7A7A\u5907\u6CE8\uFF09"];
+          return [args.text.trim() ? { text: truncate(args.text, 24) } : { key: "emptyNote" }];
         }
       }
     };
@@ -1813,6 +1837,10 @@ window.__ModuleLoader__.load({
     .an-btn--danger { border-color: var(--dsw-alias-state-error-primary); color: var(--dsw-alias-state-error-primary); }
     .an-btn--ghost { background: transparent; border-color: transparent; padding: 0 6px; }
     .an-btn--ghost:hover:not(:disabled) { border-color: var(--dsw-alias-border-l1); }
+    /* The one filled button on the toolbar: Run is the primary action (S7-1 review). */
+    .an-btn--run { background: var(--dsw-alias-brand-primary); border-color: var(--dsw-alias-brand-primary); color: var(--dsw-alias-bg-layer-1); font-weight: 500; padding: 0 12px; }
+    .an-btn--run:hover:not(:disabled) { background: var(--dsw-alias-brand-primary-hover, var(--dsw-alias-brand-primary)); border-color: var(--dsw-alias-brand-primary-hover, var(--dsw-alias-brand-primary)); }
+    .an-btn--run:disabled { background: var(--dsw-alias-bg-layer-3); border-color: var(--dsw-alias-bg-layer-3); }
     
     /* Switch: a button with role="switch"; Tab-focusable, Space/Enter toggles (native button). */
     .an-switch {
@@ -2164,7 +2192,7 @@ window.__ModuleLoader__.load({
     // src/client/ui/Modal.tsx
     var React12 = __toESM(require("react"), 1);
     var FOCUSABLE = 'button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
-    function Modal({ title, body, confirmLabel, cancelLabel, danger = false, cancelDanger = false, single = false, wide = false, extraActions, confirmDisabled = false, onConfirm, onCancel }) {
+    function Modal({ title, body, confirmLabel, cancelLabel, danger = false, cancelDanger = false, single = false, wide = false, extraActions, confirmDisabled = false, maskInert = false, submitOnEnter = true, onConfirm, onCancel }) {
       const dialogRef = React12.useRef(null);
       const confirmRef = React12.useRef(null);
       const titleId = React12.useId();
@@ -2182,7 +2210,7 @@ window.__ModuleLoader__.load({
           onCancel();
           return;
         }
-        if (event.key === "Enter" && event.target instanceof HTMLInputElement && event.target.type !== "textarea") {
+        if (event.key === "Enter" && submitOnEnter && event.target instanceof HTMLInputElement && event.target.type !== "textarea") {
           event.preventDefault();
           onConfirm();
           return;
@@ -2205,7 +2233,7 @@ window.__ModuleLoader__.load({
         {
           className: "an-modal-mask",
           onPointerDown: (event) => {
-            if (event.target === event.currentTarget && !single) onCancel();
+            if (event.target === event.currentTarget && !single && !maskInert) onCancel();
           }
         },
         /* @__PURE__ */ React12.createElement("div", { ref: dialogRef, className: wide ? "an-modal an-modal--wide" : "an-modal", role: "dialog", "aria-modal": "true", "aria-labelledby": titleId, onKeyDown }, /* @__PURE__ */ React12.createElement("h2", { id: titleId, className: "an-modal-title" }, title), body === void 0 ? null : /* @__PURE__ */ React12.createElement("div", { className: "an-modal-body" }, body), /* @__PURE__ */ React12.createElement("div", { className: "an-modal-actions" }, single ? null : /* @__PURE__ */ React12.createElement(Button, { className: cancelDanger ? "an-btn--danger" : void 0, onClick: onCancel }, cancelLabel), extraActions, /* @__PURE__ */ React12.createElement(Button, { buttonRef: confirmRef, className: danger ? "an-btn--danger" : void 0, disabled: confirmDisabled, onClick: onConfirm }, confirmLabel)))
@@ -2518,6 +2546,7 @@ window.__ModuleLoader__.load({
     .an-card--run-selected { --bw: 2; border-color: var(--dsw-alias-brand-primary); }
     .an-card--flash { animation: an-flash 0.3s ease-out; }
     @keyframes an-flash { 0% { box-shadow: 0 0 0 3px color-mix(in srgb, var(--dsw-alias-brand-primary) 55%, transparent); } 100% { box-shadow: 0 0 0 3px transparent; } }
+    .an-card:focus-visible { outline: var(--dsw-focus-ring-width) solid var(--dsw-alias-brand-primary); outline-offset: 2px; }
     .an-card-dot {
       position: absolute;
       top: calc((24px - var(--bw) * 1px) * var(--z));
@@ -2562,9 +2591,28 @@ window.__ModuleLoader__.load({
       .an-card--run-running .an-card-dot { border-top-color: var(--dsw-alias-brand-primary); }
     }
     `;
-    var NodeCard = React15.memo(function NodeCard2({ node, pan, zoom, selected, primary = false, upstreamCount, ghost = false, hot, opLabel, run, flash = false }) {
+    function summaryText(row, t) {
+      if ("text" in row) return row.text;
+      switch (row.key) {
+        case "unsetRole":
+          return t("card.unsetRole");
+        case "unsetTask":
+          return t("card.unsetTask");
+        case "inheritModel":
+          return t("card.inheritModel");
+        case "unfilled":
+          return t("card.unfilled");
+        case "emptyNote":
+          return t("card.emptyNote");
+        case "noUpstream":
+          return t("card.noUpstream");
+        case "outputCount":
+          return t("card.outputCount", { count: row.count ?? 0 });
+      }
+    }
+    var NodeCard = React15.memo(function NodeCard2({ node, pan, zoom, selected, primary = false, upstreamCount, ghost = false, hot, opLabel, run, flash = false, t, tabIndex, ariaSelected }) {
       const spec = specOf(node.op);
-      const catalogRows = spec.summarize(node, upstreamCount);
+      const catalogRows = spec.summarize(node, upstreamCount).map((row) => summaryText(row, t));
       const rows = run !== void 0 && run.state === "running" && run.rows.length > 0 ? run.rows : catalogRows;
       const rect = nodeRect(node, { pan, zoom }, ORIGIN_ZERO, rows.length);
       const runState = run?.state ?? null;
@@ -2599,7 +2647,11 @@ window.__ModuleLoader__.load({
           "data-ai-node-card": ghost ? "ghost" : node.id,
           "data-ai-node-op": node.op,
           "data-ai-node-run": runState ?? void 0,
-          "aria-hidden": ghost ? true : void 0
+          "aria-hidden": ghost ? true : void 0,
+          role: ghost ? void 0 : "option",
+          "aria-selected": ghost ? void 0 : ariaSelected ?? selected,
+          "aria-label": ghost ? void 0 : `${title}${runState !== null ? ` \xB7 ${run?.badgeLabel ?? runState}` : ""}`,
+          tabIndex: ghost ? void 0 : tabIndex
         },
         /* @__PURE__ */ React15.createElement("span", { className: "an-card-bar" }),
         /* @__PURE__ */ React15.createElement("div", { className: "an-card-head" }, /* @__PURE__ */ React15.createElement("span", { className: "an-card-icon" }, /* @__PURE__ */ React15.createElement(NodeIcon, { op: node.op })), /* @__PURE__ */ React15.createElement("span", { className: "an-card-title" }, title)),
@@ -2689,7 +2741,7 @@ window.__ModuleLoader__.load({
             style: { "--an-group": GROUP_VAR[specOf(op).group] },
             "aria-pressed": active,
             "data-ai-node-palette": op,
-            onClick: () => onPick(op)
+            onClick: (event) => onPick(op, event.detail === 0)
           },
           /* @__PURE__ */ React16.createElement("span", { className: "an-palette-icon" }, /* @__PURE__ */ React16.createElement(NodeIcon, { op })),
           /* @__PURE__ */ React16.createElement("span", { className: "an-palette-text" }, /* @__PURE__ */ React16.createElement("span", { className: "an-palette-name" }, t(NAME_KEYS[op])), /* @__PURE__ */ React16.createElement("span", { className: "an-palette-desc" }, t(DESC_KEYS[op])))
@@ -2885,16 +2937,15 @@ window.__ModuleLoader__.load({
     }
     
     // src/client/panels/NodePanel.tsx
-    var ISSUE_CODES = ["ORPHAN_AGENT", "BAD_REF", "EMPTY_TASK", "EMPTY_ROLE", "UNREACHABLE_OUTPUT"];
+    var ISSUE_CODES = ["ORPHAN_AGENT", "BAD_REF", "EMPTY_TASK", "EMPTY_ROLE", "UNREACHABLE_OUTPUT", "BAD_BUDGET"];
     function NodePanel({ graph, node, models, presets, onPatchNode, onPatchArgs, titleInputRef, t }) {
-      const spec = specOf(node.op);
       const issues = nodeIssues(graph, node.id);
       const nodeId = node.id;
       const onArgs = React21.useCallback(
         (updater) => onPatchArgs(nodeId, (live) => updater(live.args)),
         [nodeId, onPatchArgs]
       );
-      return /* @__PURE__ */ React21.createElement(React21.Fragment, null, /* @__PURE__ */ React21.createElement(Style, { css: AN_CSS }), /* @__PURE__ */ React21.createElement("div", { className: "an-props-head" }, /* @__PURE__ */ React21.createElement("span", { className: "an-props-icon" }, /* @__PURE__ */ React21.createElement(NodeIcon, { op: node.op })), /* @__PURE__ */ React21.createElement(Field, { label: t("props.title") }, /* @__PURE__ */ React21.createElement(TextInput, { ariaLabel: t("props.title"), value: node.title, placeholder: spec.label, inputRef: titleInputRef, onChange: (title) => onPatchNode(node.id, { title }) }))), node.op === "agent" ? /* @__PURE__ */ React21.createElement(AgentNodeForm, { node, graph, onArgs, models, presets, t }) : null, node.op === "input" ? /* @__PURE__ */ React21.createElement(InputNodeForm, { node, graph, onArgs, t }) : null, node.op === "output" ? /* @__PURE__ */ React21.createElement(OutputNodeForm, { node, graph, onArgs, t }) : null, node.op === "note" ? /* @__PURE__ */ React21.createElement(NoteNodeForm, { node, graph, onArgs, t }) : null, issues.length === 0 ? null : /* @__PURE__ */ React21.createElement(React21.Fragment, null, /* @__PURE__ */ React21.createElement("div", { className: "an-props-section" }, t("props.issues", { count: issues.length })), /* @__PURE__ */ React21.createElement("ul", { className: "an-issues" }, issues.map((issue, index) => /* @__PURE__ */ React21.createElement("li", { key: index }, ISSUE_CODES.includes(issue.code) ? t(`issue.${issue.code}`) : issue.message)))));
+      return /* @__PURE__ */ React21.createElement(React21.Fragment, null, /* @__PURE__ */ React21.createElement(Style, { css: AN_CSS }), /* @__PURE__ */ React21.createElement("div", { className: "an-props-head" }, /* @__PURE__ */ React21.createElement("span", { className: "an-props-icon" }, /* @__PURE__ */ React21.createElement(NodeIcon, { op: node.op })), /* @__PURE__ */ React21.createElement(Field, { label: t("props.name") }, /* @__PURE__ */ React21.createElement(TextInput, { ariaLabel: t("props.name"), value: node.title, placeholder: t(`op.${node.op}`), inputRef: titleInputRef, onChange: (title) => onPatchNode(node.id, { title }) }))), node.op === "agent" ? /* @__PURE__ */ React21.createElement(AgentNodeForm, { node, graph, onArgs, models, presets, t }) : null, node.op === "input" ? /* @__PURE__ */ React21.createElement(InputNodeForm, { node, graph, onArgs, t }) : null, node.op === "output" ? /* @__PURE__ */ React21.createElement(OutputNodeForm, { node, graph, onArgs, t }) : null, node.op === "note" ? /* @__PURE__ */ React21.createElement(NoteNodeForm, { node, graph, onArgs, t }) : null, issues.length === 0 ? null : /* @__PURE__ */ React21.createElement(React21.Fragment, null, /* @__PURE__ */ React21.createElement("div", { className: "an-props-section" }, t("props.issues", { count: issues.length })), /* @__PURE__ */ React21.createElement("ul", { className: "an-issues" }, issues.map((issue, index) => /* @__PURE__ */ React21.createElement("li", { key: index }, ISSUE_CODES.includes(issue.code) ? t(`issue.${issue.code}`) : issue.message)))));
     }
     
     // src/client/panels/ResultPanel.tsx
@@ -3066,12 +3117,12 @@ window.__ModuleLoader__.load({
     
     // src/client/panels/RunDialog.tsx
     var React26 = __toESM(require("react"), 1);
-    function RunDialog({ graph, onStart, onCancel, t }) {
+    function RunDialog({ graph, error, busy = false, onStart, onCancel, t }) {
       const inputs = graph.nodes.filter((node) => node.op === "input");
       const [values, setValues] = React26.useState(
         () => Object.fromEntries(inputs.map((node) => [node.id, node.args.value]))
       );
-      const body = /* @__PURE__ */ React26.createElement("div", { className: "an-run-form", "data-ai-node-run-form": "" }, inputs.map((node) => /* @__PURE__ */ React26.createElement("label", { key: node.id, className: "an-field" }, /* @__PURE__ */ React26.createElement("span", { className: "an-field-label" }, node.title.trim() || t("op.input")), /* @__PURE__ */ React26.createElement(
+      const body = /* @__PURE__ */ React26.createElement("div", { className: "an-run-form", "data-ai-node-run-form": "" }, inputs.length === 0 ? /* @__PURE__ */ React26.createElement("p", { className: "an-field-hint" }, t("run.dialog.noInputs")) : null, inputs.map((node) => /* @__PURE__ */ React26.createElement("label", { key: node.id, className: "an-field" }, /* @__PURE__ */ React26.createElement("span", { className: "an-field-label" }, node.title.trim() || t("op.input")), /* @__PURE__ */ React26.createElement(
         Textarea,
         {
           ariaLabel: node.title.trim() || t("op.input"),
@@ -3080,14 +3131,16 @@ window.__ModuleLoader__.load({
           placeholder: node.args.placeholder,
           onChange: (value) => setValues((current) => ({ ...current, [node.id]: value }))
         }
-      ))));
+      ))), inputs.length > 0 ? /* @__PURE__ */ React26.createElement("p", { className: "an-field-hint", "data-ai-node-run-form-note": "" }, t("run.dialog.valuesNote")) : null, error === void 0 ? null : /* @__PURE__ */ React26.createElement("p", { className: "an-run-error", role: "alert", "data-ai-node-run-error": "" }, error));
       return /* @__PURE__ */ React26.createElement(
         Modal,
         {
           title: t("run.dialog.title", { name: graph.name }),
           body,
-          confirmLabel: t("run.dialog.start"),
+          submitOnEnter: false,
+          confirmLabel: busy ? t("run.starting") : t("run.dialog.start"),
           cancelLabel: t("confirm.cancel"),
+          confirmDisabled: busy,
           onConfirm: () => onStart(values),
           onCancel
         }
@@ -3137,6 +3190,7 @@ window.__ModuleLoader__.load({
         Modal,
         {
           wide: true,
+          submitOnEnter: false,
           title: t("chain.title"),
           body,
           confirmLabel: t("chain.save"),
@@ -3304,6 +3358,7 @@ window.__ModuleLoader__.load({
         Modal,
         {
           wide: true,
+          maskInert: true,
           title: t("decision.dialogTitle"),
           body,
           confirmLabel: busy ? t("decision.sending") : t("decision.send"),
@@ -3380,16 +3435,19 @@ window.__ModuleLoader__.load({
       border: 0;
     }
     `;
-    function StatusBar({ graph, issues, dirty, zoom, hint, notice, noticeTone = "error", announcement, run, runHint, onStop, onPause, onResume, t }) {
+    function StatusBar({ graph, loading = false, issues, dirty, zoom, hint, notice, noticeTone = "error", announcement, run, runHint, onStop, onPause, onResume, t }) {
       const live = run !== void 0 && run !== null && (run.status === "running" || run.status === "paused");
       const running = run?.status === "running";
       const paused = run?.status === "paused";
       const progress = run === void 0 || run === null ? null : runProgress(run);
-      return /* @__PURE__ */ React31.createElement(React31.Fragment, null, /* @__PURE__ */ React31.createElement(Style, { css: STATUS_CSS }), /* @__PURE__ */ React31.createElement("div", { className: "an-status", role: "group", "aria-label": t("status.title") }, /* @__PURE__ */ React31.createElement("span", { className: notice === void 0 ? "an-status-hint" : `an-status-hint ${noticeTone === "ok" ? "an-status-ok" : "an-status-notice"}`, role: "status" }, notice ?? runHint ?? hint ?? t("status.hint")), running && onPause !== void 0 ? /* @__PURE__ */ React31.createElement("button", { type: "button", className: "an-btn an-btn--ghost an-status-stop", onClick: onPause, "data-ai-node-pause": "" }, t("run.pause")) : null, paused && onResume !== void 0 ? /* @__PURE__ */ React31.createElement("button", { type: "button", className: "an-btn an-btn--ghost an-status-stop", onClick: onResume, "data-ai-node-resume": "" }, t("run.resume")) : null, live && onStop !== void 0 ? /* @__PURE__ */ React31.createElement("button", { type: "button", className: "an-btn an-btn--ghost an-status-stop", onClick: onStop, "data-ai-node-stop": "" }, t("run.stop")) : null, /* @__PURE__ */ React31.createElement("span", { className: "an-status-state" }, /* @__PURE__ */ React31.createElement("span", { role: "status" }, progress !== null ? /* @__PURE__ */ React31.createElement("span", { className: `an-status-run an-status-run--${run?.status ?? "running"}` }, t("run.progress", { done: progress.done, total: progress.total, status: t(`run.status.${progress.status}`) }), progress.waiting > 0 ? ` \xB7 ${t("run.progress.waiting", { count: progress.waiting })}` : "", progress.escalated > 0 ? ` \xB7 ${t("run.progress.escalated", { count: progress.escalated })}` : "", progress.failed > 0 ? ` \xB7 ${t("run.progress.failed", { count: progress.failed })}` : "") : graph === null ? t("status.noGraph") : issues.length === 0 ? /* @__PURE__ */ React31.createElement("span", { className: "an-status-ok" }, t("status.ready")) : /* @__PURE__ */ React31.createElement("span", { className: "an-status-warn" }, t("status.issueCount", { count: issues.length }), " \xB7 ", issueText(issues[0], graph, t)), dirty ? /* @__PURE__ */ React31.createElement(React31.Fragment, null, " \xB7 ", /* @__PURE__ */ React31.createElement("span", { className: "an-status-dirty" }, t("status.unsaved"))) : null), /* @__PURE__ */ React31.createElement("span", { className: "an-status-zoom" }, " \xB7 ", t("status.zoom", { percent: Math.round(zoom * 100) }))), /* @__PURE__ */ React31.createElement("span", { className: "an-sr-only", role: "status", "aria-atomic": "true" }, announcement ?? "")));
+      const lead = notice ?? runHint ?? hint ?? t("status.hint");
+      return /* @__PURE__ */ React31.createElement(React31.Fragment, null, /* @__PURE__ */ React31.createElement(Style, { css: STATUS_CSS }), /* @__PURE__ */ React31.createElement("div", { className: "an-status", role: "group", "aria-label": t("status.title") }, /* @__PURE__ */ React31.createElement("span", { className: notice === void 0 ? "an-status-hint" : `an-status-hint ${noticeTone === "ok" ? "an-status-ok" : "an-status-notice"}`, role: "status", title: lead }, lead), running && onPause !== void 0 ? /* @__PURE__ */ React31.createElement("button", { type: "button", className: "an-btn an-btn--ghost an-status-stop", onClick: onPause, "data-ai-node-pause": "" }, t("run.pause")) : null, paused && onResume !== void 0 ? /* @__PURE__ */ React31.createElement("button", { type: "button", className: "an-btn an-btn--ghost an-status-stop", onClick: onResume, "data-ai-node-resume": "" }, t("run.resume")) : null, live && onStop !== void 0 ? /* @__PURE__ */ React31.createElement("button", { type: "button", className: "an-btn an-btn--ghost an-status-stop", onClick: onStop, "data-ai-node-stop": "" }, t("run.stop")) : null, /* @__PURE__ */ React31.createElement("span", { className: "an-status-state" }, /* @__PURE__ */ React31.createElement("span", { role: "status" }, progress !== null ? /* @__PURE__ */ React31.createElement("span", { className: `an-status-run an-status-run--${run?.status ?? "running"}` }, t("run.progress", { done: progress.done, total: progress.total, status: t(`run.status.${progress.status}`) }), progress.waiting > 0 ? ` \xB7 ${t("run.progress.waiting", { count: progress.waiting })}` : "", progress.escalated > 0 ? ` \xB7 ${t("run.progress.escalated", { count: progress.escalated })}` : "", progress.failed > 0 ? ` \xB7 ${t("run.progress.failed", { count: progress.failed })}` : "") : graph === null ? loading ? "" : t("status.noGraph") : issues.length === 0 ? /* @__PURE__ */ React31.createElement("span", { className: "an-status-ok" }, t("status.ready")) : /* @__PURE__ */ React31.createElement("span", { className: "an-status-warn" }, t("status.issueCount", { count: issues.length }), " \xB7 ", issueText(issues[0], graph, t)), dirty ? /* @__PURE__ */ React31.createElement(React31.Fragment, null, " \xB7 ", /* @__PURE__ */ React31.createElement("span", { className: "an-status-dirty" }, t("status.unsaved"))) : null), /* @__PURE__ */ React31.createElement("span", { className: "an-status-zoom" }, " \xB7 ", t("status.zoom", { percent: Math.round(zoom * 100) }))), /* @__PURE__ */ React31.createElement("span", { className: "an-sr-only", role: "status", "aria-atomic": "true" }, announcement ?? "")));
     }
     function issueText(issue, graph, t) {
       const node = issue.nodeId === void 0 ? void 0 : graph.nodes.find((item) => item.id === issue.nodeId);
-      const text = t(`issue.${issue.code}`);
+      const key = `issue.${issue.code}`;
+      const label = t(key);
+      const text = label === `??${key}??` || label === key ? issue.message : label;
       if (node === void 0) return text;
       const spec = specOf(node.op);
       const custom = node.title.trim();
@@ -3538,7 +3596,7 @@ window.__ModuleLoader__.load({
     function isTypingTarget(target) {
       return target instanceof HTMLElement && (target.isContentEditable || target.tagName === "INPUT" || target.tagName === "TEXTAREA" || target.tagName === "SELECT");
     }
-    function useCanvasKeys({ selection, gestureActive, allNodeIds, onDeleteSelection, onClearSelection, onSelectAll }) {
+    function useCanvasKeys({ selection, gestureActive, allNodeIds, onDeleteSelection, onClearSelection, onSelectAll, onMoveFocus, onOpenNode, onPlaceAtCentre }) {
       return (event) => {
         if (gestureActive || isTypingTarget(event.target) || isTypingTarget(document.activeElement)) return;
         const key = event.key;
@@ -3557,6 +3615,28 @@ window.__ModuleLoader__.load({
         if ((key === "a" || key === "A") && (event.ctrlKey || event.metaKey)) {
           event.preventDefault();
           onSelectAll();
+          return;
+        }
+        const target = event.target instanceof HTMLElement ? event.target : null;
+        const focused = target?.getAttribute("data-ai-node-card") ?? null;
+        if (target !== null && focused !== null && !target.hasAttribute("data-ai-node-ghost")) {
+          const delta = key === "ArrowRight" || key === "ArrowDown" ? 1 : key === "ArrowLeft" || key === "ArrowUp" ? -1 : 0;
+          if (delta !== 0) {
+            event.preventDefault();
+            const index = allNodeIds.indexOf(focused);
+            const next = allNodeIds[index + delta];
+            if (next !== void 0) onMoveFocus?.(next, delta);
+            return;
+          }
+          if (key === "Enter" || key === " ") {
+            event.preventDefault();
+            onOpenNode?.(focused);
+            return;
+          }
+        }
+        if (key === "Enter" && focused === null) {
+          event.preventDefault();
+          onPlaceAtCentre?.();
         }
       };
     }
@@ -3731,7 +3811,7 @@ window.__ModuleLoader__.load({
       const scale = event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? Math.max(pageHeight, 1) : 1;
       return event.deltaY * scale;
     }
-    function GraphCanvas({ graph, camera, selection, pending, link, onPlaceNode, onLinkStart, onUnplugEdge, onLinkFinish, onMoveNodes, onNodeOpen, onDeleteSelection, run, childLive, now, flash, fitRequest, t }) {
+    function GraphCanvas({ graph, loading = false, camera, selection, pending, link, onPlaceNode, onLinkStart, onUnplugEdge, onLinkFinish, onMoveNodes, onNodeOpen, onDeleteSelection, run, childLive, now, flash, fitRequest, onSize, t }) {
       const rootRef = React38.useRef(null);
       const dragRef = React38.useRef(null);
       const [size, setSize] = React38.useState({ w: 0, h: 0 });
@@ -3751,6 +3831,9 @@ window.__ModuleLoader__.load({
         observer.observe(el);
         return () => observer.disconnect();
       }, []);
+      React38.useEffect(() => {
+        onSize?.(size);
+      }, [size]);
       React38.useEffect(() => {
         if (fitRequest === void 0 || graph === null || graph.nodes.length === 0 || size.w <= 0 || size.h <= 0) return;
         let minX = Number.POSITIVE_INFINITY;
@@ -3993,14 +4076,30 @@ window.__ModuleLoader__.load({
       const allIds = nodes.map((node) => node.id);
       const clearSelection2 = selection.clear;
       const selectAll = selection.selectMany;
+      const focusCard = (nodeId, selectToo) => {
+        const el = rootRef.current?.querySelector(`[data-ai-node-card="${nodeId}"]`);
+        if (el instanceof HTMLElement) el.focus();
+        if (selectToo) selection.replace(selectNode(nodeId));
+      };
       const onKeyDown = useCanvasKeys({
         selection: current,
         gestureActive: pending.active || link.active || dragNodes.dragging || box.active,
         allNodeIds: allIds,
         onDeleteSelection,
         onClearSelection: clearSelection2,
-        onSelectAll: () => selectAll(allIds)
+        onSelectAll: () => selectAll(allIds),
+        onMoveFocus: (nodeId) => focusCard(nodeId, true),
+        onOpenNode: (nodeId) => {
+          selection.replace(selectNode(nodeId));
+          onNodeOpen(nodeId);
+        },
+        onPlaceAtCentre: () => {
+          if (pending.op === null || rootRef.current === null) return;
+          const world = camera.toWorld({ x: size.w / 2, y: size.h / 2 });
+          onPlaceNode(pending.op, world);
+        }
       });
+      const tabStopId = current.primary ?? current.nodes[0] ?? nodes[0]?.id ?? null;
       const className = [
         "an-canvas",
         panning ? "an-canvas--panning" : "",
@@ -4013,7 +4112,7 @@ window.__ModuleLoader__.load({
         backgroundSize: `${GRID_PX * zoom}px ${GRID_PX * zoom}px`,
         backgroundPosition: `${camera.pan.x}px ${camera.pan.y}px`
       };
-      const emptyText = pending.active || link.active ? null : graph === null ? t("canvas.noGraph") : graph.nodes.length === 0 ? t("canvas.empty") : null;
+      const emptyText = pending.active || link.active || loading ? null : graph === null ? t("canvas.noGraph") : graph.nodes.length === 0 ? t("canvas.empty") : null;
       const upstreamCounts = React38.useMemo(() => {
         const counts = /* @__PURE__ */ new Map();
         for (const edge of edges) counts.set(edge.to, (counts.get(edge.to) ?? 0) + 1);
@@ -4042,8 +4141,9 @@ window.__ModuleLoader__.load({
           className,
           style: gridStyle,
           tabIndex: 0,
-          role: "region",
+          role: "listbox",
           "aria-label": t("canvas.aria"),
+          "aria-multiselectable": "true",
           "data-ai-node-canvas": "",
           "data-ai-node-size": `${size.w}x${size.h}`,
           onPointerDown,
@@ -4070,10 +4170,13 @@ window.__ModuleLoader__.load({
             hot: hot !== null && hot.nodeId === node.id ? hot.state : void 0,
             opLabel: t(`op.${node.op}`),
             run: cardRun(node, run, childLive, now ?? Date.now(), t),
-            flash: flash === node.id
+            flash: flash === node.id,
+            t,
+            tabIndex: node.id === tabStopId ? 0 : -1,
+            ariaSelected: current.nodes.includes(node.id)
           }
         )),
-        ghost === null ? null : /* @__PURE__ */ React38.createElement(NodeCard, { node: ghost, pan: camera.pan, zoom, selected: false, upstreamCount: 0, ghost: true, opLabel: pendingOp === null ? void 0 : t(`op.${pendingOp}`) }),
+        ghost === null ? null : /* @__PURE__ */ React38.createElement(NodeCard, { node: ghost, pan: camera.pan, zoom, selected: false, upstreamCount: 0, ghost: true, opLabel: pendingOp === null ? void 0 : t(`op.${pendingOp}`), t }),
         /* @__PURE__ */ React38.createElement(LinkPreviewLayer, { graph, pan: camera.pan, zoom, link: link.active && linkFrom !== null ? { from: linkFrom, pointer: linkPointer } : null }),
         marquee === null ? null : /* @__PURE__ */ React38.createElement(BoxSelectRect, { box: marquee }),
         emptyText === null ? null : /* @__PURE__ */ React38.createElement("div", { className: "an-canvas-empty" }, emptyText)
@@ -4498,8 +4601,15 @@ window.__ModuleLoader__.load({
       const nameInputRef = React42.useRef(null);
       const titleFieldRef = React42.useRef(null);
       const gestureStart = React42.useRef(null);
-      const pickNode = (op) => {
+      const canvasSizeRef = React42.useRef({ w: 0, h: 0 });
+      const pickNode = (op, byKeyboard = false) => {
         setNotice(null);
+        if (byKeyboard) {
+          const size = canvasSizeRef.current;
+          const world = camera.toWorld({ x: size.w / 2, y: size.h / 2 });
+          placeNodeAt(op, world);
+          return;
+        }
         if (pending.op === op) pending.cancel();
         else pending.begin(op);
       };
@@ -4686,15 +4796,29 @@ window.__ModuleLoader__.load({
       const sessionActive = sessionRun !== null && (sessionRun.status === "running" || sessionRun.status === "paused");
       const runDisabledReason = state.graph === null ? t("run.disabled.noGraph") : issues.length > 0 ? t("run.disabled.issues", { reason: issueText(issues[0], state.graph, t) }) : starting ? t("run.starting") : sessionActive ? sessionRun.status === "paused" ? t("run.disabled.paused") : t("run.disabled.running") : null;
       const [runDialog, setRunDialog] = React42.useState(false);
+      const [runDialogError, setRunDialogError] = React42.useState(void 0);
+      const run = () => {
+        if (runDisabledReason !== null || state.current() === null) return;
+        setRunDialogError(void 0);
+        setRunDialog(true);
+      };
       const toolbarModels = useModelOptions(remote);
       const [chainDialog, setChainDialog] = React42.useState(false);
       const [defaultChain, setDefaultChain] = React42.useState(null);
       const openChainEditor = async () => {
         if (state.graph === null) return;
+        if (rpc === void 0) {
+          notify(t("chain.loadFailed", { message: t("error.load", { message: "rpc" }) }));
+          return;
+        }
         setChainDialog(true);
-        if (defaultChain === null && rpc !== void 0) {
+        if (defaultChain === null) {
           const result = await configApi.get(rpc);
           if (result.ok) setDefaultChain(result.value.config.escalationChain);
+          else {
+            setChainDialog(false);
+            notify(t("chain.loadFailed", { message: result.message }));
+          }
         }
       };
       const saveChain = (chain) => {
@@ -4710,15 +4834,11 @@ window.__ModuleLoader__.load({
         notify(t("chain.resetDone"), "ok");
       };
       const stoppedId = React42.useRef(null);
-      const run = () => {
-        if (runDisabledReason !== null || state.current() === null) return;
-        setRunDialog(true);
-      };
       const startRun = async (inputs) => {
-        setRunDialog(false);
         const g = state.current();
         if (g === null || rpc === void 0) return;
         if (startingRef.current) return;
+        setRunDialogError(void 0);
         startingRef.current = true;
         setStarting(true);
         try {
@@ -4734,21 +4854,20 @@ window.__ModuleLoader__.load({
           if (saved && named !== null) {
             const outcome = await state.save(named);
             if (!outcome.ok && !("superseded" in outcome && outcome.superseded)) {
-              notify(t("save.failed", { message: outcome.message }));
+              setRunDialogError(t("save.failed", { message: outcome.message }));
               return;
             }
           }
           const result = await runApi.start(rpc, { graphId: g.id, inputs, sessionId });
           if (!result.ok || !isRun(result.value?.run)) {
             if (result.ok) {
-              notify(t("run.failed", { reason: t("run.error.badReply") }));
+              setRunDialogError(t("run.failed", { reason: t("run.error.badReply") }));
               return;
             }
-            const known = ["NOT_FOUND", "INVALID_GRAPH", "MISSING_INPUTS", "ALREADY_RUNNING", "UNAVAILABLE"];
-            const code = known.find((candidate) => candidate === result.code);
-            notify(code === void 0 ? t("run.failed", { reason: result.message }) : `${t(`run.error.${code}`)}${code === "MISSING_INPUTS" && result.message ? `\uFF08${result.message.replace(/^输入节点未填写：/, "")}\uFF09` : ""}`);
+            setRunDialogError(describeStartFailure(result.code, result.message, t));
             return;
           }
+          setRunDialog(false);
           runState.track(result.value.run);
           notify(t("run.started"), "ok");
         } finally {
@@ -4779,10 +4898,15 @@ window.__ModuleLoader__.load({
       const draft = state.pendingDraft;
       const [resultRun, setResultRun] = React42.useState(null);
       const waiting = waitingNodes(liveRun, state.graph);
-      const [dismissed, setDismissed] = React42.useState({});
+      const [dismissed, setDismissed] = React42.useState({ runId: null, nodes: {} });
+      const dismissedNodes = dismissed.runId === liveRun?.id ? dismissed.nodes : {};
       const [answerBusy, setAnswerBusy] = React42.useState(false);
       const [answerError, setAnswerError] = React42.useState(void 0);
-      const openDecisions = waiting.filter((item) => (dismissed[item.nodeId] ?? -1) < item.record.escalations.length);
+      const openDecisions = waiting.filter((item) => (dismissedNodes[item.nodeId] ?? -1) < item.record.escalations.length);
+      const dismissNode = (nodeId, escalations) => {
+        const runId = liveRun?.id ?? null;
+        setDismissed((all) => ({ runId, nodes: { ...all.runId === runId ? all.nodes : {}, [nodeId]: escalations } }));
+      };
       const answerDecision = async (nodeId, answer) => {
         if (rpc === void 0 || liveRun === null) return;
         setAnswerBusy(true);
@@ -4790,17 +4914,17 @@ window.__ModuleLoader__.load({
         try {
           const result = await runApi.answer(rpc, { runId: liveRun.id, nodeId, answer });
           if (!result.ok) {
-            setAnswerError(`${t(`run.error.${result.code === "NOT_WAITING" ? "NOT_WAITING" : "generic"}`)}${result.message ? `\uFF1A${result.message}` : ""}`);
+            setAnswerError(describeStartFailure(result.code, "", t));
             return;
           }
           if (isRun(result.value?.run)) runState.track(result.value.run);
-          setDismissed((all) => ({ ...all, [nodeId]: liveRun.nodes[nodeId]?.escalations.length ?? 0 }));
+          dismissNode(nodeId, liveRun.nodes[nodeId]?.escalations.length ?? 0);
         } finally {
           setAnswerBusy(false);
         }
       };
       const closeDecisions = () => {
-        for (const item of openDecisions) setDismissed((all) => ({ ...all, [item.nodeId]: item.record.escalations.length }));
+        for (const item of openDecisions) dismissNode(item.nodeId, item.record.escalations.length);
       };
       const lastLiveId = React42.useRef(null);
       const [announced, setAnnounced] = React42.useState(() => /* @__PURE__ */ new Set());
@@ -4841,14 +4965,18 @@ window.__ModuleLoader__.load({
           onRetry: () => void state.reload(),
           t
         }
-      ), /* @__PURE__ */ React42.createElement("span", { className: "an-toolbar-spacer" }), /* @__PURE__ */ React42.createElement(Button, { disabled: !state.dirty || state.graph === null || state.saving, onClick: () => void save() }, state.saving ? t("picker.loading") : t("save.label")), /* @__PURE__ */ React42.createElement(Button, { disabled: state.graph === null || state.saving, onClick: () => void saveAs() }, t("saveAs.label")), /* @__PURE__ */ React42.createElement(Button, { className: "an-btn--ghost", disabled: state.graph === null, onClick: () => void openChainEditor(), data: { "data-ai-node-open-chain": state.graph?.chain === void 0 ? "default" : "custom" } }, t("chain.title"), state.graph?.chain === void 0 ? "" : " \u2022"), /* @__PURE__ */ React42.createElement(Button, { className: "an-btn--ghost", disabled: state.graph === null || state.graph.nodes.length === 0, onClick: tidyLayout, data: { "data-ai-node-tidy": "" } }, t("layout.tidy")), /* @__PURE__ */ React42.createElement(Tooltip, { text: runDisabledReason ?? "" }, /* @__PURE__ */ React42.createElement(Button, { className: "an-btn--run", disabled: runDisabledReason !== null, onClick: run, data: { "data-run-state": liveRun?.status ?? (sessionActive ? "other-graph" : "idle") } }, liveRun === null ? t("run.label") : liveRun.status === "done" || liveRun.status === "failed" || liveRun.status === "stopped" ? t("run.again") : t("run.label")))), /* @__PURE__ */ React42.createElement("div", { className: "an-body" }, /* @__PURE__ */ React42.createElement(Palette, { pendingOp: pending.op, onPick: pickNode, t }), /* @__PURE__ */ React42.createElement(
+      ), /* @__PURE__ */ React42.createElement("span", { className: "an-toolbar-spacer" }), /* @__PURE__ */ React42.createElement(Button, { disabled: !state.dirty || state.graph === null || state.saving, onClick: () => void save() }, state.saving ? t("picker.loading") : t("save.label")), /* @__PURE__ */ React42.createElement(Button, { disabled: state.graph === null || state.saving, onClick: () => void saveAs() }, t("saveAs.label")), /* @__PURE__ */ React42.createElement(Button, { className: "an-btn--ghost", disabled: state.graph === null, onClick: () => void openChainEditor(), data: { "data-ai-node-open-chain": state.graph?.chain === void 0 ? "default" : "custom" } }, t("chain.title"), state.graph?.chain === void 0 ? "" : " \u2022"), /* @__PURE__ */ React42.createElement(Button, { className: "an-btn--ghost", disabled: state.graph === null || state.graph.nodes.length === 0, onClick: tidyLayout, data: { "data-ai-node-tidy": "" } }, t("layout.tidy")), /* @__PURE__ */ React42.createElement(Tooltip, { text: runDisabledReason ?? "" }, /* @__PURE__ */ React42.createElement(Button, { className: "an-btn--run", disabled: runDisabledReason !== null, onClick: run, title: runDisabledReason ?? t("run.label"), data: { "data-run-state": liveRun?.status ?? (sessionActive ? "other-graph" : "idle") } }, starting ? t("run.starting") : liveRun === null ? t("run.label") : liveRun.status === "done" || liveRun.status === "failed" || liveRun.status === "stopped" ? t("run.again") : t("run.label")))), /* @__PURE__ */ React42.createElement("div", { className: "an-body" }, /* @__PURE__ */ React42.createElement(Palette, { pendingOp: pending.op, onPick: pickNode, t }), /* @__PURE__ */ React42.createElement(
         GraphCanvas,
         {
           graph: state.graph,
+          loading: state.loading,
           camera,
           selection,
           pending,
           link,
+          onSize: (size) => {
+            canvasSizeRef.current = size;
+          },
           onPlaceNode: placeNodeAt,
           onLinkStart: linkStart,
           onUnplugEdge: unplug,
@@ -4867,6 +4995,7 @@ window.__ModuleLoader__.load({
         StatusBar,
         {
           graph: state.graph,
+          loading: state.loading,
           issues,
           dirty: state.dirty,
           zoom: camera.zoom,
@@ -4893,7 +5022,7 @@ window.__ModuleLoader__.load({
           onClose: () => setChainDialog(false),
           t
         }
-      ) : null, runDialog && state.graph !== null ? /* @__PURE__ */ React42.createElement(RunDialog, { graph: state.graph, onStart: (inputs) => void startRun(inputs), onCancel: () => setRunDialog(false), t }) : null, resultRun !== null && state.graph !== null ? /* @__PURE__ */ React42.createElement(RunResultDialog, { key: resultRun.id, graph: state.graph, run: resultRun, onClose: () => setResultRun(null), t }) : null, openDecisions.length > 0 && !runDialog ? /* @__PURE__ */ React42.createElement(
+      ) : null, runDialog && state.graph !== null ? /* @__PURE__ */ React42.createElement(RunDialog, { graph: state.graph, error: runDialogError, busy: starting, onStart: (inputs) => void startRun(inputs), onCancel: () => setRunDialog(false), t }) : null, resultRun !== null && state.graph !== null ? /* @__PURE__ */ React42.createElement(RunResultDialog, { key: resultRun.id, graph: state.graph, run: resultRun, onClose: () => setResultRun(null), t }) : null, openDecisions.length > 0 && !runDialog ? /* @__PURE__ */ React42.createElement(
         DecisionDialog,
         {
           items: openDecisions.map((item) => ({ nodeId: item.nodeId, nodeTitle: item.node.title.trim() || t(`op.${item.node.op}`), record: item.record })),
@@ -4916,6 +5045,14 @@ window.__ModuleLoader__.load({
           onCancel: state.discardPendingDraft
         }
       )));
+    }
+    function describeStartFailure(code, message, t) {
+      const known = /* @__PURE__ */ new Set(["NOT_FOUND", "INVALID_GRAPH", "MISSING_INPUTS", "ALREADY_RUNNING", "UNAVAILABLE"]);
+      if (!known.has(code)) return t("run.failed", { reason: t("run.error.generic") });
+      const label = t(`run.error.${code}`);
+      if (code !== "MISSING_INPUTS" || message === "") return label;
+      const titles = message.replace(/^[^：:]*[：:]/, "").split(/[、,，]/).map((s) => s.trim()).filter(Boolean);
+      return titles.length > 0 ? `${label}\uFF1A${titles.join("\u3001")}` : label;
     }
     function NamePrompt({ initial, placeholder, ariaLabel, onValue }) {
       const [value, setValue] = React42.useState(initial);

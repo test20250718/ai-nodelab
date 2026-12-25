@@ -26,13 +26,17 @@ export interface ModalProps {
   extraActions?: React.ReactNode;
   /** Disable the confirm button (e.g. while the body has validation problems). */
   confirmDisabled?: boolean;
+  /** Clicking the mask does NOT close the dialog (a decision the user must not lose by a stray click). */
+  maskInert?: boolean;
+  /** Enter in a single-line field confirms (default). Off for multi-field forms where Enter commits a field. */
+  submitOnEnter?: boolean;
   onConfirm(): void;
   onCancel(): void;
 }
 
 const FOCUSABLE = 'button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
 
-export function Modal({ title, body, confirmLabel, cancelLabel, danger = false, cancelDanger = false, single = false, wide = false, extraActions, confirmDisabled = false, onConfirm, onCancel }: ModalProps): React.ReactElement {
+export function Modal({ title, body, confirmLabel, cancelLabel, danger = false, cancelDanger = false, single = false, wide = false, extraActions, confirmDisabled = false, maskInert = false, submitOnEnter = true, onConfirm, onCancel }: ModalProps): React.ReactElement {
   const dialogRef = React.useRef<HTMLDivElement>(null);
   const confirmRef = React.useRef<HTMLButtonElement>(null);
   const titleId = React.useId();
@@ -53,8 +57,10 @@ export function Modal({ title, body, confirmLabel, cancelLabel, danger = false, 
       onCancel();
       return;
     }
-    // Enter inside a single-line text field submits the dialog (a textarea keeps Enter for itself).
-    if (event.key === 'Enter' && event.target instanceof HTMLInputElement && event.target.type !== 'textarea') {
+    // Enter inside a single-line text field submits the dialog (a textarea keeps Enter for itself) —
+    // unless the dialog opts out (`submitOnEnter={false}` for forms with several fields, where Enter
+    // should just commit the field, not close the whole dialog; S7-1 review).
+    if (event.key === 'Enter' && submitOnEnter && event.target instanceof HTMLInputElement && event.target.type !== 'textarea') {
       event.preventDefault();
       onConfirm();
       return;
@@ -79,7 +85,7 @@ export function Modal({ title, body, confirmLabel, cancelLabel, danger = false, 
       <div
         className="an-modal-mask"
         onPointerDown={(event) => {
-          if (event.target === event.currentTarget && !single) onCancel();
+          if (event.target === event.currentTarget && !single && !maskInert) onCancel();
         }}
       >
         <div ref={dialogRef} className={wide ? 'an-modal an-modal--wide' : 'an-modal'} role="dialog" aria-modal="true" aria-labelledby={titleId} onKeyDown={onKeyDown}>

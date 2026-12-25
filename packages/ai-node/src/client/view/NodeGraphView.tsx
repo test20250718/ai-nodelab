@@ -164,9 +164,17 @@ export function NodeGraphView({ sessionId, rpc, remote, sessionsList, sidebarRig
   // The graph as it was before the current wire gesture, put back untouched when nothing changes.
   const gestureStart = React.useRef<Graph | null>(null);
 
-  /** Palette pick toggles the pending placement; the graph is only created on the first placement. */
-  const pickNode = (op: NodeOp): void => {
+  /** Palette pick toggles the pending placement; the graph is only created on the first placement.
+   *  Keyboard activation (Enter/Space, no pointer) places the node at the canvas centre at once (S7-1). */
+  const canvasSizeRef = React.useRef<{ w: number; h: number }>({ w: 0, h: 0 });
+  const pickNode = (op: NodeOp, byKeyboard = false): void => {
     setNotice(null);
+    if (byKeyboard) {
+      const size = canvasSizeRef.current;
+      const world = camera.toWorld({ x: size.w / 2, y: size.h / 2 });
+      placeNodeAt(op, world);
+      return;
+    }
     if (pending.op === op) pending.cancel();
     else pending.begin(op);
   };
@@ -407,16 +415,32 @@ export function NodeGraphView({ sessionId, rpc, remote, sessionsList, sidebarRig
           : null;
   /** Run: the Host executes the SAVED graph, so unsaved work is saved first; input nodes ask for their values (docs/01 §4.4). */
   const [runDialog, setRunDialog] = React.useState(false);
+  /** A start failure is shown INSIDE the Run dialog (S7-1 review): a one-line status notice read as "nothing happened". */
+  const [runDialogError, setRunDialogError] = React.useState<string | undefined>(undefined);
+  const run = (): void => {
+    if (runDisabledReason !== null || state.current() === null) return;
+    setRunDialogError(undefined);
+    setRunDialog(true);
+  };
   // Escalation-chain editor (S6-2): the deployment default is fetched once when first opened.
   const toolbarModels = useModelOptions(remote);
   const [chainDialog, setChainDialog] = React.useState(false);
   const [defaultChain, setDefaultChain] = React.useState<AiNodeConfigView['escalationChain'] | null>(null);
   const openChainEditor = async (): Promise<void> => {
     if (state.graph === null) return;
+    if (rpc === undefined) {
+      notify(t('chain.loadFailed', { message: t('error.load', { message: 'rpc' }) }));
+      return;
+    }
     setChainDialog(true);
-    if (defaultChain === null && rpc !== undefined) {
+    if (defaultChain === null) {
       const result = await configApi.get(rpc);
       if (result.ok) setDefaultChain(result.value.config.escalationChain);
+      else {
+        // Never leave the user clicking a button that opens nothing (S7-1 review).
+        setChainDialog(false);
+        notify(t('chain.loadFailed', { message: result.message }));
+      }
     }
   };
   const saveChain = (chain: EscalationChain): void => {
@@ -433,15 +457,11 @@ export function NodeGraphView({ sessionId, rpc, remote, sessionsList, sidebarRig
   };
   /** Run the user stopped themselves: its end is no surprise, so no result dialog. */
   const stoppedId = React.useRef<string | null>(null);
-  const run = (): void => {
-    if (runDisabledReason !== null || state.current() === null) return;
-    setRunDialog(true);
-  };
   const startRun = async (inputs: Record<string, string>): Promise<void> => {
-    setRunDialog(false);
     const g = state.current();
     if (g === null || rpc === undefined) return;
     if (startingRef.current) return;
+    setRunDialogError(undefined);
     startingRef.current = true;
     setStarting(true);
     try {
@@ -459,23 +479,20 @@ export function NodeGraphView({ sessionId, rpc, remote, sessionsList, sidebarRig
       if (saved && named !== null) {
         const outcome = await state.save(named);
         if (!outcome.ok && !('superseded' in outcome && outcome.superseded)) {
-          notify(t('save.failed', { message: outcome.message }));
+          setRunDialogError(t('save.failed', { message: outcome.message }));
           return;
         }
       }
       const result = await runApi.start(rpc, { graphId: g.id, inputs, sessionId });
       if (!result.ok || !isRun(result.value?.run)) {
         if (result.ok) {
-          notify(t('run.failed', { reason: t('run.error.badReply') }));
+          setRunDialogError(t('run.failed', { reason: t('run.error.badReply') }));
           return;
         }
-        const known = ['NOT_FOUND', 'INVALID_GRAPH', 'MISSING_INPUTS', 'ALREADY_RUNNING', 'UNAVAILABLE'] as const;
-        const code = known.find((candidate) => candidate === result.code);
-        notify(code === undefined
-          ? t('run.failed', { reason: result.message })
-          : `${t(`run.error.${code}`)}${code === 'MISSING_INPUTS' && result.message ? `（${result.message.replace(/^输入节点未填写：/, '')}）` : ''}`);
+        setRunDialogError(describeStartFailure(result.code, result.message, t));
         return;
       }
+      setRunDialog(false);
       runState.track(result.value.run);
       notify(t('run.started'), 'ok');
     } finally {
@@ -535,10 +552,17 @@ export function NodeGraphView({ sessionId, rpc, remote, sessionsList, sidebarRig
   // Nodes parked on the human layer (docs/01 §4.5, F64): the dialog shows the ones not dismissed;
   // a dismissed node keeps its 「待决策」 badge and comes back when a NEW escalation lands on it.
   const waiting = waitingNodes(liveRun, state.graph);
-  const [dismissed, setDismissed] = React.useState<Partial<Record<NodeId, number>>>({});
+  // Dismissals are scoped to ONE run (S7-1 review): keyed by run id, so a new run's first escalation
+  // on the same node pops again even if the previous run's dialog was dismissed.
+  const [dismissed, setDismissed] = React.useState<{ runId: string | null; nodes: Partial<Record<NodeId, number>> }>({ runId: null, nodes: {} });
+  const dismissedNodes = dismissed.runId === liveRun?.id ? dismissed.nodes : {};
   const [answerBusy, setAnswerBusy] = React.useState(false);
   const [answerError, setAnswerError] = React.useState<string | undefined>(undefined);
-  const openDecisions = waiting.filter((item) => (dismissed[item.nodeId] ?? -1) < item.record.escalations.length);
+  const openDecisions = waiting.filter((item) => (dismissedNodes[item.nodeId] ?? -1) < item.record.escalations.length);
+  const dismissNode = (nodeId: NodeId, escalations: number): void => {
+    const runId = liveRun?.id ?? null;
+    setDismissed((all) => ({ runId, nodes: { ...(all.runId === runId ? all.nodes : {}), [nodeId]: escalations } }));
+  };
   const answerDecision = async (nodeId: NodeId, answer: string): Promise<void> => {
     if (rpc === undefined || liveRun === null) return;
     setAnswerBusy(true);
@@ -546,17 +570,17 @@ export function NodeGraphView({ sessionId, rpc, remote, sessionsList, sidebarRig
     try {
       const result = await runApi.answer(rpc, { runId: liveRun.id, nodeId, answer });
       if (!result.ok) {
-        setAnswerError(`${t(`run.error.${result.code === 'NOT_WAITING' ? 'NOT_WAITING' : 'generic'}`)}${result.message ? `：${result.message}` : ''}`);
+        setAnswerError(describeStartFailure(result.code, '', t));
         return;
       }
       if (isRun(result.value?.run)) runState.track(result.value.run);
-      setDismissed((all) => ({ ...all, [nodeId]: liveRun.nodes[nodeId]?.escalations.length ?? 0 }));
+      dismissNode(nodeId, liveRun.nodes[nodeId]?.escalations.length ?? 0);
     } finally {
       setAnswerBusy(false);
     }
   };
   const closeDecisions = (): void => {
-    for (const item of openDecisions) setDismissed((all) => ({ ...all, [item.nodeId]: item.record.escalations.length }));
+    for (const item of openDecisions) dismissNode(item.nodeId, item.record.escalations.length);
   };
   // The run that was live on the previous render; when that same run is now terminal it "just
   // finished". `announced` remembers every run whose dialog was already shown, so dismissing it
@@ -617,8 +641,8 @@ export function NodeGraphView({ sessionId, rpc, remote, sessionsList, sidebarRig
             {t('layout.tidy')}
           </Button>
           <Tooltip text={runDisabledReason ?? ''}>
-            <Button className="an-btn--run" disabled={runDisabledReason !== null} onClick={run} data={{ 'data-run-state': liveRun?.status ?? (sessionActive ? 'other-graph' : 'idle') }}>
-              {liveRun === null ? t('run.label') : liveRun.status === 'done' || liveRun.status === 'failed' || liveRun.status === 'stopped' ? t('run.again') : t('run.label')}
+            <Button className="an-btn--run" disabled={runDisabledReason !== null} onClick={run} title={runDisabledReason ?? t('run.label')} data={{ 'data-run-state': liveRun?.status ?? (sessionActive ? 'other-graph' : 'idle') }}>
+              {starting ? t('run.starting') : liveRun === null ? t('run.label') : liveRun.status === 'done' || liveRun.status === 'failed' || liveRun.status === 'stopped' ? t('run.again') : t('run.label')}
             </Button>
           </Tooltip>
         </div>
@@ -626,10 +650,12 @@ export function NodeGraphView({ sessionId, rpc, remote, sessionsList, sidebarRig
           <Palette pendingOp={pending.op} onPick={pickNode} t={t} />
           <GraphCanvas
             graph={state.graph}
+            loading={state.loading}
             camera={camera}
             selection={selection}
             pending={pending}
             link={link}
+            onSize={(size) => { canvasSizeRef.current = size; }}
             onPlaceNode={placeNodeAt}
             onLinkStart={linkStart}
             onUnplugEdge={unplug}
@@ -648,6 +674,7 @@ export function NodeGraphView({ sessionId, rpc, remote, sessionsList, sidebarRig
         </div>
         <StatusBar
           graph={state.graph}
+          loading={state.loading}
           issues={issues}
           dirty={state.dirty}
           zoom={camera.zoom}
@@ -677,7 +704,7 @@ export function NodeGraphView({ sessionId, rpc, remote, sessionsList, sidebarRig
           />
         ) : null}
         {runDialog && state.graph !== null ? (
-          <RunDialog graph={state.graph} onStart={(inputs) => void startRun(inputs)} onCancel={() => setRunDialog(false)} t={t} />
+          <RunDialog graph={state.graph} error={runDialogError} busy={starting} onStart={(inputs) => void startRun(inputs)} onCancel={() => setRunDialog(false)} t={t} />
         ) : null}
         {resultRun !== null && state.graph !== null ? (
           <RunResultDialog key={resultRun.id} graph={state.graph} run={resultRun} onClose={() => setResultRun(null)} t={t} />
@@ -709,6 +736,19 @@ export function NodeGraphView({ sessionId, rpc, remote, sessionsList, sidebarRig
       </div>
     </>
   );
+}
+
+/**
+ * A start failure as user-facing text (S7-1 review): known codes get a localized line, and the
+ * Host's own English message is never shown raw. `MISSING_INPUTS` carries the node titles.
+ */
+export function describeStartFailure(code: string, message: string, t: Translate): string {
+  const known = new Set(['NOT_FOUND', 'INVALID_GRAPH', 'MISSING_INPUTS', 'ALREADY_RUNNING', 'UNAVAILABLE']);
+  if (!known.has(code)) return t('run.failed', { reason: t('run.error.generic') });
+  const label = t(`run.error.${code}`);
+  if (code !== 'MISSING_INPUTS' || message === '') return label;
+  const titles = message.replace(/^[^：:]*[：:]/, '').split(/[、,，]/).map((s) => s.trim()).filter(Boolean);
+  return titles.length > 0 ? `${label}：${titles.join('、')}` : label;
 }
 
 /** Body of the rename prompt: one text field that reports every keystroke to the caller. */

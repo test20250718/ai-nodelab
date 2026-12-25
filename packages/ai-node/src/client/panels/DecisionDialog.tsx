@@ -139,6 +139,7 @@ export function DecisionDialog({ items, onAnswer, busy, error, onOpenSession, on
       <Style css={AN_CSS} />
       <Modal
         wide
+        maskInert
         title={t('decision.dialogTitle')}
         body={body}
         confirmLabel={busy ? t('decision.sending') : t('decision.send')}

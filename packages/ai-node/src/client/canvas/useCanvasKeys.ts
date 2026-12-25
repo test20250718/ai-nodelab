@@ -19,6 +19,12 @@ export interface CanvasKeysOptions {
   onDeleteSelection(): void;
   onClearSelection(): void;
   onSelectAll(): void;
+  /** Move keyboard focus between cards (arrow keys) — roving tabindex (S7-1 review). */
+  onMoveFocus?(from: NodeId, delta: -1 | 1): void;
+  /** Open the focused/selected node's conversation (Enter on the canvas body). */
+  onOpenNode?(nodeId: NodeId): void;
+  /** Place the pending op at the viewport centre when Enter is pressed on the canvas body. */
+  onPlaceAtCentre?(): void;
 }
 
 /** Text entry and other editable controls keep their own keys. */
@@ -26,7 +32,7 @@ export function isTypingTarget(target: EventTarget | null): boolean {
   return target instanceof HTMLElement && (target.isContentEditable || target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.tagName === 'SELECT');
 }
 
-export function useCanvasKeys({ selection, gestureActive, allNodeIds, onDeleteSelection, onClearSelection, onSelectAll }: CanvasKeysOptions): (event: React.KeyboardEvent<HTMLDivElement>) => void {
+export function useCanvasKeys({ selection, gestureActive, allNodeIds, onDeleteSelection, onClearSelection, onSelectAll, onMoveFocus, onOpenNode, onPlaceAtCentre }: CanvasKeysOptions): (event: React.KeyboardEvent<HTMLDivElement>) => void {
   return (event: React.KeyboardEvent<HTMLDivElement>): void => {
     if (gestureActive || isTypingTarget(event.target) || isTypingTarget(document.activeElement)) return;
     const key = event.key;
@@ -45,6 +51,30 @@ export function useCanvasKeys({ selection, gestureActive, allNodeIds, onDeleteSe
     if ((key === 'a' || key === 'A') && (event.ctrlKey || event.metaKey)) {
       event.preventDefault();
       onSelectAll();
+      return;
+    }
+    // Roving tabindex between cards: ←/→/↑/↓ (optionally with Shift to extend) move the focus.
+    const target = event.target instanceof HTMLElement ? event.target : null;
+    const focused = target?.getAttribute('data-ai-node-card') ?? null;
+    if (target !== null && focused !== null && !target.hasAttribute('data-ai-node-ghost')) {
+      const delta = key === 'ArrowRight' || key === 'ArrowDown' ? 1 : key === 'ArrowLeft' || key === 'ArrowUp' ? -1 : 0;
+      if (delta !== 0) {
+        event.preventDefault();
+        const index = allNodeIds.indexOf(focused);
+        const next = allNodeIds[index + delta];
+        if (next !== undefined) onMoveFocus?.(next, delta);
+        return;
+      }
+      if (key === 'Enter' || key === ' ') {
+        event.preventDefault();
+        onOpenNode?.(focused);
+        return;
+      }
+    }
+    // Enter on the canvas body with a palette op pending: place it at the viewport centre.
+    if (key === 'Enter' && focused === null) {
+      event.preventDefault();
+      onPlaceAtCentre?.();
     }
   };
 }

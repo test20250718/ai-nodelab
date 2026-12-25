@@ -6,7 +6,6 @@
 import * as React from 'react';
 
 import type { Graph, GraphNode, NodeArgs } from '../../../../graph-model/src/types.ts';
-import { specOf } from '../../../../graph-model/src/catalog.ts';
 import type { NodePatch } from '../../../../graph-model/src/graph.ts';
 import { NodeIcon } from '../canvas/icons.tsx';
 import { AN_CSS } from '../ui/an.css.ts';
@@ -32,10 +31,9 @@ export interface NodePanelProps {
 }
 
 /** Issue codes that have a locale line (graph-model's own messages are Chinese data). */
-const ISSUE_CODES: readonly string[] = ['ORPHAN_AGENT', 'BAD_REF', 'EMPTY_TASK', 'EMPTY_ROLE', 'UNREACHABLE_OUTPUT'];
+const ISSUE_CODES: readonly string[] = ['ORPHAN_AGENT', 'BAD_REF', 'EMPTY_TASK', 'EMPTY_ROLE', 'UNREACHABLE_OUTPUT', 'BAD_BUDGET'];
 
 export function NodePanel({ graph, node, models, presets, onPatchNode, onPatchArgs, titleInputRef, t }: NodePanelProps): React.ReactElement {
-  const spec = specOf(node.op);
   const issues = nodeIssues(graph, node.id);
   const nodeId = node.id;
   /** Typed per form: the form narrows `node` and passes its own args type. */
@@ -50,8 +48,8 @@ export function NodePanel({ graph, node, models, presets, onPatchNode, onPatchAr
         <span className="an-props-icon">
           <NodeIcon op={node.op} />
         </span>
-        <Field label={t('props.title')}>
-          <TextInput ariaLabel={t('props.title')} value={node.title} placeholder={spec.label} inputRef={titleInputRef} onChange={(title) => onPatchNode(node.id, { title })} />
+        <Field label={t('props.name')}>
+          <TextInput ariaLabel={t('props.name')} value={node.title} placeholder={t(`op.${node.op}`)} inputRef={titleInputRef} onChange={(title) => onPatchNode(node.id, { title })} />
         </Field>
       </div>
       {node.op === 'agent' ? <AgentNodeForm node={node} graph={graph} onArgs={onArgs} models={models} presets={presets} t={t} /> : null}

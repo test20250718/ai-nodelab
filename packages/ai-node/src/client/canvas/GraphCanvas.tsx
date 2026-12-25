@@ -33,7 +33,7 @@ import type { SelectionApi } from './useSelection.ts';
 import { inputEdgeTo, nodesInRect, type LinkAttempt, type PickedUpEdge } from '../view/edits.ts';
 import { Style } from '../ui/index.ts';
 import type { Translate } from '../locale.ts';
-import { isSelected, pressNode } from '../view/selection.ts';
+import { isSelected, pressNode, selectNode as selectSingleNode } from '../view/selection.ts';
 
 export const CANVAS_CSS = `
 .an-canvas {
@@ -102,6 +102,8 @@ export interface LinkDragView {
 
 export interface GraphCanvasProps {
   graph: Graph | null;
+  /** Still loading the session's graph: show nothing rather than flash the "no graph" empty state (S7-1). */
+  loading?: boolean;
   camera: CameraApi;
   selection: SelectionApi;
   pending: PendingNodeApi;
@@ -129,6 +131,8 @@ export interface GraphCanvasProps {
   flash?: NodeId | null;
   /** Increment to frame the whole graph in the view (S6-5「整理布局」). */
   fitRequest?: number;
+  /** The canvas reported its size (keyboard placement from the palette needs the centre; S7-1). */
+  onSize?: (size: { w: number; h: number }) => void;
   t: Translate;
 }
 
@@ -169,7 +173,7 @@ function wheelPixels(event: WheelEvent, pageHeight: number): number {
   return event.deltaY * scale;
 }
 
-export function GraphCanvas({ graph, camera, selection, pending, link, onPlaceNode, onLinkStart, onUnplugEdge, onLinkFinish, onMoveNodes, onNodeOpen, onDeleteSelection, run, childLive, now, flash, fitRequest, t }: GraphCanvasProps): React.ReactElement {
+export function GraphCanvas({ graph, loading = false, camera, selection, pending, link, onPlaceNode, onLinkStart, onUnplugEdge, onLinkFinish, onMoveNodes, onNodeOpen, onDeleteSelection, run, childLive, now, flash, fitRequest, onSize, t }: GraphCanvasProps): React.ReactElement {
   const rootRef = React.useRef<HTMLDivElement>(null);
   const dragRef = React.useRef<Drag | null>(null);
   const [size, setSize] = React.useState<{ w: number; h: number }>({ w: 0, h: 0 });
@@ -193,6 +197,7 @@ export function GraphCanvas({ graph, camera, selection, pending, link, onPlaceNo
     observer.observe(el);
     return () => observer.disconnect();
   }, []);
+  React.useEffect(() => { onSize?.(size); }, [size]);
 
   // 「整理布局」(S6-5): frame every card, measured at zoom 1 (card sizes scale with zoom).
   React.useEffect(() => {
@@ -492,6 +497,13 @@ export function GraphCanvas({ graph, camera, selection, pending, link, onPlaceNo
   const allIds = nodes.map((node) => node.id);
   const clearSelection = selection.clear;
   const selectAll = selection.selectMany;
+  // Keyboard reach (S7-1 review): focus a card by id (arrow keys), and Enter on the canvas body
+  // with a palette op pending places it at the viewport centre.
+  const focusCard = (nodeId: NodeId, selectToo: boolean): void => {
+    const el = rootRef.current?.querySelector(`[data-ai-node-card="${nodeId}"]`);
+    if (el instanceof HTMLElement) el.focus();
+    if (selectToo) selection.replace(selectSingleNode(nodeId));
+  };
   const onKeyDown = useCanvasKeys({
     selection: current,
     gestureActive: pending.active || link.active || dragNodes.dragging || box.active,
@@ -499,7 +511,19 @@ export function GraphCanvas({ graph, camera, selection, pending, link, onPlaceNo
     onDeleteSelection,
     onClearSelection: clearSelection,
     onSelectAll: () => selectAll(allIds),
+    onMoveFocus: (nodeId) => focusCard(nodeId, true),
+    onOpenNode: (nodeId) => {
+      selection.replace(selectSingleNode(nodeId));
+      onNodeOpen(nodeId);
+    },
+    onPlaceAtCentre: () => {
+      if (pending.op === null || rootRef.current === null) return;
+      const world = camera.toWorld({ x: size.w / 2, y: size.h / 2 });
+      onPlaceNode(pending.op, world);
+    },
   });
+  // Roving tabindex: the primary (or first selected, or first) card is the Tab stop.
+  const tabStopId = current.primary ?? current.nodes[0] ?? nodes[0]?.id ?? null;
 
   const className = [
     'an-canvas',
@@ -513,7 +537,7 @@ export function GraphCanvas({ graph, camera, selection, pending, link, onPlaceNo
     backgroundSize: `${GRID_PX * zoom}px ${GRID_PX * zoom}px`,
     backgroundPosition: `${camera.pan.x}px ${camera.pan.y}px`,
   };
-  const emptyText = pending.active || link.active
+  const emptyText = pending.active || link.active || loading
     ? null
     : graph === null
       ? t('canvas.noGraph')
@@ -554,8 +578,9 @@ export function GraphCanvas({ graph, camera, selection, pending, link, onPlaceNo
         className={className}
         style={gridStyle}
         tabIndex={0}
-        role="region"
+        role="listbox"
         aria-label={t('canvas.aria')}
+        aria-multiselectable="true"
         data-ai-node-canvas=""
         data-ai-node-size={`${size.w}x${size.h}`}
         onPointerDown={onPointerDown}
@@ -583,10 +608,13 @@ export function GraphCanvas({ graph, camera, selection, pending, link, onPlaceNo
             opLabel={t(`op.${node.op}`)}
             run={cardRun(node, run, childLive, now ?? Date.now(), t)}
             flash={flash === node.id}
+            t={t}
+            tabIndex={node.id === tabStopId ? 0 : -1}
+            ariaSelected={current.nodes.includes(node.id)}
           />
         ))}
         {ghost === null ? null : (
-          <NodeCard node={ghost} pan={camera.pan} zoom={zoom} selected={false} upstreamCount={0} ghost opLabel={pendingOp === null ? undefined : t(`op.${pendingOp}`)} />
+          <NodeCard node={ghost} pan={camera.pan} zoom={zoom} selected={false} upstreamCount={0} ghost opLabel={pendingOp === null ? undefined : t(`op.${pendingOp}`)} t={t} />
         )}
         {/* The pulled wire and the marquee are painted above the cards, like the reference. */}
         <LinkPreviewLayer graph={graph} pan={camera.pan} zoom={zoom} link={link.active && linkFrom !== null ? { from: linkFrom, pointer: linkPointer } : null} />

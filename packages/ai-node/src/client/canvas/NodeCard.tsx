@@ -10,10 +10,11 @@
 import * as React from 'react';
 
 import type { GraphNode, NodeGroup } from '../../../../graph-model/src/types.ts';
-import { specOf } from '../../../../graph-model/src/catalog.ts';
+import { specOf, type SummaryRow } from '../../../../graph-model/src/catalog.ts';
 import { ORIGIN_ZERO, hasInputPort, hasOutputPort, nodeRect, type Pt } from './geometry.ts';
 import { NodeIcon } from './icons.tsx';
 import type { CardBadge, CardRunState } from '../run/runLive.ts';
+import type { Translate } from '../locale.ts';
 
 /**
  * Group → token. The theme has no semantic category colours, so the four nearest state/brand
@@ -129,6 +130,7 @@ export const CARD_CSS = `
 .an-card--run-selected { --bw: 2; border-color: var(--dsw-alias-brand-primary); }
 .an-card--flash { animation: an-flash 0.3s ease-out; }
 @keyframes an-flash { 0% { box-shadow: 0 0 0 3px color-mix(in srgb, var(--dsw-alias-brand-primary) 55%, transparent); } 100% { box-shadow: 0 0 0 3px transparent; } }
+.an-card:focus-visible { outline: var(--dsw-focus-ring-width) solid var(--dsw-alias-brand-primary); outline-offset: 2px; }
 .an-card-dot {
   position: absolute;
   top: calc((24px - var(--bw) * 1px) * var(--z));
@@ -194,11 +196,31 @@ export interface NodeCardProps {
   run?: { state: CardRunState; badge: CardBadge | null; badgeLabel: string; rows: string[] };
   /** Brief highlight after its conversation was opened in the sidebar (S4-3). */
   flash?: boolean;
+  /** Locale seat: the card's summary placeholders go through it (S7-1). */
+  t: Translate;
+  /** Keyboard reach (S7-1 review): roving tabindex — one card is in the Tab order at a time. */
+  tabIndex?: 0 | -1;
+  /** `aria-selected` for the canvas listbox semantics. */
+  ariaSelected?: boolean;
 }
 
-export const NodeCard = React.memo(function NodeCard({ node, pan, zoom, selected, primary = false, upstreamCount, ghost = false, hot, opLabel, run, flash = false }: NodeCardProps): React.ReactElement {
+/** One card summary row as display text: literal text as-is, placeholders through the locale (S7-1). */
+export function summaryText(row: SummaryRow, t: Translate): string {
+  if ('text' in row) return row.text;
+  switch (row.key) {
+    case 'unsetRole': return t('card.unsetRole');
+    case 'unsetTask': return t('card.unsetTask');
+    case 'inheritModel': return t('card.inheritModel');
+    case 'unfilled': return t('card.unfilled');
+    case 'emptyNote': return t('card.emptyNote');
+    case 'noUpstream': return t('card.noUpstream');
+    case 'outputCount': return t('card.outputCount', { count: row.count ?? 0 });
+  }
+}
+
+export const NodeCard = React.memo(function NodeCard({ node, pan, zoom, selected, primary = false, upstreamCount, ghost = false, hot, opLabel, run, flash = false, t, tabIndex, ariaSelected }: NodeCardProps): React.ReactElement {
   const spec = specOf(node.op);
-  const catalogRows = spec.summarize(node, upstreamCount);
+  const catalogRows = spec.summarize(node, upstreamCount).map((row) => summaryText(row, t));
   // While running, the summary shows live facts instead of the design-time summary (docs/01 §4.2).
   const rows = run !== undefined && run.state === 'running' && run.rows.length > 0 ? run.rows : catalogRows;
   const rect = nodeRect(node, { pan, zoom }, ORIGIN_ZERO, rows.length);
@@ -237,6 +259,10 @@ export const NodeCard = React.memo(function NodeCard({ node, pan, zoom, selected
       data-ai-node-op={node.op}
       data-ai-node-run={runState ?? undefined}
       aria-hidden={ghost ? true : undefined}
+      role={ghost ? undefined : 'option'}
+      aria-selected={ghost ? undefined : (ariaSelected ?? selected)}
+      aria-label={ghost ? undefined : `${title}${runState !== null ? ` · ${run?.badgeLabel ?? runState}` : ''}`}
+      tabIndex={ghost ? undefined : tabIndex}
     >
       <span className="an-card-bar" />
       <div className="an-card-head">

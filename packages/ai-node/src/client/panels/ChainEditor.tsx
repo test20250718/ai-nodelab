@@ -127,6 +127,7 @@ export function ChainEditor({ chain, defaultChain, models, onSave, onReset, onCl
       <Style css={AN_CSS} />
       <Modal
         wide
+        submitOnEnter={false}
         title={t('chain.title')}
         body={body}
         confirmLabel={t('chain.save')}

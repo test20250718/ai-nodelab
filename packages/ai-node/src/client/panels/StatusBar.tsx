@@ -63,6 +63,8 @@ export const STATUS_CSS = `
 
 export interface StatusBarProps {
   graph: Graph | null;
+  /** Still loading: the right-hand state stays quiet instead of flashing "no graph" (S7-1). */
+  loading?: boolean;
   /** `validateGraph(graph)` — the design-time state on the right. */
   issues: readonly GraphIssue[];
   dirty: boolean;
@@ -87,17 +89,18 @@ export interface StatusBarProps {
   t: Translate;
 }
 
-export function StatusBar({ graph, issues, dirty, zoom, hint, notice, noticeTone = 'error', announcement, run, runHint, onStop, onPause, onResume, t }: StatusBarProps): React.ReactElement {
+export function StatusBar({ graph, loading = false, issues, dirty, zoom, hint, notice, noticeTone = 'error', announcement, run, runHint, onStop, onPause, onResume, t }: StatusBarProps): React.ReactElement {
   const live = run !== undefined && run !== null && (run.status === 'running' || run.status === 'paused');
   const running = run?.status === 'running';
   const paused = run?.status === 'paused';
   const progress = run === undefined || run === null ? null : runProgress(run);
+  const lead = notice ?? runHint ?? hint ?? t('status.hint');
   return (
     <>
       <Style css={STATUS_CSS} />
       <div className="an-status" role="group" aria-label={t('status.title')}>
-        <span className={notice === undefined ? 'an-status-hint' : `an-status-hint ${noticeTone === 'ok' ? 'an-status-ok' : 'an-status-notice'}`} role="status">
-          {notice ?? runHint ?? hint ?? t('status.hint')}
+        <span className={notice === undefined ? 'an-status-hint' : `an-status-hint ${noticeTone === 'ok' ? 'an-status-ok' : 'an-status-notice'}`} role="status" title={lead}>
+          {lead}
         </span>
         {running && onPause !== undefined ? (
           <button type="button" className="an-btn an-btn--ghost an-status-stop" onClick={onPause} data-ai-node-pause="">
@@ -124,7 +127,7 @@ export function StatusBar({ graph, issues, dirty, zoom, hint, notice, noticeTone
                 {progress.failed > 0 ? ` · ${t('run.progress.failed', { count: progress.failed })}` : ''}
               </span>
             ) : graph === null ? (
-              t('status.noGraph')
+              loading ? '' : t('status.noGraph')
             ) : issues.length === 0 ? (
               <span className="an-status-ok">{t('status.ready')}</span>
             ) : (
@@ -157,7 +160,11 @@ export function StatusBar({ graph, issues, dirty, zoom, hint, notice, noticeTone
 /** The first issue in one line, localized by code (graph-model's own messages are Chinese data). */
 export function issueText(issue: GraphIssue, graph: Graph, t: Translate): string {
   const node = issue.nodeId === undefined ? undefined : graph.nodes.find((item) => item.id === issue.nodeId);
-  const text = t(`issue.${issue.code}`);
+  const key = `issue.${issue.code}`;
+  const label = t(key);
+  // A code without a locale line (a new validator rule) falls back to the validator's own message
+  // instead of the `??key??` placeholder the locale returns (S7-1 review).
+  const text = label === `??${key}??` || label === key ? issue.message : label;
   if (node === undefined) return text;
   const spec = specOf(node.op);
   const custom = node.title.trim();

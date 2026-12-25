@@ -5,9 +5,16 @@
 import type { AgentArgs, ArgsFor, GraphNode, NodeArgs, NodeGroup, NodeOp } from './types.ts';
 import { NODE_OPS } from './types.ts';
 
+/**
+ * One card summary row (design-time). Either literal text from the graph, or a placeholder the
+ * Client localises (`key`; `count` for the output row). The catalog stays locale-free (S7-1).
+ */
+export type SummaryRow = { text: string } | { key: SummaryKey; count?: number };
+export type SummaryKey = 'unsetRole' | 'unsetTask' | 'inheritModel' | 'unfilled' | 'emptyNote' | 'outputCount' | 'noUpstream';
+
 export interface OpSpec {
   readonly op: NodeOp;
-  /** Default node title and palette label (Chinese; UI chrome labels still go through locale). */
+  /** Default node title and palette label (Chinese data stored in graphs; the Client shows the localized `op.*` label until the user renames). */
   readonly label: string;
   readonly group: NodeGroup;
   readonly minInputs: number;
@@ -16,7 +23,7 @@ export interface OpSpec {
   readonly hasOutput: boolean;
   readonly defaultArgs: () => NodeArgs;
   /** Card summary rows (design-time). `upstreamCount` specialises the `output` row. */
-  readonly summarize: (node: GraphNode, upstreamCount?: number) => string[];
+  readonly summarize: (node: GraphNode, upstreamCount?: number) => SummaryRow[];
 }
 
 const DEFAULT_MAX_STEPS = 40;
@@ -63,10 +70,10 @@ export function truncate(text: string, max: number): string {
   return chars.slice(0, max).join('') + '…';
 }
 
-const summarizeAgent = (args: AgentArgs): string[] => [
-  args.role.trim() ? truncate(args.role, 18) : '（未设置角色）',
-  args.task.trim() ? truncate(args.task, 24) : '（未设置任务）',
-  args.model.trim() || '继承模型',
+const summarizeAgent = (args: AgentArgs): SummaryRow[] => [
+  args.role.trim() ? { text: truncate(args.role, 18) } : { key: 'unsetRole' },
+  args.task.trim() ? { text: truncate(args.task, 24) } : { key: 'unsetTask' },
+  args.model.trim() ? { text: args.model } : { key: 'inheritModel' },
 ];
 
 export const NODE_CATALOG: Readonly<Record<NodeOp, OpSpec>> = {
@@ -80,7 +87,7 @@ export const NODE_CATALOG: Readonly<Record<NodeOp, OpSpec>> = {
     defaultArgs: () => ({ value: '', placeholder: '描述这项输入…' }),
     summarize: (node) => {
       const args = node.args as ArgsFor<'input'>;
-      return [args.value.trim() ? truncate(args.value, 24) : '（未填写）'];
+      return [args.value.trim() ? { text: truncate(args.value, 24) } : { key: 'unfilled' }];
     },
   },
   agent: {
@@ -102,7 +109,7 @@ export const NODE_CATALOG: Readonly<Record<NodeOp, OpSpec>> = {
     hasOutput: false,
     defaultArgs: () => ({ template: '' }),
     summarize: (_node, upstreamCount) => [
-      upstreamCount === undefined ? '汇总上游产出' : `汇总 ${upstreamCount} 个上游`,
+      upstreamCount === undefined || upstreamCount === 0 ? { key: 'noUpstream' } : { key: 'outputCount', count: upstreamCount },
     ],
   },
   note: {
@@ -115,7 +122,7 @@ export const NODE_CATALOG: Readonly<Record<NodeOp, OpSpec>> = {
     defaultArgs: () => ({ text: '' }),
     summarize: (node) => {
       const args = node.args as ArgsFor<'note'>;
-      return [args.text.trim() ? truncate(args.text, 24) : '（空备注）'];
+      return [args.text.trim() ? { text: truncate(args.text, 24) } : { key: 'emptyNote' }];
     },
   },
 };

@@ -1,7 +1,27 @@
 import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
 
-import { DEFAULT_CHAIN, fromJSON, GRAPH_SCHEMA, setChain, toJSON, validateChain } from '../src/index.ts';
+import { DEFAULT_CHAIN, fromJSON, GRAPH_SCHEMA, NODE_CATALOG, setChain, toJSON, validateChain } from '../src/index.ts';
+import type { GraphNode, NodeOp } from '../src/index.ts';
+
+describe('card summary descriptors (S7-1: placeholders are locale keys, not Chinese literals)', () => {
+  test('every op summarises to rows that are either literal text or a known placeholder key', () => {
+    const keys = new Set(['unsetRole', 'unsetTask', 'inheritModel', 'unfilled', 'emptyNote', 'outputCount', 'noUpstream']);
+    for (const op of ['input', 'agent', 'output', 'note'] as NodeOp[]) {
+      const node = { id: 'n1', op, pos: [0, 0], title: '', args: NODE_CATALOG[op].defaultArgs() } as GraphNode;
+      for (const row of NODE_CATALOG[op].summarize(node, op === 'output' ? 0 : undefined)) {
+        if ('text' in row) continue;
+        assert.ok(keys.has(row.key), `${op}: unknown key ${row.key}`);
+        assert.ok(!/[\u4e00-\u9fff]/.test(row.key), `${op}: a key must not be Chinese`);
+      }
+    }
+    // Filled fields still carry literal (possibly Chinese) text from the graph — that is user data.
+    const agent = { id: 'n1', op: 'agent', pos: [0, 0], title: '', args: NODE_CATALOG.agent.defaultArgs() } as GraphNode;
+    agent.args = { ...agent.args, role: '你是译者', task: '翻译', model: 'glm-5.4' };
+    assert.deepEqual(NODE_CATALOG.agent.summarize(agent), [{ text: '你是译者' }, { text: '翻译' }, { text: 'glm-5.4' }]);
+    assert.deepEqual(NODE_CATALOG.output.summarize(agent, 3), [{ key: 'outputCount', count: 3 }]);
+  });
+});
 
 describe('escalation chain (S6-2)', () => {
   test('the default chain is valid: one AI layer then the human', () => {

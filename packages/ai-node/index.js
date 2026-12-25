@@ -65,9 +65,9 @@ function truncate(text, max) {
   return chars.slice(0, max).join("") + "\u2026";
 }
 var summarizeAgent = (args) => [
-  args.role.trim() ? truncate(args.role, 18) : "\uFF08\u672A\u8BBE\u7F6E\u89D2\u8272\uFF09",
-  args.task.trim() ? truncate(args.task, 24) : "\uFF08\u672A\u8BBE\u7F6E\u4EFB\u52A1\uFF09",
-  args.model.trim() || "\u7EE7\u627F\u6A21\u578B"
+  args.role.trim() ? { text: truncate(args.role, 18) } : { key: "unsetRole" },
+  args.task.trim() ? { text: truncate(args.task, 24) } : { key: "unsetTask" },
+  args.model.trim() ? { text: args.model } : { key: "inheritModel" }
 ];
 var NODE_CATALOG = {
   input: {
@@ -80,7 +80,7 @@ var NODE_CATALOG = {
     defaultArgs: () => ({ value: "", placeholder: "\u63CF\u8FF0\u8FD9\u9879\u8F93\u5165\u2026" }),
     summarize: (node) => {
       const args = node.args;
-      return [args.value.trim() ? truncate(args.value, 24) : "\uFF08\u672A\u586B\u5199\uFF09"];
+      return [args.value.trim() ? { text: truncate(args.value, 24) } : { key: "unfilled" }];
     }
   },
   agent: {
@@ -102,7 +102,7 @@ var NODE_CATALOG = {
     hasOutput: false,
     defaultArgs: () => ({ template: "" }),
     summarize: (_node, upstreamCount) => [
-      upstreamCount === void 0 ? "\u6C47\u603B\u4E0A\u6E38\u4EA7\u51FA" : `\u6C47\u603B ${upstreamCount} \u4E2A\u4E0A\u6E38`
+      upstreamCount === void 0 || upstreamCount === 0 ? { key: "noUpstream" } : { key: "outputCount", count: upstreamCount }
     ]
   },
   note: {
@@ -115,7 +115,7 @@ var NODE_CATALOG = {
     defaultArgs: () => ({ text: "" }),
     summarize: (node) => {
       const args = node.args;
-      return [args.text.trim() ? truncate(args.text, 24) : "\uFF08\u7A7A\u5907\u6CE8\uFF09"];
+      return [args.text.trim() ? { text: truncate(args.text, 24) } : { key: "emptyNote" }];
     }
   }
 };

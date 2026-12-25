@@ -41,6 +41,10 @@ export const AN_CSS = `
 .an-btn--danger { border-color: var(--dsw-alias-state-error-primary); color: var(--dsw-alias-state-error-primary); }
 .an-btn--ghost { background: transparent; border-color: transparent; padding: 0 6px; }
 .an-btn--ghost:hover:not(:disabled) { border-color: var(--dsw-alias-border-l1); }
+/* The one filled button on the toolbar: Run is the primary action (S7-1 review). */
+.an-btn--run { background: var(--dsw-alias-brand-primary); border-color: var(--dsw-alias-brand-primary); color: var(--dsw-alias-bg-layer-1); font-weight: 500; padding: 0 12px; }
+.an-btn--run:hover:not(:disabled) { background: var(--dsw-alias-brand-primary-hover, var(--dsw-alias-brand-primary)); border-color: var(--dsw-alias-brand-primary-hover, var(--dsw-alias-brand-primary)); }
+.an-btn--run:disabled { background: var(--dsw-alias-bg-layer-3); border-color: var(--dsw-alias-bg-layer-3); }
 
 /* Switch: a button with role="switch"; Tab-focusable, Space/Enter toggles (native button). */
 .an-switch {

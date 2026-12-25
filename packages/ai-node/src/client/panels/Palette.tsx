@@ -84,7 +84,8 @@ const DESC_KEYS: Record<NodeOp, 'palette.desc.input' | 'palette.desc.agent' | 'p
 export interface PaletteProps {
   /** Op awaiting placement (highlighted entry), or null. */
   pendingOp: NodeOp | null;
-  onPick(op: NodeOp): void;
+  /** `byKeyboard` is true when Enter/Space activated the button (no pointer): the caller places at once. */
+  onPick(op: NodeOp, byKeyboard: boolean): void;
   t: Translate;
 }
 
@@ -104,7 +105,7 @@ export function Palette({ pendingOp, onPick, t }: PaletteProps): React.ReactElem
               style={{ '--an-group': GROUP_VAR[specOf(op).group] } as React.CSSProperties}
               aria-pressed={active}
               data-ai-node-palette={op}
-              onClick={() => onPick(op)}
+              onClick={(event) => onPick(op, event.detail === 0)}
             >
               <span className="an-palette-icon">
                 <NodeIcon op={op} />
