@@ -24,6 +24,7 @@ export type RemoteMethodName =
   | 'graphDelete'
   | 'runStart'
   | 'runStop'
+  | 'runAnswer'
   | 'runGet'
   | 'runListBySession'
   | 'watchRun'
@@ -38,6 +39,8 @@ export interface GraphSaveRequest { graph: unknown }
 export interface GraphDeleteRequest { graphId: string }
 export interface RunStartRequest { graphId: string; inputs: Record<string, string> }
 export interface RunStopRequest { runId: string }
+/** Human answer for a `waiting_human` node (docs/02 §6, F64). */
+export interface RunAnswerRequest { runId: string; nodeId: string; answer: string }
 export interface RunGetRequest { runId: string }
 export interface RunListBySessionRequest { sessionId: string }
 export interface WatchRunRequest { runId: string }

@@ -1,4 +1,4 @@
-/**
+﻿/**
  * AiNodeRemote — the Host Remote the Client calls through `ctx.connection.rpc.call('/api', 'aiNode/<method>', …)`.
  *
  * Typert SRC mode (docs/03 U8): methods take ONE named object parameter, return JSON-safe values,
@@ -9,7 +9,7 @@
  * esbuild is told to keep this file as-is except for type stripping.
  */
 import { REMOTE_NAMESPACE } from '../shared/protocol.ts';
-import type { GraphDeleteRequest, GraphGetRequest, GraphSaveRequest, PingRequest, RunGetRequest, RunListBySessionRequest, RunStartRequest, RunStopRequest, RemoteReply, WatchRunRequest } from '../shared/protocol.ts';
+import type { GraphDeleteRequest, GraphGetRequest, GraphSaveRequest, PingRequest, RunGetRequest, RunAnswerRequest, RunListBySessionRequest, RunStartRequest, RunStopRequest, RemoteReply, WatchRunRequest } from '../shared/protocol.ts';
 import type { Graph } from '../../../graph-model/src/index.ts';
 import type { GraphStore, GraphSummary } from './graph-store.ts';
 import type { RunStore } from './run-store.ts';
@@ -103,6 +103,14 @@ export class AiNodeService {
     return stopped.ok ? { ok: true, data: { run: stopped.run } } : fail(stopped.code, stopped.message);
   }
 
+  /** Human answer for a `waiting_human` node (docs/02 §6, F64): continues the child with it. */
+  async runAnswer(request: RunAnswerRequest): Promise<RemoteReply<{ run: Run }>> {
+    if (typeof request.answer !== 'string') return fail('BAD_REQUEST', 'answer must be a string');
+    const answered = await this.deps.runner.answer(request.runId, request.nodeId, request.answer);
+    const run = this.deps.runs.get(request.runId);
+    return answered.ok && run !== undefined ? { ok: true, data: { run } } : fail(answered.ok ? 'NOT_FOUND' : answered.code, answered.ok ? `no run ${request.runId}` : answered.message);
+  }
+
   async runGet(request: RunGetRequest): Promise<RemoteReply<{ run: Run }>> {
     const run = this.deps.runs.get(request.runId);
     return run === undefined ? fail('NOT_FOUND', `no run ${request.runId}`) : { ok: true, data: { run } };
@@ -177,7 +185,7 @@ export function makeRemoteClass(Base: TypertRemoteServiceBase, Remote: RemoteDec
   // 'AiNodeRemote' before initialization"). `this` inside `static {}` IS the constructor.
   const AiNodeRemote = class AiNodeRemote extends (Base as TypertRemoteServiceBase) {
     static {
-      for (const name of ['graphList', 'graphGet', 'graphSave', 'graphDelete', 'runStart', 'runStop', 'runGet', 'runListBySession', 'ping'] as const) {
+      for (const name of ['graphList', 'graphGet', 'graphSave', 'graphDelete', 'runStart', 'runStop', 'runAnswer', 'runGet', 'runListBySession', 'ping'] as const) {
         decorate(this, name);
       }
       decorate(this, 'watchRun', 'stream');
@@ -197,6 +205,7 @@ export function makeRemoteClass(Base: TypertRemoteServiceBase, Remote: RemoteDec
     graphDelete(request: GraphDeleteRequest) { return this.service.graphDelete(request); }
     runStart(request: RunStartRequest & { sessionId?: string }) { return this.service.runStart(request); }
     runStop(request: RunStopRequest) { return this.service.runStop(request); }
+    runAnswer(request: RunAnswerRequest) { return this.service.runAnswer(request); }
     runGet(request: RunGetRequest) { return this.service.runGet(request); }
     runListBySession(request: RunListBySessionRequest) { return this.service.runListBySession(request); }
     watchRun(request: WatchRunRequest, signal: AbortSignal) { return this.service.watchRun(request, signal); }
@@ -213,6 +222,7 @@ export interface RemoteFace {
   graphDelete(request: GraphDeleteRequest): Promise<RemoteReply<{ ok: boolean }>>;
   runStart(request: RunStartRequest & { sessionId?: string }): Promise<RemoteReply<{ run: Run }>>;
   runStop(request: RunStopRequest): Promise<RemoteReply<{ run: Run }>>;
+  runAnswer(request: RunAnswerRequest): Promise<RemoteReply<{ run: Run }>>;
   runGet(request: RunGetRequest): Promise<RemoteReply<{ run: Run }>>;
   runListBySession(request: RunListBySessionRequest): Promise<RemoteReply<{ runs: RunSummary[] }>>;
   watchRun(request: WatchRunRequest, signal: AbortSignal): AsyncIterable<Run>;

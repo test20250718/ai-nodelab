@@ -216,13 +216,14 @@ export class RunStore {
     if (immediate) {
       if (pending !== undefined) this.deps.clearTimer?.(pending);
       this.dirty.delete(run.id);
-      void this.flush(run.id);
+      // A failed write must surface in the log, never as an unhandled rejection.
+      void this.flush(run.id).catch((error) => console.error('[ai-node] run persist failed', error));
       return;
     }
     if (pending !== undefined) return;
     const handle = (this.deps.setTimer ?? ((fn, ms) => setTimeout(fn, ms)))(() => {
       this.dirty.delete(run.id);
-      void this.flush(run.id);
+      void this.flush(run.id).catch((error) => console.error('[ai-node] run persist failed', error));
     }, this.deps.throttleMs ?? 200);
     this.dirty.set(run.id, handle as NodeJS.Timeout);
   }

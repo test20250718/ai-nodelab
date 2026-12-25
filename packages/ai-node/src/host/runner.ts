@@ -1,65 +1,577 @@
 /**
- * Runner — S2-2 skeleton. `start()` validates the graph, creates the Run record and ends it with
- * `failed` ("runner not implemented"). S4-1 replaces `execute()` with real subagent execution;
- * the surrounding contract (store, busy-session rule, stop) stays.
+ * Runner — executes a graph snapshot node by node in topological order (docs/02 §5, §9).
+ *
+ * One wave at a time, one node at a time (S5-4 adds parallel waves). `input` nodes take their
+ * value from the run's inputs, `agent` nodes spawn a full subagent through the `Spawner` port and
+ * take its structured output, `output` nodes render their template. Every transition is written
+ * to the RunStore (immediate for status changes, throttled for counters) so the Client's `watchRun`
+ * stream sees it. No escalation here (S5-1): an `escalate` outcome or a non-completed child marks
+ * the node `failed`, its remaining descendants `skipped`, and the run `failed`.
+ *
+ * The runner depends only on the `Spawner` port; the unit tests script it, the Host wires
+ * `DshSpawner`. One run per orchestrating session at a time (`ALREADY_RUNNING`).
  */
-import { validateGraph } from '../../../graph-model/src/index.ts';
-import type { Graph, NodeId } from '../../../graph-model/src/index.ts';
-import type { Run } from '../shared/run-types.ts';
+import { buildPlan, parseNodeOutput, renderOutput } from '../../../graph-model/src/compile.ts';
+import type { NodeOutput } from '../../../graph-model/src/compile.ts';
+import type { Graph, GraphNode, GraphNodeOf, NodeId } from '../../../graph-model/src/index.ts';
+import type { EscalationChain } from '../../../graph-model/src/index.ts';
+import { validateGraph } from '../../../graph-model/src/validate.ts';
+import type { EscalationDecision, EscalationPacket, EscalationRecord, NodeRun, Run } from '../shared/run-types.ts';
 import type { GraphStore } from './graph-store.ts';
 import type { RunStore } from './run-store.ts';
+import { SpawnError, type ChildHandle, type ChildObservers, type ChildOutcome, type Spawner } from './spawn.ts';
+import { childName, continuationPrompt, nodePrompt, overriddenPrompt, type PriorAttempt } from './prompts.ts';
+import { buildPacket } from './escalation.ts';
+import { SUPERVISOR_MAX_STEPS, SUPERVISOR_MAX_TOKENS, supervisorDecide } from './supervisor.ts';
+import { runWithCap } from './parallel.ts';
+
+export type RunnerStartCode = 'NOT_FOUND' | 'INVALID_GRAPH' | 'MISSING_INPUTS' | 'ALREADY_RUNNING' | 'UNAVAILABLE';
 
 export type RunnerStartResult =
   | { ok: true; run: Run }
-  | { ok: false; code: 'NOT_FOUND' | 'INVALID_GRAPH' | 'MISSING_INPUTS' | 'ALREADY_RUNNING'; message: string; issues?: unknown[] };
+  | { ok: false; code: RunnerStartCode; message: string; issues?: unknown[] };
+
+export type RunnerStopResult =
+  | { ok: true; run: Run }
+  | { ok: false; code: 'NOT_FOUND' | 'NOT_RUNNING'; message: string };
+
+export type RunnerAnswerResult =
+  | { ok: true }
+  | { ok: false; code: 'NOT_FOUND' | 'NOT_WAITING' | 'BAD_ANSWER' | 'UNAVAILABLE' | 'START_FAILED'; message: string };
+
+/** Why a parked node's wait ended. */
+type WakeReason = 'answered' | 'stopped';
+
+/** Stable prefixes for `NodeRun.error` so the UI can phrase them (S4-2). */
+export const NODE_ERROR = {
+  parentOffline: 'PARENT_OFFLINE',
+  startFailed: 'START_FAILED',
+  unknownModel: 'UNKNOWN_MODEL',
+  child: 'CHILD_',
+  timeout: 'TIMEOUT',
+  budget: 'STEP_BUDGET',
+  escalate: 'ESCALATE',
+  noSubmit: 'NO_SUBMIT',
+  stopped: 'STOPPED',
+} as const;
+
+export interface RunnerDeps {
+  runs: RunStore;
+  graphs: GraphStore;
+  spawner: Spawner | undefined;
+  /** Concurrent `parallelSafe` agents per wave (docs/01 D7); 1 makes every wave sequential. */
+  parallelCap?: number;
+  now?: () => number;
+  setTimer?: (fn: () => void, ms: number) => unknown;
+  clearTimer?: (handle: unknown) => void;
+}
+
+/** Default concurrent `parallelSafe` agents per wave; aligned with DSH's own subagent capacity. */
+export const DEFAULT_PARALLEL_CAP = 3;
 
 export class Runner {
   private readonly runs: RunStore;
   private readonly graphs: GraphStore;
+  private spawner: Spawner | undefined;
+  private readonly parallelCap: number;
+  private readonly now: () => number;
+  private readonly setTimer: (fn: () => void, ms: number) => unknown;
+  private readonly clearTimer: (handle: unknown) => void;
+  /** Live children per run, so `stop()` can cancel exactly the running nodes' subagents. */
+  private readonly children = new Map<string, Map<NodeId, ChildHandle>>();
+  private readonly timeouts = new Map<string, unknown>();
 
-  constructor(runs: RunStore, graphs: GraphStore) {
-    this.runs = runs;
-    this.graphs = graphs;
+  constructor(deps: RunnerDeps) {
+    this.runs = deps.runs;
+    this.graphs = deps.graphs;
+    this.spawner = deps.spawner;
+    this.parallelCap = Math.max(1, Math.floor(deps.parallelCap ?? DEFAULT_PARALLEL_CAP));
+    this.now = deps.now ?? Date.now;
+    this.setTimer = deps.setTimer ?? ((fn, ms) => setTimeout(fn, ms));
+    this.clearTimer = deps.clearTimer ?? ((handle) => clearTimeout(handle as NodeJS.Timeout));
   }
 
-  async start(sessionId: string, graphId: string, inputs: Record<string, string> = {}): Promise<RunnerStartResult> {
+  /** The subagent seam arrives through an optional service scope; without it runs are refused. */
+  setSpawner(spawner: Spawner | undefined): void {
+    this.spawner = spawner;
+    // Losing the seam cancels every live child; their nodes fail and the loop ends the run.
+    if (spawner === undefined) this.dispose();
+  }
+
+  async start(sessionId: string, graphId: string, inputs: Record<string, string> = {}, options: { chain?: EscalationChain } = {}): Promise<RunnerStartResult> {
     const graph = this.graphs.get(graphId);
     if (graph === undefined) return { ok: false, code: 'NOT_FOUND', message: `no graph ${graphId}` };
     const issues = validateGraph(graph);
     if (issues.length > 0) return { ok: false, code: 'INVALID_GRAPH', message: issues[0]?.message ?? 'graph has issues', issues };
     const inputNodes = graph.nodes.filter((node) => node.op === 'input');
-    const missing = inputNodes.filter((node) => (inputs[node.id] ?? '').trim() === '');
+    const missing = inputNodes.filter((node) => (inputs[node.id] ?? node.args.value ?? '').trim() === '');
     if (missing.length > 0) {
-      return { ok: false, code: 'MISSING_INPUTS', message: `输入节点未填写：${missing.map((n) => n.title).join('、')}` };
+      return { ok: false, code: 'MISSING_INPUTS', message: `输入节点未填写：${missing.map((n) => n.title).join('、')}`, issues: missing.map((n) => n.id) };
     }
     if (this.runs.isSessionBusy(sessionId)) {
       return { ok: false, code: 'ALREADY_RUNNING', message: '这个会话已有正在运行的图' };
     }
-    const run = this.runs.create({ graph, sessionId, inputs });
-    return this.execute(run);
+    if (this.spawner === undefined) return { ok: false, code: 'UNAVAILABLE', message: '子代理服务不可用，无法运行' };
+    const run = this.runs.create({ graph, sessionId, inputs: this.resolvedInputs(graph, inputs), ...(options.chain === undefined ? {} : { chain: options.chain }) });
+    // The loop runs in the background; `start` answers with the fresh `running` record at once.
+    // `execute` settles the run on every path itself; the catch only keeps a stray bug from
+    // becoming an unhandled rejection.
+    void this.execute(run.id).catch((error) => console.error('[ai-node] runner crashed', error));
+    return { ok: true, run };
   }
 
-  /** S4-1 replaces this with the topological subagent loop. */
-  private async execute(run: Run): Promise<RunnerStartResult> {
-    for (const id of Object.keys(run.nodes)) {
-      this.runs.patchNode(run.id, id as NodeId, { status: 'skipped' });
-    }
-    const finished = this.runs.patch(run.id, {
-      status: 'failed',
-      endedAt: Date.now(),
-      error: 'runner not implemented (S4-1)',
-    });
-    return { ok: true, run: finished ?? run };
-  }
-
-  /** S4-1 adds child interruption; here it only transitions the record. */
-  stop(runId: string): { ok: true; run: Run } | { ok: false; code: 'NOT_FOUND' | 'NOT_RUNNING'; message: string } {
+  /** Stop a run: cancel its live children first (their node states land in the terminal frame), then mark it. */
+  stop(runId: string): RunnerStopResult {
     const run = this.runs.get(runId);
     if (run === undefined) return { ok: false, code: 'NOT_FOUND', message: `no run ${runId}` };
     if (run.status !== 'running' && run.status !== 'paused') return { ok: false, code: 'NOT_RUNNING', message: `run is ${run.status}` };
-    const stopped = this.runs.patch(runId, { status: 'stopped', endedAt: Date.now() });
+    this.cancelChildren(runId, NODE_ERROR.stopped);
+    const stopped = this.runs.patch(runId, { status: 'stopped', endedAt: this.now() });
     return stopped === undefined ? { ok: false, code: 'NOT_FOUND', message: `no run ${runId}` } : { ok: true, run: stopped };
   }
-}
 
-export type { Graph };
+  /** Plugin unload / seam gone: cancel every live child (S6-3 turns these into `paused`). */
+  dispose(): void {
+    for (const runId of [...this.children.keys()]) this.cancelChildren(runId, 'UNAVAILABLE');
+  }
+
+  private resolvedInputs(graph: Graph, inputs: Record<string, string>): Record<NodeId, string> {
+    const resolved: Record<NodeId, string> = { ...inputs };
+    for (const node of graph.nodes) if (node.op === 'input' && (resolved[node.id] ?? '').trim() === '') resolved[node.id] = node.args.value;
+    return resolved;
+  }
+
+  private cancelChildren(runId: string, reason: string): void {
+    const live = this.children.get(runId);
+    if (live === undefined) return;
+    for (const [nodeId, handle] of [...live]) {
+      live.delete(nodeId);
+      this.clearTimeout(runId, nodeId);
+      this.runs.patchNode(runId, nodeId, { status: 'failed', error: reason, endedAt: this.now() });
+      handle.cancel();
+    }
+    // Parked nodes (waiting for a human) have no live child to cancel: wake their loops so they
+    // see the run's terminal status and return instead of waiting forever.
+    for (const key of [...this.parked.keys()]) {
+      if (key.startsWith(`${runId}:`)) this.parked.get(key)?.resolve('stopped');
+    }
+  }
+
+  private clearTimeouts(runId: string): void {
+    for (const key of [...this.timeouts.keys()]) if (key.startsWith(`${runId}:`)) this.clearTimeoutByKey(key);
+  }
+
+  private clearTimeoutByKey(key: string): void {
+    const handle = this.timeouts.get(key);
+    if (handle !== undefined) {
+      this.timeouts.delete(key);
+      this.clearTimer(handle);
+    }
+  }
+
+  private clearTimeout(runId: string, nodeId: NodeId): void {
+    this.clearTimeoutByKey(`${runId}:${nodeId}`);
+  }
+
+  private mark(runId: string, nodeId: NodeId, patch: Partial<NodeRun>, immediate = false): void {
+    this.runs.patchNode(runId, nodeId, patch, { immediate });
+  }
+
+  private async execute(runId: string): Promise<void> {
+    try {
+      await this.executeLoop(runId);
+    } catch (error) {
+      // Never leave a run `running` (the session would stay busy forever); persist the failure.
+      const message = `RUNNER_ERROR: ${error instanceof Error ? error.message : String(error)}`;
+      const run = this.runs.get(runId);
+      if (run !== undefined && run.status === 'running') {
+        this.cancelChildren(runId, message);
+        const nodes: Record<NodeId, NodeRun> = {};
+        for (const [id, node] of Object.entries(run.nodes)) {
+          nodes[id as NodeId] = node.status === 'pending' || node.status === 'running' ? { ...node, status: 'skipped' } : node;
+        }
+        this.runs.patch(runId, { status: 'failed', error: message, endedAt: this.now(), nodes });
+      }
+    } finally {
+      this.clearTimeouts(runId);
+      this.children.delete(runId);
+    }
+  }
+
+  private async executeLoop(runId: string): Promise<void> {
+    const run = this.runs.get(runId);
+    if (run === undefined) return;
+    const graph = run.graphSnapshot;
+    const spawner = this.spawner;
+    if (spawner === undefined) {
+      this.finish(runId, 'failed', 'UNAVAILABLE');
+      return;
+    }
+    const plan = buildPlan(graph);
+    // Sibling names must stay unique across runs (earlier runs' children remain cataloged).
+    const suffix = run.id.slice(-4);
+    const outputs: Record<NodeId, string> = {};
+    const takenNames = new Set<string>();
+    const failures: { nodeId: NodeId; error: string }[] = [];
+    const notStopped = (): boolean => this.runs.get(runId)?.status === 'running';
+    for (const wave of plan.waves) {
+      if (!notStopped()) break;
+      // Within a wave (docs/01 D7): input/output run at once in order; agents that did not opt into
+      // `parallelSafe` run one at a time in topological order; the rest run together under the cap.
+      const agents: GraphNode[] = [];
+      for (const entry of wave) {
+        const node = graph.nodes.find((candidate) => candidate.id === entry.nodeId);
+        if (node === undefined || node.op === 'note') continue;
+        if (node.op === 'agent') {
+          agents.push(node);
+          continue;
+        }
+        const failure = await this.execNode(runId, node, graph, outputs, spawner, takenNames, suffix);
+        if (failure !== null) failures.push(failure);
+      }
+      if (agents.length > 0) {
+        const sequential: GraphNode[] = [];
+        const parallel: GraphNode[] = [];
+        for (const node of agents) (node.op === 'agent' && node.args.parallelSafe ? parallel : sequential).push(node);
+        for (const node of sequential) {
+          if (!notStopped()) break;
+          const failure = await this.execNode(runId, node, graph, outputs, spawner, takenNames, suffix);
+          if (failure !== null) failures.push(failure);
+        }
+        if (parallel.length > 0 && notStopped()) {
+          // Sibling agents of one wave start together; a failure in one never cancels the others.
+          const results = await runWithCap(parallel.map((node) => () => this.execNode(runId, node, graph, outputs, spawner, takenNames, suffix).then((failure) => ({ node, failure }))), this.parallelCap);
+          for (const result of results) if (result.failure !== null) failures.push(result.failure);
+        }
+      }
+      // A wave with a failed node cuts the run short: later waves would read missing outputs.
+      if (failures.length > 0) break;
+    }
+    const final = this.runs.get(runId);
+    if (final === undefined) return;
+    // Mark what never ran BEFORE the terminal status: `watchRun` ends on the first non-running
+    // frame, so the Client must already see every node's final state in that frame.
+    const remaining = plan.order.map((entry) => entry.nodeId).filter((id) => final.nodes[id]?.status === 'pending' || final.nodes[id]?.status === 'running');
+    for (const id of remaining) this.mark(runId, id, { status: 'skipped', endedAt: this.now() });
+    if (final.status === 'running') {
+      const first = failures[0];
+      if (first === undefined) {
+        this.runs.patch(runId, { status: 'done', endedAt: this.now() });
+      } else {
+        this.runs.patch(runId, { status: 'failed', endedAt: this.now(), error: `${first.error}@${first.nodeId}` });
+      }
+    }
+    this.clearTimeouts(runId);
+    this.children.delete(runId);
+  }
+
+  /** Run one non-agent node or one agent node to completion; resolves null on success. */
+  private async execNode(runId: string, node: GraphNode, graph: Graph, outputs: Record<NodeId, string>, spawner: Spawner, takenNames: Set<string>, suffix: string): Promise<{ nodeId: NodeId; error: string } | null> {
+    const live = this.runs.get(runId);
+    if (live === undefined || live.status !== 'running') return null;
+    this.mark(runId, node.id, { status: 'running', startedAt: this.now(), error: undefined, warning: undefined }, true);
+    if (node.op === 'input') {
+      outputs[node.id] = live.inputs[node.id] ?? node.args.value;
+      this.mark(runId, node.id, { status: 'done', output: outputs[node.id], endedAt: this.now() }, true);
+      return null;
+    }
+    if (node.op === 'output') {
+      const rendered = renderOutput(graph, node, outputs);
+      outputs[node.id] = rendered.text;
+      this.mark(runId, node.id, {
+        status: 'done',
+        output: rendered.text,
+        endedAt: this.now(),
+        ...(rendered.missing.length > 0 ? { warning: `MISSING_REF:${rendered.missing.join(',')}` } : {}),
+      }, true);
+      return null;
+    }
+    if (node.op !== 'agent') return null;
+    const failure = await this.runAgent(runId, node, graph, outputs, spawner, takenNames, suffix);
+    if (failure === null) {
+      outputs[node.id] = this.runs.get(runId)?.nodes[node.id]?.output ?? '';
+      return null;
+    }
+    return failure;
+  }
+
+  /**
+   * One agent node; resolves null when it produced an output, else the failure record.
+   *
+   * A loop of attempts. Each attempt spawns a fresh child with the node's prompt (plus, from the
+   * second attempt on, the previous attempt's question and the human's answer — F66: a schema child
+   * closes its input once it has submitted, so it is never resumed, the node is re-run). When an
+   * attempt escalates WITH a question and the chain has a human layer, the node parks as
+   * `waiting_human` (docs/02 §6, F64) until `answer()` wakes the loop.
+   */
+  private async runAgent(runId: string, node: GraphNodeOf<'agent'>, graph: Graph, outputs: Record<NodeId, string>, spawner: Spawner, takenNames: Set<string>, suffix: string): Promise<{ nodeId: NodeId; error: string } | null> {
+    const base = nodePrompt(graph, node, outputs);
+    let prior: PriorAttempt | undefined;
+    const stoppedMeanwhile = (): boolean => (this.runs.get(runId)?.status ?? 'running') !== 'running';
+    const failStopped = (): { nodeId: NodeId; error: string } => {
+      if (this.runs.get(runId)?.nodes[node.id]?.status !== 'failed') this.mark(runId, node.id, { status: 'failed', error: NODE_ERROR.stopped, endedAt: this.now() }, true);
+      return { nodeId: node.id, error: NODE_ERROR.stopped };
+    };
+    let live = this.children.get(runId);
+    if (live === undefined) {
+      live = new Map();
+      this.children.set(runId, live);
+    }
+
+    /** A `reassign` decision's overrides for every later attempt of this node (model/role/task). */
+    let override: EscalationDecision & { action: 'reassign' } | undefined;
+    /** The prompt the current attempt was built from: `base`, or `base` with a reassign's role/task. */
+    let promptBase = base;
+
+    for (let attempt = 0; ; attempt++) {
+      if (stoppedMeanwhile()) return failStopped();
+      const prompt = prior === undefined ? promptBase : continuationPrompt(promptBase, prior);
+      let timedOut = false;
+      const timeoutMs = Math.max(0, node.args.budget.timeoutMs);
+      this.clearTimeoutByKey(`${runId}:${node.id}`);
+      if (timeoutMs > 0) this.timeouts.set(`${runId}:${node.id}`, this.setTimer(() => {
+        // Cancel just this child; its outcome settles as aborted and the loop below reads `timedOut`
+        // as a budget signal (an automatic escalation, not a failure — S5-3).
+        timedOut = true;
+        this.cancelNode(runId, node.id);
+      }, timeoutMs));
+      let handle: ChildHandle;
+      try {
+        // A re-run takes a fresh name: the earlier child of this node stays in the parent's catalog.
+        const name = childName(node.id, suffix, takenNames);
+        takenNames.add(name);
+        handle = await spawner.spawn({
+          sessionId: this.runs.get(runId)?.sessionId ?? '',
+          nodeId: node.id,
+          title: node.title,
+          name,
+          system: prompt.system,
+          user: prompt.user,
+          model: override?.model ?? node.args.model,
+          maxTokens: node.args.budget.maxTokens,
+          preset: node.args.preset,
+          maxSteps: node.args.budget.maxSteps,
+        }, {
+          onStep: (step: number) => this.mark(runId, node.id, { steps: step }),
+          onTool: (tool: string) => this.mark(runId, node.id, { lastTool: tool }),
+          // The live error text on the node record, so the card can show the cause while the run settles.
+          onError: (detail: string) => this.mark(runId, node.id, { error: `${NODE_ERROR.child}${detail}` }),
+          onStructured: () => undefined,
+          // Live on the card: why the child was cut off (the escalation record carries the full story).
+          onBudget: (_kind, detail) => this.mark(runId, node.id, { warning: `[预算] ${detail}` }),
+        });
+      } catch (error) {
+        this.clearTimeoutByKey(`${runId}:${node.id}`);
+        const code = error instanceof SpawnError ? error.code : NODE_ERROR.startFailed;
+        const detail = error instanceof Error ? error.message : String(error);
+        this.mark(runId, node.id, { status: 'failed', error: `${code}: ${detail}`, endedAt: this.now() }, true);
+        return { nodeId: node.id, error: code };
+      }
+      // The child session id at once: S4-3 opens it and the catalog subscription keys on it. A later
+      // attempt replaces it; the earlier child sessions stay in the parent's catalog.
+      this.mark(runId, node.id, { childSessionId: handle.childId }, true);
+      // `stop()` or an unload may have landed while the child was starting (it could not cancel what
+      // it did not know about yet): end it now instead of letting it run for a run that is over.
+      if (stoppedMeanwhile() || this.spawner !== spawner) {
+        handle.cancel();
+        this.mark(runId, node.id, { status: 'failed', error: this.spawner === spawner ? NODE_ERROR.stopped : 'UNAVAILABLE', endedAt: this.now() }, true);
+        return { nodeId: node.id, error: this.spawner === spawner ? NODE_ERROR.stopped : 'UNAVAILABLE' };
+      }
+      live.set(node.id, handle);
+      let outcome: ChildOutcome;
+      try {
+        outcome = await handle.result;
+      } finally {
+        live.delete(node.id);
+        this.clearTimeoutByKey(`${runId}:${node.id}`);
+      }
+      if (stoppedMeanwhile()) return failStopped();
+      // Budget guards (docs/01 D5, S5-3): a child that ran out of steps, time, or kept repeating
+      // itself is NOT a failure — it is an escalation the system files on the child's behalf, with
+      // whatever it managed so far as the partial output. The chain decides like any other escalation.
+      const budget = timedOut
+        ? { kind: 'timeout' as const, detail: `超过时长上限 ${Math.round(timeoutMs / 1000)} 秒`, steps: this.runs.get(runId)?.nodes[node.id]?.steps ?? 0, elapsedMs: timeoutMs }
+        : outcome.budget;
+      if (budget !== undefined) {
+        this.mark(runId, node.id, { budgetUsage: { steps: budget.steps, elapsedMs: budget.elapsedMs } }, true);
+      }
+      const escalated = budget !== undefined
+        ? { outcome: 'escalate' as const, text: outcome.text ?? '', reason: `[预算] ${budget.detail}`, attempted: `（${budget.detail}，由系统上报）`, partial: outcome.text ?? '', question: '' }
+        : outcome.structured?.outcome === 'escalate' ? outcome.structured : undefined;
+      if (escalated === undefined) {
+        const settled = this.settleChild(runId, node.id, outcome);
+        return settled === null ? null : settled;
+      }
+      // Escalate through the chain (docs/02 §6): AI layers decide, the human layer parks, exhaustion fails.
+      const packet = buildPacket(this.runs.get(runId) ?? ({} as Run), node, outputs, escalated);
+      const next = await this.escalate(runId, node, packet, spawner, takenNames, suffix, stoppedMeanwhile);
+      if (next.kind === 'failed') {
+        this.mark(runId, node.id, { status: 'failed', error: `${NODE_ERROR.escalate}: ${next.reason}`, endedAt: this.now() }, true);
+        return { nodeId: node.id, error: NODE_ERROR.escalate };
+      }
+      if (next.kind === 'stopped') return failStopped();
+      // 'rerun': re-run the node with the decision (F66).
+      prior = next.prior;
+      if (next.override !== undefined) {
+        override = next.override;
+        promptBase = overriddenPrompt(base, node, next.override);
+      }
+    }
+  }
+
+  /**
+   * Walk the escalation chain from the node's next free layer (docs/02 §6, S5-2).
+   * - `ai` layer: a one-shot supervisor decides. `guide` / `reassign` → `rerun`; `give_up` → the
+   *   reason is merged into the packet and the walk continues with the next layer.
+   * - `human` layer: the node parks as `waiting_human` until `answer()`; → `rerun` with the answer.
+   * - Chain exhausted (or `maxEscalations` passed): `failed` with the last reason.
+   */
+  private async escalate(runId: string, node: GraphNodeOf<'agent'>, packet: EscalationPacket, spawner: Spawner, takenNames: Set<string>, suffix: string, stoppedMeanwhile: () => boolean): Promise<
+    | { kind: 'rerun'; prior: PriorAttempt; override?: EscalationDecision & { action: 'reassign' } }
+    | { kind: 'failed'; reason: string }
+    | { kind: 'stopped' }
+  > {
+    const run = this.runs.get(runId);
+    if (run === undefined) return { kind: 'stopped' };
+    const chain = run.chain;
+    let reason = packet.reason;
+    for (let layer = this.escalationCount(runId, node.id); ; layer++) {
+      if (stoppedMeanwhile()) return { kind: 'stopped' };
+      if (layer >= chain.layers.length || layer >= chain.maxEscalations) {
+        return { kind: 'failed', reason: `冒泡链耗尽：${reason}` };
+      }
+      const spec = chain.layers[layer];
+      if (spec === undefined) return { kind: 'failed', reason: `冒泡链耗尽：${reason}` };
+      if (spec.kind === 'human') {
+        this.recordEscalation(runId, node.id, { layer, at: this.now(), reason, packet: { ...packet, layer, reason } }, 'waiting_human');
+        const wait = this.park(runId, node.id);
+        let wake: WakeReason;
+        try {
+          wake = await wait.promise;
+        } finally {
+          this.parked.delete(`${runId}:${node.id}`);
+        }
+        if (wake === 'stopped' || stoppedMeanwhile()) return { kind: 'stopped' };
+        return { kind: 'rerun', prior: { question: packet.question ?? '', reason: packet.reason, partial: packet.partialOutput ?? '', answer: wait.answer ?? '' } };
+      }
+      // AI layer: a supervisor reads the packet and decides. Model precedence: the node's own
+      // supervisor.model > the chain layer's model > the session route (S5-2, per node).
+      this.recordEscalation(runId, node.id, { layer, at: this.now(), reason, packet: { ...packet, layer, reason } }, 'escalated');
+      const sessionId = this.runs.get(runId)?.sessionId ?? '';
+      const decided = await supervisorDecide(spawner, {
+        sessionId,
+        // The label is what the user sees in the subagent menu: make the supervisor unmistakable.
+        title: `🔍 监督者 · ${node.title.trim() || node.id}`,
+        name: childName(`supervisor-${node.id}`, suffix, takenNames),
+        model: node.args.supervisor.model !== '' ? node.args.supervisor.model : spec.model,
+        maxTokens: SUPERVISOR_MAX_TOKENS,
+        maxSteps: SUPERVISOR_MAX_STEPS,
+      }, spec, { ...packet, layer, reason }, node.args.supervisor.notes);
+      takenNames.add(childName(`sup-${node.id}`, suffix, takenNames));
+      if (stoppedMeanwhile()) return { kind: 'stopped' };
+      const decision = decided.decision;
+      this.recordDecision(runId, node.id, layer, decision, decided.supervisorSessionId);
+      if (decision.action === 'guide' || decision.action === 'reassign' || decision.action === 'answer') {
+        // (The supervisor schema never yields `answer`; the arm keeps the type narrow.)
+        const prior: PriorAttempt = { question: packet.question ?? '', reason: packet.reason, partial: packet.partialOutput ?? '', answer: decision.action === 'guide' ? `【上级指导】\n${decision.guidance}` : '' };
+        return decision.action === 'reassign' ? { kind: 'rerun', prior, override: decision } : { kind: 'rerun', prior };
+      }
+      // give_up → bubble to the next layer with the supervisor's reason.
+      reason = decision.reason;
+    }
+  }
+
+  private escalationCount(runId: string, nodeId: NodeId): number {
+    return this.runs.get(runId)?.nodes[nodeId]?.escalations.length ?? 0;
+  }
+
+  /** Append an escalation record and set the node status in one immediate write. */
+  private recordEscalation(runId: string, nodeId: NodeId, record: EscalationRecord, status: 'escalated' | 'waiting_human'): void {
+    const current = this.runs.get(runId)?.nodes[nodeId];
+    if (current === undefined) return;
+    this.mark(runId, nodeId, { status, escalations: [...current.escalations, record], error: undefined, lastTool: undefined }, true);
+  }
+
+  /** Write the supervisor's decision onto its escalation record. */
+  private recordDecision(runId: string, nodeId: NodeId, layer: number, decision: EscalationDecision, supervisorSessionId: string | undefined): void {
+    const current = this.runs.get(runId)?.nodes[nodeId];
+    if (current === undefined) return;
+    const escalations = current.escalations.map((record) => (record.layer === layer && record.decision === undefined ? { ...record, decision, ...(supervisorSessionId === undefined ? {} : { supervisorSessionId }) } : record));
+    this.mark(runId, nodeId, { escalations }, true);
+  }
+
+  /** Register the node as parked and hand back the slot `answer()` resolves. */
+  private park(runId: string, nodeId: NodeId): { promise: Promise<WakeReason>; answer: string | undefined } {
+    const slot: { promise: Promise<WakeReason>; answer: string | undefined; resolve: (reason: WakeReason) => void } = { promise: Promise.resolve('stopped'), answer: undefined, resolve: () => undefined };
+    slot.promise = new Promise<WakeReason>((done) => { slot.resolve = done; });
+    this.parked.set(`${runId}:${nodeId}`, slot);
+    return slot;
+  }
+
+  /**
+   * Human answer for a `waiting_human` node (the S6-1 dialog calls this through `runAnswer`): the
+   * node is re-run with the answer (F66). The node goes back to `running` at once; the new child's
+   * outcome settles it — or parks again if it asks a further question.
+   */
+  async answer(runId: string, nodeId: NodeId, text: string): Promise<RunnerAnswerResult> {
+    const run = this.runs.get(runId);
+    if (run === undefined) return { ok: false, code: 'NOT_FOUND', message: `no run ${runId}` };
+    const node = run.nodes[nodeId];
+    const slot = this.parked.get(`${runId}:${nodeId}`);
+    if (node === undefined || node.status !== 'waiting_human' || slot === undefined) {
+      return { ok: false, code: 'NOT_WAITING', message: `node ${nodeId} is not waiting for a decision` };
+    }
+    if (text.trim() === '') return { ok: false, code: 'BAD_ANSWER', message: 'answer is empty' };
+    const escalations = node.escalations.map((record, index) => (index === node.escalations.length - 1 ? { ...record, decision: { action: 'answer' as const, answer: text } } : record));
+    slot.answer = text;
+    this.mark(runId, nodeId, { status: 'running', escalations, lastTool: undefined, error: undefined }, true);
+    slot.resolve('answered');
+    return { ok: true };
+  }
+  /** Nodes parked for a human answer, keyed `${runId}:${nodeId}`. */
+  private readonly parked = new Map<string, { promise: Promise<WakeReason>; answer: string | undefined; resolve: (reason: WakeReason) => void }>();
+
+  private cancelNode(runId: string, nodeId: NodeId): void {
+    this.children.get(runId)?.get(nodeId)?.cancel();
+  }
+  /** Map a child's outcome onto the node record; resolves null on success. Budget outcomes never reach here (the loop escalates them). */
+  private settleChild(runId: string, nodeId: NodeId, outcome: ChildOutcome): { nodeId: NodeId; error: string } | null {
+    const endedAt = this.now();
+    if (outcome.stopReason !== 'completed') {
+      // A schema child that finished its turn WITHOUT calling `structured_output` is reported by
+      // DSH as `stopReason:'error'` with no diagnostic (dsh-subagent/src/activation.ts:148-160);
+      // its final assistant text is the honest result → keep it with a warning. A real failure
+      // carries a diagnostic (or no text at all) and still fails the node.
+      const unsubmitted = outcome.stopReason === 'error' && outcome.structured === undefined && outcome.diagnostic === undefined && (outcome.text ?? '') !== '';
+      if (unsubmitted) {
+        this.mark(runId, nodeId, { status: 'done', output: outcome.text ?? '', warning: NODE_ERROR.noSubmit, endedAt }, true);
+        return null;
+      }
+      const detail = outcome.diagnostic ? `: ${outcome.diagnostic}` : '';
+      this.mark(runId, nodeId, { status: 'failed', error: `${NODE_ERROR.child}${outcome.stopReason}${detail}`, endedAt, ...((outcome.text ?? '') !== '' ? { output: outcome.text } : {}) }, true);
+      return { nodeId, error: `${NODE_ERROR.child}${outcome.stopReason}` };
+    }
+    const structured = outcome.structured;
+    if (structured !== undefined && structured.outcome === 'escalate') {
+      // S5-1 routes this through the escalation chain instead of failing.
+      this.mark(runId, nodeId, { status: 'failed', error: `${NODE_ERROR.escalate}: ${structured.reason}`, output: structured.partial, endedAt }, true);
+      return { nodeId, error: NODE_ERROR.escalate };
+    }
+    if (structured !== undefined && structured.outcome === 'done') {
+      const text = structured.text !== '' ? structured.text : outcome.text;
+      this.mark(runId, nodeId, { status: 'done', output: text, endedAt }, true);
+      return null;
+    }
+    // Finished without a structured submission: keep the assistant text and flag it.
+    this.mark(runId, nodeId, { status: 'done', output: outcome.text ?? '', warning: NODE_ERROR.noSubmit, endedAt }, true);
+    return null;
+  }
+
+  private finish(runId: string, status: 'failed', error: string): void {
+    const run = this.runs.get(runId);
+    if (run === undefined) return;
+    const nodes: Record<NodeId, NodeRun> = {};
+    for (const id of Object.keys(run.nodes)) nodes[id as NodeId] = { ...(run.nodes[id as NodeId] as NodeRun), status: 'skipped' };
+    this.runs.patch(runId, { status, error, endedAt: this.now(), nodes });
+  }
+}

@@ -2,7 +2,9 @@
  * Run records (docs/02 §3). A Run binds a graph snapshot to the orchestrating session that
  * executes it; node states are plain JSON so they persist in a storage domain and cross the wire.
  */
-import type { EscalationChain, Graph, NodeId } from '../../../graph-model/src/index.ts';
+import type { EscalationChain, EscalationDecision, Graph, NodeId } from '../../../graph-model/src/index.ts';
+
+export type { EscalationDecision };
 
 export type NodeStatus =
   | 'pending'
@@ -24,6 +26,8 @@ export interface EscalationRecord {
   decision?: EscalationDecision;
   /** Structured packet handed to the supervisor (bounded; see docs/02 §6). */
   packet?: EscalationPacket;
+  /** The supervisor child that decided this AI layer (S5-2); openable for audit. */
+  supervisorSessionId?: string;
   /** Child replaced by a `reassign` decision; kept for navigation history. */
   previousChildSessionId?: string;
 }
@@ -37,14 +41,11 @@ export interface EscalationPacket {
   upstream: { nodeId: NodeId; title: string; output: string }[];
   attempted: string;
   reason: string;
+  /** The concrete question the child needs answered (human layer dialog body; F64). */
+  question?: string;
   partialOutput?: string;
   layer: number;
 }
-
-export type EscalationDecision =
-  | { action: 'guide'; guidance: string }
-  | { action: 'reassign'; model?: string; role?: string; task?: string }
-  | { action: 'give_up'; reason: string };
 
 export interface BudgetUsage {
   steps: number;

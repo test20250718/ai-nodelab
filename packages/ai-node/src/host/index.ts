@@ -3,16 +3,17 @@
  *
  * Wires: graph store (ai_node_graphs) → run store (ai_node_runs) → runner → Remote (`aiNode/*`)
  * and the agent tool, all over the same store methods. Optional dependencies (`storageDomain`,
- * `tools`) keep the plugin inactive-but-loaded in profiles without them. No static
- * `@deepseek-ai/*` imports (docs/03 F36); DSH modules are resolved at runtime.
+ * `tools`, `subagents` + `agents`) keep the plugin inactive-but-loaded in profiles without them.
+ * No static `@deepseek-ai/*` imports (docs/03 F36); DSH modules are resolved at runtime.
  */
-import type { HostCtx, StorageDomainFacilityLike } from './cordis-types.ts';
+import type { AgentLike, Disposer, HostCtx, LlmLike, StorageDomainFacilityLike, SubagentsLike, AgentsLike } from './cordis-types.ts';
 import { GraphStore } from './graph-store.ts';
 import { makeGraphTool } from './graph-tool.ts';
 import { RunStore } from './run-store.ts';
 import { Runner } from './runner.ts';
 import { makeRemoteClass, type AiNodeDeps } from './remote.ts';
 import type { RemoteFace } from './remote.ts';
+import { DshSpawner, makeLlmModelResolver } from './spawn.ts';
 import { clearGraphStore, getGraphStore, setGraphStore } from './host-registry.ts';
 import { diag } from './diagnostics.ts';
 import { lastDshResolution, loadDshModule } from './dsh-modules.ts';
@@ -28,6 +29,13 @@ interface RemoteMount {
 }
 
 let mounted: RemoteMount | undefined;
+/** The runner exists once the stores are open; the subagent seam may arrive before or after. */
+let currentRunner: Runner | undefined;
+let currentSpawner: DshSpawner | undefined;
+
+function syncSpawner(): void {
+  currentRunner?.setSpawner(currentSpawner);
+}
 
 /** Test/diagnostic hook: the mounted Remote face, if any. */
 export function getRemote(): RemoteFace | undefined {
@@ -38,18 +46,38 @@ export function apply(ctx: HostCtx): void {
   diag(`apply pid=${process.pid}`);
 
   ctx.inject(['storageDomain'], (scoped) => {
+    // The stores open asynchronously; if the scope goes away meanwhile, close what was opened
+    // and never register anything on a disposed scope.
+    let alive = true;
+    scoped.effect(() => () => {
+      alive = false;
+    }, 'ai-node: storage scope alive');
     void (async () => {
       try {
         const [graphs, runs] = await Promise.all([
           GraphStore.open(scoped.storageDomain as StorageDomainFacilityLike, (line) => diag(line)),
           RunStore.open(scoped.storageDomain as StorageDomainFacilityLike, (line) => diag(line)),
         ]);
+        if (!alive) {
+          await runs.close();
+          await graphs.close();
+          return;
+        }
         const seeded = await graphs.ensureSeed();
+        if (!alive) {
+          await runs.close();
+          await graphs.close();
+          return;
+        }
         setGraphStore(graphs);
-        const runner = new Runner(runs, graphs);
+        const runner = new Runner({ runs, graphs, spawner: undefined });
+        currentRunner = runner;
+        syncSpawner();
         diag(`stores ready graphs=${graphs.size} seeded=${seeded ?? 'no'} runs=${runs.size} resolution=${JSON.stringify(lastDshResolution())}`);
 
         scoped.effect(() => () => {
+          currentRunner = undefined;
+          runner.dispose();
           clearGraphStore();
           void runs.flushAll().finally(() => void runs.close());
           void graphs.close();
@@ -61,6 +89,7 @@ export function apply(ctx: HostCtx): void {
         if (typeof pluginMount === 'function') {
           try {
             const protocol = await loadDshModule<TypertProtocol>('@deepseek-ai/dsh-typert-protocol');
+            if (!alive) return;
             const deps: AiNodeDeps = { graphs, runs, runner };
             const RemoteClass = makeRemoteClass(protocol.TypertRemoteService, protocol.Remote);
             const fiber = pluginMount.call(scoped, RemoteClass, deps) as RemoteMount;
@@ -77,6 +106,49 @@ export function apply(ctx: HostCtx): void {
         diag(`stores open failed: ${String((error as Error)?.message ?? error)}`);
       }
     })();
+  });
+
+  // The subagent seam (docs/03 U1/U3): a reserved child id is recognised in `agent/created`
+  // (serial, before the first step) and gets its observers installed on `agent.ctx`. Every
+  // registration is unwound when this scope goes away (F14) and children are cancelled.
+  ctx.inject(['subagents', 'agents'], (scoped) => {
+    // `llm` is OPTIONAL: a property read of an undeclared service throws on Host contexts too
+    // (`cannot get property "llm" without inject`, F55/F61), so look it up through `ctx.get`.
+    const llm = scoped.get('llm') as LlmLike | undefined;
+    const spawner = new DshSpawner({
+      subagents: scoped.subagents as SubagentsLike,
+      agents: scoped.agents as AgentsLike,
+      // Node model ids are resolved to provider+model through the live registry when `ctx.llm`
+      // exists; without it a node-level model is refused with UNKNOWN_MODEL rather than looked
+      // up under the wrong provider (docs/03 F60).
+      resolveModel: llm === undefined ? undefined : makeLlmModelResolver(llm),
+      log: (line) => diag(line),
+    });
+    currentSpawner = spawner;
+    const offCreated = scoped.on('agent/created', (...args: unknown[]) => {
+      const payload = args[0] as { agent: AgentLike } | undefined;
+      if (payload === undefined) return undefined;
+      try {
+        spawner.onAgentCreated(payload.agent);
+      } catch (error) {
+        diag(`child observer install failed: ${String((error as Error)?.message ?? error)}`);
+      }
+      return undefined;
+    }) as Disposer;
+    const offDisposed = scoped.on('agent/disposed', (...args: unknown[]) => {
+      const payload = args[0] as { agent: AgentLike } | undefined;
+      if (payload !== undefined) spawner.onAgentDisposed(payload.agent);
+    }) as Disposer;
+    syncSpawner();
+    diag(`subagent seam ready (model resolver: ${llm === undefined ? 'no ctx.llm' : 'live'})`);
+    scoped.effect(() => () => {
+      offCreated();
+      offDisposed();
+      currentSpawner = undefined;
+      syncSpawner();
+      spawner.disposeAll();
+      diag(`subagent seam gone; child disposers left=${spawner.observed}`);
+    }, 'ai-node: subagent seam');
   });
 
   ctx.inject(['tools'], (scoped) => {

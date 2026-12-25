@@ -37,52 +37,4455 @@ window.__ModuleLoader__.load({
     // src/client/index.tsx
     var index_exports = {};
     __export(index_exports, {
-      Probe: () => Probe,
-      callRemote: () => callRemote,
-      default: () => index_default
+      VIEW_ID: () => VIEW_ID,
+      VIEW_ORDER: () => VIEW_ORDER,
+      apply: () => apply,
+      default: () => index_default,
+      inject: () => inject
     });
     module.exports = __toCommonJS(index_exports);
-    var React = __toESM(require("react"), 1);
     
-    // src/shared/protocol.ts
-    var CLIENT_REV = "s2-2-b";
-    var PROBE_SLOT = "conversation.composer.dock";
-    var REMOTE_NAMESPACE = "aiNode";
+    // src/client/locale.ts
+    var NS = "ai-node";
+    var zh = {
+      "view.graph": "\u8282\u70B9\u56FE",
+      "graph.untitled": "\u672A\u547D\u540D\u56FE",
+      "picker.label": "\u5DF2\u4FDD\u5B58\u7684\u56FE",
+      "picker.choose": "\u9009\u62E9\u4E00\u5F20\u56FE\u2026",
+      "picker.empty": "\u8FD8\u6CA1\u6709\u4FDD\u5B58\u7684\u56FE",
+      "picker.unsavedOption": "{name}\uFF08\u672A\u4FDD\u5B58\uFF09",
+      "picker.new": "\u65B0\u5EFA",
+      "picker.retry": "\u91CD\u8BD5",
+      "picker.loading": "\u52A0\u8F7D\u4E2D\u2026",
+      "error.load": "\u52A0\u8F7D\u56FE\u5931\u8D25\uFF1A{message}",
+      "canvas.aria": "\u8282\u70B9\u56FE\u753B\u5E03",
+      "canvas.noGraph": "\u65B0\u5EFA\u6216\u6253\u5F00\u4E00\u5F20\u56FE\uFF0C\u5F00\u59CB\u7F16\u6392",
+      "canvas.empty": "\u4ECE\u5DE6\u4FA7\u70B9\u9009\u8282\u70B9\u7C7B\u578B\uFF0C\u518D\u70B9\u51FB\u753B\u5E03\u653E\u7F6E",
+      "palette.title": "\u8282\u70B9",
+      "palette.desc.input": "\u8FD0\u884C\u524D\u7531\u4F60\u586B\u5199\u7684\u503C",
+      "palette.desc.agent": "\u5E26\u5DE5\u5177\u7684 AI \u5B50\u4EE3\u7406\u4F1A\u8BDD",
+      "palette.desc.output": "\u6C47\u603B\u4E0A\u6E38\u4EA7\u51FA",
+      "palette.desc.note": "\u753B\u5E03\u6279\u6CE8\uFF0C\u4E0D\u6267\u884C",
+      "op.input": "\u8F93\u5165",
+      "op.agent": "AI \u4EE3\u7406",
+      "op.output": "\u8F93\u51FA",
+      "op.note": "\u5907\u6CE8",
+      "props.title": "\u5C5E\u6027",
+      "props.empty": "\u9009\u4E2D\u4E00\u4E2A\u8282\u70B9\u67E5\u770B\u5C5E\u6027",
+      "props.kbd.delete": "\u5220\u9664",
+      "props.kbd.escape": "\u53D6\u6D88",
+      "props.multiSelected": "\u5DF2\u9009\u4E2D {count} \u4E2A\u8282\u70B9\uFF0C\u663E\u793A\u4E3B\u9009\u8282\u70B9",
+      "props.issues": "{count} \u4E2A\u95EE\u9898",
+      "props.agent.role": "\u89D2\u8272",
+      "props.agent.rolePlaceholder": "\u4F60\u662F\u4E00\u540D\u2026",
+      "props.agent.task": "\u4EFB\u52A1",
+      "props.agent.taskPlaceholder": "\u63CF\u8FF0\u8981\u5B8C\u6210\u7684\u5DE5\u4F5C\uFF1B\u53EF\u7528 {{nX}} \u5F15\u7528\u4E0A\u6E38\u4EA7\u51FA",
+      "props.agent.insertRef": "\u63D2\u5165\u5F15\u7528",
+      "props.agent.refHint": "\u53EF\u7528 {ref} \u5F15\u7528\u4E0A\u6E38\u4EA7\u51FA",
+      "props.agent.noUpstream": "\u8FD8\u6CA1\u6709\u4E0A\u6E38\u53EF\u5F15\u7528",
+      "props.agent.model": "\u6A21\u578B",
+      "props.agent.modelInherit": "\u7EE7\u627F\u7F16\u6392\u4F1A\u8BDD\u7684\u6A21\u578B",
+      "props.agent.modelFallback": "\u8BFB\u4E0D\u5230\u6A21\u578B\u76EE\u5F55\uFF0C\u76F4\u63A5\u586B\u6A21\u578B id",
+      "props.agent.preset": "\u5DE5\u5177\u96C6",
+      "props.agent.presetInherit": "\u7EE7\u627F",
+      "props.agent.presetHint": "\u5DE5\u5177\u96C6\u51B3\u5B9A\u5B50\u4EE3\u7406\u53EF\u7528\u7684\u5DE5\u5177\u4E0E\u63D0\u793A\u6BB5",
+      "props.agent.budget": "\u9884\u7B97",
+      "props.agent.maxSteps": "\u6B65\u6570\u4E0A\u9650",
+      "props.agent.maxTokens": "Token \u4E0A\u9650",
+      "props.agent.timeoutMinutes": "\u8D85\u65F6\uFF08\u5206\u949F\uFF09",
+      "props.agent.parallel": "\u5E76\u884C",
+      "props.agent.parallelSafe": "\u53EA\u8BFB\u5B89\u5168",
+      "props.agent.parallelHint": "\u53EA\u8BFB\u5B89\u5168\u7684\u8282\u70B9\u5141\u8BB8\u4E0E\u540C\u4E00\u6CE2\u6B21\u7684\u5176\u5B83\u8282\u70B9\u540C\u65F6\u8FD0\u884C",
+      "props.supervisor.section": "\u76D1\u7763\u8005\uFF08\u8FD9\u4E2A\u8282\u70B9\u4E0A\u62A5\u65F6\u8C01\u6765\u88C1\u51B3\uFF09",
+      "props.supervisor.model": "\u76D1\u7763\u8005\u6A21\u578B",
+      "props.supervisor.modelChain": "\u8DDF\u968F\u5192\u6CE1\u94FE / \u4F1A\u8BDD\u9ED8\u8BA4",
+      "props.supervisor.modelHint": "\u53EF\u4EE5\u7ED9\u5B83\u6307\u5B9A\u4E00\u4E2A\u6709\u72EC\u7ACB\u914D\u989D\u7684\u6A21\u578B\uFF0C\u907F\u514D\u548C\u8282\u70B9\u62A2\u540C\u4E00\u4EFD\u989D\u5EA6",
+      "props.supervisor.notes": "\u7ED9\u76D1\u7763\u8005\u7684\u6CE8\u610F\u4E8B\u9879",
+      "props.supervisor.notesHint": "\u8FFD\u52A0\u5230\u76D1\u7763\u8005\u7684\u5185\u7F6E\u89D2\u8272\u4E4B\u540E\uFF1B\u5185\u7F6E\u89C4\u5219\uFF08\u8BE5\u4EBA\u62CD\u677F\u7684\u5C31\u4E0A\u5192\uFF09\u4ECD\u7136\u6709\u6548",
+      "props.supervisor.notesPlaceholder": "\u4F8B\u5982\uFF1A\u8FD9\u4E2A\u8282\u70B9\u53EA\u8D1F\u8D23\u786E\u8BA4\u9700\u6C42\uFF0C\u51E1\u662F\u6D89\u53CA\u9700\u6C42\u53D6\u820D\u7684\u95EE\u9898\u4E00\u5F8B\u4E0A\u5192\u7ED9\u4EBA\uFF0C\u4E0D\u8981\u66FF\u9700\u6C42\u65B9\u505A\u51B3\u5B9A\uFF1B\u53EA\u6709\u683C\u5F0F\u7C7B\u95EE\u9898\u624D\u7ED9\u6307\u5BFC\u3002",
+      "props.input.placeholder": "\u5360\u4F4D\u63D0\u793A",
+      "props.input.placeholderHint": "\u8FD0\u884C\u524D\u5F39\u51FA\u7684\u8F93\u5165\u8868\u5355\u91CC\u663E\u793A\u7684\u63D0\u793A",
+      "props.input.value": "\u9ED8\u8BA4\u503C",
+      "props.input.valueHint": "\u8FD0\u884C\u524D\u4E0D\u586B\u5199\u65F6\u4F7F\u7528\u7684\u503C",
+      "props.output.template": "\u6A21\u677F",
+      "props.output.templateHint": "\u7559\u7A7A\u5219\u6309\u4E0A\u6E38\u987A\u5E8F\u6C47\u603B\u4EA7\u51FA\u3002",
+      "props.output.templatePlaceholder": "\u4F8B\u5982\uFF1A## \u65B9\u6848\n{{n2}}",
+      "props.note.text": "\u5907\u6CE8",
+      "props.note.textHint": "\u53EA\u5199\u5728\u753B\u5E03\u4E0A\uFF0C\u4E0D\u4F1A\u6267\u884C",
+      "props.edge.title": "\u8FDE\u7EBF",
+      "props.edge.desc": "\u4E0A\u6E38\u4EA7\u51FA\u4F1A\u62FC\u8FDB\u4E0B\u6E38\u7684\u4EFB\u52A1\u63D0\u793A\u8BCD\uFF1B\u5220\u9664\u540E\u4E0B\u6E38\u7684 {ref} \u5F15\u7528\u5C06\u5931\u6548\u3002",
+      "props.edge.delete": "\u5220\u9664\u8FDE\u7EBF",
+      "save.label": "\u4FDD\u5B58",
+      "save.failed": "\u4FDD\u5B58\u5931\u8D25\uFF1A{message}",
+      "saveAs.label": "\u53E6\u5B58\u4E3A\u526F\u672C",
+      "graph.name": "\u56FE\u540D",
+      "graph.nameTitle": "\u70B9\u51FB\u91CD\u547D\u540D\u8FD9\u5F20\u56FE",
+      "rename.title": "\u7ED9\u8FD9\u5F20\u56FE\u8D77\u4E2A\u540D\u5B57",
+      "rename.confirm": "\u4FDD\u5B58",
+      "run.label": "\u8FD0\u884C",
+      "run.stop": "\u505C\u6B62",
+      "run.stop.failed": "\u505C\u6B62\u5931\u8D25\uFF1A{reason}",
+      "run.dialog.title": "\u8FD0\u884C\u300C{name}\u300D",
+      "run.dialog.start": "\u5F00\u59CB",
+      "run.progress": "{status} {done}/{total}",
+      "run.progress.waiting": "{count} \u4E2A\u5F85\u51B3\u7B56",
+      "run.progress.escalated": "{count} \u4E2A\u5DF2\u5192\u6CE1",
+      "run.progress.failed": "{count} \u4E2A\u5931\u8D25",
+      "run.status.running": "\u8FD0\u884C\u4E2D",
+      "run.status.paused": "\u5DF2\u6682\u505C",
+      "run.status.done": "\u5DF2\u5B8C\u6210",
+      "run.status.stopped": "\u5DF2\u505C\u6B62",
+      "run.status.failed": "\u5931\u8D25",
+      "run.result.title": "\u8FD0\u884C\u7ED3\u679C",
+      "run.result.dialog.title": "\u300C{name}\u300D\u8FD0\u884C\u5B8C\u6BD5",
+      "run.result.close": "\u5173\u95ED",
+      "run.result.noOutput": "\u8FD9\u6B21\u8FD0\u884C\u6CA1\u6709\u4EA7\u51FA\u7ED3\u679C\u3002",
+      "run.result.note.failed": "\u8FD0\u884C\u4E2D\u9014\u5931\u8D25\uFF0C\u4E0B\u9762\u7684\u4EA7\u51FA\u4E0D\u5B8C\u6574\u3002",
+      "run.result.note.stopped": "\u8FD0\u884C\u88AB\u505C\u6B62\uFF0C\u4E0B\u9762\u7684\u4EA7\u51FA\u4E0D\u5B8C\u6574\u3002",
+      "run.result.others": "\u5404\u8282\u70B9\u7684\u4EA7\u51FA\uFF08{count}\uFF09",
+      "result.budget": "\u9884\u7B97\u7528\u91CF\uFF1A{steps} \u6B65 \xB7 {elapsed}",
+      "decision.budgetNote": "\u8FD9\u662F\u8282\u70B9\u8017\u5C3D\u9884\u7B97\u540E\u7531\u7CFB\u7EDF\u81EA\u52A8\u4E0A\u62A5\u7684\uFF0C\u4E0D\u662F\u5B83\u4E3B\u52A8\u8BF7\u793A\u3002\u4F60\u53EF\u4EE5\u653E\u5BBD\u9884\u7B97\u540E\u8BA9\u5B83\u7EE7\u7EED\uFF0C\u6216\u76F4\u63A5\u7ED9\u6307\u793A\u3002",
+      "run.hint.running": "\u8282\u70B9\u6309\u987A\u5E8F\u8FD0\u884C\uFF1B\u53CC\u51FB\u5DF2\u5B8C\u6210\u7684\u8282\u70B9\u53EF\u6253\u5F00\u5176\u5BF9\u8BDD\uFF08S4-3\uFF09",
+      "run.hint.otherGraph": "\u53E6\u4E00\u5F20\u56FE\u6B63\u5728\u8FD9\u4E2A\u4F1A\u8BDD\u91CC\u8FD0\u884C\uFF1B\u5207\u56DE\u90A3\u5F20\u56FE\u53EF\u770B\u5230\u8FDB\u5EA6\uFF0C\u6216\u70B9\u300C\u505C\u6B62\u300D",
+      "run.hint.finished": "\u7ED3\u679C\u5728\u53F3\u4FA7\u9762\u677F\uFF1B\u518D\u6B21\u70B9\u300C\u8FD0\u884C\u300D\u53EF\u91CD\u8DD1",
+      "run.badge.escalated": "\u5192\u6CE1 L{layer}",
+      "run.badge.waiting": "\u5F85\u51B3\u7B56",
+      "run.badge.paused": "\u5DF2\u6682\u505C",
+      "run.badge.failed": "\u5931\u8D25",
+      "run.badge.skipped": "\u8DF3\u8FC7",
+      "run.warning.noSubmit": "\u5B50\u4EE3\u7406\u7ED3\u675F\u65F6\u672A\u8C03\u7528\u7ED3\u6784\u5316\u8F93\u51FA\uFF0C\u5DF2\u4FDD\u7559\u5176\u6700\u7EC8\u56DE\u590D",
+      "run.warning.missingRef": "\u6A21\u677F\u5F15\u7528\u4E86\u6CA1\u6709\u4EA7\u51FA\u7684\u8282\u70B9\uFF1A{refs}",
+      "run.error.code.PARENT_OFFLINE": "\u7F16\u6392\u4F1A\u8BDD\u4E0D\u5728\u7EBF",
+      "run.error.code.START_FAILED": "\u5B50\u4EE3\u7406\u542F\u52A8\u5931\u8D25",
+      "run.error.code.UNKNOWN_MODEL": "\u8282\u70B9\u6307\u5B9A\u7684\u6A21\u578B\u4E0D\u5728\u6A21\u578B\u76EE\u5F55\u91CC",
+      "run.error.code.CHILD_error": "\u5B50\u4EE3\u7406\u51FA\u9519",
+      "run.error.code.CHILD_aborted": "\u5B50\u4EE3\u7406\u88AB\u4E2D\u65AD",
+      "run.error.code.CHILD_max-tokens": "\u5B50\u4EE3\u7406\u8D85\u51FA\u8F93\u51FA\u4E0A\u9650",
+      "run.error.code.CHILD_refusal": "\u6A21\u578B\u62D2\u7EDD\u4E86\u4EFB\u52A1",
+      "run.error.code.TIMEOUT": "\u8282\u70B9\u8D85\u65F6",
+      "run.error.code.STEP_BUDGET": "\u5B50\u4EE3\u7406\u8D85\u8FC7\u6B65\u6570\u9884\u7B97",
+      "run.error.code.ESCALATE": "\u5B50\u4EE3\u7406\u4E0A\u62A5\u65E0\u6CD5\u5B8C\u6210",
+      "run.error.code.STOPPED": "\u8FD0\u884C\u88AB\u505C\u6B62",
+      "run.error.code.UNAVAILABLE": "\u5B50\u4EE3\u7406\u670D\u52A1\u4E0D\u53EF\u7528",
+      "run.error.code.RUNNER_ERROR": "\u8FD0\u884C\u5668\u5185\u90E8\u9519\u8BEF",
+      "run.error.code.NO_SUBMIT": "\u5B50\u4EE3\u7406\u672A\u63D0\u4EA4\u7ED3\u6784\u5316\u4EA7\u51FA",
+      "run.error.code.MISSING_REF": "\u6A21\u677F\u5F15\u7528\u4E86\u7F3A\u5931\u7684\u4EA7\u51FA",
+      "run.thinking": "\u601D\u8003\u4E2D\u2026",
+      "run.error.badReply": "\u8FD0\u884C\u5668\u8FD4\u56DE\u4E86\u65E0\u6CD5\u8BC6\u522B\u7684\u6570\u636E",
+      "run.error.NOT_WAITING": "\u8FD9\u4E2A\u8282\u70B9\u5DF2\u7ECF\u4E0D\u5728\u7B49\u5F85\u51B3\u7B56\u4E86",
+      "run.error.generic": "\u64CD\u4F5C\u5931\u8D25",
+      "decision.dialogTitle": "\u9700\u8981\u4F60\u7684\u51B3\u7B56",
+      "decision.title": "{name} \u9700\u8981\u4F60\u786E\u8BA4",
+      "decision.layer": "\u5192\u6CE1 L{layer}",
+      "decision.page": "{index}/{total}",
+      "decision.question": "\u5B83\u60F3\u786E\u8BA4\u7684\u4E8B",
+      "decision.why": "\u4E3A\u4EC0\u4E48\u505C\u4E0B\u6765",
+      "decision.attempted": "\u5DF2\u7ECF\u505A\u4E86\u4EC0\u4E48",
+      "decision.partial": "\u76EE\u524D\u7684\u4EA7\u51FA",
+      "decision.answer": "\u4F60\u7684\u7B54\u590D",
+      "decision.answerPlaceholder": "\u5199\u4E0B\u786E\u8BA4\u3001\u4FEE\u6539\u610F\u89C1\u6216\u9009\u62E9\uFF0C\u4F1A\u539F\u6837\u53D1\u7ED9\u8FD9\u4E2A\u8282\u70B9\u7EE7\u7EED\u6267\u884C\u2026",
+      "decision.send": "\u7B54\u590D\u5E76\u7EE7\u7EED",
+      "decision.sending": "\u53D1\u9001\u4E2D\u2026",
+      "decision.later": "\u7A0D\u540E\u518D\u8BF4",
+      "decision.noPacket": "\u8FD9\u4E2A\u8282\u70B9\u5728\u7B49\u4F60\u7684\u51B3\u7B56\uFF08\u6CA1\u6709\u6536\u5230\u5177\u4F53\u95EE\u9898\uFF09\u3002",
+      "openChild.label": "\u6253\u5F00\u5BF9\u8BDD",
+      "openChild.failed": "\u65E0\u6CD5\u6253\u5F00\u8FD9\u4E2A\u8282\u70B9\u7684\u5BF9\u8BDD\uFF08\u8FB9\u680F\u4E0D\u53EF\u7528\u6216\u5B50\u4F1A\u8BDD\u5DF2\u4E0D\u5B58\u5728\uFF09",
+      "escalation.count": "\u5192\u6CE1 {count}",
+      "escalation.layer": "L{layer}",
+      "escalation.action.guide": "\u76D1\u7763\u8005\u6307\u5BFC",
+      "escalation.action.reassign": "\u76D1\u7763\u8005\u6362\u914D\u7F6E",
+      "escalation.action.give_up": "\u76D1\u7763\u8005\u4E0A\u5192",
+      "escalation.action.answer": "\u4F60\u7684\u7B54\u590D",
+      "escalation.action.pending": "\u7B49\u5F85\u4E2D",
+      "escalation.openSupervisor": "\u770B\u76D1\u7763\u8005",
+      "run.starting": "\u6B63\u5728\u542F\u52A8\u2026",
+      "run.again": "\u518D\u8DD1\u4E00\u6B21",
+      "run.disabled.running": "\u8FD9\u4E2A\u4F1A\u8BDD\u6709\u56FE\u6B63\u5728\u8FD0\u884C\uFF0C\u5148\u505C\u6B62\u6216\u7B49\u5B83\u7ED3\u675F",
+      "run.started": "\u5DF2\u5F00\u59CB\u8FD0\u884C\uFF1A\u8282\u70B9\u4F1A\u6309\u987A\u5E8F\u751F\u6210\u5B50\u4EE3\u7406\uFF0C\u5728\u5B50\u4EE3\u7406\u76EE\u5F55\u91CC\u53EF\u4EE5\u770B\u5230\u5B83\u4EEC",
+      "run.failed": "\u542F\u52A8\u5931\u8D25\uFF1A{reason}",
+      "run.error.NOT_FOUND": "\u8FD9\u5F20\u56FE\u8FD8\u6CA1\u4FDD\u5B58\u5230 Host",
+      "run.error.INVALID_GRAPH": "\u56FE\u6709\u95EE\u9898\uFF0C\u4E0D\u80FD\u8FD0\u884C",
+      "run.error.MISSING_INPUTS": "\u6709\u8F93\u5165\u8282\u70B9\u8FD8\u6CA1\u586B\u503C",
+      "run.error.ALREADY_RUNNING": "\u8FD9\u4E2A\u4F1A\u8BDD\u5DF2\u6709\u6B63\u5728\u8FD0\u884C\u7684\u56FE",
+      "run.error.UNAVAILABLE": "\u5B50\u4EE3\u7406\u670D\u52A1\u4E0D\u53EF\u7528",
+      "run.disabled.noGraph": "\u5148\u6253\u5F00\u6216\u65B0\u5EFA\u4E00\u5F20\u56FE",
+      "run.disabled.issues": "\u5148\u4FEE\u590D\u56FE\u4E2D\u7684\u95EE\u9898\uFF1A{reason}",
+      "confirm.leave.title": "\u653E\u5F03\u672A\u4FDD\u5B58\u7684\u4FEE\u6539\uFF1F",
+      "confirm.leave.body": "\u5F53\u524D\u56FE\u6709\u672A\u4FDD\u5B58\u7684\u4FEE\u6539\uFF0C\u7EE7\u7EED\u5C06\u4E22\u5931\u5B83\u4EEC\u3002",
+      "confirm.leave.confirm": "\u653E\u5F03",
+      "confirm.cancel": "\u53D6\u6D88",
+      "draft.restore.title": "\u6062\u590D\u672A\u4FDD\u5B58\u7684\u4FEE\u6539\uFF1F",
+      "draft.restore.body": "\u53D1\u73B0\u8FD9\u5F20\u56FE\u6709\u4E00\u4EFD\u672A\u4FDD\u5B58\u7684\u8349\u7A3F\uFF08{time}\uFF09\uFF0C\u6BD4\u5DF2\u4FDD\u5B58\u7684\u7248\u672C\u65B0\u3002",
+      "draft.restore.bodyNew": "\u53D1\u73B0\u4E00\u5F20\u5C1A\u672A\u4FDD\u5B58\u7684\u65B0\u56FE\u300C{name}\u300D\uFF08{time}\uFF09\u3002",
+      "draft.restore.confirm": "\u6062\u590D",
+      "draft.restore.cancel": "\u4E22\u5F03\u8349\u7A3F",
+      "issue.NO_OUTPUT": "\u7F3A\u5C11\u300C\u8F93\u51FA\u300D\u8282\u70B9\u6765\u627F\u8F7D\u7ED3\u679C",
+      "issue.CYCLE": "\u56FE\u91CC\u6709\u73AF",
+      "issue.of": "\u300C{name}\u300D",
+      "issue.ORPHAN_AGENT": "\u65E2\u6CA1\u6709\u4E0A\u6E38\u4E5F\u6CA1\u6709\u4E0B\u6E38",
+      "issue.BAD_REF": "\u5F15\u7528\u4E86\u4E0D\u662F\u4E0A\u6E38\u7684\u8282\u70B9",
+      "issue.EMPTY_TASK": "\u6CA1\u6709\u8BBE\u7F6E\u4EFB\u52A1",
+      "issue.EMPTY_ROLE": "\u6CA1\u6709\u8BBE\u7F6E\u89D2\u8272",
+      "issue.UNREACHABLE_OUTPUT": "\u6CA1\u6709\u53EF\u7528\u7684\u4E0A\u6E38",
+      "status.title": "\u8282\u70B9\u56FE\u72B6\u6001",
+      "status.hint": "\u70B9\u9009\u8C03\u8272\u677F\u540E\u5728\u753B\u5E03\u843D\u70B9 \xB7 \u70B9\u8FDE\u7EBF\u53EF\u9009\u4E2D \xB7 Delete \u5220\u9664\u6240\u9009 \xB7 \u53CC\u51FB\u8282\u70B9\u6253\u5F00",
+      "status.ready": "\u53EF\u8FD0\u884C",
+      "status.issueCount": "{count} \u4E2A\u95EE\u9898",
+      "status.hintPending": "\u70B9\u51FB\u753B\u5E03\u653E\u7F6E\u300C{name}\u300D \xB7 Esc \u53D6\u6D88",
+      "status.hintLink": "\u677E\u5F00\u5230\u8F93\u5165\u7AEF\u53E3\u5373\u8FDE\u63A5 \xB7 \u677E\u5230\u7A7A\u767D\u5904\u53D6\u6D88",
+      "status.hintRelink": "\u677E\u5F00\u5230\u8F93\u5165\u7AEF\u53E3\u5373\u6539\u63A5 \xB7 \u677E\u5230\u522B\u5904\u63A5\u56DE\u539F\u7EBF",
+      "status.selectedEdge": "\u5DF2\u9009\u4E2D\u8FDE\u7EBF \xB7 Delete \u5220\u9664",
+      "link.failed": "\u8FDE\u7EBF\u5931\u8D25\uFF1A{reason}",
+      "link.error.SELF_LOOP": "\u4E0D\u80FD\u8FDE\u63A5\u5230\u81EA\u5DF1",
+      "link.error.NODE_NOT_FOUND": "\u8282\u70B9\u4E0D\u5B58\u5728",
+      "link.error.BAD_TYPE": "\u8BE5\u8282\u70B9\u6CA1\u6709\u53EF\u8FDE\u7684\u7AEF\u53E3",
+      "link.error.DUPLICATE": "\u8FD9\u4E24\u4E2A\u8282\u70B9\u5DF2\u7ECF\u8FDE\u63A5",
+      "link.error.CYCLE": "\u4F1A\u5F62\u6210\u73AF",
+      "status.noGraph": "\u672A\u6253\u5F00\u56FE",
+      "status.nodes": "{count} \u4E2A\u8282\u70B9",
+      "status.nodesOne": "{count} \u4E2A\u8282\u70B9",
+      "status.unsaved": "\u672A\u4FDD\u5B58",
+      "status.selected": "\u5DF2\u9009\u4E2D {name}",
+      "status.selectedMany": "\u5DF2\u9009\u4E2D {count} \u4E2A\u8282\u70B9",
+      "status.zoom": "\u7F29\u653E {percent}%"
+    };
+    var en = {
+      "view.graph": "Node graph",
+      "graph.untitled": "Untitled graph",
+      "picker.label": "Saved graphs",
+      "picker.choose": "Choose a graph\u2026",
+      "picker.empty": "No saved graphs yet",
+      "picker.unsavedOption": "{name} (unsaved)",
+      "picker.new": "New",
+      "picker.retry": "Retry",
+      "picker.loading": "Loading\u2026",
+      "error.load": "Failed to load graph: {message}",
+      "canvas.aria": "Node graph canvas",
+      "canvas.noGraph": "Create or open a graph to start orchestrating",
+      "canvas.empty": "Pick a node type on the left, then click the canvas to place it",
+      "palette.title": "Nodes",
+      "palette.desc.input": "Fill in before a run",
+      "palette.desc.agent": "Tool-using AI subagent",
+      "palette.desc.output": "Collects upstream outputs",
+      "palette.desc.note": "Annotation, never runs",
+      "op.input": "Input",
+      "op.agent": "AI agent",
+      "op.output": "Output",
+      "op.note": "Note",
+      "props.title": "Properties",
+      "props.empty": "Select a node to see its properties",
+      "props.kbd.delete": "delete",
+      "props.kbd.escape": "cancel",
+      "props.multiSelected": "{count} nodes selected; showing the primary",
+      "props.issues": "{count} issues",
+      "props.agent.role": "Role",
+      "props.agent.rolePlaceholder": "You are a\u2026",
+      "props.agent.task": "Task",
+      "props.agent.taskPlaceholder": "Describe the work; use {{nX}} to reference an upstream output",
+      "props.agent.insertRef": "Insert reference",
+      "props.agent.refHint": "Use {ref} to reference an upstream output",
+      "props.agent.noUpstream": "No upstream to reference yet",
+      "props.agent.model": "Model",
+      "props.agent.modelInherit": "Inherit the orchestrating session model",
+      "props.agent.modelFallback": "Model catalog unavailable; type a model id",
+      "props.agent.preset": "Toolset",
+      "props.agent.presetInherit": "Inherit",
+      "props.agent.presetHint": "The toolset decides which tools and prompt sections the subagent gets",
+      "props.agent.budget": "Budget",
+      "props.agent.maxSteps": "Max steps",
+      "props.agent.maxTokens": "Max tokens",
+      "props.agent.timeoutMinutes": "Timeout (min)",
+      "props.agent.parallel": "Parallel",
+      "props.agent.parallelSafe": "Read-only safe",
+      "props.agent.parallelHint": "A read-only-safe node may run alongside other nodes of its wave",
+      "props.supervisor.section": "Supervisor (who decides when this node escalates)",
+      "props.supervisor.model": "Supervisor model",
+      "props.supervisor.modelChain": "Follow the chain / session default",
+      "props.supervisor.modelHint": "Pin a model with its own quota so the supervisor does not compete with the node for the same allowance",
+      "props.supervisor.notes": "Notes for the supervisor",
+      "props.supervisor.notesHint": "Appended to the supervisor\u2019s built-in role; the built-in rule (pass human decisions up) still applies",
+      "props.supervisor.notesPlaceholder": "E.g. this node only confirms requirements: pass every requirement trade-off up to the human, never decide for them; give guidance only on formatting.",
+      "props.input.placeholder": "Placeholder",
+      "props.input.placeholderHint": "Shown in the input form that opens before a run",
+      "props.input.value": "Default value",
+      "props.input.valueHint": "Used when the form is left empty",
+      "props.output.template": "Template",
+      "props.output.templateHint": "Leave empty to concatenate upstream outputs in order.",
+      "props.output.templatePlaceholder": "Example: ## Plan\n{{n2}}",
+      "props.note.text": "Note",
+      "props.note.textHint": "Stays on the canvas; never runs",
+      "props.edge.title": "Edge",
+      "props.edge.desc": "The upstream output is spliced into the downstream prompt; after deletion its {ref} references break.",
+      "props.edge.delete": "Delete edge",
+      "save.label": "Save",
+      "save.failed": "Save failed: {message}",
+      "saveAs.label": "Save as copy",
+      "graph.name": "Graph name",
+      "graph.nameTitle": "Click to rename this graph",
+      "rename.title": "Name this graph",
+      "rename.confirm": "Save",
+      "run.label": "Run",
+      "run.stop": "Stop",
+      "run.stop.failed": "Could not stop: {reason}",
+      "run.dialog.title": 'Run "{name}"',
+      "run.dialog.start": "Start",
+      "run.progress": "{status} {done}/{total}",
+      "run.progress.waiting": "{count} awaiting decision",
+      "run.progress.escalated": "{count} escalated",
+      "run.progress.failed": "{count} failed",
+      "run.status.running": "Running",
+      "run.status.paused": "Paused",
+      "run.status.done": "Completed",
+      "run.status.stopped": "Stopped",
+      "run.status.failed": "Failed",
+      "run.result.title": "Run results",
+      "run.result.dialog.title": '"{name}" finished',
+      "run.result.close": "Close",
+      "run.result.noOutput": "This run produced no output.",
+      "run.result.note.failed": "The run failed part-way; the output below is incomplete.",
+      "run.result.note.stopped": "The run was stopped; the output below is incomplete.",
+      "run.result.others": "Per-node output ({count})",
+      "result.budget": "Budget used: {steps} steps \xB7 {elapsed}",
+      "decision.budgetNote": "This was escalated automatically because the node ran out of budget, not by the node itself. You can let it continue with more budget, or give instructions directly.",
+      "run.hint.running": "Nodes run in order; double-click a finished node to open its conversation (S4-3)",
+      "run.hint.otherGraph": "Another graph is running in this session; switch to it to see progress, or press Stop",
+      "run.hint.finished": "Results are in the right panel; press Run again to re-run",
+      "run.badge.escalated": "Escalated L{layer}",
+      "run.badge.waiting": "Decision needed",
+      "run.badge.paused": "Paused",
+      "run.badge.failed": "Failed",
+      "run.badge.skipped": "Skipped",
+      "run.warning.noSubmit": "The subagent finished without a structured output; its final reply was kept",
+      "run.warning.missingRef": "The template references nodes without output: {refs}",
+      "run.error.code.PARENT_OFFLINE": "the orchestrating session is offline",
+      "run.error.code.START_FAILED": "the subagent could not start",
+      "run.error.code.UNKNOWN_MODEL": "the node\u2019s model is not in the model catalog",
+      "run.error.code.CHILD_error": "the subagent failed",
+      "run.error.code.CHILD_aborted": "the subagent was interrupted",
+      "run.error.code.CHILD_max-tokens": "the subagent exceeded its output limit",
+      "run.error.code.CHILD_refusal": "the model refused the task",
+      "run.error.code.TIMEOUT": "the node timed out",
+      "run.error.code.STEP_BUDGET": "the subagent exceeded its step budget",
+      "run.error.code.ESCALATE": "the subagent reported that it cannot finish",
+      "run.error.code.STOPPED": "the run was stopped",
+      "run.error.code.UNAVAILABLE": "the subagent service is unavailable",
+      "run.error.code.RUNNER_ERROR": "internal runner error",
+      "run.error.code.NO_SUBMIT": "the subagent did not submit a structured output",
+      "run.error.code.MISSING_REF": "the template references missing outputs",
+      "run.thinking": "Thinking\u2026",
+      "run.error.badReply": "the runner returned data the view cannot read",
+      "run.error.NOT_WAITING": "this node is no longer waiting for a decision",
+      "run.error.generic": "the operation failed",
+      "decision.dialogTitle": "Your decision is needed",
+      "decision.title": "{name} needs your confirmation",
+      "decision.layer": "Escalated L{layer}",
+      "decision.page": "{index}/{total}",
+      "decision.question": "What it wants to confirm",
+      "decision.why": "Why it stopped",
+      "decision.attempted": "What it tried",
+      "decision.partial": "Output so far",
+      "decision.answer": "Your answer",
+      "decision.answerPlaceholder": "Confirm, request changes or choose \u2014 it is sent to this node as-is and it continues\u2026",
+      "decision.send": "Answer and continue",
+      "decision.sending": "Sending\u2026",
+      "decision.later": "Later",
+      "decision.noPacket": "This node is waiting for your decision (no question was received).",
+      "openChild.label": "Open conversation",
+      "openChild.failed": "Could not open this node's conversation (sidebar unavailable or the child session is gone)",
+      "escalation.count": "Escalated {count}",
+      "escalation.layer": "L{layer}",
+      "escalation.action.guide": "Supervisor guided",
+      "escalation.action.reassign": "Supervisor reassigned",
+      "escalation.action.give_up": "Supervisor passed up",
+      "escalation.action.answer": "Your answer",
+      "escalation.action.pending": "Waiting",
+      "escalation.openSupervisor": "View supervisor",
+      "run.starting": "Starting\u2026",
+      "run.again": "Run again",
+      "run.disabled.running": "a graph is already running in this session; stop it or wait for it to finish",
+      "run.started": "Run started: nodes spawn subagents in order; they appear in the subagent catalog",
+      "run.failed": "Could not start: {reason}",
+      "run.error.NOT_FOUND": "this graph is not saved on the Host yet",
+      "run.error.INVALID_GRAPH": "the graph has issues and cannot run",
+      "run.error.MISSING_INPUTS": "an input node has no value yet",
+      "run.error.ALREADY_RUNNING": "this session already has a running graph",
+      "run.error.UNAVAILABLE": "the subagent service is unavailable",
+      "run.disabled.noGraph": "Open or create a graph first",
+      "run.disabled.issues": "Fix the graph first: {reason}",
+      "confirm.leave.title": "Discard unsaved changes?",
+      "confirm.leave.body": "The current graph has unsaved changes; continuing loses them.",
+      "confirm.leave.confirm": "Discard",
+      "confirm.cancel": "Cancel",
+      "draft.restore.title": "Restore unsaved changes?",
+      "draft.restore.body": "An unsaved draft of this graph ({time}) is newer than the saved version.",
+      "draft.restore.bodyNew": 'Found an unsaved new graph "{name}" ({time}).',
+      "draft.restore.confirm": "Restore",
+      "draft.restore.cancel": "Discard draft",
+      "issue.NO_OUTPUT": "add an output node to carry the result",
+      "issue.CYCLE": "the graph has a cycle",
+      "issue.of": '"{name}" ',
+      "issue.ORPHAN_AGENT": "has neither an upstream nor a downstream",
+      "issue.BAD_REF": "references a node that is not an upstream",
+      "issue.EMPTY_TASK": "task is empty",
+      "issue.EMPTY_ROLE": "role is empty",
+      "issue.UNREACHABLE_OUTPUT": "has no usable upstream",
+      "status.title": "Node graph status",
+      "status.hint": "Pick a node type, then click the canvas \xB7 Click an edge to select it \xB7 Delete removes the selection \xB7 Double-click a node to open it",
+      "status.ready": "Ready to run",
+      "status.issueCount": "{count} issues",
+      "status.hintPending": 'Click the canvas to place "{name}" \xB7 Esc to cancel',
+      "status.hintLink": "Release on an input port to connect \xB7 Release on blank to cancel",
+      "status.hintRelink": "Release on an input port to re-route \xB7 Release elsewhere to put the wire back",
+      "status.selectedEdge": "Edge selected \xB7 Delete to remove",
+      "link.failed": "Cannot connect: {reason}",
+      "link.error.SELF_LOOP": "a node cannot connect to itself",
+      "link.error.NODE_NOT_FOUND": "the node no longer exists",
+      "link.error.BAD_TYPE": "that node has no socket for this wire",
+      "link.error.DUPLICATE": "these nodes are already connected",
+      "link.error.CYCLE": "it would close a cycle",
+      "status.noGraph": "No graph open",
+      "status.nodes": "{count} nodes",
+      "status.nodesOne": "{count} node",
+      "status.unsaved": "Unsaved",
+      "status.selected": "Selected {name}",
+      "status.selectedMany": "{count} nodes selected",
+      "status.zoom": "Zoom {percent}%"
+    };
     
-    // src/client/index.tsx
-    var h = React.createElement;
-    async function callRemote(rpc, method, request = {}, signal = new AbortController().signal) {
-      return rpc.call("/api", `${REMOTE_NAMESPACE}/${method}`, { args: { request } }, signal);
-    }
-    function Probe() {
-      const [text, setText] = React.useState("probe: aiNode/ping + graphList");
-      const onClick = async () => {
-        setText("calling\u2026");
-        const rpc = window.__aiNodeRpc;
-        if (rpc === void 0) {
-          setText("err: no rpc handle (apply not run)");
-          return;
-        }
-        try {
-          const ping = await callRemote(rpc, "ping", { text: "hello" });
-          const graphs = await callRemote(rpc, "graphList", {});
-          setText(`ping=${JSON.stringify(ping).slice(0, 160)} \xB7 graphs=${JSON.stringify(graphs).slice(0, 260)}`);
-        } catch (error) {
-          setText("err: " + String(error?.message ?? error).slice(0, 200));
-        }
-      };
-      return h("button", { type: "button", onClick, "data-ai-node-probe": "rpc", "data-ai-node-rev": CLIENT_REV, title: "ai-node S2-2 probe", style: { maxWidth: "100%", overflow: "hidden", textOverflow: "ellipsis" } }, text);
-    }
-    var clientModule = {
-      inject: ["slots", "connection"],
-      apply(ctx) {
-        if (ctx.connection?.rpc) window.__aiNodeRpc = ctx.connection.rpc;
-        ctx.slots.inject(
-          PROBE_SLOT,
-          () => ctx.slots.register({ name: PROBE_SLOT, id: "ai-node-probe", order: 60 }, Probe)
-        );
+    // src/client/view/NodeGraphView.tsx
+    var React40 = __toESM(require("react"), 1);
+    
+    // ../graph-model/src/types.ts
+    var GRAPH_SCHEMA = "ai-node.graph/1";
+    var NODE_OPS = ["input", "agent", "output", "note"];
+    var GraphError = class extends Error {
+      code;
+      constructor(code, message) {
+        super(`${code}: ${message}`);
+        this.name = "GraphError";
+        this.code = code;
       }
     };
+    var ok = (value) => ({ ok: true, value });
+    var err = (error) => ({ ok: false, error });
+    
+    // ../graph-model/src/catalog.ts
+    var DEFAULT_MAX_STEPS = 40;
+    var SAFE_MAX_TOKENS = 65536;
+    var DEFAULT_MAX_TOKENS = SAFE_MAX_TOKENS;
+    var DEFAULT_TIMEOUT_MS = 20 * 60 * 1e3;
+    var DEFAULT_AGENT_BUDGET = {
+      maxSteps: DEFAULT_MAX_STEPS,
+      maxTokens: DEFAULT_MAX_TOKENS,
+      timeoutMs: DEFAULT_TIMEOUT_MS
+    };
+    function isBudgetMaxTokensAllowed(maxTokens) {
+      return Number.isInteger(maxTokens) && maxTokens >= 0 && maxTokens <= SAFE_MAX_TOKENS;
+    }
+    function defaultAgentArgs() {
+      return {
+        role: "",
+        task: "",
+        model: "",
+        preset: "",
+        budget: { ...DEFAULT_AGENT_BUDGET },
+        parallelSafe: false,
+        supervisor: { ...DEFAULT_SUPERVISOR_CONFIG }
+      };
+    }
+    var DEFAULT_SUPERVISOR_CONFIG = { model: "", notes: "" };
+    function truncate(text, max) {
+      const chars = Array.from(text.trim());
+      if (chars.length <= max) return chars.join("");
+      return chars.slice(0, max).join("") + "\u2026";
+    }
+    var summarizeAgent = (args) => [
+      args.role.trim() ? truncate(args.role, 18) : "\uFF08\u672A\u8BBE\u7F6E\u89D2\u8272\uFF09",
+      args.task.trim() ? truncate(args.task, 24) : "\uFF08\u672A\u8BBE\u7F6E\u4EFB\u52A1\uFF09",
+      args.model.trim() || "\u7EE7\u627F\u6A21\u578B"
+    ];
+    var NODE_CATALOG = {
+      input: {
+        op: "input",
+        label: "\u8F93\u5165",
+        group: "source",
+        minInputs: 0,
+        maxInputs: 0,
+        hasOutput: true,
+        defaultArgs: () => ({ value: "", placeholder: "\u63CF\u8FF0\u8FD9\u9879\u8F93\u5165\u2026" }),
+        summarize: (node) => {
+          const args = node.args;
+          return [args.value.trim() ? truncate(args.value, 24) : "\uFF08\u672A\u586B\u5199\uFF09"];
+        }
+      },
+      agent: {
+        op: "agent",
+        label: "AI \u4EE3\u7406",
+        group: "ai",
+        minInputs: 0,
+        maxInputs: null,
+        hasOutput: true,
+        defaultArgs: defaultAgentArgs,
+        summarize: (node) => summarizeAgent(node.args)
+      },
+      output: {
+        op: "output",
+        label: "\u8F93\u51FA",
+        group: "result",
+        minInputs: 1,
+        maxInputs: null,
+        hasOutput: false,
+        defaultArgs: () => ({ template: "" }),
+        summarize: (_node, upstreamCount) => [
+          upstreamCount === void 0 ? "\u6C47\u603B\u4E0A\u6E38\u4EA7\u51FA" : `\u6C47\u603B ${upstreamCount} \u4E2A\u4E0A\u6E38`
+        ]
+      },
+      note: {
+        op: "note",
+        label: "\u5907\u6CE8",
+        group: "aux",
+        minInputs: 0,
+        maxInputs: 0,
+        hasOutput: false,
+        defaultArgs: () => ({ text: "" }),
+        summarize: (node) => {
+          const args = node.args;
+          return [args.text.trim() ? truncate(args.text, 24) : "\uFF08\u7A7A\u5907\u6CE8\uFF09"];
+        }
+      }
+    };
+    function isNodeOp(value) {
+      return typeof value === "string" && NODE_OPS.includes(value);
+    }
+    function specOf(op) {
+      return NODE_CATALOG[op];
+    }
+    
+    // ../graph-model/src/graph.ts
+    function compareIds(a, b) {
+      const na = /^n(\d+)$/.exec(a);
+      const nb = /^n(\d+)$/.exec(b);
+      if (na && nb) return Number(na[1]) - Number(nb[1]);
+      return a < b ? -1 : a > b ? 1 : 0;
+    }
+    function newGraphId(now = Date.now(), random = Math.random) {
+      const rand = Array.from({ length: 4 }, () => Math.floor(random() * 36).toString(36)).join("");
+      return `g_${now.toString(36)}${rand}`;
+    }
+    function createGraph(name = "\u672A\u547D\u540D\u56FE", now = Date.now(), random) {
+      return {
+        schema: GRAPH_SCHEMA,
+        id: newGraphId(now, random),
+        name,
+        nodes: [],
+        edges: [],
+        createdAt: now,
+        updatedAt: now
+      };
+    }
+    function maxNumericSuffix(ids, prefix) {
+      let max = 0;
+      for (const id of ids) {
+        const match = new RegExp(`^${prefix}(\\d+)$`).exec(id);
+        if (match) max = Math.max(max, Number(match[1]));
+      }
+      return max;
+    }
+    function nextNodeId(graph) {
+      return `n${maxNumericSuffix(graph.nodes.map((node) => node.id), "n") + 1}`;
+    }
+    function nextEdgeId(graph) {
+      return `e${maxNumericSuffix(graph.edges.map((edge) => edge.id), "e") + 1}`;
+    }
+    function touch(graph, patch, now) {
+      return { ...graph, ...patch, updatedAt: now };
+    }
+    function addNode(graph, op, pos, now = Date.now()) {
+      if (!(op in NODE_CATALOG)) return err(new GraphError("BAD_TYPE", `unknown node type ${String(op)}`));
+      const spec = specOf(op);
+      const node = { id: nextNodeId(graph), op, pos: [pos[0], pos[1]], title: spec.label, args: spec.defaultArgs() };
+      return ok({ graph: touch(graph, { nodes: [...graph.nodes, node] }, now), node });
+    }
+    function removeNode(graph, nodeId, now = Date.now()) {
+      if (!graph.nodes.some((node) => node.id === nodeId)) return graph;
+      return touch(graph, {
+        nodes: graph.nodes.filter((node) => node.id !== nodeId),
+        edges: graph.edges.filter((edge) => edge.from !== nodeId && edge.to !== nodeId)
+      }, now);
+    }
+    function removeEdge(graph, edgeId, now = Date.now()) {
+      if (!graph.edges.some((edge) => edge.id === edgeId)) return graph;
+      return touch(graph, { edges: graph.edges.filter((edge) => edge.id !== edgeId) }, now);
+    }
+    function updateNode(graph, nodeId, patch, now = Date.now()) {
+      let changed = false;
+      const nodes = graph.nodes.map((node) => {
+        if (node.id !== nodeId) return node;
+        changed = true;
+        const next = {
+          ...node,
+          ...patch.pos !== void 0 ? { pos: [patch.pos[0], patch.pos[1]] } : {},
+          ...patch.title !== void 0 ? { title: patch.title } : {},
+          ...patch.args !== void 0 ? { args: patch.args } : {}
+        };
+        return next;
+      });
+      return changed ? touch(graph, { nodes }, now) : graph;
+    }
+    function renameGraph(graph, name, now = Date.now()) {
+      return name === graph.name ? graph : touch(graph, { name }, now);
+    }
+    function upstreamOf(graph, nodeId) {
+      return graph.edges.filter((edge) => edge.to === nodeId).sort((a, b) => compareIds(a.from, b.from));
+    }
+    function downstreamOf(graph, nodeId) {
+      return graph.edges.filter((edge) => edge.from === nodeId).sort((a, b) => compareIds(a.to, b.to));
+    }
+    function upstreamNodes(graph, nodeId) {
+      const byId = new Map(graph.nodes.map((node) => [node.id, node]));
+      return upstreamOf(graph, nodeId).map((edge) => byId.get(edge.from)).filter((node) => node !== void 0);
+    }
+    function reaches(graph, a, b) {
+      if (a === b) return true;
+      const stack = [a];
+      const seen = /* @__PURE__ */ new Set();
+      while (stack.length > 0) {
+        const current = stack.pop();
+        if (seen.has(current)) continue;
+        seen.add(current);
+        for (const edge of graph.edges) {
+          if (edge.from !== current) continue;
+          if (edge.to === b) return true;
+          stack.push(edge.to);
+        }
+      }
+      return false;
+    }
+    function connect(graph, from, to, now = Date.now()) {
+      if (from === to) return err(new GraphError("SELF_LOOP", "\u4E0D\u80FD\u8FDE\u63A5\u5230\u81EA\u5DF1"));
+      const source = graph.nodes.find((node) => node.id === from);
+      const target = graph.nodes.find((node) => node.id === to);
+      if (source === void 0 || target === void 0) return err(new GraphError("NODE_NOT_FOUND", "\u8282\u70B9\u4E0D\u5B58\u5728"));
+      const sourceSpec = specOf(source.op);
+      const targetSpec = specOf(target.op);
+      if (!sourceSpec.hasOutput) return err(new GraphError("BAD_TYPE", `\u300C${sourceSpec.label}\u300D\u6CA1\u6709\u8F93\u51FA\u7AEF\u53E3`));
+      if (targetSpec.maxInputs === 0) return err(new GraphError("BAD_TYPE", `\u300C${targetSpec.label}\u300D\u6CA1\u6709\u8F93\u5165\u7AEF\u53E3`));
+      if (graph.edges.some((edge2) => edge2.from === from && edge2.to === to)) {
+        return err(new GraphError("DUPLICATE", "\u8FD9\u4E24\u4E2A\u8282\u70B9\u5DF2\u7ECF\u8FDE\u63A5"));
+      }
+      if (reaches(graph, to, from)) return err(new GraphError("CYCLE", "\u4F1A\u5F62\u6210\u73AF"));
+      const edge = { id: nextEdgeId(graph), from, to };
+      return ok(touch(graph, { edges: [...graph.edges, edge] }, now));
+    }
+    function normalizeIds(graph) {
+      const seenNodes = /* @__PURE__ */ new Set();
+      let counter = maxNumericSuffix(graph.nodes.map((node) => node.id), "n");
+      let nodesChanged = false;
+      const nodes = graph.nodes.map((node) => {
+        if (typeof node.id === "string" && node.id.length > 0 && !seenNodes.has(node.id)) {
+          seenNodes.add(node.id);
+          return node;
+        }
+        nodesChanged = true;
+        counter += 1;
+        return { ...node, id: `n${counter}` };
+      });
+      const known = new Set(nodes.map((node) => node.id));
+      const seenEdges = /* @__PURE__ */ new Set();
+      let edgeCounter = maxNumericSuffix(graph.edges.map((edge) => edge.id), "e");
+      let edgesChanged = false;
+      const edges = [];
+      for (const edge of graph.edges) {
+        if (!known.has(edge.from) || !known.has(edge.to)) {
+          edgesChanged = true;
+          continue;
+        }
+        if (typeof edge.id === "string" && edge.id.length > 0 && !seenEdges.has(edge.id)) {
+          seenEdges.add(edge.id);
+          edges.push(edge);
+          continue;
+        }
+        edgesChanged = true;
+        edgeCounter += 1;
+        const next = { ...edge, id: `e${edgeCounter}` };
+        seenEdges.add(next.id);
+        edges.push(next);
+      }
+      if (!nodesChanged && !edgesChanged) return graph;
+      return { ...graph, nodes, edges };
+    }
+    
+    // ../graph-model/src/compile.ts
+    var TEMPLATE_REF_SOURCE = "\\{\\{\\s*(n\\d+)\\s*(?:\\.output)?\\s*\\}\\}";
+    var TEMPLATE_REF_RE = new RegExp(TEMPLATE_REF_SOURCE, "g");
+    function collectRefs(text) {
+      const refs = /* @__PURE__ */ new Set();
+      for (const match of text.matchAll(TEMPLATE_REF_RE)) refs.add(match[1]);
+      return [...refs];
+    }
+    function executable(graph) {
+      return graph.nodes.filter((node) => node.op !== "note");
+    }
+    function topoOrder(graph) {
+      const nodes = executable(graph);
+      const indegree = /* @__PURE__ */ new Map();
+      const outgoing = /* @__PURE__ */ new Map();
+      for (const node of nodes) {
+        indegree.set(node.id, 0);
+        outgoing.set(node.id, []);
+      }
+      for (const edge of graph.edges) {
+        if (!indegree.has(edge.to) || !outgoing.has(edge.from)) continue;
+        indegree.set(edge.to, (indegree.get(edge.to) ?? 0) + 1);
+        outgoing.get(edge.from)?.push(edge.to);
+      }
+      const ready = nodes.filter((node) => indegree.get(node.id) === 0).map((node) => node.id).sort(compareIds);
+      const order = [];
+      while (ready.length > 0) {
+        const id = ready.shift();
+        order.push(id);
+        for (const to of outgoing.get(id) ?? []) {
+          const left = (indegree.get(to) ?? 0) - 1;
+          indegree.set(to, left);
+          if (left === 0) ready.push(to);
+        }
+        ready.sort(compareIds);
+      }
+      if (order.length !== nodes.length) return err(new GraphError("CYCLE", "\u56FE\u91CC\u6709\u73AF"));
+      return ok(order);
+    }
+    var OUTPUT_REQUIREMENT = [
+      "# \u4EA7\u51FA\u8981\u6C42",
+      "\u5B8C\u6210\u540E\u901A\u8FC7\u7ED3\u6784\u5316\u4EA7\u51FA\u63D0\u4EA4\u7ED3\u679C\uFF1Aoutcome \u4E3A done \u5E76\u5728 text \u5199\u5165\u4F60\u7684\u4EA7\u51FA\u3002",
+      "\u82E5\u786E\u5B9E\u65E0\u6CD5\u5B8C\u6210\uFF08\u7F3A\u4FE1\u606F\u3001\u7F3A\u6743\u9650\u3001\u53CD\u590D\u5931\u8D25\u3001\u8D85\u51FA\u80FD\u529B\u8303\u56F4\uFF09\uFF0Coutcome \u4E3A escalate \u5E76\u5982\u5B9E\u586B\u5199 reason / attempted / partial\uFF0C\u4E0D\u8981\u7F16\u9020\u7ED3\u679C\u3002",
+      "\u82E5\u4EFB\u52A1\u8981\u6C42\u5148\u4E0E\u4EBA\u786E\u8BA4\uFF08\u9700\u6C42\u786E\u8BA4\u3001\u65B9\u6848\u9009\u62E9\u3001\u9700\u8981\u5BF9\u65B9\u62CD\u677F\uFF09\uFF0Coutcome \u4E3A escalate\uFF0C\u5728 question \u91CC\u5199\u6E05\u8981\u8BF7\u5BF9\u65B9\u786E\u8BA4\u7684\u5185\u5BB9\u4E0E\u53EF\u9009\u9879\uFF0C\u7136\u540E\u7ED3\u675F\u672C\u8F6E\uFF1B\u5BF9\u65B9\u7684\u7B54\u590D\u4F1A\u4F5C\u4E3A\u65B0\u6D88\u606F\u53D1\u7ED9\u4F60\uFF0C\u5C4A\u65F6\u518D\u7EE7\u7EED\u3002",
+      "\u4E0D\u8981\u7528 ask_user_question\u3001send_message \u6216 wait_agent \u53BB\u7B49\u4EBA\uFF1A\u5B50\u4F1A\u8BDD\u91CC\u4EBA\u5DE5\u4EA4\u4E92\u4E0D\u53EF\u7528\uFF0C\u7B49\u5F85\u4E0D\u4F1A\u5F97\u5230\u56DE\u5E94\u3002"
+    ].join("\n");
+    
+    // ../graph-model/src/validate.ts
+    function ancestors(graph, nodeId) {
+      const seen = /* @__PURE__ */ new Set();
+      const stack = [...upstreamOf(graph, nodeId).map((edge) => edge.from)];
+      while (stack.length > 0) {
+        const current = stack.pop();
+        if (seen.has(current)) continue;
+        seen.add(current);
+        for (const edge of upstreamOf(graph, current)) stack.push(edge.from);
+      }
+      return seen;
+    }
+    function validateGraph(graph) {
+      const issues = [];
+      const nodes = graph.nodes;
+      const hasInput = nodes.some((node) => node.op === "input");
+      if (!nodes.some((node) => node.op === "output")) {
+        issues.push({ code: "NO_OUTPUT", message: "\u7F3A\u5C11\u300C\u8F93\u51FA\u300D\u8282\u70B9\uFF1A\u81F3\u5C11\u9700\u8981\u4E00\u4E2A\u8F93\u51FA\u8282\u70B9\u6765\u627F\u8F7D\u7ED3\u679C" });
+      }
+      if (!topoOrder(graph).ok) {
+        issues.push({ code: "CYCLE", message: "\u56FE\u91CC\u6709\u73AF" });
+      }
+      for (const node of nodes) {
+        const upstream = upstreamNodes(graph, node.id);
+        const hasDownstream = downstreamOf(graph, node.id).length > 0;
+        if (node.op === "agent") {
+          if (upstream.length === 0 && !hasDownstream) {
+            issues.push({ code: "ORPHAN_AGENT", nodeId: node.id, message: `\u300C${node.title}\u300D\u65E2\u6CA1\u6709\u4E0A\u6E38\u4E5F\u6CA1\u6709\u4E0B\u6E38` });
+          }
+          if (node.args.role.trim() === "") {
+            issues.push({ code: "EMPTY_ROLE", nodeId: node.id, message: `\u300C${node.title}\u300D\u6CA1\u6709\u8BBE\u7F6E\u89D2\u8272` });
+          }
+          if (node.args.task.trim() === "") {
+            issues.push({ code: "EMPTY_TASK", nodeId: node.id, message: `\u300C${node.title}\u300D\u6CA1\u6709\u8BBE\u7F6E\u4EFB\u52A1` });
+          }
+          checkRefs(node.id, node.title, node.args.task, upstream, issues);
+          if (!isBudgetMaxTokensAllowed(node.args.budget.maxTokens)) {
+            issues.push({ code: "BAD_BUDGET", nodeId: node.id, message: `\u300C${node.title}\u300D\u7684\u5355\u6B21\u8F93\u51FA\u4E0A\u9650 ${node.args.budget.maxTokens} \u8D85\u8FC7\u5141\u8BB8\u7684\u6700\u5927\u503C ${SAFE_MAX_TOKENS}` });
+          }
+          if (!Number.isInteger(node.args.budget.maxSteps) || node.args.budget.maxSteps < 1) {
+            issues.push({ code: "BAD_BUDGET", nodeId: node.id, message: `\u300C${node.title}\u300D\u7684\u6B65\u6570\u4E0A\u9650\u5FC5\u987B\u662F\u4E0D\u5C0F\u4E8E 1 \u7684\u6574\u6570` });
+          }
+          if (!Number.isInteger(node.args.budget.timeoutMs) || node.args.budget.timeoutMs < 0) {
+            issues.push({ code: "BAD_BUDGET", nodeId: node.id, message: `\u300C${node.title}\u300D\u7684\u8D85\u65F6\u5FC5\u987B\u662F 0\uFF08\u4E0D\u9650\uFF09\u6216\u6B63\u6574\u6570\u6BEB\u79D2` });
+          }
+        }
+        if (node.op === "output") {
+          checkRefs(node.id, node.title, node.args.template, upstream, issues);
+          if (upstream.length === 0) {
+            issues.push({ code: "UNREACHABLE_OUTPUT", nodeId: node.id, message: `\u300C${node.title}\u300D\u6CA1\u6709\u4E0A\u6E38` });
+          } else if (hasInput) {
+            const fed = [...ancestors(graph, node.id)].some((id) => nodes.some((n) => n.id === id && n.op === "input"));
+            if (!fed) {
+              issues.push({ code: "UNREACHABLE_OUTPUT", nodeId: node.id, message: `\u300C${node.title}\u300D\u4E0D\u53EF\u8FBE\u4EFB\u4F55\u300C\u8F93\u5165\u300D\u8282\u70B9` });
+            }
+          }
+        }
+      }
+      return issues;
+    }
+    function checkRefs(nodeId, title, text, upstream, issues) {
+      const allowed = new Set(upstream.map((node) => node.id));
+      for (const ref of collectRefs(text)) {
+        if (!allowed.has(ref)) {
+          issues.push({ code: "BAD_REF", nodeId, message: `\u300C${title}\u300D\u5F15\u7528\u4E86 {{${ref}}}\uFF0C\u4F46\u5B83\u4E0D\u662F\u8BE5\u8282\u70B9\u7684\u4E0A\u6E38` });
+        }
+      }
+    }
+    
+    // src/client/canvas/usePendingNode.ts
+    var React = __toESM(require("react"), 1);
+    var GHOST_ID = "__ai-node-ghost__";
+    function ghostNode(op, pos) {
+      const spec = specOf(op);
+      return { id: GHOST_ID, op, pos: [pos.x, pos.y], title: spec.label, args: spec.defaultArgs() };
+    }
+    function usePendingNode() {
+      const [op, setOp] = React.useState(null);
+      const [hover, setHover] = React.useState(null);
+      const activeRef = React.useRef(false);
+      const begin = React.useCallback((next) => {
+        activeRef.current = true;
+        setOp(next);
+        setHover(null);
+      }, []);
+      const cancel = React.useCallback(() => {
+        activeRef.current = false;
+        setOp(null);
+        setHover(null);
+      }, []);
+      const moveTo = React.useCallback((screen) => {
+        if (activeRef.current) setHover(screen);
+      }, []);
+      return { op, hover, active: op !== null, begin, cancel, moveTo };
+    }
+    
+    // src/client/canvas/useLinkDrag.ts
+    var React2 = __toESM(require("react"), 1);
+    function useLinkDrag() {
+      const [link, setLink] = React2.useState(null);
+      const linkRef = React2.useRef(null);
+      const start = React2.useCallback((from, pickup = null) => {
+        const next = { from, pointer: null, pickup };
+        linkRef.current = next;
+        setLink(next);
+      }, []);
+      const moveTo = React2.useCallback((screen) => {
+        const current = linkRef.current;
+        if (current === null) return;
+        const next = { ...current, pointer: screen };
+        linkRef.current = next;
+        setLink(next);
+      }, []);
+      const finish = React2.useCallback(() => {
+        const current = linkRef.current;
+        linkRef.current = null;
+        setLink(null);
+        return current;
+      }, []);
+      return {
+        link,
+        active: link !== null,
+        from: link?.from ?? null,
+        pointer: link?.pointer ?? null,
+        start,
+        moveTo,
+        finish
+      };
+    }
+    
+    // src/client/canvas/useSelection.ts
+    var React3 = __toESM(require("react"), 1);
+    
+    // src/client/view/selection.ts
+    var EMPTY_SELECTION = Object.freeze({ nodes: Object.freeze([]), primary: null, edge: null });
+    function isEmptySelection(selection) {
+      return selection.nodes.length === 0 && selection.edge === null;
+    }
+    function isSelected(selection, nodeId) {
+      return selection.nodes.includes(nodeId);
+    }
+    function selectNode(nodeId) {
+      return { nodes: [nodeId], primary: nodeId, edge: null };
+    }
+    function selectEdge(edgeId) {
+      return { nodes: [], primary: null, edge: edgeId };
+    }
+    function clearSelection() {
+      return EMPTY_SELECTION;
+    }
+    function pressNode(selection, nodeId, additive) {
+      if (!isSelected(selection, nodeId)) {
+        if (!additive || isEmptySelection(selection) || selection.edge !== null) return selectNode(nodeId);
+        return { nodes: [...selection.nodes, nodeId], primary: nodeId, edge: null };
+      }
+      if (!additive) return { nodes: selection.nodes, primary: nodeId, edge: null };
+      return removeNode2(selection, nodeId);
+    }
+    function removeNode2(selection, nodeId) {
+      const nodes = selection.nodes.filter((id) => id !== nodeId);
+      return { nodes, primary: nodes[nodes.length - 1] ?? null, edge: null };
+    }
+    function selectMany(ids) {
+      if (ids.length === 0) return EMPTY_SELECTION;
+      return { nodes: [...ids], primary: ids[ids.length - 1], edge: null };
+    }
+    function addMany(selection, ids) {
+      if (ids.length === 0) return selection;
+      const merged = [...selection.nodes, ...ids.filter((id) => !selection.nodes.includes(id))];
+      return { nodes: merged, primary: ids[ids.length - 1], edge: null };
+    }
+    
+    // src/client/canvas/useSelection.ts
+    function useSelection(graphId) {
+      const [state, setState] = React3.useState({ graphId: null, sel: EMPTY_SELECTION });
+      const selection = state.graphId === graphId ? state.sel : EMPTY_SELECTION;
+      const replace = React3.useCallback((next) => {
+        setState({ graphId, sel: next });
+      }, [graphId]);
+      const select = React3.useCallback((nodeId) => replace(selectNode(nodeId)), [replace]);
+      const toggle = React3.useCallback((nodeId) => {
+        setState((current) => ({ graphId, sel: pressNode(current.graphId === graphId ? current.sel : EMPTY_SELECTION, nodeId, true) }));
+      }, [graphId]);
+      const press = React3.useCallback((nodeId, additive) => {
+        setState((current) => ({ graphId, sel: pressNode(current.graphId === graphId ? current.sel : EMPTY_SELECTION, nodeId, additive) }));
+      }, [graphId]);
+      const selectOneEdge = React3.useCallback((edgeId) => replace(selectEdge(edgeId)), [replace]);
+      const clear = React3.useCallback(() => replace(clearSelection()), [replace]);
+      const selectAll = React3.useCallback((ids) => {
+        if (ids.length === 0) return;
+        replace(selectMany(ids));
+      }, [replace]);
+      const addAll = React3.useCallback((ids) => {
+        if (ids.length === 0) return;
+        setState((current) => ({ graphId, sel: addMany(current.graphId === graphId ? current.sel : EMPTY_SELECTION, ids) }));
+      }, [graphId]);
+      return { selection, replace, select, toggle, press, selectEdge: selectOneEdge, clear, selectMany: selectAll, addMany: addAll };
+    }
+    
+    // src/shared/protocol.ts
+    var REMOTE_NAMESPACE = "aiNode";
+    
+    // src/client/run/remote.ts
+    function isReply(value) {
+      return typeof value === "object" && value !== null && "ok" in value && typeof value.ok === "boolean";
+    }
+    function describe(error) {
+      if (error instanceof Error) return error.message;
+      if (typeof error === "string") return error;
+      try {
+        return JSON.stringify(error);
+      } catch {
+        return String(error);
+      }
+    }
+    async function callRemote(rpc, method, request = {}, signal = new AbortController().signal) {
+      let outer;
+      try {
+        outer = await rpc.call("/api", `${REMOTE_NAMESPACE}/${method}`, { args: { request } }, signal);
+      } catch (error) {
+        return { ok: false, code: "TRANSPORT", message: describe(error) };
+      }
+      if (!outer.ok) return { ok: false, code: "TRANSPORT", message: describe(outer.error) };
+      const inner = outer.value;
+      if (!isReply(inner)) {
+        return { ok: false, code: "BAD_REPLY", message: `aiNode/${method} returned ${describe(inner)}` };
+      }
+      if (!inner.ok) return { ok: false, code: typeof inner.code === "string" ? inner.code : "UNKNOWN", message: typeof inner.message === "string" ? inner.message : "" };
+      return { ok: true, value: inner.data };
+    }
+    var graphApi = {
+      list: (rpc, signal) => callRemote(rpc, "graphList", {}, signal),
+      get: (rpc, graphId, signal) => callRemote(rpc, "graphGet", { graphId }, signal),
+      save: (rpc, graph, signal) => callRemote(rpc, "graphSave", { graph }, signal),
+      delete: (rpc, graphId, signal) => callRemote(rpc, "graphDelete", { graphId }, signal)
+    };
+    var runApi = {
+      start: (rpc, request) => callRemote(rpc, "runStart", request),
+      stop: (rpc, runId) => callRemote(rpc, "runStop", { runId }),
+      /** Human answer for a `waiting_human` node (docs/02 §6, F64): the Host continues the child with it. */
+      answer: (rpc, request) => callRemote(rpc, "runAnswer", request),
+      get: (rpc, runId) => callRemote(rpc, "runGet", { runId })
+    };
+    function waitingNodes(run, graph) {
+      if (run === null || run === void 0 || graph === null) return [];
+      const out = [];
+      for (const node of graph.nodes) {
+        const record = run.nodes[node.id];
+        if (record !== void 0 && record.status === "waiting_human") out.push({ nodeId: node.id, node, record });
+      }
+      return out;
+    }
+    
+    // src/client/run/useRun.ts
+    var React4 = __toESM(require("react"), 1);
+    
+    // src/client/run/runLive.ts
+    function nodeElapsedMs(node, now, running) {
+      if (node === void 0 || node.startedAt === void 0) return void 0;
+      const end = running || node.endedAt === void 0 ? now : node.endedAt;
+      return Math.max(0, end - node.startedAt);
+    }
+    function formatDuration(ms) {
+      if (ms === void 0 || !Number.isFinite(ms)) return void 0;
+      const total = Math.floor(Math.max(0, ms) / 1e3);
+      const s = total % 60;
+      const m = Math.floor(total / 60) % 60;
+      const h = Math.floor(total / 3600);
+      const pad = (n) => String(n).padStart(2, "0");
+      return h > 0 ? `${h}:${pad(m)}:${pad(s)}` : `${m}:${pad(s)}`;
+    }
+    function formatTokens(tokens) {
+      if (tokens === void 0 || !Number.isFinite(tokens) || tokens < 0) return void 0;
+      if (tokens < 1e3) return String(tokens);
+      if (tokens < 1e6) return `${(tokens / 1e3).toFixed(tokens < 1e5 ? 1 : 0).replace(/\.0$/, "")}K`;
+      return `${(tokens / 1e6).toFixed(1)}M`;
+    }
+    function cardRunState(node, run) {
+      if (run === null) return null;
+      const state = run.nodes[node.id];
+      if (state === void 0) return null;
+      switch (state.status) {
+        case "running":
+          return "running";
+        case "done":
+          return "done";
+        case "escalated":
+          return "escalated";
+        case "waiting_human":
+          return "waiting";
+        case "paused":
+          return "paused";
+        case "failed":
+          return "failed";
+        case "skipped":
+          return "skipped";
+        default:
+          return "pending";
+      }
+    }
+    function cardBadge(node, run) {
+      const state = run === null ? void 0 : run.nodes[node.id];
+      if (state === void 0) return null;
+      switch (state.status) {
+        case "escalated":
+          return { kind: "escalated", layer: Math.max(1, state.escalations.length) };
+        case "waiting_human":
+          return { kind: "waiting" };
+        case "paused":
+          return { kind: "paused" };
+        case "failed":
+          return { kind: "failed" };
+        case "skipped":
+          return { kind: "skipped" };
+        default:
+          return null;
+      }
+    }
+    function runningRows(node, state, live, thinking = "\u2026") {
+      if (state === void 0) return [];
+      const rows = [];
+      rows.push(state.lastTool ?? thinking);
+      const parts = [];
+      if (node.op === "agent" && state.steps > 0) parts.push(`${state.steps}/${node.args.budget.maxSteps}`);
+      const duration = formatDuration(live?.elapsedMs);
+      if (duration !== void 0) parts.push(duration);
+      const tokens = formatTokens(live?.tokens);
+      if (tokens !== void 0) parts.push(tokens);
+      if (parts.length > 0) rows.push(parts.join(" \xB7 "));
+      return rows;
+    }
+    function runProgress(run) {
+      let done = 0;
+      let total = 0;
+      let waiting = 0;
+      let escalated = 0;
+      let failed = 0;
+      let problem;
+      for (const node of run.graphSnapshot.nodes) {
+        if (node.op === "note") continue;
+        total += 1;
+        const state = run.nodes[node.id];
+        if (state === void 0) continue;
+        if (state.status === "done") done += 1;
+        else if (state.status === "waiting_human") waiting += 1;
+        else if (state.status === "escalated") escalated += 1;
+        else if (state.status === "failed") {
+          failed += 1;
+          problem ??= state.error === void 0 ? void 0 : { nodeId: node.id, text: state.error };
+        }
+        if (problem === void 0 && state.status === "done" && state.warning !== void 0) problem = { nodeId: node.id, text: state.warning };
+      }
+      return { status: run.status, done, total, waiting, escalated, failed, ...problem === void 0 ? {} : { problem } };
+    }
+    function resultNodes(run) {
+      return run.graphSnapshot.nodes.filter((node) => node.op !== "note");
+    }
+    function isRun(value) {
+      if (value === null || typeof value !== "object") return false;
+      const run = value;
+      return typeof run.id === "string" && typeof run.graphId === "string" && typeof run.status === "string" && run.nodes !== null && typeof run.nodes === "object";
+    }
+    function isRunSummary(value) {
+      if (value === null || typeof value !== "object") return false;
+      const run = value;
+      return typeof run.id === "string" && typeof run.status === "string" && typeof run.startedAt === "number";
+    }
+    function pickRun(runs) {
+      if (runs.length === 0) return void 0;
+      const live = runs.find((run) => run.status === "running" || run.status === "paused");
+      if (live !== void 0) return live;
+      return [...runs].sort((a, b) => b.startedAt - a.startedAt)[0];
+    }
+    function tokenTotal(usage) {
+      return usage === void 0 ? void 0 : usage.uncachedInputTokens + usage.outputTokens + usage.cacheReadTokens + usage.cacheWriteTokens;
+    }
+    function activityDuration(timing, running, now) {
+      if (timing === void 0) return void 0;
+      if (timing.active === void 0) return timing.settledMs;
+      const end = running ? now : timing.active.through;
+      return timing.settledMs + Math.max(0, end - timing.active.since);
+    }
+    function childLiveFrom(snapshot, sessionId, nodes, now) {
+      const out = {};
+      const parent = snapshot.projectionsBySession[sessionId];
+      const catalog = new Set((parent?.values?.subagentCatalog ?? []).map((entry) => entry.id));
+      for (const [nodeId, state] of Object.entries(nodes)) {
+        const childId = state.childSessionId;
+        if (childId === void 0 || !catalog.has(childId)) continue;
+        const running = snapshot.byId?.[childId]?.running === true || state.status === "running";
+        const values = snapshot.projectionsBySession[childId]?.values;
+        const tokens = tokenTotal(values?.tokenUsage);
+        const elapsedMs = activityDuration(values?.subagentTiming, running, now);
+        out[nodeId] = { running, ...tokens === void 0 ? {} : { tokens }, ...elapsedMs === void 0 ? {} : { elapsedMs } };
+      }
+      return out;
+    }
+    function describeError(error) {
+      if (error instanceof Error) return error.message;
+      if (typeof error === "string") return error;
+      try {
+        return JSON.stringify(error);
+      } catch {
+        return String(error);
+      }
+    }
+    function decodeRunFrame(frame) {
+      if (frame === null || typeof frame !== "object") return null;
+      if (isRun(frame)) return { run: frame };
+      const reply = frame;
+      if (reply.ok === false) return { failure: describeError(reply.error ?? reply.message) };
+      if (reply.ok !== true) return null;
+      return isRun(reply.data?.run) ? { run: reply.data.run } : null;
+    }
+    function edgeRunClass(from, to, runNodes) {
+      if (runNodes === void 0) return "";
+      const source = runNodes[from]?.status;
+      const target = runNodes[to]?.status;
+      if (source === "done" && target === "running") return "flow";
+      if (source === "done" && (target === "done" || target === "failed" || target === "skipped")) return "done";
+      return "";
+    }
+    
+    // src/client/run/useRun.ts
+    async function latestRun(rpc, sessionId) {
+      if (rpc === void 0) return null;
+      const listed = await callRemote(rpc, "runListBySession", { sessionId });
+      if (!listed.ok || !Array.isArray(listed.value?.runs)) return null;
+      const picked = pickRun(listed.value.runs.filter(isRunSummary));
+      if (picked === void 0) return null;
+      const got = await callRemote(rpc, "runGet", { runId: picked.id });
+      const run = got.ok ? got.value?.run : void 0;
+      return isRun(run) ? run : null;
+    }
+    function useRun(rpc, sessionId, graphId) {
+      const [run, setRun] = React4.useState(null);
+      const [loading, setLoading] = React4.useState(true);
+      const [streaming, setStreaming] = React4.useState(false);
+      const [now, setNow] = React4.useState(() => Date.now());
+      const runRef = React4.useRef(null);
+      runRef.current = run;
+      const graphIdRef = React4.useRef(graphId);
+      graphIdRef.current = graphId;
+      const generation = React4.useRef(0);
+      const track = React4.useCallback((next) => {
+        generation.current += 1;
+        runRef.current = next;
+        setRun(next);
+        setLoading(false);
+      }, []);
+      const detach = React4.useCallback(() => {
+        generation.current += 1;
+        runRef.current = null;
+        setRun(null);
+      }, []);
+      React4.useEffect(() => {
+        if (rpc === void 0) {
+          setLoading(false);
+          return void 0;
+        }
+        const gen = ++generation.current;
+        let cancelled = false;
+        setLoading(true);
+        void (async () => {
+          const found = await latestRun(rpc, sessionId);
+          if (cancelled || gen !== generation.current) return;
+          setLoading(false);
+          if (found === null || graphIdRef.current !== null && found.graphId !== graphIdRef.current) {
+            if (runRef.current !== null && runRef.current.graphId !== graphIdRef.current) {
+              runRef.current = null;
+              setRun(null);
+            }
+            return;
+          }
+          runRef.current = found;
+          setRun(found);
+        })();
+        return () => {
+          cancelled = true;
+        };
+      }, [rpc, sessionId, graphId]);
+      const runId = run !== null && (run.status === "running" || run.status === "paused") ? run.id : null;
+      React4.useEffect(() => {
+        if (rpc === void 0 || runId === null) {
+          setStreaming(false);
+          return void 0;
+        }
+        const controller = new AbortController();
+        let cancelled = false;
+        let fallback;
+        let gone = false;
+        const apply2 = (next) => {
+          if (cancelled || next.id !== runId) return;
+          runRef.current = next;
+          setRun(next);
+        };
+        const reread = () => callRemote(rpc, "runGet", { runId }, controller.signal).then((result) => {
+          if (cancelled || gone) return;
+          if (result.ok) {
+            if (isRun(result.value?.run)) apply2(result.value.run);
+            return;
+          }
+          if (result.code === "NOT_FOUND") {
+            gone = true;
+            runRef.current = null;
+            setRun(null);
+          }
+        });
+        const poll = () => {
+          if (fallback !== void 0) return;
+          fallback = setInterval(() => void reread(), 1e3);
+        };
+        if (typeof rpc.open !== "function") {
+          poll();
+        } else {
+          setStreaming(true);
+          void (async () => {
+            let ended = false;
+            let undecodable = 0;
+            try {
+              for await (const frame of rpc.open("/api", "aiNode/watchRun", { args: { request: { runId } } }, controller.signal)) {
+                const decoded = decodeRunFrame(frame);
+                if (decoded === null) {
+                  if (++undecodable >= 3) throw new Error("watchRun: unreadable stream frames");
+                  continue;
+                }
+                undecodable = 0;
+                if ("failure" in decoded) throw new Error(decoded.failure);
+                ended = decoded.run.status !== "running" && decoded.run.status !== "paused";
+                apply2(decoded.run);
+              }
+            } catch (error) {
+              if (!cancelled && !controller.signal.aborted) {
+                console.warn("[ai-node] watchRun stream failed; polling runGet", error);
+                poll();
+              }
+            } finally {
+              if (!cancelled) {
+                setStreaming(false);
+                if (!ended && runRef.current?.id === runId) {
+                  void reread().then(() => {
+                    if (!cancelled && !gone && runRef.current?.id === runId) poll();
+                  });
+                }
+              }
+            }
+          })();
+        }
+        return () => {
+          cancelled = true;
+          controller.abort();
+          if (fallback !== void 0) clearInterval(fallback);
+        };
+      }, [rpc, runId]);
+      React4.useEffect(() => {
+        if (runId === null) return void 0;
+        setNow(Date.now());
+        const timer = setInterval(() => setNow(Date.now()), 1e3);
+        return () => clearInterval(timer);
+      }, [runId]);
+      const stop = React4.useCallback(async () => {
+        const current = runRef.current;
+        if (rpc === void 0 || current === null) return { ok: false, code: "NO_RUN", message: "no run is attached" };
+        const result = await callRemote(rpc, "runStop", { runId: current.id });
+        if (result.ok) {
+          runRef.current = result.value.run;
+          setRun(result.value.run);
+        }
+        return result;
+      }, [rpc]);
+      return { run, loading, streaming, now, track, detach, stop };
+    }
+    
+    // src/client/run/useChildLive.ts
+    var React5 = __toESM(require("react"), 1);
+    function useChildLive(list, sessionId, nodes, now) {
+      const [snapshot, setSnapshot] = React5.useState(() => list?.getSnapshot());
+      React5.useEffect(() => {
+        if (list === void 0) return void 0;
+        setSnapshot(list.getSnapshot());
+        return list.subscribe(() => setSnapshot(list.getSnapshot()));
+      }, [list]);
+      return React5.useMemo(
+        () => snapshot === void 0 || nodes === null ? {} : childLiveFrom(snapshot, sessionId, nodes, now),
+        [snapshot, sessionId, nodes, now]
+      );
+    }
+    
+    // src/client/run/openChild.ts
+    function catalogMode(catalog, childSessionId) {
+      const entry = catalog?.find((item) => item.id === childSessionId);
+      const mode = entry?.mode;
+      return mode === "continuable" || mode === "one-shot" || mode === "external" || mode === "unknown" ? mode : void 0;
+    }
+    function childChatAddress(parentSessionId, childSessionId, mode = "continuable") {
+      const query = new URLSearchParams({ parent: parentSessionId, mode });
+      return `dsh-resource://subagentchat/session/${encodeURIComponent(childSessionId)}?${query}`;
+    }
+    function openChildConversation(sidebar, parentSessionId, childSessionId, mode = "continuable") {
+      if (sidebar === void 0 || childSessionId === "" || parentSessionId === "") return false;
+      try {
+        sidebar.openResource(childChatAddress(parentSessionId, childSessionId, mode), { preferNewPane: true, kind: "subagentchat" });
+        return true;
+      } catch (error) {
+        console.warn("[ai-node] could not open the child conversation", error);
+        return false;
+      }
+    }
+    
+    // src/client/ui/Button.tsx
+    var React7 = __toESM(require("react"), 1);
+    
+    // src/client/ui/Style.tsx
+    var React6 = __toESM(require("react"), 1);
+    function Style({ css }) {
+      return /* @__PURE__ */ React6.createElement("style", { "data-ai-node-style": "" }, css);
+    }
+    
+    // src/client/ui/Button.tsx
+    var BUTTON_CSS = `
+    .an-btn {
+      box-sizing: border-box;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      height: 24px;
+      padding: 0 10px;
+      border: 1px solid var(--dsw-alias-border-l1);
+      border-radius: var(--dsw-radius-xs);
+      background: var(--dsw-alias-bg-layer-2);
+      color: var(--dsw-alias-label-primary);
+      font: var(--dsw-font-xxs-12);
+      line-height: 1;
+      white-space: nowrap;
+      cursor: pointer;
+    }
+    .an-btn:hover:not(:disabled) { border-color: var(--dsw-alias-border-l2); }
+    .an-btn:focus-visible { outline: var(--dsw-focus-ring-width) solid var(--dsw-alias-brand-primary); outline-offset: 1px; }
+    .an-btn:disabled { color: var(--dsw-alias-state-idle-primary); cursor: default; }
+    `;
+    function Button({ type = "button", disabled, title, className, buttonRef, data, onClick, children }) {
+      const dataProps = {};
+      for (const [key, value] of Object.entries(data ?? {})) if (key.startsWith("data-")) dataProps[key] = value;
+      return /* @__PURE__ */ React7.createElement(React7.Fragment, null, /* @__PURE__ */ React7.createElement(Style, { css: BUTTON_CSS }), /* @__PURE__ */ React7.createElement("button", { ref: buttonRef, type, ...dataProps, className: className === void 0 ? "an-btn" : `an-btn ${className}`, disabled, title, onClick }, children));
+    }
+    
+    // src/client/ui/an.css.ts
+    var AN_CSS = `
+    .an-field { display: flex; flex-direction: column; gap: 4px; margin: 0 0 10px; min-width: 0; }
+    .an-field-label { color: var(--dsw-alias-label-primary); font: var(--dsw-font-xxs-12); font-weight: 500; }
+    .an-field-label-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .an-field-hint { color: var(--dsw-alias-label-secondary); font: var(--dsw-font-xxs-12); line-height: 16px; }
+    .an-field code { font-family: var(--ds-font-family-code, monospace); font-size: 0.95em; }
+    .an-input,
+    .an-textarea,
+    .an-select {
+      box-sizing: border-box;
+      width: 100%;
+      min-width: 0;
+      padding: 4px 6px;
+      border: 1px solid var(--dsw-alias-border-l1);
+      border-radius: var(--dsw-radius-xs);
+      background: var(--dsw-alias-bg-layer-2);
+      color: var(--dsw-alias-label-primary);
+      font: var(--dsw-font-xs-13);
+    }
+    .an-input { height: 26px; }
+    .an-textarea { min-height: 56px; line-height: 18px; resize: vertical; }
+    .an-select { height: 26px; padding: 0 4px; }
+    .an-input:focus-visible,
+    .an-textarea:focus-visible,
+    .an-select:focus-visible { outline: var(--dsw-focus-ring-width) solid var(--dsw-alias-brand-primary); outline-offset: 1px; }
+    .an-input::placeholder,
+    .an-textarea::placeholder { color: var(--dsw-alias-state-idle-primary); }
+    .an-input:disabled,
+    .an-textarea:disabled,
+    .an-select:disabled { color: var(--dsw-alias-state-idle-primary); cursor: default; }
+    .an-row { display: flex; gap: 8px; }
+    .an-row > .an-field { flex: 1 1 0; }
+    .an-btn--danger { border-color: var(--dsw-alias-state-error-primary); color: var(--dsw-alias-state-error-primary); }
+    .an-btn--ghost { background: transparent; border-color: transparent; padding: 0 6px; }
+    .an-btn--ghost:hover:not(:disabled) { border-color: var(--dsw-alias-border-l1); }
+    
+    /* Switch: a button with role="switch"; Tab-focusable, Space/Enter toggles (native button). */
+    .an-switch {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 0;
+      border: 0;
+      background: none;
+      color: var(--dsw-alias-label-primary);
+      font: var(--dsw-font-xs-13);
+      cursor: pointer;
+    }
+    .an-switch-track {
+      position: relative;
+      flex: none;
+      width: 30px;
+      height: 18px;
+      border-radius: 9px;
+      corner-shape: round;
+      background: var(--dsw-alias-state-idle-primary);
+    }
+    .an-switch--on .an-switch-track { background: var(--dsw-alias-brand-primary); }
+    .an-switch-thumb {
+      position: absolute;
+      top: 2px;
+      left: 2px;
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      corner-shape: round;
+      background: var(--dsw-alias-bg-layer-1);
+    }
+    .an-switch--on .an-switch-thumb { left: 14px; }
+    .an-switch:focus-visible .an-switch-track { outline: var(--dsw-focus-ring-width) solid var(--dsw-alias-brand-primary); outline-offset: 2px; }
+    
+    /* Popover menu (insert-reference) and tooltip: positioned inside a relative wrapper, above cards. */
+    .an-pop {
+      position: absolute;
+      z-index: 3;
+      min-width: 160px;
+      max-width: 280px;
+      max-height: 220px;
+      overflow: auto;
+      padding: 4px;
+      margin: 2px 0 0;
+      border: 1px solid var(--dsw-alias-border-l2);
+      border-radius: var(--dsw-radius-xs);
+      background: var(--dsw-alias-bg-overlay);
+      box-shadow: var(--dsw-shadow-lv2);
+      list-style: none;
+    }
+    .an-pop-item {
+      display: block;
+      box-sizing: border-box;
+      width: 100%;
+      padding: 4px 6px;
+      border: 0;
+      border-radius: var(--dsw-radius-xs);
+      background: transparent;
+      color: var(--dsw-alias-label-primary);
+      font: var(--dsw-font-xs-13);
+      text-align: left;
+      cursor: pointer;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .an-pop-item:hover,
+    .an-pop-item:focus-visible { background: var(--dsw-alias-bg-layer-2); }
+    .an-pop-item code { font-family: var(--ds-font-family-code, monospace); font-size: 0.95em; }
+    .an-tooltip {
+      position: absolute;
+      z-index: 4;
+      left: 0;
+      top: 100%;
+      max-width: 240px;
+      margin-top: 4px;
+      padding: 4px 6px;
+      border: 1px solid var(--dsw-alias-border-l2);
+      border-radius: var(--dsw-radius-xs);
+      background: var(--dsw-alias-bg-overlay);
+      color: var(--dsw-alias-label-primary);
+      font: var(--dsw-font-xxs-12);
+      line-height: 16px;
+      box-shadow: var(--dsw-shadow-lv2);
+      pointer-events: none;
+    }
+    
+    /* Property panel layout. */
+    .an-props {
+      box-sizing: border-box;
+      flex: none;
+      width: 300px;
+      min-height: 0;
+      overflow: auto;
+      padding: 8px 10px;
+      border-left: 1px solid var(--dsw-alias-border-l1);
+      background: var(--dsw-alias-bg-layer-1);
+    }
+    .an-panel-title {
+      margin: 0 0 6px;
+      color: var(--dsw-alias-label-secondary);
+      font: var(--dsw-font-xxs-12);
+      font-weight: 500;
+      text-transform: uppercase;
+      letter-spacing: 0.02em;
+    }
+    .an-props-head { display: flex; align-items: center; gap: 8px; margin: 0 0 10px; }
+    .an-props-head .an-field { flex: 1 1 0; margin: 0; }
+    .an-props-icon { flex: none; width: 15px; height: 15px; color: var(--dsw-alias-label-secondary); }
+    .an-props-icon svg { display: block; width: 100%; height: 100%; }
+    .an-props-section { margin: 0 0 6px; color: var(--dsw-alias-label-secondary); font: var(--dsw-font-xxs-12); font-weight: 500; text-transform: uppercase; letter-spacing: 0.02em; }
+    /* Collapsible section (the supervisor config): a summary row with a chevron, fields only when open. */
+    details.an-props-supervisor { margin: 10px 0 0; padding: 0; text-transform: none; letter-spacing: 0; }
+    details.an-props-supervisor > summary { margin: 0 0 6px; cursor: pointer; color: var(--dsw-alias-label-secondary); font-weight: 500; list-style: none; display: flex; align-items: center; gap: 6px; }
+    details.an-props-supervisor > summary::-webkit-details-marker { display: none; }
+    details.an-props-supervisor > summary::before { content: '\u203A'; display: inline-block; width: 10px; transition: transform 0.12s ease; color: var(--dsw-alias-label-tertiary); }
+    details.an-props-supervisor[open] > summary::before { transform: rotate(90deg); }
+    details.an-props-supervisor > summary:focus-visible { outline: var(--dsw-focus-ring-width) solid var(--dsw-alias-brand-primary); outline-offset: 1px; }
+    details.an-props-supervisor > .an-field { margin-top: 8px; }
+    details.an-props-supervisor[open] > summary { color: var(--dsw-alias-label-primary); }
+    @media (prefers-reduced-motion: reduce) { details.an-props-supervisor > summary::before { transition: none; } }
+    .an-props-empty { padding: 18px 0; color: var(--dsw-alias-label-secondary); font: var(--dsw-font-xs-13); text-align: center; }
+    .an-props-kbd { display: block; margin-top: 6px; color: var(--dsw-alias-label-secondary); font: var(--dsw-font-xxs-12); }
+    .an-props-kbd kbd { font-family: var(--ds-font-family-code, monospace); font-size: 0.95em; padding: 0 3px; border: 1px solid var(--dsw-alias-border-l2); border-radius: 3px; }
+    .an-issues { margin: 8px 0 0; padding: 0; list-style: none; color: var(--dsw-alias-state-error-primary); font: var(--dsw-font-xxs-12); line-height: 16px; }
+    .an-issues li { margin: 2px 0; }
+    .an-edge-route { display: flex; align-items: center; gap: 6px; margin: 0 0 8px; color: var(--dsw-alias-label-primary); font: var(--dsw-font-xs-13); }
+    .an-edge-route .an-route-arrow { color: var(--dsw-alias-label-secondary); }
+    
+    /* Modal: fixed mask (never appended to document.body), dialog centred, dims everything with the base colour. */
+    .an-modal-mask {
+      position: fixed;
+      inset: 0;
+      z-index: 100;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: color-mix(in srgb, var(--dsw-alias-bg-base) 60%, transparent);
+    }
+    .an-modal {
+      box-sizing: border-box;
+      width: min(380px, calc(100vw - 32px));
+      padding: 14px 16px;
+      border: 1px solid var(--dsw-alias-border-l2);
+      border-radius: var(--dsw-radius-sm);
+      background: var(--dsw-alias-bg-overlay);
+      color: var(--dsw-alias-label-primary);
+      font: var(--dsw-font-xs-13);
+      box-shadow: var(--dsw-shadow-lv3);
+    }
+    .an-modal-title { margin: 0 0 8px; font: var(--dsw-font-s-strong-14); }
+    .an-modal-body { margin: 0 0 14px; color: var(--dsw-alias-label-secondary); line-height: 18px; }
+    .an-modal--wide { width: min(560px, calc(100vw - 32px)); max-height: calc(100vh - 64px); overflow: auto; }
+    .an-modal--wide .an-modal-body { color: inherit; }
+    .an-modal-actions { display: flex; justify-content: flex-end; gap: 8px; }
+    
+    /* Status bar design-time state. */
+    .an-status-ok { color: var(--dsw-alias-state-success-primary); }
+    .an-status-warn { color: var(--dsw-alias-state-warn-primary); }
+    /* Toolbar wraps instead of squeezing the graph-name field out of sight on a narrow column. */
+    .an-toolbar { flex-wrap: wrap; height: auto; min-height: 36px; padding-top: 4px; padding-bottom: 4px; row-gap: 4px; }
+    .an-toolbar .an-picker-select { flex: 0 1 200px; }
+    .an-toolbar > .an-btn { flex: none; }
+    .an-toolbar-spacer { flex: 1 1 auto; min-width: 0; }
+    .an-name-field { position: relative; display: inline-flex; flex: 1 1 160px; min-width: 160px; max-width: 280px; }
+    .an-name-field .an-input { flex: 1 1 auto; padding-right: 44px; }
+    .an-name-flag { position: absolute; right: 6px; top: 50%; transform: translateY(-50%); pointer-events: none; color: var(--dsw-alias-label-secondary); font: var(--dsw-font-xxs-12); }
+    `;
+    
+    // src/client/ui/Field.tsx
+    var React8 = __toESM(require("react"), 1);
+    function Field({ label, trailing, hint, children }) {
+      return /* @__PURE__ */ React8.createElement("div", { className: "an-field" }, /* @__PURE__ */ React8.createElement("div", { className: "an-field-label-row" }, /* @__PURE__ */ React8.createElement("span", { className: "an-field-label" }, label), trailing), children, hint === void 0 ? null : /* @__PURE__ */ React8.createElement("span", { className: "an-field-hint" }, hint));
+    }
+    
+    // src/client/ui/TextInput.tsx
+    var React9 = __toESM(require("react"), 1);
+    
+    // src/client/panels/formLogic.ts
+    function refToken(nodeId) {
+      return `{{${nodeId}}}`;
+    }
+    function insertAtCursor(text, insert, start, end = start) {
+      const clamp = (value) => Math.max(0, Math.min(value, text.length));
+      const s = Math.min(clamp(start), clamp(end));
+      const e = Math.max(clamp(start), clamp(end));
+      return { text: text.slice(0, s) + insert + text.slice(e), caret: s + insert.length };
+    }
+    function msToMinutes(ms) {
+      return Math.max(1, Math.ceil(ms / 6e4));
+    }
+    function minutesToMs(minutes) {
+      return Math.max(1, Math.floor(minutes)) * 6e4;
+    }
+    function parsePositiveInt(draft, fallback) {
+      const text = draft.trim();
+      if (!/^\d+$/.test(text)) return fallback;
+      const value = Number(text);
+      return Number.isSafeInteger(value) && value > 0 ? value : fallback;
+    }
+    function modelOptions(catalog) {
+      if (catalog === null) return [];
+      const seen = /* @__PURE__ */ new Set();
+      const options = [];
+      for (const group of catalog.groups) {
+        for (const model of group.models) {
+          if (seen.has(model.id)) continue;
+          seen.add(model.id);
+          options.push({ id: model.id, label: group.models.length === 1 && group.id === model.id ? model.name : `${model.name} \xB7 ${group.name}` });
+        }
+      }
+      return options;
+    }
+    function presetOptions(roster) {
+      if (roster === null) return [];
+      return roster.presets.filter((row) => !row.broken).map((row) => ({ id: row.id, label: row.name ?? row.id }));
+    }
+    function nodeIssues(graph, nodeId) {
+      return validateGraph(graph).filter((issue) => issue.nodeId === nodeId);
+    }
+    
+    // src/client/ui/TextInput.tsx
+    function TextInput({ value, onChange, placeholder, ariaLabel, disabled, mono = false, className, title, inputRef, wrapperRef, trailing }) {
+      const input = /* @__PURE__ */ React9.createElement(
+        "input",
+        {
+          ref: inputRef,
+          type: "text",
+          className: className === void 0 ? "an-input" : `an-input ${className}`,
+          style: mono ? { fontFamily: "var(--ds-font-family-code, monospace)" } : void 0,
+          value,
+          placeholder,
+          "aria-label": ariaLabel,
+          title,
+          disabled,
+          onChange: (event) => onChange(event.target.value)
+        }
+      );
+      if (trailing === void 0) return input;
+      return /* @__PURE__ */ React9.createElement("span", { ref: wrapperRef, className: "an-name-field" }, input, trailing);
+    }
+    function NumberInput({ value, onCommit, ariaLabel, disabled }) {
+      const [draft, setDraft] = React9.useState(String(value));
+      const [lastCommitted, setLastCommitted] = React9.useState(value);
+      if (lastCommitted !== value) {
+        setLastCommitted(value);
+        setDraft(String(value));
+      }
+      const commit = () => {
+        const next = parsePositiveInt(draft, value);
+        setDraft(String(next));
+        if (next !== value) onCommit(next);
+      };
+      return /* @__PURE__ */ React9.createElement(
+        "input",
+        {
+          type: "text",
+          inputMode: "numeric",
+          pattern: "[0-9]*",
+          className: "an-input",
+          value: draft,
+          "aria-label": ariaLabel,
+          disabled,
+          onChange: (event) => setDraft(event.target.value),
+          onBlur: commit,
+          onKeyDown: (event) => {
+            if (event.key === "Enter") {
+              event.preventDefault();
+              commit();
+            }
+          }
+        }
+      );
+    }
+    function Textarea({ value, onChange, rows = 4, placeholder, ariaLabel, disabled, textareaRef }) {
+      return /* @__PURE__ */ React9.createElement(
+        "textarea",
+        {
+          ref: textareaRef,
+          className: "an-textarea",
+          rows,
+          value,
+          placeholder,
+          "aria-label": ariaLabel,
+          disabled,
+          onChange: (event) => onChange(event.target.value)
+        }
+      );
+    }
+    function Select({ value, onChange, options, ariaLabel, disabled }) {
+      const known = options.some((option) => option.id === value);
+      return /* @__PURE__ */ React9.createElement(
+        "select",
+        {
+          className: "an-select",
+          value: known ? value : "__unknown__",
+          "aria-label": ariaLabel,
+          disabled,
+          onChange: (event) => onChange(event.target.value)
+        },
+        known ? null : /* @__PURE__ */ React9.createElement("option", { value: "__unknown__", disabled: true }, value),
+        options.map((option) => /* @__PURE__ */ React9.createElement("option", { key: option.id, value: option.id }, option.label))
+      );
+    }
+    
+    // src/client/ui/Switch.tsx
+    var React10 = __toESM(require("react"), 1);
+    function Switch({ checked, onChange, label, disabled }) {
+      return /* @__PURE__ */ React10.createElement(
+        "button",
+        {
+          type: "button",
+          role: "switch",
+          "aria-checked": checked,
+          "aria-label": label,
+          className: checked ? "an-switch an-switch--on" : "an-switch",
+          disabled,
+          onClick: () => onChange(!checked)
+        },
+        /* @__PURE__ */ React10.createElement("span", { className: "an-switch-track", "aria-hidden": "true" }, /* @__PURE__ */ React10.createElement("span", { className: "an-switch-thumb" })),
+        /* @__PURE__ */ React10.createElement("span", null, label)
+      );
+    }
+    
+    // src/client/ui/Tooltip.tsx
+    var React11 = __toESM(require("react"), 1);
+    function Tooltip({ text, children }) {
+      const [open, setOpen] = React11.useState(false);
+      const show = (visible) => setOpen(visible && text !== "");
+      return /* @__PURE__ */ React11.createElement(
+        "span",
+        {
+          style: { position: "relative", display: "inline-flex" },
+          onMouseEnter: () => show(true),
+          onMouseLeave: () => show(false),
+          onFocus: () => show(true),
+          onBlur: () => show(false),
+          onKeyDown: (event) => {
+            if (event.key === "Escape") show(false);
+          }
+        },
+        children,
+        open ? /* @__PURE__ */ React11.createElement("span", { className: "an-tooltip", role: "tooltip" }, text) : null
+      );
+    }
+    
+    // src/client/ui/Modal.tsx
+    var React12 = __toESM(require("react"), 1);
+    var FOCUSABLE = 'button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
+    function Modal({ title, body, confirmLabel, cancelLabel, danger = false, cancelDanger = false, single = false, wide = false, onConfirm, onCancel }) {
+      const dialogRef = React12.useRef(null);
+      const confirmRef = React12.useRef(null);
+      const titleId = React12.useId();
+      React12.useEffect(() => {
+        const previous = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+        const field = dialogRef.current?.querySelector("[data-autofocus]");
+        (field ?? confirmRef.current)?.focus();
+        if (field instanceof HTMLInputElement) field.select();
+        return () => previous?.focus();
+      }, []);
+      const onKeyDown = (event) => {
+        if (event.key === "Escape") {
+          event.preventDefault();
+          event.stopPropagation();
+          onCancel();
+          return;
+        }
+        if (event.key === "Enter" && event.target instanceof HTMLInputElement && event.target.type !== "textarea") {
+          event.preventDefault();
+          onConfirm();
+          return;
+        }
+        if (event.key !== "Tab" || dialogRef.current === null) return;
+        const items = Array.from(dialogRef.current.querySelectorAll(FOCUSABLE)).filter((el) => el.offsetParent !== null);
+        if (items.length === 0) return;
+        const first = items[0];
+        const last = items[items.length - 1];
+        if (event.shiftKey && document.activeElement === first) {
+          event.preventDefault();
+          last.focus();
+        } else if (!event.shiftKey && document.activeElement === last) {
+          event.preventDefault();
+          first.focus();
+        }
+      };
+      return /* @__PURE__ */ React12.createElement(React12.Fragment, null, /* @__PURE__ */ React12.createElement(Style, { css: AN_CSS }), /* @__PURE__ */ React12.createElement(
+        "div",
+        {
+          className: "an-modal-mask",
+          onPointerDown: (event) => {
+            if (event.target === event.currentTarget && !single) onCancel();
+          }
+        },
+        /* @__PURE__ */ React12.createElement("div", { ref: dialogRef, className: wide ? "an-modal an-modal--wide" : "an-modal", role: "dialog", "aria-modal": "true", "aria-labelledby": titleId, onKeyDown }, /* @__PURE__ */ React12.createElement("h2", { id: titleId, className: "an-modal-title" }, title), body === void 0 ? null : /* @__PURE__ */ React12.createElement("div", { className: "an-modal-body" }, body), /* @__PURE__ */ React12.createElement("div", { className: "an-modal-actions" }, single ? null : /* @__PURE__ */ React12.createElement(Button, { className: cancelDanger ? "an-btn--danger" : void 0, onClick: onCancel }, cancelLabel), /* @__PURE__ */ React12.createElement(Button, { buttonRef: confirmRef, className: danger ? "an-btn--danger" : void 0, onClick: onConfirm }, confirmLabel)))
+      ));
+    }
+    
+    // src/client/panels/GraphPicker.tsx
+    var React13 = __toESM(require("react"), 1);
+    var PICKER_CSS = `
+    .an-picker { display: flex; align-items: center; gap: 6px; min-width: 0; }
+    .an-picker-select {
+      box-sizing: border-box;
+      height: 24px;
+      min-width: 160px;
+      max-width: 320px;
+      padding: 0 6px;
+      border: 1px solid var(--dsw-alias-border-l1);
+      border-radius: var(--dsw-radius-xs);
+      background: var(--dsw-alias-bg-layer-2);
+      color: var(--dsw-alias-label-primary);
+      font: var(--dsw-font-xs-13);
+    }
+    .an-picker-select:disabled { color: var(--dsw-alias-state-idle-primary); }
+    .an-picker-select:focus-visible { outline: var(--dsw-focus-ring-width) solid var(--dsw-alias-brand-primary); outline-offset: 1px; }
+    .an-picker-status,
+    .an-picker-error { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .an-picker-status { color: var(--dsw-alias-label-secondary); }
+    .an-picker-error { color: var(--dsw-alias-state-error-primary); }
+    `;
+    function GraphPicker({ summaries, graph, openingId, loading, dirty, error, onOpen, onCreate, onRetry, t }) {
+      const currentId = openingId ?? graph?.id ?? "";
+      const currentSaved = graph !== null && summaries.some((item) => item.id === graph.id);
+      const blocked = loading && summaries.length === 0 || error !== null && graph === null && summaries.length === 0;
+      const failedEmpty = error !== null && graph === null && summaries.length === 0;
+      const onChange = (event) => {
+        const id = event.target.value;
+        if (id !== "" && id !== currentId) onOpen(id);
+      };
+      const placeholder = loading ? t("picker.loading") : failedEmpty ? t("error.load", { message: error.message }) : summaries.length === 0 ? t("picker.empty") : t("picker.choose");
+      return /* @__PURE__ */ React13.createElement(React13.Fragment, null, /* @__PURE__ */ React13.createElement(Style, { css: PICKER_CSS }), /* @__PURE__ */ React13.createElement("div", { className: "an-picker" }, /* @__PURE__ */ React13.createElement("select", { className: "an-picker-select", "aria-label": t("picker.label"), value: currentId, onChange, disabled: blocked }, currentId === "" ? /* @__PURE__ */ React13.createElement("option", { value: "" }, placeholder) : null, graph !== null && !currentSaved && openingId === null ? /* @__PURE__ */ React13.createElement("option", { value: graph.id }, dirty ? t("picker.unsavedOption", { name: graph.name }) : graph.name) : null, summaries.map((item) => /* @__PURE__ */ React13.createElement("option", { key: item.id, value: item.id }, item.name))), failedEmpty ? /* @__PURE__ */ React13.createElement(Button, { onClick: onRetry, title: error.message }, t("picker.retry")) : null, /* @__PURE__ */ React13.createElement(Button, { onClick: onCreate }, t("picker.new")), error !== null && !failedEmpty ? /* @__PURE__ */ React13.createElement("span", { className: "an-picker-error", role: "alert" }, t("error.load", { message: error.message })) : null));
+    }
+    
+    // src/client/panels/Palette.tsx
+    var React16 = __toESM(require("react"), 1);
+    
+    // ../graph-model/src/serialize.ts
+    var MIGRATIONS = {};
+    function isRecord(value) {
+      return typeof value === "object" && value !== null && !Array.isArray(value);
+    }
+    function mergeDefaultArgs(op, raw) {
+      const defaults = NODE_CATALOG[op].defaultArgs();
+      if (!isRecord(raw)) return defaults;
+      const merged = { ...defaults };
+      const defaultsRecord = defaults;
+      for (const [key, value] of Object.entries(raw)) {
+        if (value === void 0) continue;
+        const fallback = defaultsRecord[key];
+        if (fallback !== void 0 && typeof fallback !== typeof value) continue;
+        if (op === "agent" && key === "budget") {
+          const budget = isRecord(value) ? { ...defaults.budget, ...value } : fallback;
+          const maxTokens = budget.maxTokens;
+          if (typeof maxTokens === "number" && maxTokens > SAFE_MAX_TOKENS) {
+            budget.maxTokens = SAFE_MAX_TOKENS;
+          }
+          merged.budget = budget;
+          continue;
+        }
+        if (op === "agent" && key === "supervisor") {
+          if (isRecord(value)) {
+            merged.supervisor = {
+              model: typeof value.model === "string" ? value.model : "",
+              notes: typeof value.notes === "string" ? value.notes : ""
+            };
+          }
+          continue;
+        }
+        merged[key] = value;
+      }
+      return merged;
+    }
+    function parseNode(raw) {
+      if (!isRecord(raw) || !isNodeOp(raw.op)) return void 0;
+      const pos = Array.isArray(raw.pos) && raw.pos.length === 2 && raw.pos.every((n) => typeof n === "number") ? [raw.pos[0], raw.pos[1]] : [0, 0];
+      return {
+        id: typeof raw.id === "string" ? raw.id : "",
+        op: raw.op,
+        pos,
+        title: typeof raw.title === "string" && raw.title.trim() ? raw.title : NODE_CATALOG[raw.op].label,
+        args: mergeDefaultArgs(raw.op, raw.args)
+      };
+    }
+    function fromJSON(value) {
+      if (!isRecord(value)) throw new GraphError("BAD_SCHEMA", "\u56FE\u5FC5\u987B\u662F\u4E00\u4E2A\u5BF9\u8C61");
+      let current = value;
+      const seen = /* @__PURE__ */ new Set();
+      while (current.schema !== GRAPH_SCHEMA) {
+        const from = typeof current.schema === "string" ? current.schema : "";
+        if (seen.has(from)) throw new GraphError("BAD_SCHEMA", `\u56FE schema \u8FC1\u79FB\u6210\u73AF\uFF1A${from || "\uFF08\u7F3A\u5931\uFF09"}`);
+        seen.add(from);
+        const migrate = MIGRATIONS[from];
+        if (migrate === void 0) throw new GraphError("BAD_SCHEMA", `\u672A\u77E5\u7684\u56FE schema\uFF1A${from || "\uFF08\u7F3A\u5931\uFF09"}`);
+        const next = migrate(current);
+        if (!isRecord(next)) throw new GraphError("BAD_SCHEMA", `\u8FC1\u79FB ${from} \u6CA1\u6709\u4EA7\u751F\u5BF9\u8C61`);
+        current = next;
+      }
+      const now = Date.now();
+      const base = createGraph(typeof current.name === "string" ? current.name : "\u672A\u547D\u540D\u56FE", now);
+      const nodes = [];
+      for (const rawNode of Array.isArray(current.nodes) ? current.nodes : []) {
+        const node = parseNode(rawNode);
+        if (node !== void 0) nodes.push(node);
+      }
+      const edges = (Array.isArray(current.edges) ? current.edges : []).filter(isRecord).filter((edge) => typeof edge.from === "string" && typeof edge.to === "string").map((edge) => ({ id: typeof edge.id === "string" ? edge.id : "", from: edge.from, to: edge.to }));
+      const graph = {
+        schema: GRAPH_SCHEMA,
+        id: typeof current.id === "string" && current.id.length > 0 ? current.id : base.id,
+        name: base.name,
+        nodes,
+        edges,
+        createdAt: typeof current.createdAt === "number" ? current.createdAt : now,
+        updatedAt: typeof current.updatedAt === "number" ? current.updatedAt : now
+      };
+      return normalizeIds(graph);
+    }
+    
+    // src/client/canvas/icons.tsx
+    var React14 = __toESM(require("react"), 1);
+    var STROKE = { fill: "none", stroke: "currentColor", strokeWidth: 1.4, strokeLinecap: "round", strokeLinejoin: "round" };
+    var GLYPHS = {
+      input: /* @__PURE__ */ React14.createElement(React14.Fragment, null, /* @__PURE__ */ React14.createElement("path", { d: "M1 7.5h7.5", ...STROKE }), /* @__PURE__ */ React14.createElement("path", { d: "M5.5 4.5l3 3-3 3", ...STROKE }), /* @__PURE__ */ React14.createElement("rect", { x: "9.5", y: "3.5", width: "4", height: "8", rx: "1", ...STROKE })),
+      agent: /* @__PURE__ */ React14.createElement(React14.Fragment, null, /* @__PURE__ */ React14.createElement("rect", { x: "2", y: "5.5", width: "11", height: "7", rx: "1.6", ...STROKE }), /* @__PURE__ */ React14.createElement("path", { d: "M7.5 5.5V2.9", ...STROKE }), /* @__PURE__ */ React14.createElement("circle", { cx: "7.5", cy: "2", r: "0.9", ...STROKE }), /* @__PURE__ */ React14.createElement("circle", { cx: "5.3", cy: "9", r: "0.95", fill: "currentColor", stroke: "none" }), /* @__PURE__ */ React14.createElement("circle", { cx: "9.7", cy: "9", r: "0.95", fill: "currentColor", stroke: "none" })),
+      output: /* @__PURE__ */ React14.createElement(React14.Fragment, null, /* @__PURE__ */ React14.createElement("rect", { x: "1.5", y: "3.5", width: "4", height: "8", rx: "1", ...STROKE }), /* @__PURE__ */ React14.createElement("path", { d: "M6.5 7.5H14", ...STROKE }), /* @__PURE__ */ React14.createElement("path", { d: "M11 4.5l3 3-3 3", ...STROKE })),
+      note: /* @__PURE__ */ React14.createElement(React14.Fragment, null, /* @__PURE__ */ React14.createElement("path", { d: "M2.5 2.5h6.5l3.5 3.5v6.5h-10z", ...STROKE }), /* @__PURE__ */ React14.createElement("path", { d: "M9 2.5V6h3.5", ...STROKE }))
+    };
+    function NodeIcon({ op }) {
+      return /* @__PURE__ */ React14.createElement("svg", { viewBox: "0 0 15 15", width: "15", height: "15", "aria-hidden": "true", focusable: "false" }, GLYPHS[op]);
+    }
+    
+    // src/client/canvas/NodeCard.tsx
+    var React15 = __toESM(require("react"), 1);
+    
+    // src/client/canvas/geometry.ts
+    var CARD_W = 178;
+    var HEAD_H = 24;
+    var ROW_H = 15;
+    var PAD = 8;
+    var ZOOM_MIN = 0.35;
+    var ZOOM_MAX = 2.5;
+    var WHEEL_FACTOR = 15e-4;
+    var PORT_HIT_R = 9;
+    var EDGE_HIT_R = 6;
+    var EDGE_DX_MIN = 36;
+    var ORIGIN_ZERO = Object.freeze({ x: 0, y: 0 });
+    function cardHeight(rowCount) {
+      const rows = Math.max(1, Math.floor(rowCount));
+      return HEAD_H + PAD * 0.5 + rows * ROW_H + PAD;
+    }
+    function rowCountOf(node) {
+      return Math.max(1, specOf(node.op).summarize(node).length);
+    }
+    function clampZoom(zoom) {
+      return Math.min(ZOOM_MAX, Math.max(ZOOM_MIN, zoom));
+    }
+    function screenOf(cam, origin, world) {
+      return { x: origin.x + cam.pan.x + world.x * cam.zoom, y: origin.y + cam.pan.y + world.y * cam.zoom };
+    }
+    function worldOf(cam, origin, screen) {
+      return { x: (screen.x - origin.x - cam.pan.x) / cam.zoom, y: (screen.y - origin.y - cam.pan.y) / cam.zoom };
+    }
+    function zoomedCamera(cam, origin, p, wheelDelta) {
+      const before = worldOf(cam, origin, p);
+      const zoom = clampZoom(cam.zoom * (1 - wheelDelta * WHEEL_FACTOR));
+      return { zoom, pan: { x: p.x - origin.x - before.x * zoom, y: p.y - origin.y - before.y * zoom } };
+    }
+    function nodeRect(node, cam, origin, rows = rowCountOf(node)) {
+      const min = screenOf(cam, origin, { x: node.pos[0], y: node.pos[1] });
+      return { x: min.x, y: min.y, w: CARD_W * cam.zoom, h: cardHeight(rows) * cam.zoom };
+    }
+    var PORT_DY = HEAD_H * 0.5 + 8;
+    function placeNodeWorld(cam, origin, screen, rows) {
+      return worldOf(cam, origin, {
+        x: screen.x - CARD_W * cam.zoom / 2,
+        y: screen.y - cardHeight(rows) * cam.zoom / 2
+      });
+    }
+    function hasInputPort(node) {
+      return specOf(node.op).maxInputs !== 0;
+    }
+    function hasOutputPort(node) {
+      return specOf(node.op).hasOutput;
+    }
+    function inputPortPos(node, cam, origin) {
+      const r = nodeRect(node, cam, origin);
+      return { x: r.x, y: r.y + PORT_DY * cam.zoom };
+    }
+    function outputPortPos(node, cam, origin) {
+      const r = nodeRect(node, cam, origin);
+      return { x: r.x + r.w, y: r.y + PORT_DY * cam.zoom };
+    }
+    function bezierControlDx(a, b) {
+      return Math.max(Math.abs(b.x - a.x), EDGE_DX_MIN) * 0.5;
+    }
+    function edgePath(a, b) {
+      const dx = bezierControlDx(a, b);
+      return `M ${a.x} ${a.y} C ${a.x + dx} ${a.y}, ${b.x - dx} ${b.y}, ${b.x} ${b.y}`;
+    }
+    function edgePoints(a, b, segments = 16) {
+      const dx = bezierControlDx(a, b);
+      const c1 = { x: a.x + dx, y: a.y };
+      const c2 = { x: b.x - dx, y: b.y };
+      const points = [];
+      for (let i = 0; i <= segments; i++) {
+        const s = i / segments;
+        const u = 1 - s;
+        points.push({
+          x: u * u * u * a.x + 3 * u * u * s * c1.x + 3 * u * s * s * c2.x + s * s * s * b.x,
+          y: u * u * u * a.y + 3 * u * u * s * c1.y + 3 * u * s * s * c2.y + s * s * s * b.y
+        });
+      }
+      return points;
+    }
+    function distToSegment(p, a, b) {
+      const abx = b.x - a.x;
+      const aby = b.y - a.y;
+      const len2 = abx * abx + aby * aby;
+      const t = len2 <= 0 ? 0 : Math.min(1, Math.max(0, ((p.x - a.x) * abx + (p.y - a.y) * aby) / len2));
+      const dx = p.x - (a.x + abx * t);
+      const dy = p.y - (a.y + aby * t);
+      return Math.sqrt(dx * dx + dy * dy);
+    }
+    function dist(a, b) {
+      return Math.sqrt((a.x - b.x) ** 2 + (a.y - b.y) ** 2);
+    }
+    function pointInRect(p, r) {
+      return p.x >= r.x && p.x <= r.x + r.w && p.y >= r.y && p.y <= r.y + r.h;
+    }
+    function hitNode(nodes, p, cam, origin) {
+      for (let i = nodes.length - 1; i >= 0; i--) {
+        const node = nodes[i];
+        if (node !== void 0 && pointInRect(p, nodeRect(node, cam, origin))) return node.id;
+      }
+      return null;
+    }
+    function hitPort(nodes, p, cam, origin, kind) {
+      for (let i = nodes.length - 1; i >= 0; i--) {
+        const node = nodes[i];
+        if (node === void 0) continue;
+        const has = kind === "in" ? hasInputPort(node) : hasOutputPort(node);
+        if (!has) continue;
+        const at = kind === "in" ? inputPortPos(node, cam, origin) : outputPortPos(node, cam, origin);
+        if (dist(p, at) <= PORT_HIT_R) return { nodeId: node.id, port: kind };
+      }
+      return null;
+    }
+    function hitEdge(edges, nodes, p, cam, origin) {
+      const byId = /* @__PURE__ */ new Map();
+      for (const node of nodes) byId.set(node.id, node);
+      let best = null;
+      let bestDist = EDGE_HIT_R;
+      for (const edge of edges) {
+        const from = byId.get(edge.from);
+        const to = byId.get(edge.to);
+        if (from === void 0 || to === void 0) continue;
+        const points = edgePoints(outputPortPos(from, cam, origin), inputPortPos(to, cam, origin));
+        for (let i = 1; i < points.length; i++) {
+          const d = distToSegment(p, points[i - 1], points[i]);
+          if (best === null ? d <= bestDist : d < bestDist) {
+            bestDist = d;
+            best = edge.id;
+          }
+        }
+      }
+      return best;
+    }
+    
+    // src/client/canvas/NodeCard.tsx
+    var GROUP_VAR = {
+      source: "var(--dsw-alias-state-success-primary)",
+      ai: "var(--dsw-alias-brand-primary)",
+      result: "var(--dsw-alias-state-warn-primary)",
+      aux: "var(--dsw-alias-state-idle-primary)"
+    };
+    var CARD_CSS = `
+    .an-card {
+      --z: 1;
+      --bw: 1;
+      --an-group: var(--dsw-alias-state-idle-primary);
+      position: absolute;
+      box-sizing: border-box;
+      border: calc(var(--bw) * 1px * var(--z)) solid var(--dsw-alias-border-l2);
+      border-radius: calc(var(--dsw-radius-xs) * var(--z));
+      background: var(--dsw-alias-bg-layer-1);
+      color: var(--dsw-alias-label-primary);
+    }
+    .an-card--selected { --bw: 2; border-color: var(--dsw-alias-brand-primary); }
+    .an-card--primary { box-shadow: inset 0 0 0 1px var(--dsw-alias-brand-primary); }
+    .an-card--warn { border-color: var(--dsw-alias-state-warn-primary); }
+    .an-card--selected.an-card--warn { border-color: var(--dsw-alias-brand-primary); }
+    .an-card--ghost { opacity: 0.65; pointer-events: none; }
+    /* Absolutely positioned children and margins are measured from the padding box; pull the bar,
+       head and rows back by the border width so their offsets match the reference's card metrics
+       (bar flush with the edge, icon at x=9, title at x=29, rows at x=10) and do not shift when
+       the border grows on selection. No overflow:hidden \u2014 it would clip the sockets. */
+    .an-card-bar {
+      --pull: calc(var(--bw) * -1px * var(--z));
+      position: absolute;
+      top: var(--pull);
+      bottom: var(--pull);
+      left: var(--pull);
+      width: calc(3px * var(--z));
+      border-radius: calc(var(--dsw-radius-xs) * var(--z)) 0 0 calc(var(--dsw-radius-xs) * var(--z));
+      background: var(--an-group);
+    }
+    .an-card-head {
+      box-sizing: border-box;
+      display: flex;
+      align-items: center;
+      gap: calc(5px * var(--z));
+      height: calc(24px * var(--z));
+      margin: calc(var(--bw) * -1px * var(--z)) 0 0 calc(var(--bw) * -1px * var(--z));
+      padding: 0 calc(8px * var(--z)) 0 calc(9px * var(--z));
+    }
+    .an-card-icon { flex: none; width: calc(15px * var(--z)); height: calc(15px * var(--z)); color: var(--dsw-alias-label-secondary); }
+    .an-card-icon svg { display: block; width: 100%; height: 100%; }
+    .an-card-title {
+      min-width: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      font-size: calc(11.5px * var(--z));
+      line-height: calc(15px * var(--z));
+      font-weight: 500;
+    }
+    .an-card--group-ai .an-card-title { color: var(--an-group); }
+    .an-card-rows {
+      box-sizing: border-box;
+      margin-left: calc(var(--bw) * -1px * var(--z));
+      padding: calc(4px * var(--z)) calc(8px * var(--z)) calc(8px * var(--z)) calc(10px * var(--z));
+    }
+    .an-card-row {
+      height: calc(15px * var(--z));
+      line-height: calc(15px * var(--z));
+      font-size: calc(9.5px * var(--z));
+      color: var(--dsw-alias-label-secondary);
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    /* Sockets: a circle of outer radius 5.7 (r5 + half of the 1.4 stroke, like the reference's
+       centred stroke), centred exactly on the card's border-box edge \u2014 hence the border-width
+       compensation, since absolutely positioned children are placed against the padding box. */
+    .an-card-port {
+      --half: calc(5.7px * var(--z));
+      position: absolute;
+      top: calc(20px * var(--z) - var(--half) - var(--bw) * 1px * var(--z));
+      width: calc(var(--half) * 2);
+      height: calc(var(--half) * 2);
+      box-sizing: border-box;
+      border-radius: 50%;
+      corner-shape: round;
+      background: var(--dsw-alias-bg-layer-1);
+      border: calc(1.4px * var(--z)) solid var(--dsw-alias-border-l2);
+    }
+    .an-card-port-in { left: calc(var(--half) * -1 - var(--bw) * 1px * var(--z)); }
+    .an-card-port-out { right: calc(var(--half) * -1 - var(--bw) * 1px * var(--z)); }
+    .an-card--selected .an-card-port { border-color: var(--dsw-alias-brand-primary); }
+    .an-card--warn .an-card-port { border-color: var(--dsw-alias-state-warn-primary); }
+    .an-card--selected.an-card--warn .an-card-port { border-color: var(--dsw-alias-brand-primary); }
+    /* Input socket under a pulled wire: accent when the drop would connect, error when it would be
+       refused. Compound selectors so they outrank the selected/warn border colours (0,2,0). */
+    .an-card .an-card-port--ok { background: var(--dsw-alias-brand-primary); border-color: var(--dsw-alias-brand-primary); }
+    .an-card .an-card-port--bad { background: var(--dsw-alias-state-error-primary); border-color: var(--dsw-alias-state-error-primary); }
+    
+    /* Run state (docs/01 \xA74.2): border + status dot + badge; the selected ring still wins on width. */
+    .an-card--run-pending { border-color: var(--dsw-alias-border-l2); }
+    .an-card--run-running { border-color: var(--dsw-alias-brand-primary); }
+    .an-card--run-done { border-color: var(--dsw-alias-state-success-primary); }
+    .an-card--run-escalated { border-color: var(--dsw-alias-state-warn-primary); }
+    .an-card--run-waiting { border-color: var(--dsw-alias-state-warn-primary); --bw: 2; }
+    .an-card--run-paused { border-color: var(--dsw-alias-state-idle-primary); }
+    .an-card--run-failed { border-color: var(--dsw-alias-state-error-primary); }
+    .an-card--run-skipped { border-color: var(--dsw-alias-border-l1); opacity: 0.7; }
+    .an-card--run-selected { --bw: 2; border-color: var(--dsw-alias-brand-primary); }
+    .an-card--flash { animation: an-flash 0.3s ease-out; }
+    @keyframes an-flash { 0% { box-shadow: 0 0 0 3px color-mix(in srgb, var(--dsw-alias-brand-primary) 55%, transparent); } 100% { box-shadow: 0 0 0 3px transparent; } }
+    .an-card-dot {
+      position: absolute;
+      top: calc((24px - var(--bw) * 1px) * var(--z));
+      right: calc(8px * var(--z));
+      width: calc(7px * var(--z));
+      height: calc(7px * var(--z));
+      margin-top: calc(-3.5px * var(--z));
+      box-sizing: border-box;
+      border-radius: 50%;
+      corner-shape: round;
+      background: var(--dsw-alias-state-idle-primary);
+    }
+    .an-card--run-running .an-card-dot { background: transparent; border: calc(1.5px * var(--z)) solid var(--dsw-alias-brand-primary); border-top-color: transparent; animation: an-spin 0.9s linear infinite; }
+    .an-card--run-done .an-card-dot { background: var(--dsw-alias-state-success-primary); }
+    .an-card--run-escalated .an-card-dot,
+    .an-card--run-waiting .an-card-dot { background: var(--dsw-alias-state-warn-primary); }
+    .an-card--run-waiting .an-card-dot { animation: an-pulse 1.1s ease-in-out infinite; }
+    .an-card--run-failed .an-card-dot { background: var(--dsw-alias-state-error-primary); }
+    .an-card--run-paused .an-card-dot { background: var(--dsw-alias-state-idle-primary); }
+    @keyframes an-spin { to { transform: rotate(360deg); } }
+    @keyframes an-pulse { 50% { opacity: 0.35; } }
+    .an-card-badge {
+      position: absolute;
+      top: calc((-1px - var(--bw) * 1px) * var(--z));
+      right: calc(20px * var(--z));
+      padding: calc(1px * var(--z)) calc(4px * var(--z));
+      border-radius: calc(var(--dsw-radius-xs) * var(--z));
+      background: var(--dsw-alias-bg-layer-2);
+      color: var(--dsw-alias-label-primary);
+      font-size: calc(9px * var(--z));
+      line-height: calc(12px * var(--z));
+      white-space: nowrap;
+    }
+    .an-card-badge--escalated,
+    .an-card-badge--waiting { color: var(--dsw-alias-state-warn-primary); }
+    .an-card-badge--failed { color: var(--dsw-alias-state-error-primary); }
+    .an-card-badge--paused,
+    .an-card-badge--skipped { color: var(--dsw-alias-label-secondary); }
+    @media (prefers-reduced-motion: reduce) {
+      .an-card--run-running .an-card-dot,
+      .an-card--run-waiting .an-card-dot { animation: none; }
+      .an-card--run-running .an-card-dot { border-top-color: var(--dsw-alias-brand-primary); }
+    }
+    `;
+    var NodeCard = React15.memo(function NodeCard2({ node, pan, zoom, selected, primary = false, upstreamCount, ghost = false, hot, opLabel, run, flash = false }) {
+      const spec = specOf(node.op);
+      const catalogRows = spec.summarize(node, upstreamCount);
+      const rows = run !== void 0 && run.state === "running" && run.rows.length > 0 ? run.rows : catalogRows;
+      const rect = nodeRect(node, { pan, zoom }, ORIGIN_ZERO, rows.length);
+      const runState = run?.state ?? null;
+      const warn = spec.minInputs > upstreamCount && runState === null;
+      const customTitle = node.title.trim();
+      const title = customTitle === "" || customTitle === spec.label ? opLabel ?? spec.label : customTitle;
+      const className = [
+        "an-card",
+        `an-card--op-${node.op}`,
+        `an-card--group-${spec.group}`,
+        selected ? "an-card--selected" : "",
+        selected && primary ? "an-card--primary" : "",
+        warn && !selected ? "an-card--warn" : "",
+        ghost ? "an-card--ghost" : "",
+        runState === null ? "" : `an-card--run-${runState}`,
+        runState !== null && selected ? "an-card--run-selected" : "",
+        flash ? "an-card--flash" : ""
+      ].filter(Boolean).join(" ");
+      const style = {
+        left: rect.x,
+        top: rect.y,
+        width: rect.w,
+        height: rect.h,
+        "--z": zoom,
+        "--an-group": GROUP_VAR[spec.group]
+      };
+      return /* @__PURE__ */ React15.createElement(
+        "div",
+        {
+          className,
+          style,
+          "data-ai-node-card": ghost ? "ghost" : node.id,
+          "data-ai-node-op": node.op,
+          "data-ai-node-run": runState ?? void 0,
+          "aria-hidden": ghost ? true : void 0
+        },
+        /* @__PURE__ */ React15.createElement("span", { className: "an-card-bar" }),
+        /* @__PURE__ */ React15.createElement("div", { className: "an-card-head" }, /* @__PURE__ */ React15.createElement("span", { className: "an-card-icon" }, /* @__PURE__ */ React15.createElement(NodeIcon, { op: node.op })), /* @__PURE__ */ React15.createElement("span", { className: "an-card-title" }, title)),
+        /* @__PURE__ */ React15.createElement("div", { className: "an-card-rows" }, rows.map((row, index) => /* @__PURE__ */ React15.createElement("div", { key: index, className: "an-card-row" }, row))),
+        hasInputPort(node) ? /* @__PURE__ */ React15.createElement("span", { className: hot === void 0 ? "an-card-port an-card-port-in" : `an-card-port an-card-port-in an-card-port--${hot}`, "data-ai-node-port": "in" }) : null,
+        hasOutputPort(node) ? /* @__PURE__ */ React15.createElement("span", { className: "an-card-port an-card-port-out", "data-ai-node-port": "out" }) : null,
+        runState === null ? null : /* @__PURE__ */ React15.createElement("span", { className: "an-card-dot", "aria-hidden": "true" }),
+        run?.badge === null || run?.badge === void 0 ? null : /* @__PURE__ */ React15.createElement("span", { className: `an-card-badge an-card-badge--${run.badge.kind}`, "data-ai-node-badge": run.badge.kind }, run.badgeLabel)
+      );
+    });
+    
+    // src/client/panels/Palette.tsx
+    var PALETTE_CSS = `
+    .an-palette {
+      box-sizing: border-box;
+      flex: none;
+      width: 200px;
+      min-height: 0;
+      overflow: auto;
+      padding: 8px;
+      border-right: 1px solid var(--dsw-alias-border-l1);
+      background: var(--dsw-alias-bg-layer-1);
+    }
+    .an-panel-title {
+      margin: 0 0 6px;
+      color: var(--dsw-alias-label-secondary);
+      font: var(--dsw-font-xxs-12);
+      font-weight: 500;
+      text-transform: uppercase;
+      letter-spacing: 0.02em;
+    }
+    .an-palette-item {
+      box-sizing: border-box;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      width: 100%;
+      min-height: 40px;
+      margin: 0 0 4px;
+      padding: 4px 6px;
+      border: 1px solid transparent;
+      border-radius: var(--dsw-radius-xs);
+      background: transparent;
+      color: var(--dsw-alias-label-primary);
+      font: var(--dsw-font-xs-13);
+      text-align: left;
+      cursor: pointer;
+    }
+    .an-palette-item:hover:not(:disabled),
+    .an-palette-item:focus-visible { background: var(--dsw-alias-bg-layer-2); }
+    .an-palette-item:focus-visible { outline: var(--dsw-focus-ring-width) solid var(--dsw-alias-brand-primary); outline-offset: 1px; }
+    .an-palette-item--active { border-color: var(--dsw-alias-brand-primary); background: var(--dsw-alias-bg-layer-2); }
+    .an-palette-icon { flex: none; width: 15px; height: 15px; color: var(--an-group); }
+    .an-palette-icon svg { display: block; width: 100%; height: 100%; }
+    .an-palette-text { display: flex; flex-direction: column; min-width: 0; }
+    .an-palette-name { color: var(--dsw-alias-label-primary); font: var(--dsw-font-xs-13); line-height: 18px; }
+    .an-palette-desc {
+      color: var(--dsw-alias-label-secondary);
+      font: var(--dsw-font-xxs-12);
+      line-height: 16px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    `;
+    var NAME_KEYS = {
+      input: "op.input",
+      agent: "op.agent",
+      output: "op.output",
+      note: "op.note"
+    };
+    var DESC_KEYS = {
+      input: "palette.desc.input",
+      agent: "palette.desc.agent",
+      output: "palette.desc.output",
+      note: "palette.desc.note"
+    };
+    function Palette({ pendingOp, onPick, t }) {
+      return /* @__PURE__ */ React16.createElement(React16.Fragment, null, /* @__PURE__ */ React16.createElement(Style, { css: PALETTE_CSS }), /* @__PURE__ */ React16.createElement("aside", { className: "an-palette", "aria-label": t("palette.title") }, /* @__PURE__ */ React16.createElement("div", { className: "an-panel-title" }, t("palette.title")), NODE_OPS.map((op) => {
+        const active = pendingOp === op;
+        return /* @__PURE__ */ React16.createElement(
+          "button",
+          {
+            key: op,
+            type: "button",
+            className: active ? "an-palette-item an-palette-item--active" : "an-palette-item",
+            style: { "--an-group": GROUP_VAR[specOf(op).group] },
+            "aria-pressed": active,
+            "data-ai-node-palette": op,
+            onClick: () => onPick(op)
+          },
+          /* @__PURE__ */ React16.createElement("span", { className: "an-palette-icon" }, /* @__PURE__ */ React16.createElement(NodeIcon, { op })),
+          /* @__PURE__ */ React16.createElement("span", { className: "an-palette-text" }, /* @__PURE__ */ React16.createElement("span", { className: "an-palette-name" }, t(NAME_KEYS[op])), /* @__PURE__ */ React16.createElement("span", { className: "an-palette-desc" }, t(DESC_KEYS[op])))
+        );
+      })));
+    }
+    
+    // src/client/panels/PropertyPanel.tsx
+    var React25 = __toESM(require("react"), 1);
+    
+    // src/client/panels/EdgePanel.tsx
+    var React17 = __toESM(require("react"), 1);
+    function EdgePanel({ graph, edge, onDelete, t }) {
+      const from = graph.nodes.find((node) => node.id === edge.from);
+      const to = graph.nodes.find((node) => node.id === edge.to);
+      return /* @__PURE__ */ React17.createElement(React17.Fragment, null, /* @__PURE__ */ React17.createElement(Style, { css: AN_CSS }), /* @__PURE__ */ React17.createElement("div", { className: "an-props-section" }, t("props.edge.title")), /* @__PURE__ */ React17.createElement("div", { className: "an-edge-route" }, /* @__PURE__ */ React17.createElement("span", null, from?.title ?? edge.from), /* @__PURE__ */ React17.createElement("span", { className: "an-route-arrow", "aria-hidden": "true" }, "\u2192"), /* @__PURE__ */ React17.createElement("span", null, to?.title ?? edge.to)), /* @__PURE__ */ React17.createElement("p", { className: "an-field-hint" }, t("props.edge.desc", { ref: `{{${edge.from}}}` })), /* @__PURE__ */ React17.createElement(Button, { className: "an-btn--danger", onClick: () => onDelete(edge.id) }, t("props.edge.delete")));
+    }
+    
+    // src/client/panels/NodePanel.tsx
+    var React21 = __toESM(require("react"), 1);
+    
+    // src/client/panels/AgentNodeForm.tsx
+    var React19 = __toESM(require("react"), 1);
+    
+    // src/client/panels/RefMenu.tsx
+    var React18 = __toESM(require("react"), 1);
+    function RefMenu({ upstream, onPick, t }) {
+      const [open, setOpen] = React18.useState(false);
+      const rootRef = React18.useRef(null);
+      React18.useEffect(() => {
+        if (!open) return void 0;
+        const onDown = (event) => {
+          if (rootRef.current !== null && event.target instanceof Node && rootRef.current.contains(event.target)) return;
+          setOpen(false);
+        };
+        const onKey = (event) => {
+          if (event.key === "Escape") setOpen(false);
+        };
+        window.addEventListener("pointerdown", onDown);
+        window.addEventListener("keydown", onKey);
+        return () => {
+          window.removeEventListener("pointerdown", onDown);
+          window.removeEventListener("keydown", onKey);
+        };
+      }, [open]);
+      if (upstream.length === 0) return /* @__PURE__ */ React18.createElement("span", { className: "an-field-hint" }, t("props.agent.noUpstream"));
+      return /* @__PURE__ */ React18.createElement("span", { ref: rootRef, style: { position: "relative", display: "inline-flex" } }, /* @__PURE__ */ React18.createElement(
+        "button",
+        {
+          type: "button",
+          className: "an-btn an-btn--ghost",
+          "aria-haspopup": "menu",
+          "aria-expanded": open,
+          "aria-label": t("props.agent.insertRef"),
+          onClick: () => setOpen((current) => !current)
+        },
+        t("props.agent.insertRef"),
+        " \u25BE"
+      ), open ? /* @__PURE__ */ React18.createElement("ul", { className: "an-pop", role: "menu" }, upstream.map((node) => /* @__PURE__ */ React18.createElement("li", { key: node.id, role: "none" }, /* @__PURE__ */ React18.createElement(
+        "button",
+        {
+          type: "button",
+          role: "menuitem",
+          className: "an-pop-item",
+          onClick: () => {
+            setOpen(false);
+            onPick(node.id);
+          }
+        },
+        /* @__PURE__ */ React18.createElement("code", null, `{{${node.id}}}`),
+        " ",
+        node.title
+      )))) : null);
+    }
+    
+    // src/client/panels/AgentNodeForm.tsx
+    function AgentNodeForm({ node, graph, onArgs, models, presets, t }) {
+      const args = node.args;
+      const upstream = upstreamNodes(graph, node.id);
+      const taskRef = React19.useRef(null);
+      const caretAfter = React19.useRef(null);
+      React19.useLayoutEffect(() => {
+        const caret = caretAfter.current;
+        if (caret === null || taskRef.current === null) return;
+        caretAfter.current = null;
+        taskRef.current.focus();
+        taskRef.current.setSelectionRange(caret, caret);
+      });
+      const insertRef = (nodeId) => {
+        const el = taskRef.current;
+        const start = el?.selectionStart ?? args.task.length;
+        const end = el?.selectionEnd ?? start;
+        const next = insertAtCursor(args.task, refToken(nodeId), start, end);
+        caretAfter.current = next.caret;
+        onArgs((current) => ({ ...current, task: next.text }));
+      };
+      const inherit = { id: "", label: t("props.agent.modelInherit") };
+      return /* @__PURE__ */ React19.createElement(React19.Fragment, null, /* @__PURE__ */ React19.createElement(Field, { label: t("props.agent.role") }, /* @__PURE__ */ React19.createElement(Textarea, { ariaLabel: t("props.agent.role"), rows: 2, value: args.role, placeholder: t("props.agent.rolePlaceholder"), onChange: (role) => onArgs((current) => ({ ...current, role })) })), /* @__PURE__ */ React19.createElement(
+        Field,
+        {
+          label: t("props.agent.task"),
+          trailing: /* @__PURE__ */ React19.createElement(RefMenu, { upstream, onPick: insertRef, t }),
+          hint: t("props.agent.refHint", { ref: "{{nX}}" })
+        },
+        /* @__PURE__ */ React19.createElement(
+          Textarea,
+          {
+            ariaLabel: t("props.agent.task"),
+            rows: 6,
+            textareaRef: taskRef,
+            value: args.task,
+            placeholder: t("props.agent.taskPlaceholder"),
+            onChange: (task) => onArgs((current) => ({ ...current, task }))
+          }
+        )
+      ), models.status === "ready" && models.options.length > 0 ? /* @__PURE__ */ React19.createElement(Field, { label: t("props.agent.model") }, /* @__PURE__ */ React19.createElement(Select, { ariaLabel: t("props.agent.model"), value: args.model, options: [inherit, ...models.options], onChange: (model) => onArgs((current) => ({ ...current, model })) })) : /* @__PURE__ */ React19.createElement(Field, { label: t("props.agent.model"), hint: models.status === "error" ? t("props.agent.modelFallback") : void 0 }, /* @__PURE__ */ React19.createElement(TextInput, { ariaLabel: t("props.agent.model"), value: args.model, placeholder: t("props.agent.modelInherit"), mono: true, onChange: (model) => onArgs((current) => ({ ...current, model })) })), presets.status === "ready" && presets.options.length > 0 ? /* @__PURE__ */ React19.createElement(Field, { label: t("props.agent.preset"), hint: t("props.agent.presetHint") }, /* @__PURE__ */ React19.createElement(
+        Select,
+        {
+          ariaLabel: t("props.agent.preset"),
+          value: args.preset,
+          options: [{ id: "", label: t("props.agent.presetInherit") }, ...presets.options],
+          onChange: (preset) => onArgs((current) => ({ ...current, preset }))
+        }
+      )) : null, /* @__PURE__ */ React19.createElement("div", { className: "an-props-section" }, t("props.agent.budget")), /* @__PURE__ */ React19.createElement("div", { className: "an-row" }, /* @__PURE__ */ React19.createElement(Field, { label: t("props.agent.maxSteps") }, /* @__PURE__ */ React19.createElement(NumberInput, { ariaLabel: t("props.agent.maxSteps"), value: args.budget.maxSteps, onCommit: (maxSteps) => onArgs((current) => ({ ...current, budget: { ...current.budget, maxSteps } })) })), /* @__PURE__ */ React19.createElement(Field, { label: t("props.agent.maxTokens") }, /* @__PURE__ */ React19.createElement(NumberInput, { ariaLabel: t("props.agent.maxTokens"), value: args.budget.maxTokens, onCommit: (maxTokens) => onArgs((current) => ({ ...current, budget: { ...current.budget, maxTokens } })) })), /* @__PURE__ */ React19.createElement(Field, { label: t("props.agent.timeoutMinutes") }, /* @__PURE__ */ React19.createElement(NumberInput, { ariaLabel: t("props.agent.timeoutMinutes"), value: msToMinutes(args.budget.timeoutMs), onCommit: (minutes) => onArgs((current) => ({ ...current, budget: { ...current.budget, timeoutMs: minutesToMs(minutes) } })) }))), /* @__PURE__ */ React19.createElement(Field, { label: t("props.agent.parallel") }, /* @__PURE__ */ React19.createElement(Tooltip, { text: t("props.agent.parallelHint") }, /* @__PURE__ */ React19.createElement(Switch, { label: t("props.agent.parallelSafe"), checked: args.parallelSafe, onChange: (parallelSafe) => onArgs((current) => ({ ...current, parallelSafe })) }))), /* @__PURE__ */ React19.createElement("details", { className: "an-props-section an-props-supervisor", "data-ai-node-supervisor-config": node.id }, /* @__PURE__ */ React19.createElement("summary", null, t("props.supervisor.section")), /* @__PURE__ */ React19.createElement(Field, { label: t("props.supervisor.model"), hint: t("props.supervisor.modelHint") }, models.status === "ready" && models.options.length > 0 ? /* @__PURE__ */ React19.createElement(
+        Select,
+        {
+          ariaLabel: t("props.supervisor.model"),
+          value: args.supervisor.model,
+          options: [{ id: "", label: t("props.supervisor.modelChain") }, ...models.options],
+          onChange: (model) => onArgs((current) => ({ ...current, supervisor: { ...current.supervisor, model } }))
+        }
+      ) : /* @__PURE__ */ React19.createElement(TextInput, { ariaLabel: t("props.supervisor.model"), value: args.supervisor.model, placeholder: t("props.supervisor.modelChain"), mono: true, onChange: (model) => onArgs((current) => ({ ...current, supervisor: { ...current.supervisor, model } })) })), /* @__PURE__ */ React19.createElement(Field, { label: t("props.supervisor.notes"), hint: t("props.supervisor.notesHint") }, /* @__PURE__ */ React19.createElement(
+        Textarea,
+        {
+          ariaLabel: t("props.supervisor.notes"),
+          rows: 4,
+          value: args.supervisor.notes,
+          placeholder: t("props.supervisor.notesPlaceholder"),
+          onChange: (notes) => onArgs((current) => ({ ...current, supervisor: { ...current.supervisor, notes } }))
+        }
+      ))));
+    }
+    
+    // src/client/panels/NodeForms.tsx
+    var React20 = __toESM(require("react"), 1);
+    function InputNodeForm({ node, onArgs, t }) {
+      const args = node.args;
+      return /* @__PURE__ */ React20.createElement(React20.Fragment, null, /* @__PURE__ */ React20.createElement(Field, { label: t("props.input.placeholder"), hint: t("props.input.placeholderHint") }, /* @__PURE__ */ React20.createElement(TextInput, { ariaLabel: t("props.input.placeholder"), value: args.placeholder, onChange: (placeholder) => onArgs((current) => ({ ...current, placeholder })) })), /* @__PURE__ */ React20.createElement(Field, { label: t("props.input.value"), hint: t("props.input.valueHint") }, /* @__PURE__ */ React20.createElement(Textarea, { ariaLabel: t("props.input.value"), rows: 3, value: args.value, onChange: (value) => onArgs((current) => ({ ...current, value })) })));
+    }
+    function OutputNodeForm({ node, graph, onArgs, t }) {
+      const args = node.args;
+      const upstream = upstreamNodes(graph, node.id);
+      const templateRef = React20.useRef(null);
+      const caretAfter = React20.useRef(null);
+      React20.useLayoutEffect(() => {
+        const caret = caretAfter.current;
+        if (caret === null || templateRef.current === null) return;
+        caretAfter.current = null;
+        templateRef.current.focus();
+        templateRef.current.setSelectionRange(caret, caret);
+      });
+      const insertRef = (nodeId) => {
+        const el = templateRef.current;
+        const start = el?.selectionStart ?? args.template.length;
+        const end = el?.selectionEnd ?? start;
+        const next = insertAtCursor(args.template, refToken(nodeId), start, end);
+        caretAfter.current = next.caret;
+        onArgs((current) => ({ ...current, template: next.text }));
+      };
+      return /* @__PURE__ */ React20.createElement(
+        Field,
+        {
+          label: t("props.output.template"),
+          trailing: /* @__PURE__ */ React20.createElement(RefMenu, { upstream, onPick: insertRef, t }),
+          hint: `${t("props.output.templateHint")} ${t("props.agent.refHint", { ref: "{{nX}}" })}`
+        },
+        /* @__PURE__ */ React20.createElement(
+          Textarea,
+          {
+            ariaLabel: t("props.output.template"),
+            rows: 6,
+            textareaRef: templateRef,
+            value: args.template,
+            placeholder: t("props.output.templatePlaceholder"),
+            onChange: (template) => onArgs((current) => ({ ...current, template }))
+          }
+        )
+      );
+    }
+    function NoteNodeForm({ node, onArgs, t }) {
+      const args = node.args;
+      return /* @__PURE__ */ React20.createElement(Field, { label: t("props.note.text"), hint: t("props.note.textHint") }, /* @__PURE__ */ React20.createElement(Textarea, { ariaLabel: t("props.note.text"), rows: 6, value: args.text, onChange: (text) => onArgs((current) => ({ ...current, text })) }));
+    }
+    
+    // src/client/panels/NodePanel.tsx
+    var ISSUE_CODES = ["ORPHAN_AGENT", "BAD_REF", "EMPTY_TASK", "EMPTY_ROLE", "UNREACHABLE_OUTPUT"];
+    function NodePanel({ graph, node, models, presets, onPatchNode, onPatchArgs, titleInputRef, t }) {
+      const spec = specOf(node.op);
+      const issues = nodeIssues(graph, node.id);
+      const nodeId = node.id;
+      const onArgs = React21.useCallback(
+        (updater) => onPatchArgs(nodeId, (live) => updater(live.args)),
+        [nodeId, onPatchArgs]
+      );
+      return /* @__PURE__ */ React21.createElement(React21.Fragment, null, /* @__PURE__ */ React21.createElement(Style, { css: AN_CSS }), /* @__PURE__ */ React21.createElement("div", { className: "an-props-head" }, /* @__PURE__ */ React21.createElement("span", { className: "an-props-icon" }, /* @__PURE__ */ React21.createElement(NodeIcon, { op: node.op })), /* @__PURE__ */ React21.createElement(Field, { label: t("props.title") }, /* @__PURE__ */ React21.createElement(TextInput, { ariaLabel: t("props.title"), value: node.title, placeholder: spec.label, inputRef: titleInputRef, onChange: (title) => onPatchNode(node.id, { title }) }))), node.op === "agent" ? /* @__PURE__ */ React21.createElement(AgentNodeForm, { node, graph, onArgs, models, presets, t }) : null, node.op === "input" ? /* @__PURE__ */ React21.createElement(InputNodeForm, { node, graph, onArgs, t }) : null, node.op === "output" ? /* @__PURE__ */ React21.createElement(OutputNodeForm, { node, graph, onArgs, t }) : null, node.op === "note" ? /* @__PURE__ */ React21.createElement(NoteNodeForm, { node, graph, onArgs, t }) : null, issues.length === 0 ? null : /* @__PURE__ */ React21.createElement(React21.Fragment, null, /* @__PURE__ */ React21.createElement("div", { className: "an-props-section" }, t("props.issues", { count: issues.length })), /* @__PURE__ */ React21.createElement("ul", { className: "an-issues" }, issues.map((issue, index) => /* @__PURE__ */ React21.createElement("li", { key: index }, ISSUE_CODES.includes(issue.code) ? t(`issue.${issue.code}`) : issue.message)))));
+    }
+    
+    // src/client/panels/ResultPanel.tsx
+    var React22 = __toESM(require("react"), 1);
+    function describeNodeError(error, t) {
+      const [head, ...rest] = error.split(": ");
+      const detail = rest.join(": ");
+      const key = `run.error.code.${head}`;
+      const label = t(key);
+      const known = label !== `??${key}??` && label !== key;
+      if (!known) return error;
+      return detail === "" ? label : `${label}\uFF1A${detail}`;
+    }
+    function describeWarning(warning, t) {
+      if (warning === void 0) return "";
+      if (warning === "NO_SUBMIT") return t("run.warning.noSubmit");
+      if (warning.startsWith("MISSING_REF:")) return t("run.warning.missingRef", { refs: warning.slice("MISSING_REF:".length).split(",").join(", ") });
+      return warning;
+    }
+    function EscalationLine({ record, onOpenSession, t }) {
+      const kind = record.decision === void 0 ? record.layer >= 0 ? "pending" : "pending" : record.decision.action;
+      const label = t(`escalation.action.${kind}`);
+      const detail = record.decision === void 0 ? record.reason : record.decision.action === "guide" ? record.decision.guidance : record.decision.action === "answer" ? record.decision.answer : record.decision.action === "reassign" ? [record.decision.role, record.decision.task, record.decision.model].filter(Boolean).join(" \xB7 ") : record.decision.reason;
+      return /* @__PURE__ */ React22.createElement("div", { className: "an-esc", "data-ai-node-escalation": record.layer }, /* @__PURE__ */ React22.createElement("span", { className: "an-esc-layer" }, t("escalation.layer", { layer: record.layer })), /* @__PURE__ */ React22.createElement("span", { className: `an-esc-action an-esc-action--${kind}` }, label), kind === "give_up" || kind === "answer" || kind === "guide" ? /* @__PURE__ */ React22.createElement("span", { className: "an-esc-detail" }, detail) : null, record.supervisorSessionId !== void 0 && onOpenSession !== void 0 ? /* @__PURE__ */ React22.createElement("button", { type: "button", className: "an-btn an-btn--ghost an-esc-open", "data-ai-node-open-supervisor": record.supervisorSessionId, onClick: () => onOpenSession(record.supervisorSessionId) }, t("escalation.openSupervisor")) : null);
+    }
+    function NodeResult({ node, state, onOpenChild, onOpenSession, t }) {
+      const [open, setOpen] = React22.useState(false);
+      const problem = state.error !== void 0 ? describeNodeError(state.error, t) : describeWarning(state.warning, t);
+      const title = node.title.trim() || t(`op.${node.op}`);
+      const hasChild = state.childSessionId !== void 0 && onOpenChild !== void 0;
+      return /* @__PURE__ */ React22.createElement("div", { className: "an-result-node", "data-ai-node-result": node.id, "data-ai-node-result-status": state.status }, /* @__PURE__ */ React22.createElement("button", { type: "button", className: "an-result-toggle", "aria-expanded": open, onClick: () => setOpen((current) => !current) }, /* @__PURE__ */ React22.createElement("span", { className: `an-result-dot an-result-dot--${state.status}`, "aria-hidden": "true" }), /* @__PURE__ */ React22.createElement("span", { className: "an-result-title" }, title), state.escalations.length > 0 ? /* @__PURE__ */ React22.createElement("span", { className: "an-esc-count" }, t("escalation.count", { count: state.escalations.length })) : null, problem === "" ? null : /* @__PURE__ */ React22.createElement("span", { className: `an-result-problem ${state.error === void 0 ? "an-result-problem--warn" : "an-result-problem--error"}` }, problem)), hasChild ? /* @__PURE__ */ React22.createElement("button", { type: "button", className: "an-btn an-btn--ghost an-result-open", "data-ai-node-open-child": node.id, onClick: () => onOpenChild?.(node.id) }, t("openChild.label")) : null, open ? /* @__PURE__ */ React22.createElement(React22.Fragment, null, state.escalations.length > 0 ? /* @__PURE__ */ React22.createElement("div", { className: "an-esc-list", "data-ai-node-escalations": node.id }, state.escalations.map((record) => /* @__PURE__ */ React22.createElement(EscalationLine, { key: `${record.layer}:${record.at}`, record, onOpenSession, t }))) : null, state.budgetUsage !== void 0 ? /* @__PURE__ */ React22.createElement("div", { className: "an-budget", "data-ai-node-budget": node.id }, t("result.budget", { steps: state.budgetUsage.steps, elapsed: formatDuration(state.budgetUsage.elapsedMs) ?? "0:00" })) : null, /* @__PURE__ */ React22.createElement("pre", { className: "an-result-output", "data-ai-node-result-output": node.id }, state.output ?? "")) : null);
+    }
+    function ResultPanel({ graph, run, onOpenChild, onOpenSession, t }) {
+      const elapsed = formatDuration((run.endedAt ?? Date.now()) - run.startedAt);
+      const statusLabel = t(`run.status.${run.status}`);
+      const runError = run.error === void 0 ? "" : run.error.includes("@") ? describeNodeError(run.error.slice(0, run.error.indexOf("@")), t) : describeNodeError(run.error, t);
+      return /* @__PURE__ */ React22.createElement(React22.Fragment, null, /* @__PURE__ */ React22.createElement(Style, { css: RESULT_CSS }), /* @__PURE__ */ React22.createElement(Style, { css: AN_CSS }), /* @__PURE__ */ React22.createElement("section", { className: "an-result", "data-ai-node-result-panel": "", "data-ai-node-run-status": run.status, "aria-label": t("run.result.title") }, /* @__PURE__ */ React22.createElement("div", { className: "an-result-head" }, /* @__PURE__ */ React22.createElement("span", { className: `an-result-status an-result-status--${run.status}` }, statusLabel), elapsed === void 0 ? null : /* @__PURE__ */ React22.createElement("span", { className: "an-result-elapsed" }, elapsed)), runError === "" ? null : /* @__PURE__ */ React22.createElement("div", { className: "an-result-problem an-result-problem--error an-result-run-error", role: "alert" }, runError), resultNodes(run).map((node) => {
+        const state = run.nodes[node.id];
+        if (state === void 0) return null;
+        return /* @__PURE__ */ React22.createElement(NodeResult, { key: node.id, node, state, onOpenChild, onOpenSession, t });
+      })));
+    }
+    var RESULT_CSS = `
+    .an-result { margin: 0 0 12px; padding: 8px; border: 1px solid var(--dsw-alias-border-l1); border-radius: var(--dsw-radius-xs); background: var(--dsw-alias-bg-layer-2); }
+    .an-result-node { position: relative; border-top: 1px solid var(--dsw-alias-border-l1); }
+    .an-result-open { position: absolute; top: 3px; right: 0; padding: 1px 6px; font: var(--dsw-font-xxs-12); }
+    .an-result-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 0 0 6px; font: var(--dsw-font-xxs-strong-12); }
+    .an-result-status { color: var(--dsw-alias-label-primary); }
+    .an-result-status--done { color: var(--dsw-alias-state-success-primary); }
+    .an-result-status--failed { color: var(--dsw-alias-state-error-primary); }
+    .an-result-status--running, .an-result-status--paused { color: var(--dsw-alias-brand-primary); }
+    .an-result-elapsed { color: var(--dsw-alias-label-secondary); font-weight: 400; }
+    .an-result-node { border-top: 1px solid var(--dsw-alias-border-l1); }
+    .an-result-toggle { display: flex; align-items: center; gap: 6px; width: 100%; padding: 5px 2px; border: 0; background: none; color: var(--dsw-alias-label-primary); font: var(--dsw-font-xs-13); text-align: left; cursor: pointer; }
+    .an-result-toggle:focus-visible { outline: var(--dsw-focus-ring-width) solid var(--dsw-alias-brand-primary); outline-offset: 1px; }
+    .an-result-dot { flex: none; width: 7px; height: 7px; border-radius: 50%; corner-shape: round; background: var(--dsw-alias-state-idle-primary); }
+    .an-result-dot--done { background: var(--dsw-alias-state-success-primary); }
+    .an-result-dot--failed { background: var(--dsw-alias-state-error-primary); }
+    .an-result-dot--running { background: var(--dsw-alias-brand-primary); }
+    .an-result-dot--skipped, .an-result-dot--paused { background: var(--dsw-alias-state-idle-primary); }
+    .an-result-title { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .an-result-problem { flex: 1 2 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: var(--dsw-font-xxs-12); }
+    .an-result-problem--error { color: var(--dsw-alias-state-error-primary); }
+    .an-result-problem--warn { color: var(--dsw-alias-state-warn-primary); }
+    .an-result-output { margin: 0 0 6px; padding: 6px; max-height: 260px; overflow: auto; border: 1px solid var(--dsw-alias-border-l1); border-radius: var(--dsw-radius-xs); background: var(--dsw-alias-bg-layer-1); color: var(--dsw-alias-label-primary); font: var(--dsw-font-xxs-12); line-height: 16px; white-space: pre-wrap; word-break: break-word; }
+    .an-esc-count { flex: none; padding: 0 5px; border-radius: var(--dsw-radius-xs); background: var(--dsw-alias-bg-layer-3); color: var(--dsw-alias-label-secondary); font: var(--dsw-font-xxs-12); }
+    .an-esc-list { display: flex; flex-direction: column; gap: 3px; margin: 0 0 6px; padding: 6px; border: 1px dashed var(--dsw-alias-border-l1); border-radius: var(--dsw-radius-xs); }
+    .an-esc { display: flex; align-items: flex-start; gap: 6px; font: var(--dsw-font-xxs-12); line-height: 16px; }
+    .an-esc-layer { flex: none; padding: 0 5px; border-radius: var(--dsw-radius-xs); background: var(--dsw-alias-bg-layer-3); color: var(--dsw-alias-label-secondary); }
+    .an-esc-action { flex: none; font-weight: 500; color: var(--dsw-alias-label-primary); }
+    .an-esc-action--give_up { color: var(--dsw-alias-state-warn-primary); }
+    .an-esc-action--answer { color: var(--dsw-alias-state-success-primary); }
+    .an-esc-action--reassign { color: var(--dsw-alias-brand-primary); }
+    .an-esc-action--pending { color: var(--dsw-alias-label-secondary); }
+    .an-esc-detail { flex: 1 1 auto; min-width: 0; max-height: 48px; overflow: hidden; color: var(--dsw-alias-label-secondary); white-space: pre-wrap; word-break: break-word; }
+    .an-esc-open { flex: none; padding: 0 6px; font: var(--dsw-font-xxs-12); }
+    .an-budget { margin: 0 0 6px; color: var(--dsw-alias-label-secondary); font: var(--dsw-font-xxs-12); }
+    `;
+    
+    // src/client/panels/useModelOptions.ts
+    var React23 = __toESM(require("react"), 1);
+    function useModelOptions(remote) {
+      const [state, setState] = React23.useState({ status: "loading", options: [], error: null });
+      React23.useEffect(() => {
+        const session = remote?.session;
+        if (session === void 0 || typeof session.modelCatalog !== "function") {
+          setState({ status: "error", options: [], error: "ctx.remote.session is unavailable" });
+          return void 0;
+        }
+        let cancelled = false;
+        setState({ status: "loading", options: [], error: null });
+        void (async () => {
+          try {
+            const response = await session.modelCatalog();
+            if (cancelled) return;
+            if (!response.ok) {
+              setState({ status: "error", options: [], error: `${response.error.code}: ${response.error.message}` });
+              return;
+            }
+            setState({ status: "ready", options: modelOptions(response.value), error: null });
+          } catch (error) {
+            if (cancelled) return;
+            setState({ status: "error", options: [], error: error instanceof Error ? error.message : String(error) });
+          }
+        })();
+        return () => {
+          cancelled = true;
+        };
+      }, [remote]);
+      return state;
+    }
+    
+    // src/client/panels/usePresetOptions.ts
+    var React24 = __toESM(require("react"), 1);
+    function usePresetOptions(remote) {
+      const [state, setState] = React24.useState({ status: "loading", options: [], error: null });
+      React24.useEffect(() => {
+        const load = (agentPresets) => {
+          let cancelled = false;
+          setState({ status: "loading", options: [], error: null });
+          void (async () => {
+            try {
+              const response = await agentPresets.list();
+              if (cancelled) return;
+              if (!response.ok) {
+                setState({ status: "error", options: [], error: `${response.error.code}: ${response.error.message}` });
+                return;
+              }
+              setState({ status: "ready", options: presetOptions(response.value), error: null });
+            } catch (error) {
+              if (cancelled) return;
+              setState({ status: "error", options: [], error: error instanceof Error ? error.message : String(error) });
+            }
+          })();
+          return () => {
+            cancelled = true;
+          };
+        };
+        const ready = remote?.agentPresets;
+        if (ready !== void 0) return load(ready);
+        const subscribe = remote?.onPresetsReady;
+        if (remote === void 0 || subscribe === void 0) {
+          setState({ status: "unavailable", options: [], error: null });
+          return void 0;
+        }
+        setState({ status: "loading", options: [], error: null });
+        let cancel;
+        const unsubscribe = subscribe(() => {
+          const agentPresets = remote.agentPresets;
+          if (agentPresets !== void 0) cancel = load(agentPresets);
+        });
+        return () => {
+          unsubscribe();
+          cancel?.();
+        };
+      }, [remote]);
+      return state;
+    }
+    
+    // src/client/panels/PropertyPanel.tsx
+    function PropertyPanel({ graph, selection, remote, run, titleInputRef, onOpenChild, onOpenSession, onPatchNode, onPatchArgs, onRemoveEdge, t }) {
+      const models = useModelOptions(remote);
+      const presets = usePresetOptions(remote);
+      const edge = graph !== null && selection.edge !== null ? graph.edges.find((item) => item.id === selection.edge) ?? null : null;
+      const node = graph !== null && selection.primary !== null ? graph.nodes.find((item) => item.id === selection.primary) ?? null : null;
+      const resultRun = run !== void 0 && run !== null && graph !== null && run.graphId === graph.id ? run : null;
+      return /* @__PURE__ */ React25.createElement(React25.Fragment, null, /* @__PURE__ */ React25.createElement(Style, { css: AN_CSS }), /* @__PURE__ */ React25.createElement("aside", { className: "an-props", "aria-label": t("props.title") }, /* @__PURE__ */ React25.createElement("div", { className: "an-panel-title" }, t("props.title")), resultRun === null ? null : /* @__PURE__ */ React25.createElement(ResultPanel, { graph, run: resultRun, onOpenChild, onOpenSession, t }), edge !== null && graph !== null ? /* @__PURE__ */ React25.createElement(EdgePanel, { graph, edge, onDelete: onRemoveEdge, t }) : node !== null && graph !== null ? /* @__PURE__ */ React25.createElement(React25.Fragment, null, selection.nodes.length > 1 ? /* @__PURE__ */ React25.createElement("p", { className: "an-field-hint" }, t("props.multiSelected", { count: selection.nodes.length })) : null, /* @__PURE__ */ React25.createElement(NodePanel, { key: node.id, graph, node, models, presets, titleInputRef, onPatchNode, onPatchArgs, t })) : /* @__PURE__ */ React25.createElement("div", { className: "an-props-empty" }, t("props.empty"), /* @__PURE__ */ React25.createElement("span", { className: "an-props-kbd" }, /* @__PURE__ */ React25.createElement("kbd", null, "Delete"), " ", t("props.kbd.delete"), " \xB7 ", /* @__PURE__ */ React25.createElement("kbd", null, "Esc"), " ", t("props.kbd.escape")))));
+    }
+    
+    // src/client/panels/RunDialog.tsx
+    var React26 = __toESM(require("react"), 1);
+    function RunDialog({ graph, onStart, onCancel, t }) {
+      const inputs = graph.nodes.filter((node) => node.op === "input");
+      const [values, setValues] = React26.useState(
+        () => Object.fromEntries(inputs.map((node) => [node.id, node.args.value]))
+      );
+      const body = /* @__PURE__ */ React26.createElement("div", { className: "an-run-form", "data-ai-node-run-form": "" }, inputs.map((node) => /* @__PURE__ */ React26.createElement("label", { key: node.id, className: "an-field" }, /* @__PURE__ */ React26.createElement("span", { className: "an-field-label" }, node.title.trim() || t("op.input")), /* @__PURE__ */ React26.createElement(
+        Textarea,
+        {
+          ariaLabel: node.title.trim() || t("op.input"),
+          rows: 3,
+          value: values[node.id] ?? "",
+          placeholder: node.args.placeholder,
+          onChange: (value) => setValues((current) => ({ ...current, [node.id]: value }))
+        }
+      ))));
+      return /* @__PURE__ */ React26.createElement(
+        Modal,
+        {
+          title: t("run.dialog.title", { name: graph.name }),
+          body,
+          confirmLabel: t("run.dialog.start"),
+          cancelLabel: t("confirm.cancel"),
+          onConfirm: () => onStart(values),
+          onCancel
+        }
+      );
+    }
+    
+    // src/client/panels/RunResultDialog.tsx
+    var React27 = __toESM(require("react"), 1);
+    function RunOutput({ node, state, t }) {
+      const [open, setOpen] = React27.useState(true);
+      const problem = state.error !== void 0 ? describeNodeError(state.error, t) : describeWarning(state.warning, t);
+      const isOutput = node.op === "output";
+      const title = node.title.trim() || t(`op.${node.op}`);
+      return /* @__PURE__ */ React27.createElement("div", { className: `an-rr-node ${isOutput ? "an-rr-node--output" : ""}`, "data-ai-node-rr": node.id }, /* @__PURE__ */ React27.createElement("button", { type: "button", className: "an-rr-toggle", "aria-expanded": open, onClick: () => setOpen((current) => !current) }, /* @__PURE__ */ React27.createElement("span", { className: `an-result-dot an-result-dot--${state.status}`, "aria-hidden": "true" }), /* @__PURE__ */ React27.createElement("span", { className: "an-rr-title" }, title), problem === "" ? null : /* @__PURE__ */ React27.createElement("span", { className: `an-result-problem ${state.error === void 0 ? "an-result-problem--warn" : "an-result-problem--error"}` }, problem)), open ? /* @__PURE__ */ React27.createElement("pre", { className: "an-rr-output" }, state.output ?? "") : null);
+    }
+    function RunResultDialog({ graph, run, onClose, t }) {
+      const outputs = resultNodes(run).filter((node) => node.op === "output" && run.nodes[node.id]?.status === "done");
+      const others = resultNodes(run).filter((node) => !outputs.includes(node));
+      const elapsed = formatDuration((run.endedAt ?? Date.now()) - run.startedAt);
+      const body = /* @__PURE__ */ React27.createElement("div", { className: "an-rr", "data-ai-node-rr-run": run.id }, /* @__PURE__ */ React27.createElement("div", { className: "an-rr-head" }, /* @__PURE__ */ React27.createElement("span", { className: `an-result-status an-result-status--${run.status}` }, t(`run.status.${run.status}`)), elapsed === void 0 ? null : /* @__PURE__ */ React27.createElement("span", { className: "an-result-elapsed" }, elapsed)), run.status === "failed" || run.status === "stopped" ? /* @__PURE__ */ React27.createElement("p", { className: "an-rr-note" }, t(`run.result.note.${run.status}`)) : null, outputs.length === 0 ? /* @__PURE__ */ React27.createElement("p", { className: "an-rr-note" }, t("run.result.noOutput")) : null, outputs.map((node) => /* @__PURE__ */ React27.createElement(RunOutput, { key: node.id, node, state: run.nodes[node.id], t })), others.length > 0 ? /* @__PURE__ */ React27.createElement("details", { className: "an-rr-others" }, /* @__PURE__ */ React27.createElement("summary", { className: "an-rr-summary" }, t("run.result.others", { count: others.length })), others.map((node) => /* @__PURE__ */ React27.createElement(RunOutput, { key: node.id, node, state: run.nodes[node.id], t }))) : null);
+      return /* @__PURE__ */ React27.createElement(React27.Fragment, null, /* @__PURE__ */ React27.createElement(Style, { css: RR_CSS }), /* @__PURE__ */ React27.createElement(Style, { css: AN_CSS }), /* @__PURE__ */ React27.createElement(Modal, { wide: true, single: true, title: t("run.result.dialog.title", { name: graph.name }), body, confirmLabel: t("run.result.close"), cancelLabel: t("run.result.close"), onConfirm: onClose, onCancel: onClose }));
+    }
+    var RR_CSS = `
+    .an-rr { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+    .an-rr-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; font: var(--dsw-font-xxs-strong-12); }
+    .an-rr-note { margin: 0; color: var(--dsw-alias-label-secondary); font: var(--dsw-font-xxs-12); }
+    .an-rr-node { border-top: 1px solid var(--dsw-alias-border-l1); padding-top: 4px; }
+    .an-rr-node--output { border-top: 0; padding: 6px 8px; border: 1px solid var(--dsw-alias-border-l1); border-radius: var(--dsw-radius-xs); background: var(--dsw-alias-bg-layer-1); }
+    .an-rr-toggle { display: flex; align-items: center; gap: 6px; width: 100%; padding: 4px 0; border: 0; background: none; color: var(--dsw-alias-label-primary); font: var(--dsw-font-xs-13); text-align: left; cursor: pointer; }
+    .an-rr-toggle:focus-visible { outline: var(--dsw-focus-ring-width) solid var(--dsw-alias-brand-primary); outline-offset: 1px; }
+    .an-rr-title { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 500; }
+    .an-rr-output { margin: 0; padding: 6px 8px; max-height: 320px; overflow: auto; border-radius: var(--dsw-radius-xs); background: var(--dsw-alias-bg-layer-2); color: var(--dsw-alias-label-primary); font: var(--dsw-font-xs-13); line-height: 18px; white-space: pre-wrap; word-break: break-word; }
+    .an-rr-others { border-top: 1px solid var(--dsw-alias-border-l1); padding-top: 6px; }
+    .an-rr-summary { color: var(--dsw-alias-label-secondary); font: var(--dsw-font-xxs-12); cursor: pointer; }
+    .an-rr-summary:focus-visible { outline: var(--dsw-focus-ring-width) solid var(--dsw-alias-brand-primary); outline-offset: 1px; }
+    `;
+    
+    // src/client/panels/DecisionDialog.tsx
+    var React28 = __toESM(require("react"), 1);
+    function supervisorLayers(record) {
+      const out = [];
+      for (const escalation of record.escalations) {
+        if (escalation.decision !== void 0 && escalation.decision.action !== "answer") {
+          out.push({ layer: escalation.layer, decision: escalation.decision, sessionId: escalation.supervisorSessionId });
+        }
+      }
+      return out.reverse();
+    }
+    function latestPacket(record) {
+      for (let index = record.escalations.length - 1; index >= 0; index--) {
+        const escalation = record.escalations[index];
+        if (escalation !== void 0 && escalation.decision === void 0) return escalation.packet;
+      }
+      return record.escalations[record.escalations.length - 1]?.packet;
+    }
+    function DecisionDialog({ items, onAnswer, busy, error, onOpenSession, onClose, t }) {
+      const [page, setPage] = React28.useState(0);
+      const [answers, setAnswers] = React28.useState({});
+      const current = items[Math.min(page, items.length - 1)];
+      if (current === void 0) return /* @__PURE__ */ React28.createElement(React28.Fragment, null);
+      const packet = latestPacket(current.record);
+      const layer = current.record.escalations[current.record.escalations.length - 1]?.layer ?? 0;
+      const supervisors = supervisorLayers(current.record);
+      const answer = answers[current.nodeId] ?? "";
+      const submit = () => {
+        if (answer.trim() === "" || busy) return;
+        void onAnswer(current.nodeId, answer);
+      };
+      const body = /* @__PURE__ */ React28.createElement("div", { className: "an-decision", "data-ai-node-decision": current.nodeId }, items.length > 1 ? /* @__PURE__ */ React28.createElement("div", { className: "an-decision-pager" }, /* @__PURE__ */ React28.createElement(Button, { disabled: page <= 0, onClick: () => setPage((p) => Math.max(0, p - 1)) }, "\u2039"), /* @__PURE__ */ React28.createElement("span", null, t("decision.page", { index: page + 1, total: items.length })), /* @__PURE__ */ React28.createElement(Button, { disabled: page >= items.length - 1, onClick: () => setPage((p) => Math.min(items.length - 1, p + 1)) }, "\u203A")) : null, /* @__PURE__ */ React28.createElement("div", { className: "an-decision-head" }, /* @__PURE__ */ React28.createElement("span", { className: "an-decision-title" }, t("decision.title", { name: current.nodeTitle })), /* @__PURE__ */ React28.createElement("span", { className: "an-decision-layer" }, t("decision.layer", { layer }))), supervisors.length > 0 ? /* @__PURE__ */ React28.createElement("div", { className: "an-decision-supervisors", "data-ai-node-decision-supervisors": current.nodeId }, supervisors.map((item) => /* @__PURE__ */ React28.createElement("div", { key: item.layer, className: "an-decision-supervisor" }, /* @__PURE__ */ React28.createElement("span", { className: `an-esc-action an-esc-action--${item.decision.action}` }, t(`escalation.action.${item.decision.action}`)), /* @__PURE__ */ React28.createElement("span", { className: "an-decision-supervisor-reason" }, item.decision.action === "give_up" ? item.decision.reason : item.decision.action === "guide" ? item.decision.guidance : item.decision.action === "reassign" ? [item.decision.role, item.decision.task, item.decision.model].filter(Boolean).join(" \xB7 ") : ""), item.sessionId !== void 0 && onOpenSession !== void 0 ? /* @__PURE__ */ React28.createElement(Button, { data: { "data-ai-node-open-supervisor": item.sessionId }, onClick: () => onOpenSession(item.sessionId) }, t("escalation.openSupervisor")) : null))) : null, packet === void 0 ? /* @__PURE__ */ React28.createElement("p", { className: "an-decision-text" }, t("decision.noPacket")) : /* @__PURE__ */ React28.createElement(React28.Fragment, null, /* @__PURE__ */ React28.createElement("section", { className: "an-decision-section an-decision-question" }, /* @__PURE__ */ React28.createElement("h3", { className: "an-decision-label" }, t("decision.question")), /* @__PURE__ */ React28.createElement("div", { className: "an-decision-text" }, packet.question ?? packet.reason), packet.reason.startsWith("[\u9884\u7B97]") ? /* @__PURE__ */ React28.createElement("div", { className: "an-decision-note" }, t("decision.budgetNote")) : null), packet.reason !== "" && packet.reason !== packet.question ? /* @__PURE__ */ React28.createElement("details", { className: "an-decision-section" }, /* @__PURE__ */ React28.createElement("summary", { className: "an-decision-label" }, t("decision.why")), /* @__PURE__ */ React28.createElement("div", { className: "an-decision-text" }, packet.reason)) : null, packet.attempted !== "" ? /* @__PURE__ */ React28.createElement("details", { className: "an-decision-section" }, /* @__PURE__ */ React28.createElement("summary", { className: "an-decision-label" }, t("decision.attempted")), /* @__PURE__ */ React28.createElement("div", { className: "an-decision-text" }, packet.attempted)) : null, packet.partialOutput !== void 0 && packet.partialOutput !== "" ? /* @__PURE__ */ React28.createElement("details", { className: "an-decision-section" }, /* @__PURE__ */ React28.createElement("summary", { className: "an-decision-label" }, t("decision.partial")), /* @__PURE__ */ React28.createElement("pre", { className: "an-decision-output" }, packet.partialOutput)) : null), /* @__PURE__ */ React28.createElement("label", { className: "an-field an-decision-answer" }, /* @__PURE__ */ React28.createElement("span", { className: "an-field-label" }, t("decision.answer")), /* @__PURE__ */ React28.createElement(
+        Textarea,
+        {
+          ariaLabel: t("decision.answer"),
+          rows: 4,
+          value: answer,
+          placeholder: t("decision.answerPlaceholder"),
+          onChange: (value) => setAnswers((all) => ({ ...all, [current.nodeId]: value }))
+        }
+      )), error === void 0 ? null : /* @__PURE__ */ React28.createElement("p", { className: "an-decision-error", role: "alert" }, error));
+      return /* @__PURE__ */ React28.createElement(React28.Fragment, null, /* @__PURE__ */ React28.createElement(Style, { css: DECISION_CSS }), /* @__PURE__ */ React28.createElement(Style, { css: AN_CSS }), /* @__PURE__ */ React28.createElement(
+        Modal,
+        {
+          wide: true,
+          title: t("decision.dialogTitle"),
+          body,
+          confirmLabel: busy ? t("decision.sending") : t("decision.send"),
+          cancelLabel: t("decision.later"),
+          onConfirm: submit,
+          onCancel: onClose
+        }
+      ));
+    }
+    var DECISION_CSS = `
+    .an-decision { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+    .an-decision-pager { display: flex; align-items: center; gap: 8px; align-self: flex-end; color: var(--dsw-alias-label-secondary); font: var(--dsw-font-xxs-12); }
+    .an-decision-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+    .an-decision-title { font: var(--dsw-font-s-strong-14); color: var(--dsw-alias-label-primary); }
+    .an-decision-layer { flex: none; padding: 1px 6px; border-radius: var(--dsw-radius-xs); background: var(--dsw-alias-bg-layer-3); color: var(--dsw-alias-state-warn-primary); font: var(--dsw-font-xxs-12); }
+    .an-decision-section { border-top: 1px solid var(--dsw-alias-border-l1); padding-top: 6px; }
+    .an-decision-question { border-top: 0; padding: 8px 10px; border: 1px solid var(--dsw-alias-border-l1); border-left: 3px solid var(--dsw-alias-state-warn-primary); border-radius: var(--dsw-radius-xs); background: var(--dsw-alias-bg-layer-1); }
+    .an-decision-label { margin: 0 0 4px; color: var(--dsw-alias-label-secondary); font: var(--dsw-font-xxs-strong-12); cursor: pointer; }
+    .an-decision-text { color: var(--dsw-alias-label-primary); font: var(--dsw-font-xs-13); line-height: 18px; white-space: pre-wrap; word-break: break-word; max-height: 200px; overflow: auto; }
+    .an-decision-output { margin: 0; padding: 6px; max-height: 200px; overflow: auto; border-radius: var(--dsw-radius-xs); background: var(--dsw-alias-bg-layer-2); color: var(--dsw-alias-label-primary); font: var(--dsw-font-xxs-12); line-height: 16px; white-space: pre-wrap; word-break: break-word; }
+    .an-decision-answer .an-input, .an-decision-answer textarea { width: 100%; }
+    .an-decision-error { margin: 0; color: var(--dsw-alias-state-error-primary); font: var(--dsw-font-xxs-12); }
+    .an-decision-note { margin-top: 6px; color: var(--dsw-alias-label-secondary); font: var(--dsw-font-xxs-12); }
+    .an-decision-supervisors { display: flex; flex-direction: column; gap: 4px; padding: 6px 8px; border: 1px dashed var(--dsw-alias-border-l1); border-radius: var(--dsw-radius-xs); }
+    .an-decision-supervisor { display: flex; align-items: flex-start; gap: 6px; font: var(--dsw-font-xxs-12); line-height: 16px; }
+    .an-decision-supervisor-reason { flex: 1 1 auto; min-width: 0; color: var(--dsw-alias-label-secondary); white-space: pre-wrap; word-break: break-word; }
+    .an-esc-action--guide { color: var(--dsw-alias-brand-primary); }
+    .an-esc-action--give_up { color: var(--dsw-alias-state-warn-primary); }
+    .an-esc-action--reassign { color: var(--dsw-alias-brand-primary); }
+    `;
+    
+    // src/client/panels/StatusBar.tsx
+    var React29 = __toESM(require("react"), 1);
+    var STATUS_CSS = `
+    .an-status {
+      box-sizing: border-box;
+      flex: none;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      height: 22px;
+      padding: 0 10px;
+      border-top: 1px solid var(--dsw-alias-border-l1);
+      background: var(--dsw-alias-bg-layer-1);
+      color: var(--dsw-alias-label-secondary);
+      font: var(--dsw-font-xxs-12);
+      line-height: 1;
+      white-space: nowrap;
+    }
+    .an-status-hint { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+    .an-status-state { flex: none; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+    .an-status-dirty { color: var(--dsw-alias-state-warn-primary); }
+    .an-status-notice { color: var(--dsw-alias-state-error-primary); }
+    .an-status-ok { color: var(--dsw-alias-state-success-primary); }
+    .an-status-warn { color: var(--dsw-alias-state-warn-primary); }
+    .an-status-zoom { color: var(--dsw-alias-label-secondary); }
+    /* Running state on the right (docs/01 \xA74.4) and the stop button next to the hint. */
+    .an-status-run--running, .an-status-run--paused { color: var(--dsw-alias-brand-primary); }
+    .an-status-run--done { color: var(--dsw-alias-state-success-primary); }
+    .an-status-run--stopped { color: var(--dsw-alias-label-secondary); }
+    .an-status-run--failed { color: var(--dsw-alias-state-error-primary); }
+    .an-status-stop { flex: none; margin-right: 8px; }
+    /* Screen-reader-only text. */
+    .an-sr-only {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      margin: -1px;
+      padding: 0;
+      overflow: hidden;
+      clip: rect(0 0 0 0);
+      white-space: nowrap;
+      border: 0;
+    }
+    `;
+    function StatusBar({ graph, issues, dirty, zoom, hint, notice, noticeTone = "error", announcement, run, runHint, onStop, t }) {
+      const live = run !== void 0 && run !== null && (run.status === "running" || run.status === "paused");
+      const progress = run === void 0 || run === null ? null : runProgress(run);
+      return /* @__PURE__ */ React29.createElement(React29.Fragment, null, /* @__PURE__ */ React29.createElement(Style, { css: STATUS_CSS }), /* @__PURE__ */ React29.createElement("div", { className: "an-status", role: "group", "aria-label": t("status.title") }, /* @__PURE__ */ React29.createElement("span", { className: notice === void 0 ? "an-status-hint" : `an-status-hint ${noticeTone === "ok" ? "an-status-ok" : "an-status-notice"}`, role: "status" }, notice ?? runHint ?? hint ?? t("status.hint")), live && onStop !== void 0 ? /* @__PURE__ */ React29.createElement("button", { type: "button", className: "an-btn an-btn--ghost an-status-stop", onClick: onStop, "data-ai-node-stop": "" }, t("run.stop")) : null, /* @__PURE__ */ React29.createElement("span", { className: "an-status-state" }, /* @__PURE__ */ React29.createElement("span", { role: "status" }, progress !== null ? /* @__PURE__ */ React29.createElement("span", { className: `an-status-run an-status-run--${run?.status ?? "running"}` }, t("run.progress", { done: progress.done, total: progress.total, status: t(`run.status.${progress.status}`) }), progress.waiting > 0 ? ` \xB7 ${t("run.progress.waiting", { count: progress.waiting })}` : "", progress.escalated > 0 ? ` \xB7 ${t("run.progress.escalated", { count: progress.escalated })}` : "", progress.failed > 0 ? ` \xB7 ${t("run.progress.failed", { count: progress.failed })}` : "") : graph === null ? t("status.noGraph") : issues.length === 0 ? /* @__PURE__ */ React29.createElement("span", { className: "an-status-ok" }, t("status.ready")) : /* @__PURE__ */ React29.createElement("span", { className: "an-status-warn" }, t("status.issueCount", { count: issues.length }), " \xB7 ", issueText(issues[0], graph, t)), dirty ? /* @__PURE__ */ React29.createElement(React29.Fragment, null, " \xB7 ", /* @__PURE__ */ React29.createElement("span", { className: "an-status-dirty" }, t("status.unsaved"))) : null), /* @__PURE__ */ React29.createElement("span", { className: "an-status-zoom" }, " \xB7 ", t("status.zoom", { percent: Math.round(zoom * 100) }))), /* @__PURE__ */ React29.createElement("span", { className: "an-sr-only", role: "status", "aria-atomic": "true" }, announcement ?? "")));
+    }
+    function issueText(issue, graph, t) {
+      const node = issue.nodeId === void 0 ? void 0 : graph.nodes.find((item) => item.id === issue.nodeId);
+      const text = t(`issue.${issue.code}`);
+      if (node === void 0) return text;
+      const spec = specOf(node.op);
+      const custom = node.title.trim();
+      const name = custom === "" || custom === spec.label ? t(`op.${node.op}`) : custom;
+      return `${t("issue.of", { name })}${text}`;
+    }
+    
+    // src/client/canvas/GraphCanvas.tsx
+    var React36 = __toESM(require("react"), 1);
+    
+    // src/client/canvas/ports.ts
+    function portAt(nodes, p, cam, kind) {
+      const hit = hitPort(nodes, p, cam, ORIGIN_ZERO, kind);
+      return hit === null ? null : { nodeId: hit.nodeId, kind };
+    }
+    
+    // src/client/canvas/EdgeLayer.tsx
+    var React31 = __toESM(require("react"), 1);
+    
+    // src/client/canvas/CanvasSvg.tsx
+    var React30 = __toESM(require("react"), 1);
+    var SVG_CSS = `
+    .an-canvas-svg {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      overflow: visible;
+      pointer-events: none;
+    }
+    `;
+    function CanvasSvg({ children }) {
+      return /* @__PURE__ */ React30.createElement(React30.Fragment, null, /* @__PURE__ */ React30.createElement(Style, { css: SVG_CSS }), /* @__PURE__ */ React30.createElement("svg", { className: "an-canvas-svg", "data-ai-node-edges": "", "aria-hidden": "true" }, children));
+    }
+    
+    // src/client/canvas/EdgeLayer.tsx
+    var EDGE_CSS = `
+    .an-edge { fill: none; stroke: var(--dsw-alias-brand-primary); stroke-width: 1.6; stroke-linecap: round; }
+    .an-edge-halo { fill: none; stroke: color-mix(in srgb, var(--dsw-alias-brand-primary) 30%, transparent); stroke-width: 5; stroke-linecap: round; }
+    .an-edge--selected { stroke-width: 2.4; }
+    .an-edge--done { stroke: var(--dsw-alias-state-success-primary); }
+    .an-edge--flow { stroke-dasharray: 6 6; animation: an-dash 0.8s linear infinite; }
+    @keyframes an-dash { to { stroke-dashoffset: -12; } }
+    @media (prefers-reduced-motion: reduce) { .an-edge--flow { animation: none; } }
+    .an-link-preview { stroke: var(--dsw-alias-brand-primary); stroke-width: 1.6; stroke-linecap: round; }
+    .an-link-origin { fill: var(--dsw-alias-brand-primary); }
+    `;
+    function nodeIndex(nodes) {
+      const map = /* @__PURE__ */ new Map();
+      for (const node of nodes ?? []) map.set(node.id, node);
+      return map;
+    }
+    function EdgeLayer({ graph, pan, zoom, selectedEdge, runNodes }) {
+      const cam = { pan, zoom };
+      const nodes = graph?.nodes;
+      const byId = React31.useMemo(() => nodeIndex(nodes), [nodes]);
+      return /* @__PURE__ */ React31.createElement(React31.Fragment, null, /* @__PURE__ */ React31.createElement(Style, { css: EDGE_CSS }), /* @__PURE__ */ React31.createElement(CanvasSvg, null, graph?.edges.map((edge) => {
+        const from = byId.get(edge.from);
+        const to = byId.get(edge.to);
+        if (from === void 0 || to === void 0) return null;
+        const d = edgePath(outputPortPos(from, cam, ORIGIN_ZERO), inputPortPos(to, cam, ORIGIN_ZERO));
+        const selected = edge.id === selectedEdge;
+        const runClass = edgeRunClass(edge.from, edge.to, runNodes);
+        const className = ["an-edge", selected ? "an-edge--selected" : "", runClass === "" ? "" : `an-edge--${runClass}`].filter(Boolean).join(" ");
+        return /* @__PURE__ */ React31.createElement("g", { key: edge.id, "data-ai-node-edge": edge.id, "data-ai-node-edge-run": runClass === "" ? void 0 : runClass }, selected ? /* @__PURE__ */ React31.createElement("path", { className: "an-edge-halo", d }) : null, /* @__PURE__ */ React31.createElement("path", { className, d }));
+      })));
+    }
+    function LinkPreviewLayer({ graph, pan, zoom, link }) {
+      if (link === null || link.pointer === null) return null;
+      const source = nodeIndex(graph?.nodes).get(link.from);
+      if (source === void 0) return null;
+      const from = outputPortPos(source, { pan, zoom }, ORIGIN_ZERO);
+      return /* @__PURE__ */ React31.createElement(React31.Fragment, null, /* @__PURE__ */ React31.createElement(Style, { css: EDGE_CSS }), /* @__PURE__ */ React31.createElement(CanvasSvg, null, /* @__PURE__ */ React31.createElement("g", { "data-ai-node-link": "preview", "aria-hidden": "true" }, /* @__PURE__ */ React31.createElement("line", { className: "an-link-preview", x1: from.x, y1: from.y, x2: link.pointer.x, y2: link.pointer.y }), /* @__PURE__ */ React31.createElement("circle", { className: "an-link-origin", cx: from.x, cy: from.y, r: 4 }))));
+    }
+    
+    // src/client/canvas/useDragNodes.ts
+    var React32 = __toESM(require("react"), 1);
+    function useDragNodes(onMove) {
+      const [primaryId, setPrimaryId] = React32.useState(null);
+      const primaryRef = React32.useRef(null);
+      const latest = React32.useRef(null);
+      const frame = React32.useRef(null);
+      const onMoveRef = React32.useRef(onMove);
+      onMoveRef.current = onMove;
+      const flush = React32.useCallback(() => {
+        frame.current = null;
+        const desired = latest.current;
+        const id = primaryRef.current;
+        if (desired === null || id === null) return;
+        latest.current = null;
+        onMoveRef.current(id, desired);
+      }, []);
+      React32.useEffect(() => () => {
+        if (frame.current !== null) cancelAnimationFrame(frame.current);
+      }, []);
+      const begin = React32.useCallback((id) => {
+        primaryRef.current = id;
+        latest.current = null;
+        setPrimaryId(id);
+      }, []);
+      const moveTo = React32.useCallback((desired) => {
+        if (primaryRef.current === null) return;
+        latest.current = desired;
+        if (frame.current === null) frame.current = requestAnimationFrame(flush);
+      }, [flush]);
+      const end = React32.useCallback(() => {
+        if (frame.current !== null) {
+          cancelAnimationFrame(frame.current);
+          flush();
+        }
+        const id = primaryRef.current;
+        primaryRef.current = null;
+        latest.current = null;
+        setPrimaryId(null);
+        return id;
+      }, [flush]);
+      return { dragging: primaryId !== null, primaryId, begin, moveTo, end };
+    }
+    
+    // src/client/canvas/useBoxSelect.ts
+    var React33 = __toESM(require("react"), 1);
+    function useBoxSelect() {
+      const [box, setBox] = React33.useState(null);
+      const boxRef = React33.useRef(null);
+      const begin = React33.useCallback((p) => {
+        boxRef.current = { a: p, b: p };
+      }, []);
+      const moveTo = React33.useCallback((p) => {
+        const current = boxRef.current;
+        if (current === null) return;
+        const next = { a: current.a, b: p };
+        boxRef.current = next;
+        setBox(next);
+      }, []);
+      const end = React33.useCallback(() => {
+        const current = boxRef.current;
+        boxRef.current = null;
+        setBox(null);
+        return current;
+      }, []);
+      return { box, active: box !== null, begin, moveTo, end };
+    }
+    
+    // src/client/canvas/useCanvasKeys.ts
+    var React34 = require("react");
+    function isTypingTarget(target) {
+      return target instanceof HTMLElement && (target.isContentEditable || target.tagName === "INPUT" || target.tagName === "TEXTAREA" || target.tagName === "SELECT");
+    }
+    function useCanvasKeys({ selection, gestureActive, allNodeIds, onDeleteSelection, onClearSelection, onSelectAll }) {
+      return (event) => {
+        if (gestureActive || isTypingTarget(event.target) || isTypingTarget(document.activeElement)) return;
+        const key = event.key;
+        if (key === "Delete" || key === "Backspace") {
+          if (isEmptySelection(selection)) return;
+          event.preventDefault();
+          onDeleteSelection();
+          return;
+        }
+        if (key === "Escape") {
+          if (isEmptySelection(selection)) return;
+          event.preventDefault();
+          onClearSelection();
+          return;
+        }
+        if ((key === "a" || key === "A") && (event.ctrlKey || event.metaKey)) {
+          event.preventDefault();
+          onSelectAll();
+        }
+      };
+    }
+    
+    // src/client/canvas/BoxSelectRect.tsx
+    var React35 = __toESM(require("react"), 1);
+    var MARQUEE_CSS = `
+    .an-marquee {
+      position: absolute;
+      box-sizing: border-box;
+      border: 1px solid var(--dsw-alias-brand-primary);
+      background: color-mix(in srgb, var(--dsw-alias-brand-primary) 18%, transparent);
+      pointer-events: none;
+    }
+    `;
+    function BoxSelectRect({ box }) {
+      const width = Math.abs(box.b.x - box.a.x);
+      const height = Math.abs(box.b.y - box.a.y);
+      if (width === 0 && height === 0) return null;
+      const style = {
+        left: Math.min(box.a.x, box.b.x),
+        top: Math.min(box.a.y, box.b.y),
+        width,
+        height
+      };
+      return /* @__PURE__ */ React35.createElement(React35.Fragment, null, /* @__PURE__ */ React35.createElement(Style, { css: MARQUEE_CSS }), /* @__PURE__ */ React35.createElement("div", { className: "an-marquee", style, "data-ai-node-marquee": "", "aria-hidden": "true" }));
+    }
+    
+    // src/client/view/edits.ts
+    function placeNode(graph, op, world, now = Date.now()) {
+      return addNode(graph, op, [world.x, world.y], now);
+    }
+    function removeSelected(graph, selection, now = Date.now()) {
+      let next = selection.edge === null ? graph : removeEdge(graph, selection.edge, now);
+      for (const id of selection.nodes) next = removeNode(next, id, now);
+      return next;
+    }
+    function unplugEdge(graph, edgeId, now = Date.now()) {
+      return removeEdge(graph, edgeId, now);
+    }
+    function moveNodes(graph, ids, primaryId, desired, now = Date.now()) {
+      const primary = graph.nodes.find((node) => node.id === primaryId);
+      if (primary === void 0 || ids.length === 0) return graph;
+      const delta = { x: desired.x - primary.pos[0], y: desired.y - primary.pos[1] };
+      if (delta.x === 0 && delta.y === 0) return graph;
+      const moving = new Set(ids);
+      let changed = false;
+      const nodes = graph.nodes.map((node) => {
+        if (!moving.has(node.id)) return node;
+        changed = true;
+        return { ...node, pos: [node.pos[0] + delta.x, node.pos[1] + delta.y] };
+      });
+      return changed ? { ...graph, nodes, updatedAt: now } : graph;
+    }
+    function nodesInRect(nodes, cam, a, b) {
+      const x = Math.min(a.x, b.x);
+      const y = Math.min(a.y, b.y);
+      const w = Math.abs(b.x - a.x);
+      const h = Math.abs(b.y - a.y);
+      if (w <= 0 || h <= 0) return [];
+      return nodes.filter((node) => {
+        const r = nodeRect(node, cam, ORIGIN_ZERO);
+        return r.x < x + w && r.x + r.w > x && r.y < y + h && r.y + r.h > y;
+      }).map((node) => node.id);
+    }
+    function duplicateGraph(graph, name, now = Date.now(), random = Math.random) {
+      return { ...createGraph(name, now, random), nodes: graph.nodes, edges: graph.edges };
+    }
+    function copyName(base, suffix, taken) {
+      const root = base.trim();
+      const candidate = (n2) => root === "" ? n2 === 1 ? suffix : `${suffix} ${n2}` : n2 === 1 ? `${root} ${suffix}` : `${root} ${suffix} ${n2}`;
+      let n = 1;
+      while (taken.includes(candidate(n))) n += 1;
+      return candidate(n);
+    }
+    function inputEdgeTo(graph, nodeId) {
+      const incoming = graph.edges.filter((edge) => edge.to === nodeId);
+      return incoming[incoming.length - 1];
+    }
+    function plugBack(graph, pickup) {
+      if (graph.edges.some((edge) => edge.id === pickup.id)) return graph;
+      const edges = [...graph.edges];
+      edges.splice(Math.min(Math.max(pickup.index, 0), edges.length), 0, { id: pickup.id, from: pickup.from, to: pickup.to });
+      return { ...graph, edges };
+    }
+    function resolveLink(graph, attempt, now = Date.now()) {
+      const restored = () => attempt.pickup === null ? graph : plugBack(graph, attempt.pickup);
+      if (attempt.target === null) return { graph: restored(), error: null };
+      const pickup = attempt.pickup;
+      if (pickup !== null && pickup.from === attempt.from && pickup.to === attempt.target) {
+        return { graph: restored(), error: null };
+      }
+      const linked = connect(graph, attempt.from, attempt.target, now);
+      if (linked.ok) return { graph: linked.value, error: null };
+      return { graph: restored(), error: linked.error };
+    }
+    
+    // src/client/canvas/GraphCanvas.tsx
+    var CANVAS_CSS = `
+    .an-canvas {
+      position: relative;
+      flex: 1 1 0;
+      min-width: 0;
+      min-height: 0;
+      overflow: hidden;
+      background-color: var(--dsw-alias-bg-base);
+      background-image: radial-gradient(circle, var(--dsw-alias-border-l2) 1px, transparent 1.5px);
+      color: var(--dsw-alias-label-primary);
+      outline: none;
+      user-select: none;
+      touch-action: none;
+    }
+    /* Keyboard focus (Delete / Escape); pointer focus stays ringless. */
+    .an-canvas:focus-visible { outline: var(--dsw-focus-ring-width) solid var(--dsw-alias-brand-primary); outline-offset: -1px; }
+    .an-canvas--panning { cursor: grabbing; }
+    .an-canvas--pending,
+    .an-canvas--linking { cursor: crosshair; }
+    .an-canvas--moving,
+    .an-canvas--marquee { cursor: default; }
+    .an-canvas-empty {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 0 24px;
+      text-align: center;
+      color: var(--dsw-alias-label-secondary);
+      font: var(--dsw-font-xs-13);
+      pointer-events: none;
+    }
+    `;
+    var GRID_PX = 24;
+    var LEFT = 0;
+    var MIDDLE = 1;
+    var RIGHT = 2;
+    var MOVE_THRESHOLD = 4;
+    var ZERO = { x: 0, y: 0 };
+    function cardRun(node, run, childLive, now, t) {
+      if (run === void 0 || run === null) return void 0;
+      const state = cardRunState(node, run);
+      if (state === null) return void 0;
+      const nodeRun = run.nodes[node.id];
+      const badge = cardBadge(node, run);
+      const live = childLive?.[node.id];
+      return {
+        state,
+        badge,
+        badgeLabel: badge === null ? "" : badgeText(badge, t),
+        rows: runningRows(node, nodeRun, { elapsedMs: live?.elapsedMs ?? nodeElapsedMs(nodeRun, now, state === "running"), tokens: live?.tokens }, t("run.thinking"))
+      };
+    }
+    function badgeText(badge, t) {
+      switch (badge.kind) {
+        case "escalated":
+          return t("run.badge.escalated", { layer: badge.layer ?? 1 });
+        case "waiting":
+          return t("run.badge.waiting");
+        case "paused":
+          return t("run.badge.paused");
+        case "failed":
+          return t("run.badge.failed");
+        case "skipped":
+          return t("run.badge.skipped");
+      }
+    }
+    function rectOrigin(el) {
+      const rect = el.getBoundingClientRect();
+      return { x: rect.left, y: rect.top };
+    }
+    function wheelPixels(event, pageHeight) {
+      const scale = event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? Math.max(pageHeight, 1) : 1;
+      return event.deltaY * scale;
+    }
+    function GraphCanvas({ graph, camera, selection, pending, link, onPlaceNode, onLinkStart, onUnplugEdge, onLinkFinish, onMoveNodes, onNodeOpen, onDeleteSelection, run, childLive, now, flash, t }) {
+      const rootRef = React36.useRef(null);
+      const dragRef = React36.useRef(null);
+      const [size, setSize] = React36.useState({ w: 0, h: 0 });
+      const [panning, setPanning] = React36.useState(false);
+      const movedRef = React36.useRef(false);
+      const dragNodes = useDragNodes(onMoveNodes);
+      const box = useBoxSelect();
+      const cameraRef = React36.useRef(camera);
+      cameraRef.current = camera;
+      React36.useEffect(() => {
+        const el = rootRef.current;
+        if (el === null) return void 0;
+        const measure = () => setSize({ w: el.clientWidth, h: el.clientHeight });
+        measure();
+        if (typeof ResizeObserver === "undefined") return void 0;
+        const observer = new ResizeObserver(measure);
+        observer.observe(el);
+        return () => observer.disconnect();
+      }, []);
+      React36.useEffect(() => {
+        const el = rootRef.current;
+        if (el === null) return void 0;
+        const onWheel = (event) => {
+          event.preventDefault();
+          cameraRef.current.zoomAt({ x: event.clientX, y: event.clientY }, rectOrigin(el), wheelPixels(event, el.clientHeight));
+        };
+        el.addEventListener("wheel", onWheel, { passive: false });
+        return () => el.removeEventListener("wheel", onWheel);
+      }, []);
+      const cancelPending = pending.cancel;
+      const pendingActive = pending.active;
+      React36.useEffect(() => {
+        if (!pendingActive) return void 0;
+        const onKey = (event) => {
+          if (event.key === "Escape") cancelPending();
+        };
+        window.addEventListener("keydown", onKey);
+        return () => window.removeEventListener("keydown", onKey);
+      }, [pendingActive, cancelPending]);
+      const finishLinkDrag = link.finish;
+      const linkActive = link.active;
+      React36.useEffect(() => {
+        if (!linkActive) return void 0;
+        const onKey = (event) => {
+          if (event.key !== "Escape") return;
+          const finished = finishLinkDrag();
+          if (finished !== null) onLinkFinish({ from: finished.from, target: null, pickup: finished.pickup });
+        };
+        window.addEventListener("keydown", onKey);
+        return () => window.removeEventListener("keydown", onKey);
+      }, [linkActive, finishLinkDrag]);
+      const localPoint = React36.useCallback((event) => {
+        const el = rootRef.current;
+        if (el === null) return { x: event.clientX, y: event.clientY };
+        const o = rectOrigin(el);
+        return { x: event.clientX - o.x, y: event.clientY - o.y };
+      }, []);
+      const zoom = camera.zoom;
+      const cam = { pan: camera.pan, zoom };
+      const nodes = graph?.nodes ?? [];
+      const edges = graph?.edges ?? [];
+      const current = selection.selection;
+      const graphId = graph?.id ?? null;
+      const onLinkFinishRef = React36.useRef(onLinkFinish);
+      onLinkFinishRef.current = onLinkFinish;
+      const cancelGesture = React36.useCallback(() => {
+        const stale = dragRef.current;
+        if (stale === null) return;
+        dragRef.current = null;
+        if (stale.kind === "pan") setPanning(false);
+        const el = rootRef.current;
+        if (el !== null && el.hasPointerCapture(stale.pointerId)) el.releasePointerCapture(stale.pointerId);
+        switch (stale.kind) {
+          case "pan":
+            return;
+          case "link": {
+            const finished = link.finish();
+            if (finished !== null) onLinkFinishRef.current({ from: finished.from, target: null, pickup: finished.pickup });
+            return;
+          }
+          case "move":
+            dragNodes.end();
+            return;
+          case "marquee":
+            box.end();
+        }
+      }, [link.finish, dragNodes.end, box.end]);
+      React36.useEffect(() => {
+        window.addEventListener("blur", cancelGesture);
+        return () => window.removeEventListener("blur", cancelGesture);
+      }, [cancelGesture]);
+      React36.useEffect(() => {
+        cancelGesture();
+      }, [graphId, cancelGesture]);
+      const onPointerDown = (event) => {
+        const el = event.currentTarget;
+        cancelGesture();
+        if (event.button === MIDDLE || event.button === RIGHT) {
+          event.preventDefault();
+          el.setPointerCapture(event.pointerId);
+          dragRef.current = { kind: "pan", pointerId: event.pointerId, last: { x: event.clientX, y: event.clientY } };
+          setPanning(true);
+          return;
+        }
+        if (event.button !== LEFT) return;
+        el.focus({ preventScroll: true });
+        movedRef.current = false;
+        const p = localPoint(event);
+        if (pending.active) {
+          if (pending.op !== null && graph !== null) {
+            const rows = rowCountOf(ghostNode(pending.op, ZERO));
+            onPlaceNode(pending.op, placeNodeWorld(cam, ORIGIN_ZERO, p, rows));
+          }
+          pending.cancel();
+          return;
+        }
+        const outPort = portAt(nodes, p, cam, "out");
+        if (outPort !== null && graph !== null) {
+          event.preventDefault();
+          el.setPointerCapture(event.pointerId);
+          dragRef.current = { kind: "link", pointerId: event.pointerId, press: p };
+          onLinkStart();
+          link.start(outPort.nodeId);
+          selection.select(outPort.nodeId);
+          return;
+        }
+        const inPort = portAt(nodes, p, cam, "in");
+        if (inPort !== null && graph !== null) {
+          const existing = inputEdgeTo(graph, inPort.nodeId);
+          if (existing !== void 0) {
+            event.preventDefault();
+            el.setPointerCapture(event.pointerId);
+            dragRef.current = { kind: "link", pointerId: event.pointerId, press: p };
+            onLinkStart();
+            onUnplugEdge(existing.id);
+            link.start(existing.from, { id: existing.id, from: existing.from, to: existing.to, index: graph.edges.indexOf(existing) });
+          } else {
+            selection.press(inPort.nodeId, event.shiftKey);
+          }
+          return;
+        }
+        const hit = hitNode(nodes, p, cam, ORIGIN_ZERO);
+        if (hit !== null) {
+          selection.press(hit, event.shiftKey);
+          const pressed = nodes.find((node) => node.id === hit);
+          const after = pressNode(current, hit, event.shiftKey);
+          if (pressed !== void 0 && isSelected(after, hit)) {
+            const world = worldOf(cam, ORIGIN_ZERO, p);
+            event.preventDefault();
+            el.setPointerCapture(event.pointerId);
+            dragRef.current = { kind: "move", pointerId: event.pointerId, press: p, offset: { x: pressed.pos[0] - world.x, y: pressed.pos[1] - world.y } };
+            dragNodes.begin(hit);
+          }
+          return;
+        }
+        const edge = hitEdge(edges, nodes, p, cam, ORIGIN_ZERO);
+        if (edge !== null) {
+          selection.selectEdge(edge);
+          return;
+        }
+        if (!event.shiftKey) selection.clear();
+        el.setPointerCapture(event.pointerId);
+        dragRef.current = { kind: "marquee", pointerId: event.pointerId, press: p };
+        box.begin(p);
+      };
+      const onPointerMove = (event) => {
+        const recorded = dragRef.current;
+        const drag = recorded !== null && recorded.pointerId === event.pointerId ? recorded : null;
+        if (drag?.kind === "pan") {
+          camera.panBy({ x: event.clientX - drag.last.x, y: event.clientY - drag.last.y });
+          drag.last = { x: event.clientX, y: event.clientY };
+        }
+        const p = localPoint(event);
+        if (drag !== null && drag.kind !== "pan" && !movedRef.current && Math.hypot(p.x - drag.press.x, p.y - drag.press.y) > MOVE_THRESHOLD) {
+          movedRef.current = true;
+        }
+        if (pending.active) pending.moveTo(p);
+        if (!movedRef.current) return;
+        if (link.active) link.moveTo(p);
+        if (drag?.kind === "move") {
+          const world = worldOf(cam, ORIGIN_ZERO, p);
+          dragNodes.moveTo({ x: world.x + drag.offset.x, y: world.y + drag.offset.y });
+        }
+        if (drag?.kind === "marquee") box.moveTo(p);
+      };
+      const onPointerLeave = () => {
+        if (pending.active) pending.moveTo(null);
+      };
+      const desiredFor = (drag, p) => {
+        const world = worldOf(cam, ORIGIN_ZERO, p);
+        return { x: world.x + drag.offset.x, y: world.y + drag.offset.y };
+      };
+      const endDrag = (event) => {
+        const drag = dragRef.current;
+        if (drag === null || drag.pointerId !== event.pointerId) return;
+        dragRef.current = null;
+        if (drag.kind === "pan") setPanning(false);
+        if (event.currentTarget.hasPointerCapture(event.pointerId)) event.currentTarget.releasePointerCapture(event.pointerId);
+        const released = event.type === "pointerup";
+        const p = localPoint(event);
+        if (!movedRef.current && drag.kind !== "pan" && Math.hypot(p.x - drag.press.x, p.y - drag.press.y) > MOVE_THRESHOLD) movedRef.current = true;
+        switch (drag.kind) {
+          case "pan":
+            return;
+          case "move": {
+            if (!movedRef.current) {
+              dragNodes.end();
+              return;
+            }
+            dragNodes.moveTo(desiredFor(drag, p));
+            dragNodes.end();
+            return;
+          }
+          case "marquee": {
+            const rect = box.end();
+            if (!released || !movedRef.current || rect === null) return;
+            const ids = nodesInRect(nodes, cam, rect.a, rect.b);
+            if (event.shiftKey) selection.addMany(ids);
+            else selection.selectMany(ids);
+            return;
+          }
+          case "link": {
+            const finished = link.finish();
+            if (finished === null) return;
+            const target = released && movedRef.current ? dropTarget(p) : null;
+            onLinkFinish({ from: finished.from, target, pickup: finished.pickup });
+          }
+        }
+      };
+      const dropTarget = (p) => {
+        if (p.x < 0 || p.y < 0 || p.x > size.w || p.y > size.h) return null;
+        const socket = portAt(nodes, p, cam, "in");
+        if (socket !== null) return socket.nodeId;
+        const card = hitNode(nodes, p, cam, ORIGIN_ZERO);
+        if (card === null) return null;
+        const node = nodes.find((candidate) => candidate.id === card);
+        return node !== void 0 && !hasInputPort(node) && card !== link.from ? card : null;
+      };
+      const onDoubleClick = (event) => {
+        if (movedRef.current) return;
+        const hit = hitNode(nodes, localPoint(event), cam, ORIGIN_ZERO);
+        if (hit !== null) onNodeOpen(hit);
+      };
+      const allIds = nodes.map((node) => node.id);
+      const clearSelection2 = selection.clear;
+      const selectAll = selection.selectMany;
+      const onKeyDown = useCanvasKeys({
+        selection: current,
+        gestureActive: pending.active || link.active || dragNodes.dragging || box.active,
+        allNodeIds: allIds,
+        onDeleteSelection,
+        onClearSelection: clearSelection2,
+        onSelectAll: () => selectAll(allIds)
+      });
+      const className = [
+        "an-canvas",
+        panning ? "an-canvas--panning" : "",
+        pending.active ? "an-canvas--pending" : "",
+        link.active ? "an-canvas--linking" : "",
+        dragNodes.dragging ? "an-canvas--moving" : "",
+        box.active ? "an-canvas--marquee" : ""
+      ].filter(Boolean).join(" ");
+      const gridStyle = {
+        backgroundSize: `${GRID_PX * zoom}px ${GRID_PX * zoom}px`,
+        backgroundPosition: `${camera.pan.x}px ${camera.pan.y}px`
+      };
+      const emptyText = pending.active || link.active ? null : graph === null ? t("canvas.noGraph") : graph.nodes.length === 0 ? t("canvas.empty") : null;
+      const upstreamCounts = React36.useMemo(() => {
+        const counts = /* @__PURE__ */ new Map();
+        for (const edge of edges) counts.set(edge.to, (counts.get(edge.to) ?? 0) + 1);
+        return counts;
+      }, [edges]);
+      let hot = null;
+      if (link.active && link.from !== null && link.pointer !== null && graph !== null) {
+        const over = portAt(nodes, link.pointer, cam, "in");
+        if (over !== null) hot = { nodeId: over.nodeId, state: connect(graph, link.from, over.nodeId).ok ? "ok" : "bad" };
+      }
+      const pendingOp = pending.op;
+      const pendingHover = pending.hover;
+      let ghost = null;
+      if (pendingOp !== null && pendingHover !== null) {
+        const rows = rowCountOf(ghostNode(pendingOp, ZERO));
+        ghost = ghostNode(pendingOp, placeNodeWorld(cam, ORIGIN_ZERO, pendingHover, rows));
+      }
+      const linkFrom = link.from;
+      const linkPointer = link.pointer;
+      const marquee = box.box;
+      return /* @__PURE__ */ React36.createElement(React36.Fragment, null, /* @__PURE__ */ React36.createElement(Style, { css: `${CANVAS_CSS}
+    ${CARD_CSS}` }), /* @__PURE__ */ React36.createElement(
+        "div",
+        {
+          ref: rootRef,
+          className,
+          style: gridStyle,
+          tabIndex: 0,
+          role: "region",
+          "aria-label": t("canvas.aria"),
+          "data-ai-node-canvas": "",
+          "data-ai-node-size": `${size.w}x${size.h}`,
+          onPointerDown,
+          onPointerMove,
+          onPointerLeave,
+          onPointerUp: endDrag,
+          onPointerCancel: endDrag,
+          onLostPointerCapture: endDrag,
+          onContextMenu: (event) => event.preventDefault(),
+          onDoubleClick,
+          onKeyDown
+        },
+        /* @__PURE__ */ React36.createElement(EdgeLayer, { graph, pan: camera.pan, zoom, selectedEdge: current.edge, runNodes: run === void 0 || run === null ? void 0 : run.nodes }),
+        graph?.nodes.map((node) => /* @__PURE__ */ React36.createElement(
+          NodeCard,
+          {
+            key: node.id,
+            node,
+            pan: camera.pan,
+            zoom,
+            selected: current.nodes.includes(node.id),
+            primary: current.primary === node.id,
+            upstreamCount: upstreamCounts.get(node.id) ?? 0,
+            hot: hot !== null && hot.nodeId === node.id ? hot.state : void 0,
+            opLabel: t(`op.${node.op}`),
+            run: cardRun(node, run, childLive, now ?? Date.now(), t),
+            flash: flash === node.id
+          }
+        )),
+        ghost === null ? null : /* @__PURE__ */ React36.createElement(NodeCard, { node: ghost, pan: camera.pan, zoom, selected: false, upstreamCount: 0, ghost: true, opLabel: pendingOp === null ? void 0 : t(`op.${pendingOp}`) }),
+        /* @__PURE__ */ React36.createElement(LinkPreviewLayer, { graph, pan: camera.pan, zoom, link: link.active && linkFrom !== null ? { from: linkFrom, pointer: linkPointer } : null }),
+        marquee === null ? null : /* @__PURE__ */ React36.createElement(BoxSelectRect, { box: marquee }),
+        emptyText === null ? null : /* @__PURE__ */ React36.createElement("div", { className: "an-canvas-empty" }, emptyText)
+      ));
+    }
+    
+    // src/client/canvas/useCamera.ts
+    var React37 = __toESM(require("react"), 1);
+    var DEFAULT_CAMERA = { pan: { x: 0, y: 0 }, zoom: 1 };
+    function useCamera(initial = DEFAULT_CAMERA) {
+      const [cam, setCam] = React37.useState({ pan: { ...initial.pan }, zoom: initial.zoom });
+      const toScreen = React37.useCallback((world) => screenOf(cam, ORIGIN_ZERO, world), [cam]);
+      const toWorld = React37.useCallback((screen) => worldOf(cam, ORIGIN_ZERO, screen), [cam]);
+      const zoomAt = React37.useCallback((p, origin, wheelDelta) => {
+        setCam((current) => zoomedCamera(current, origin, p, wheelDelta));
+      }, []);
+      const panBy = React37.useCallback((delta) => {
+        setCam((current) => ({ ...current, pan: { x: current.pan.x + delta.x, y: current.pan.y + delta.y } }));
+      }, []);
+      const reset = React37.useCallback(() => {
+        setCam({ pan: { ...initial.pan }, zoom: initial.zoom });
+      }, [initial]);
+      return { pan: cam.pan, zoom: cam.zoom, toScreen, toWorld, zoomAt, panBy, reset };
+    }
+    
+    // src/client/view/useConfirm.tsx
+    var React38 = __toESM(require("react"), 1);
+    function useConfirm() {
+      const [pending, setPending] = React38.useState(null);
+      const pendingRef = React38.useRef(null);
+      pendingRef.current = pending;
+      const confirm = React38.useCallback((options) => {
+        return new Promise((resolve) => {
+          const next = { ...options, resolve };
+          pendingRef.current = next;
+          setPending(next);
+        });
+      }, []);
+      const close = React38.useCallback((answer) => {
+        const current = pendingRef.current;
+        pendingRef.current = null;
+        setPending(null);
+        current?.resolve(answer);
+      }, []);
+      const dialog = pending === null ? null : /* @__PURE__ */ React38.createElement(
+        Modal,
+        {
+          title: pending.title,
+          body: pending.body,
+          confirmLabel: pending.confirmLabel,
+          cancelLabel: pending.cancelLabel,
+          danger: pending.danger,
+          onConfirm: () => close(true),
+          onCancel: () => close(false)
+        }
+      );
+      return { confirm, dialog };
+    }
+    
+    // src/client/view/useGraphState.ts
+    var React39 = __toESM(require("react"), 1);
+    
+    // src/client/view/drafts.ts
+    var DRAFT_PREFIX = "an-draft:";
+    var LAST_PREFIX = "an-last:";
+    function draftKey(sessionId, graphId) {
+      return `${DRAFT_PREFIX}${sessionId}:${graphId}`;
+    }
+    function writeDraft(storage, sessionId, graph, at = Date.now()) {
+      const record = { graph, at };
+      storage.setItem(draftKey(sessionId, graph.id), JSON.stringify(record));
+      return record;
+    }
+    function readDraft(storage, sessionId, graphId) {
+      const raw = storage.getItem(draftKey(sessionId, graphId));
+      if (raw === null) return null;
+      try {
+        const parsed = JSON.parse(raw);
+        if (typeof parsed !== "object" || parsed === null || typeof parsed.graph !== "object" || parsed.graph === null) return null;
+        const graph = fromJSON(parsed.graph);
+        if (graph.id !== graphId) return null;
+        return { graph, at: typeof parsed.at === "number" ? parsed.at : 0 };
+      } catch {
+        return null;
+      }
+    }
+    function clearDraft(storage, sessionId, graphId) {
+      storage.removeItem(draftKey(sessionId, graphId));
+    }
+    function isDraftNewer(draft, stored) {
+      return draft.at > stored.updatedAt;
+    }
+    function rememberLast(storage, sessionId, graphId) {
+      storage.setItem(`${LAST_PREFIX}${sessionId}`, graphId);
+    }
+    function readLast(storage, sessionId) {
+      const raw = storage.getItem(`${LAST_PREFIX}${sessionId}`);
+      return typeof raw === "string" && raw.length > 0 ? raw : null;
+    }
+    function browserDraftStorage() {
+      try {
+        if (typeof window === "undefined" || window.localStorage === void 0) return null;
+        return window.localStorage;
+      } catch {
+        return null;
+      }
+    }
+    
+    // src/client/view/useGraphState.ts
+    var DRAFT_DEBOUNCE_MS = 300;
+    var lastOpened = /* @__PURE__ */ new Map();
+    function failure(result) {
+      return { code: result.code, message: result.message };
+    }
+    function upsertSummary(list, graph) {
+      const summary = { id: graph.id, name: graph.name, nodeCount: graph.nodes.length, updatedAt: graph.updatedAt };
+      return [summary, ...list.filter((item) => item.id !== graph.id)].sort((a, b) => b.updatedAt - a.updatedAt);
+    }
+    function useGraphState(rpc, sessionId, options) {
+      const untitledName = options.untitledName;
+      const [summaries, setSummaries] = React39.useState([]);
+      const [graph, setGraphState] = React39.useState(null);
+      const [openingId, setOpeningId] = React39.useState(null);
+      const [loading, setLoading] = React39.useState(true);
+      const [saving, setSaving] = React39.useState(false);
+      const [error, setError] = React39.useState(null);
+      const [pendingDraft, setPendingDraft] = React39.useState(null);
+      const rpcRef = React39.useRef(rpc);
+      rpcRef.current = rpc;
+      const storageRef = React39.useRef(options.storage === void 0 ? browserDraftStorage() : options.storage);
+      storageRef.current = options.storage === void 0 ? browserDraftStorage() : options.storage;
+      const generation = React39.useRef(0);
+      const saveGeneration = React39.useRef(0);
+      const savedRef = React39.useRef(null);
+      const dirty = graph !== null && graph !== savedRef.current;
+      const currentRef = React39.useRef(null);
+      currentRef.current = graph;
+      const current = React39.useCallback(() => currentRef.current, []);
+      const remember = React39.useCallback((graphId) => {
+        lastOpened.set(sessionId, graphId);
+        const store = storageRef.current;
+        if (store !== null) rememberLast(store, sessionId, graphId);
+      }, [sessionId]);
+      const adoptLoaded = React39.useCallback((loaded) => {
+        savedRef.current = loaded;
+        setPendingDraft(null);
+        setGraphState(loaded);
+        remember(loaded.id);
+        const store = storageRef.current;
+        if (store === null) return;
+        const draft = readDraft(store, sessionId, loaded.id);
+        if (draft !== null && isDraftNewer(draft, loaded)) setPendingDraft({ graph: loaded, draft });
+      }, [sessionId, remember]);
+      const startBlank = React39.useCallback(() => {
+        const created = createGraph(untitledName);
+        savedRef.current = created;
+        setPendingDraft(null);
+        setGraphState(created);
+        remember(created.id);
+        return created;
+      }, [untitledName, remember]);
+      const open = React39.useCallback(async (graphId) => {
+        const handle = rpcRef.current;
+        if (handle === void 0) return;
+        const gen = ++generation.current;
+        setOpeningId(graphId);
+        setLoading(true);
+        const result = await graphApi.get(handle, graphId);
+        if (gen !== generation.current) return;
+        setLoading(false);
+        setOpeningId(null);
+        if (!result.ok) {
+          setError(failure(result));
+          return;
+        }
+        setError(null);
+        adoptLoaded(result.value.graph);
+      }, [adoptLoaded]);
+      const reload = React39.useCallback(async () => {
+        const handle = rpcRef.current;
+        if (handle === void 0) {
+          setLoading(false);
+          setError({ code: "NO_RPC", message: "ctx.connection.rpc is unavailable" });
+          return;
+        }
+        const gen = ++generation.current;
+        setLoading(true);
+        const listed = await graphApi.list(handle);
+        if (gen !== generation.current) return;
+        if (!listed.ok) {
+          setLoading(false);
+          setError(failure(listed));
+          return;
+        }
+        const list = listed.value.graphs;
+        setSummaries(list);
+        setError(null);
+        setLoading(false);
+        const store = storageRef.current;
+        const remembered = lastOpened.get(sessionId) ?? (store !== null ? readLast(store, sessionId) : null);
+        if (remembered !== null && remembered !== void 0 && list.some((item) => item.id === remembered)) {
+          const loaded = await graphApi.get(handle, remembered);
+          if (gen !== generation.current) return;
+          if (!loaded.ok) {
+            setError(failure(loaded));
+            return;
+          }
+          adoptLoaded(loaded.value.graph);
+          return;
+        }
+        startBlank();
+        if (remembered !== null && remembered !== void 0 && store !== null) {
+          const orphan = readDraft(store, sessionId, remembered);
+          if (orphan !== null) setPendingDraft({ graph: null, draft: orphan });
+        }
+      }, [sessionId, adoptLoaded, startBlank]);
+      React39.useEffect(() => {
+        void reload();
+        return () => {
+          generation.current += 1;
+        };
+      }, [reload]);
+      React39.useEffect(() => {
+        if (graph === null || !dirty) return void 0;
+        const timer = setTimeout(() => {
+          const store = storageRef.current;
+          if (store !== null) writeDraft(store, sessionId, graph);
+        }, DRAFT_DEBOUNCE_MS);
+        return () => clearTimeout(timer);
+      }, [graph, dirty, sessionId]);
+      React39.useEffect(() => () => {
+        const g = currentRef.current;
+        const store = storageRef.current;
+        if (g !== null && g !== savedRef.current && store !== null) writeDraft(store, sessionId, g);
+      }, [sessionId]);
+      const cleanId = graph !== null && !dirty ? graph.id : null;
+      const pendingId = pendingDraft?.draft.graph.id ?? null;
+      React39.useEffect(() => {
+        if (cleanId === null || cleanId === pendingId) return;
+        const store = storageRef.current;
+        if (store !== null) clearDraft(store, sessionId, cleanId);
+      }, [cleanId, pendingId, sessionId]);
+      const createNew = React39.useCallback((name) => {
+        const created = createGraph(name);
+        generation.current += 1;
+        setLoading(false);
+        setOpeningId(null);
+        setError(null);
+        setPendingDraft(null);
+        savedRef.current = null;
+        setGraphState(created);
+        remember(created.id);
+        return created;
+      }, [remember]);
+      const setGraph = React39.useCallback((updater) => {
+        setGraphState((current2) => current2 === null ? current2 : updater(current2));
+      }, []);
+      const persist = React39.useCallback(async (candidate) => {
+        const handle = rpcRef.current;
+        if (handle === void 0) return { ok: false, code: "NO_RPC", message: "ctx.connection.rpc is unavailable" };
+        const gen = ++saveGeneration.current;
+        setSaving(true);
+        const result = await graphApi.save(handle, candidate);
+        setSaving(false);
+        if (gen !== saveGeneration.current) return { ok: false, code: "SUPERSEDED", message: "a newer save superseded this one", superseded: true };
+        if (!result.ok) {
+          setError(failure(result));
+          return { ok: false, ...failure(result) };
+        }
+        const saved = result.value.graph;
+        setError(null);
+        setSummaries((list) => upsertSummary(list, saved));
+        remember(saved.id);
+        if (currentRef.current !== candidate) return { ok: false, code: "SUPERSEDED", message: "the graph changed while saving", superseded: true };
+        savedRef.current = saved;
+        setPendingDraft(null);
+        setGraphState(saved);
+        const store = storageRef.current;
+        if (store !== null) {
+          clearDraft(store, sessionId, saved.id);
+          if (candidate.id !== saved.id) clearDraft(store, sessionId, candidate.id);
+        }
+        return { ok: true, graph: saved, isNew: result.value.isNew };
+      }, [sessionId, remember]);
+      const save = React39.useCallback((candidate) => {
+        const g = candidate ?? currentRef.current;
+        if (g === null) return Promise.resolve({ ok: false, code: "NO_GRAPH", message: "no graph is open" });
+        return persist(g);
+      }, [persist]);
+      const saveAs = React39.useCallback((candidate) => {
+        const g = candidate ?? currentRef.current;
+        if (g === null) return Promise.resolve({ ok: false, code: "NO_GRAPH", message: "no graph is open" });
+        const taken = summaries.map((item) => item.name);
+        return persist(duplicateGraph(g, copyName(g.name, "\u526F\u672C", taken)));
+      }, [persist, summaries]);
+      const restoreGraph = React39.useCallback((next) => {
+        setGraphState(next);
+      }, []);
+      const pendingRef = React39.useRef(pendingDraft);
+      pendingRef.current = pendingDraft;
+      const restorePendingDraft = React39.useCallback(() => {
+        const current2 = pendingRef.current;
+        if (current2 === null) return;
+        savedRef.current = current2.graph;
+        setGraphState(current2.draft.graph);
+        setPendingDraft(null);
+      }, []);
+      const discardPendingDraft = React39.useCallback(() => {
+        const current2 = pendingRef.current;
+        if (current2 !== null) {
+          const store = storageRef.current;
+          if (store !== null) clearDraft(store, sessionId, current2.draft.graph.id);
+        }
+        setPendingDraft(null);
+      }, [sessionId]);
+      const discardCurrentDraft = React39.useCallback(() => {
+        const g = currentRef.current;
+        const store = storageRef.current;
+        if (g !== null && store !== null) clearDraft(store, sessionId, g.id);
+      }, [sessionId]);
+      return {
+        summaries,
+        graph,
+        openingId,
+        dirty,
+        loading,
+        saving,
+        error,
+        pendingDraft,
+        reload,
+        open,
+        createNew,
+        setGraph,
+        restoreGraph,
+        save,
+        saveAs,
+        restorePendingDraft,
+        discardPendingDraft,
+        discardCurrentDraft,
+        current
+      };
+    }
+    
+    // src/client/view/NodeGraphView.tsx
+    var VIEW_CSS = `
+    .an-view {
+      box-sizing: border-box;
+      display: flex;
+      flex: 1 1 auto;
+      flex-direction: column;
+      height: 100%;
+      min-height: 0;
+      overflow: hidden;
+      padding-bottom: calc(var(--dsh-composer-height, 152px) + 8px);
+      color: var(--dsw-alias-label-primary);
+      font: var(--dsw-font-xxs-12);
+    }
+    .an-toolbar {
+      box-sizing: border-box;
+      flex: none;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      height: 36px;
+      padding: 0 8px;
+      border-bottom: 1px solid var(--dsw-alias-border-l1);
+      background: var(--dsw-alias-bg-layer-1);
+    }
+    .an-body {
+      display: flex;
+      flex: 1 1 0;
+      min-height: 0;
+    }
+    `;
+    var VIEW_REV = "s3-6";
+    var LINK_ERROR_CODES = ["SELF_LOOP", "NODE_NOT_FOUND", "BAD_TYPE", "DUPLICATE", "CYCLE"];
+    function displayTitle(node, t) {
+      const custom = node.title.trim();
+      return custom === "" || custom === specOf(node.op).label ? t(`op.${node.op}`) : custom;
+    }
+    function NodeGraphView({ sessionId, rpc, remote, sessionsList, sidebarRight, t }) {
+      const state = useGraphState(rpc, sessionId, { untitledName: t("graph.untitled") });
+      const camera = useCamera();
+      const pending = usePendingNode();
+      const link = useLinkDrag();
+      const finishLinkDrag = link.finish;
+      const confirmDialog = useConfirm();
+      const graphId = state.graph?.id ?? null;
+      const selection = useSelection(graphId);
+      const current = selection.selection;
+      const currentRef = React40.useRef(current);
+      currentRef.current = current;
+      const resetCamera = camera.reset;
+      React40.useEffect(() => {
+        resetCamera();
+        void finishLinkDrag();
+      }, [graphId, resetCamera, finishLinkDrag]);
+      const dirty = state.dirty;
+      React40.useEffect(() => {
+        if (!dirty) return void 0;
+        const onBeforeUnload = (event) => {
+          event.preventDefault();
+          event.returnValue = "";
+        };
+        window.addEventListener("beforeunload", onBeforeUnload);
+        return () => window.removeEventListener("beforeunload", onBeforeUnload);
+      }, [dirty]);
+      const [notice, setNotice] = React40.useState(null);
+      const [noticeTone, setNoticeTone] = React40.useState("error");
+      const [starting, setStarting] = React40.useState(false);
+      const startingRef = React40.useRef(false);
+      const runState = useRun(rpc, sessionId, graphId);
+      const childLive = useChildLive(sessionsList, sessionId, runState.run?.nodes ?? null, runState.now);
+      const notify = (text, tone = "error") => {
+        setNoticeTone(tone);
+        setNotice(text);
+      };
+      const nameInputRef = React40.useRef(null);
+      const titleFieldRef = React40.useRef(null);
+      const gestureStart = React40.useRef(null);
+      const pickNode = (op) => {
+        setNotice(null);
+        if (pending.op === op) pending.cancel();
+        else pending.begin(op);
+      };
+      const placeNodeAt = (op, world) => {
+        const base = state.current() ?? state.createNew(t("graph.untitled"));
+        const placed = placeNode(base, op, world);
+        if (!placed.ok) return;
+        state.setGraph(() => placed.value.graph);
+        selection.replace(selectNode(placed.value.node.id));
+      };
+      const deleteSelection = () => {
+        if (state.current() === null) return;
+        state.setGraph((g) => removeSelected(g, current));
+        selection.clear();
+      };
+      const removeEdgeById = (edgeId) => {
+        if (state.current() === null) return;
+        state.setGraph((g) => unplugEdge(g, edgeId));
+        selection.clear();
+      };
+      const patchArgs = (nodeId, updater) => {
+        if (state.current() === null) return;
+        state.setGraph((g) => {
+          const live = g.nodes.find((node) => node.id === nodeId);
+          return live === void 0 ? g : updateNode(g, nodeId, { args: updater(live) });
+        });
+      };
+      const patchNode = (nodeId, patch) => {
+        if (state.current() === null) return;
+        state.setGraph((g) => updateNode(g, nodeId, patch));
+      };
+      const moveSelected = (primaryId, desired) => {
+        if (state.current() === null) return;
+        const ids = currentRef.current.nodes;
+        state.setGraph((g) => moveNodes(g, ids, primaryId, desired));
+      };
+      const linkStart = () => {
+        setNotice(null);
+        gestureStart.current = state.current();
+      };
+      const unplug = (edgeId) => {
+        if (state.current() === null) return;
+        state.setGraph((g) => unplugEdge(g, edgeId));
+      };
+      const finishLink = (attempt) => {
+        const graph = state.current();
+        if (graph === null) return;
+        const outcome = resolveLink(graph, attempt);
+        const sameSocket = attempt.pickup !== null && attempt.pickup.from === attempt.from && attempt.pickup.to === attempt.target;
+        const changed = outcome.error === null && attempt.target !== null && !sameSocket;
+        if (changed) {
+          state.setGraph(() => outcome.graph);
+          return;
+        }
+        const before = gestureStart.current;
+        if (before !== null && before !== graph && before.id === graph.id) state.restoreGraph(before);
+        else if (outcome.graph !== graph) state.restoreGraph(outcome.graph);
+        if (outcome.error !== null) {
+          const known = LINK_ERROR_CODES.includes(outcome.error.code);
+          notify(t("link.failed", { reason: known ? t(`link.error.${outcome.error.code}`) : outcome.error.message }));
+        }
+      };
+      const openSession = (childSessionId) => {
+        const mode = catalogMode(sessionsList?.getSnapshot().projectionsBySession[sessionId]?.values?.subagentCatalog, childSessionId);
+        if (!openChildConversation(sidebarRight, sessionId, childSessionId, mode)) notify(t("openChild.failed"));
+      };
+      const [flash, setFlash] = React40.useState(null);
+      const flashTimer = React40.useRef(void 0);
+      React40.useEffect(() => () => {
+        if (flashTimer.current !== void 0) clearTimeout(flashTimer.current);
+      }, []);
+      const flashOnce = (nodeId) => {
+        setFlash(nodeId);
+        if (flashTimer.current !== void 0) clearTimeout(flashTimer.current);
+        flashTimer.current = setTimeout(() => setFlash(null), 300);
+      };
+      const openNode = (nodeId) => {
+        selection.replace(selectNode(nodeId));
+        const childSessionId = liveRun?.nodes[nodeId]?.childSessionId;
+        if (childSessionId === void 0) {
+          requestAnimationFrame(() => titleFieldRef.current?.focus());
+          return;
+        }
+        const mode = catalogMode(sessionsList?.getSnapshot().projectionsBySession[sessionId]?.values?.subagentCatalog, childSessionId);
+        if (!openChildConversation(sidebarRight, sessionId, childSessionId, mode)) {
+          notify(t("openChild.failed"));
+          return;
+        }
+        flashOnce(nodeId);
+      };
+      const mayLeave = async () => {
+        if (!state.dirty) return true;
+        const leave = await confirmDialog.confirm({
+          title: t("confirm.leave.title"),
+          body: t("confirm.leave.body"),
+          confirmLabel: t("confirm.leave.confirm"),
+          cancelLabel: t("confirm.cancel"),
+          danger: true
+        });
+        if (leave) state.discardCurrentDraft();
+        return leave;
+      };
+      const newGraph = async () => {
+        if (!await mayLeave()) return;
+        setNotice(null);
+        state.createNew(t("graph.untitled"));
+        requestAnimationFrame(() => {
+          nameInputRef.current?.focus();
+          nameInputRef.current?.select();
+        });
+      };
+      const openGraph = async (id) => {
+        if (!await mayLeave()) return;
+        setNotice(null);
+        await state.open(id);
+      };
+      const reportSave = (outcome) => {
+        if (!outcome.ok && !("superseded" in outcome && outcome.superseded)) notify(t("save.failed", { message: outcome.message }));
+      };
+      const ensureNamed = async (base) => {
+        const g = base ?? state.current();
+        if (g === null) return null;
+        const untitled = t("graph.untitled");
+        if (g.name.trim() !== "" && g.name.trim() !== untitled) return g;
+        let value = "";
+        const picked = await confirmDialog.confirm({
+          title: t("rename.title"),
+          body: /* @__PURE__ */ React40.createElement(NamePrompt, { initial: "", placeholder: untitled, ariaLabel: t("graph.name"), onValue: (next) => {
+            value = next;
+          } }),
+          confirmLabel: t("rename.confirm"),
+          cancelLabel: t("confirm.cancel")
+        });
+        if (!picked) return null;
+        const name = value.trim() || untitled;
+        if (name === g.name) return g;
+        const renamed = renameGraph(g, name);
+        state.setGraph((x) => x.id === g.id ? renamed : renameGraph(x, name));
+        return renamed;
+      };
+      const save = async () => {
+        const named = await ensureNamed();
+        if (named === null) return;
+        reportSave(await state.save(named));
+      };
+      const saveAs = async () => {
+        const named = await ensureNamed();
+        if (named === null) return;
+        reportSave(await state.saveAs(named));
+      };
+      const rename = (name) => {
+        if (state.current() === null) return;
+        state.setGraph((g) => renameGraph(g, name));
+      };
+      const issues = state.graph === null ? [] : validateGraph(state.graph);
+      const sessionRun = runState.run;
+      const liveRun = sessionRun !== null && state.graph !== null && sessionRun.graphId === state.graph.id ? sessionRun : null;
+      const sessionLive = sessionRun !== null && sessionRun.status === "running";
+      const runLive = liveRun !== null && (liveRun.status === "running" || liveRun.status === "paused");
+      const sessionActive = sessionRun !== null && (sessionRun.status === "running" || sessionRun.status === "paused");
+      const runDisabledReason = state.graph === null ? t("run.disabled.noGraph") : issues.length > 0 ? t("run.disabled.issues", { reason: issueText(issues[0], state.graph, t) }) : starting ? t("run.starting") : sessionLive ? t("run.disabled.running") : null;
+      const [runDialog, setRunDialog] = React40.useState(false);
+      const stoppedId = React40.useRef(null);
+      const run = () => {
+        if (runDisabledReason !== null || state.current() === null) return;
+        setRunDialog(true);
+      };
+      const startRun = async (inputs) => {
+        setRunDialog(false);
+        const g = state.current();
+        if (g === null || rpc === void 0) return;
+        if (startingRef.current) return;
+        startingRef.current = true;
+        setStarting(true);
+        try {
+          const applyInputs = (acc, values) => Object.entries(values).reduce((cur, [id, value]) => {
+            const node = cur.nodes.find((n) => n.id === id);
+            return node === void 0 || node.op !== "input" || node.args.value === value ? cur : updateNode(cur, id, { args: { ...node.args, value } });
+          }, acc);
+          const withInputs = applyInputs(g, inputs);
+          if (withInputs !== g) state.setGraph((x) => applyInputs(x, inputs));
+          const saved = state.summaries.some((item) => item.id === g.id) ? state.dirty || withInputs !== g : true;
+          const named = saved ? await ensureNamed(withInputs) : null;
+          if (saved && named === null) return;
+          if (saved && named !== null) {
+            const outcome = await state.save(named);
+            if (!outcome.ok && !("superseded" in outcome && outcome.superseded)) {
+              notify(t("save.failed", { message: outcome.message }));
+              return;
+            }
+          }
+          const result = await runApi.start(rpc, { graphId: g.id, inputs, sessionId });
+          if (!result.ok || !isRun(result.value?.run)) {
+            if (result.ok) {
+              notify(t("run.failed", { reason: t("run.error.badReply") }));
+              return;
+            }
+            const known = ["NOT_FOUND", "INVALID_GRAPH", "MISSING_INPUTS", "ALREADY_RUNNING", "UNAVAILABLE"];
+            const code = known.find((candidate) => candidate === result.code);
+            notify(code === void 0 ? t("run.failed", { reason: result.message }) : `${t(`run.error.${code}`)}${code === "MISSING_INPUTS" && result.message ? `\uFF08${result.message.replace(/^输入节点未填写：/, "")}\uFF09` : ""}`);
+            return;
+          }
+          runState.track(result.value.run);
+          notify(t("run.started"), "ok");
+        } finally {
+          startingRef.current = false;
+          setStarting(false);
+        }
+      };
+      const stopRun = async () => {
+        const current2 = runState.run;
+        if (current2 !== null) stoppedId.current = current2.id;
+        const outcome = await runState.stop();
+        if (!outcome.ok) notify(t("run.stop.failed", { reason: outcome.message }));
+        else if (!isRun(outcome.value?.run)) notify(t("run.stop.failed", { reason: t("run.error.badReply") }));
+      };
+      const primary = state.graph?.nodes.find((node) => node.id === current.primary) ?? null;
+      const announcement = current.edge !== null ? t("status.selectedEdge") : current.nodes.length > 1 ? t("status.selectedMany", { count: current.nodes.length }) : primary === null ? void 0 : t("status.selected", { name: displayTitle(primary, t) });
+      const linkPickup = link.link?.pickup ?? null;
+      const runHint = sessionActive ? liveRun === null ? t("run.hint.otherGraph") : t("run.hint.running") : liveRun === null ? void 0 : t("run.hint.finished");
+      const hint = runLive ? void 0 : link.active ? t(linkPickup === null ? "status.hintLink" : "status.hintRelink") : pending.op === null ? current.edge !== null ? t("status.selectedEdge") : void 0 : t("status.hintPending", { name: t(`op.${pending.op}`) });
+      const draft = state.pendingDraft;
+      const [resultRun, setResultRun] = React40.useState(null);
+      const waiting = waitingNodes(liveRun, state.graph);
+      const [dismissed, setDismissed] = React40.useState({});
+      const [answerBusy, setAnswerBusy] = React40.useState(false);
+      const [answerError, setAnswerError] = React40.useState(void 0);
+      const openDecisions = waiting.filter((item) => (dismissed[item.nodeId] ?? -1) < item.record.escalations.length);
+      const answerDecision = async (nodeId, answer) => {
+        if (rpc === void 0 || liveRun === null) return;
+        setAnswerBusy(true);
+        setAnswerError(void 0);
+        try {
+          const result = await runApi.answer(rpc, { runId: liveRun.id, nodeId, answer });
+          if (!result.ok) {
+            setAnswerError(`${t(`run.error.${result.code === "NOT_WAITING" ? "NOT_WAITING" : "generic"}`)}${result.message ? `\uFF1A${result.message}` : ""}`);
+            return;
+          }
+          if (isRun(result.value?.run)) runState.track(result.value.run);
+          setDismissed((all) => ({ ...all, [nodeId]: liveRun.nodes[nodeId]?.escalations.length ?? 0 }));
+        } finally {
+          setAnswerBusy(false);
+        }
+      };
+      const closeDecisions = () => {
+        for (const item of openDecisions) setDismissed((all) => ({ ...all, [item.nodeId]: item.record.escalations.length }));
+      };
+      const lastLiveId = React40.useRef(null);
+      const [announced, setAnnounced] = React40.useState(() => /* @__PURE__ */ new Set());
+      const previousLiveId = lastLiveId.current;
+      if (runLive && liveRun !== null) lastLiveId.current = liveRun.id;
+      const justFinished = !runLive && liveRun !== null && liveRun.id === previousLiveId && liveRun.id !== stoppedId.current && !announced.has(liveRun.id) ? liveRun : null;
+      React40.useEffect(() => {
+        if (justFinished !== null) {
+          lastLiveId.current = null;
+          setAnnounced((all) => new Set(all).add(justFinished.id));
+          setResultRun(justFinished);
+        }
+      }, [justFinished]);
+      return /* @__PURE__ */ React40.createElement(React40.Fragment, null, /* @__PURE__ */ React40.createElement(Style, { css: VIEW_CSS }), /* @__PURE__ */ React40.createElement(Style, { css: AN_CSS }), /* @__PURE__ */ React40.createElement("div", { className: "an-view", "data-conversation-composer-overlay": "", "data-ai-node-view": VIEW_REV }, /* @__PURE__ */ React40.createElement("div", { className: "an-toolbar" }, /* @__PURE__ */ React40.createElement(
+        TextInput,
+        {
+          ariaLabel: t("graph.name"),
+          title: t("graph.nameTitle"),
+          inputRef: nameInputRef,
+          value: state.graph?.name ?? "",
+          placeholder: t("graph.untitled"),
+          disabled: state.graph === null,
+          onChange: rename,
+          trailing: /* @__PURE__ */ React40.createElement("span", { className: "an-name-flag" }, t("graph.name"))
+        }
+      ), /* @__PURE__ */ React40.createElement(
+        GraphPicker,
+        {
+          summaries: state.summaries,
+          graph: state.graph,
+          openingId: state.openingId,
+          loading: state.loading,
+          dirty: state.dirty,
+          error: state.error,
+          onOpen: (id) => void openGraph(id),
+          onCreate: () => void newGraph(),
+          onRetry: () => void state.reload(),
+          t
+        }
+      ), /* @__PURE__ */ React40.createElement("span", { className: "an-toolbar-spacer" }), /* @__PURE__ */ React40.createElement(Button, { disabled: !state.dirty || state.graph === null || state.saving, onClick: () => void save() }, state.saving ? t("picker.loading") : t("save.label")), /* @__PURE__ */ React40.createElement(Button, { disabled: state.graph === null || state.saving, onClick: () => void saveAs() }, t("saveAs.label")), /* @__PURE__ */ React40.createElement(Tooltip, { text: runDisabledReason ?? "" }, /* @__PURE__ */ React40.createElement(Button, { className: "an-btn--run", disabled: runDisabledReason !== null, onClick: run, data: { "data-run-state": liveRun?.status ?? (sessionActive ? "other-graph" : "idle") } }, liveRun === null ? t("run.label") : liveRun.status === "done" || liveRun.status === "failed" || liveRun.status === "stopped" ? t("run.again") : t("run.label")))), /* @__PURE__ */ React40.createElement("div", { className: "an-body" }, /* @__PURE__ */ React40.createElement(Palette, { pendingOp: pending.op, onPick: pickNode, t }), /* @__PURE__ */ React40.createElement(
+        GraphCanvas,
+        {
+          graph: state.graph,
+          camera,
+          selection,
+          pending,
+          link,
+          onPlaceNode: placeNodeAt,
+          onLinkStart: linkStart,
+          onUnplugEdge: unplug,
+          onLinkFinish: finishLink,
+          onMoveNodes: moveSelected,
+          onNodeOpen: openNode,
+          onDeleteSelection: deleteSelection,
+          run: liveRun,
+          flash,
+          childLive,
+          now: runState.now,
+          t
+        }
+      ), /* @__PURE__ */ React40.createElement(PropertyPanel, { graph: state.graph, selection: current, remote, run: liveRun, titleInputRef: titleFieldRef, onOpenChild: openNode, onOpenSession: openSession, onPatchNode: patchNode, onPatchArgs: patchArgs, onRemoveEdge: removeEdgeById, t })), /* @__PURE__ */ React40.createElement(
+        StatusBar,
+        {
+          graph: state.graph,
+          issues,
+          dirty: state.dirty,
+          zoom: camera.zoom,
+          hint,
+          notice: notice ?? void 0,
+          noticeTone,
+          announcement,
+          run: liveRun,
+          runHint,
+          onStop: sessionActive ? () => void stopRun() : void 0,
+          t
+        }
+      ), confirmDialog.dialog, runDialog && state.graph !== null ? /* @__PURE__ */ React40.createElement(RunDialog, { graph: state.graph, onStart: (inputs) => void startRun(inputs), onCancel: () => setRunDialog(false), t }) : null, resultRun !== null && state.graph !== null ? /* @__PURE__ */ React40.createElement(RunResultDialog, { key: resultRun.id, graph: state.graph, run: resultRun, onClose: () => setResultRun(null), t }) : null, openDecisions.length > 0 && !runDialog ? /* @__PURE__ */ React40.createElement(
+        DecisionDialog,
+        {
+          items: openDecisions.map((item) => ({ nodeId: item.nodeId, nodeTitle: item.node.title.trim() || t(`op.${item.node.op}`), record: item.record })),
+          onAnswer: answerDecision,
+          busy: answerBusy,
+          error: answerError,
+          onOpenSession: openSession,
+          onClose: closeDecisions,
+          t
+        }
+      ) : null, draft === null ? null : /* @__PURE__ */ React40.createElement(
+        Modal,
+        {
+          title: t("draft.restore.title"),
+          body: draft.graph === null ? t("draft.restore.bodyNew", { name: draft.draft.graph.name, time: new Date(draft.draft.at).toLocaleString() }) : t("draft.restore.body", { time: new Date(draft.draft.at).toLocaleString() }),
+          confirmLabel: t("draft.restore.confirm"),
+          cancelLabel: t("draft.restore.cancel"),
+          cancelDanger: true,
+          onConfirm: state.restorePendingDraft,
+          onCancel: state.discardPendingDraft
+        }
+      )));
+    }
+    function NamePrompt({ initial, placeholder, ariaLabel, onValue }) {
+      const [value, setValue] = React40.useState(initial);
+      return /* @__PURE__ */ React40.createElement(
+        "input",
+        {
+          type: "text",
+          className: "an-input",
+          "data-autofocus": "",
+          value,
+          placeholder,
+          "aria-label": ariaLabel,
+          autoFocus: true,
+          onChange: (event) => {
+            setValue(event.target.value);
+            onValue(event.target.value);
+          }
+        }
+      );
+    }
+    
+    // src/client/index.tsx
+    var VIEW_ID = "ai-node-graph";
+    var VIEW_ORDER = 45;
+    var inject = ["slots", "connection", "locale", "remote", "remote.session", "sessions"];
+    function apply(ctx) {
+      ctx.effect(() => ctx.locale.register(NS, { zh, en }), "ai-node: dictionaries");
+      const t = ctx.locale.bind(NS);
+      const session = ctx.remote?.session;
+      let agentPresets;
+      let sidebarRight;
+      const waiters = /* @__PURE__ */ new Set();
+      const announce = () => {
+        for (const waiter of [...waiters]) waiter();
+        waiters.clear();
+      };
+      if (typeof ctx.inject === "function") {
+        ctx.inject(["remote.agentPresets"], (scope) => {
+          agentPresets = scope.remote?.agentPresets;
+          announce();
+          scope.effect(() => () => {
+            agentPresets = void 0;
+          }, "ai-node: preset roster");
+        });
+        ctx.inject(["sidebarRight"], (scope) => {
+          sidebarRight = scope.sidebarRight;
+          scope.effect(() => () => {
+            sidebarRight = void 0;
+          }, "ai-node: sidebar right");
+        });
+      }
+      const remote = session === void 0 ? void 0 : {
+        session,
+        get agentPresets() {
+          return agentPresets;
+        },
+        onPresetsReady(callback) {
+          if (agentPresets !== void 0) {
+            callback();
+            return () => void 0;
+          }
+          waiters.add(callback);
+          return () => {
+            waiters.delete(callback);
+          };
+        }
+      };
+      ctx.slots.inject(
+        "conversation.view",
+        () => ctx.slots.register(
+          {
+            name: "conversation.view",
+            id: VIEW_ID,
+            order: VIEW_ORDER,
+            locale: NS,
+            label: () => t("view.graph"),
+            inject: (sessionId) => ({
+              sessionId,
+              rpc: ctx.connection?.rpc,
+              remote,
+              sessionsList: ctx.sessions?.list,
+              get sidebarRight() {
+                return sidebarRight;
+              }
+            })
+          },
+          NodeGraphView
+        )
+      );
+    }
+    var clientModule = { inject, apply };
     var index_default = clientModule;
     
     return module.exports.default;

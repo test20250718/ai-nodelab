@@ -16,13 +16,17 @@ var err = (error) => ({ ok: false, error });
 
 // ../graph-model/src/catalog.ts
 var DEFAULT_MAX_STEPS = 40;
-var DEFAULT_MAX_TOKENS = 2e5;
+var SAFE_MAX_TOKENS = 65536;
+var DEFAULT_MAX_TOKENS = SAFE_MAX_TOKENS;
 var DEFAULT_TIMEOUT_MS = 20 * 60 * 1e3;
 var DEFAULT_AGENT_BUDGET = {
   maxSteps: DEFAULT_MAX_STEPS,
   maxTokens: DEFAULT_MAX_TOKENS,
   timeoutMs: DEFAULT_TIMEOUT_MS
 };
+function isBudgetMaxTokensAllowed(maxTokens) {
+  return Number.isInteger(maxTokens) && maxTokens >= 0 && maxTokens <= SAFE_MAX_TOKENS;
+}
 function defaultAgentArgs() {
   return {
     role: "",
@@ -30,9 +34,11 @@ function defaultAgentArgs() {
     model: "",
     preset: "",
     budget: { ...DEFAULT_AGENT_BUDGET },
-    parallelSafe: false
+    parallelSafe: false,
+    supervisor: { ...DEFAULT_SUPERVISOR_CONFIG }
   };
 }
+var DEFAULT_SUPERVISOR_CONFIG = { model: "", notes: "" };
 function truncate(text, max) {
   const chars = Array.from(text.trim());
   if (chars.length <= max) return chars.join("");
@@ -279,11 +285,140 @@ function topoOrder(graph) {
   if (order.length !== nodes.length) return err(new GraphError("CYCLE", "\u56FE\u91CC\u6709\u73AF"));
   return ok(order);
 }
+function resolveTemplate(text, outputs) {
+  const missing = /* @__PURE__ */ new Set();
+  const resolved = text.replace(TEMPLATE_REF_RE, (_match, id) => {
+    const value = outputs[id];
+    if (value === void 0) {
+      missing.add(id);
+      return _match;
+    }
+    return value;
+  });
+  return { text: resolved, missing: [...missing] };
+}
+var PROMPT_OUTPUT_LIMIT = 12e3;
+function clampText(text, limit = PROMPT_OUTPUT_LIMIT) {
+  const chars = Array.from(text);
+  if (chars.length <= limit) return text;
+  const head = Math.ceil(limit * 0.7);
+  const tail = limit - head;
+  return `${chars.slice(0, head).join("")}
+\u2026\uFF08\u5DF2\u622A\u65AD ${chars.length - limit} \u5B57\uFF09\u2026
+${chars.slice(chars.length - tail).join("")}`;
+}
+var DEFAULT_ROLE = "\u4F60\u662F\u4E00\u4E2A\u4E13\u6CE8\u4E8E\u5B8C\u6210\u6240\u6307\u6D3E\u4EFB\u52A1\u7684 AI \u4EE3\u7406\u3002";
 var OUTPUT_REQUIREMENT = [
   "# \u4EA7\u51FA\u8981\u6C42",
   "\u5B8C\u6210\u540E\u901A\u8FC7\u7ED3\u6784\u5316\u4EA7\u51FA\u63D0\u4EA4\u7ED3\u679C\uFF1Aoutcome \u4E3A done \u5E76\u5728 text \u5199\u5165\u4F60\u7684\u4EA7\u51FA\u3002",
-  "\u82E5\u786E\u5B9E\u65E0\u6CD5\u5B8C\u6210\uFF08\u7F3A\u4FE1\u606F\u3001\u7F3A\u6743\u9650\u3001\u53CD\u590D\u5931\u8D25\u3001\u8D85\u51FA\u80FD\u529B\u8303\u56F4\uFF09\uFF0Coutcome \u4E3A escalate \u5E76\u5982\u5B9E\u586B\u5199 reason / attempted / partial\uFF0C\u4E0D\u8981\u7F16\u9020\u7ED3\u679C\u3002"
+  "\u82E5\u786E\u5B9E\u65E0\u6CD5\u5B8C\u6210\uFF08\u7F3A\u4FE1\u606F\u3001\u7F3A\u6743\u9650\u3001\u53CD\u590D\u5931\u8D25\u3001\u8D85\u51FA\u80FD\u529B\u8303\u56F4\uFF09\uFF0Coutcome \u4E3A escalate \u5E76\u5982\u5B9E\u586B\u5199 reason / attempted / partial\uFF0C\u4E0D\u8981\u7F16\u9020\u7ED3\u679C\u3002",
+  "\u82E5\u4EFB\u52A1\u8981\u6C42\u5148\u4E0E\u4EBA\u786E\u8BA4\uFF08\u9700\u6C42\u786E\u8BA4\u3001\u65B9\u6848\u9009\u62E9\u3001\u9700\u8981\u5BF9\u65B9\u62CD\u677F\uFF09\uFF0Coutcome \u4E3A escalate\uFF0C\u5728 question \u91CC\u5199\u6E05\u8981\u8BF7\u5BF9\u65B9\u786E\u8BA4\u7684\u5185\u5BB9\u4E0E\u53EF\u9009\u9879\uFF0C\u7136\u540E\u7ED3\u675F\u672C\u8F6E\uFF1B\u5BF9\u65B9\u7684\u7B54\u590D\u4F1A\u4F5C\u4E3A\u65B0\u6D88\u606F\u53D1\u7ED9\u4F60\uFF0C\u5C4A\u65F6\u518D\u7EE7\u7EED\u3002",
+  "\u4E0D\u8981\u7528 ask_user_question\u3001send_message \u6216 wait_agent \u53BB\u7B49\u4EBA\uFF1A\u5B50\u4F1A\u8BDD\u91CC\u4EBA\u5DE5\u4EA4\u4E92\u4E0D\u53EF\u7528\uFF0C\u7B49\u5F85\u4E0D\u4F1A\u5F97\u5230\u56DE\u5E94\u3002"
 ].join("\n");
+var PARALLEL_SAFE_REQUIREMENT = "\u4F60\u4E0E\u540C\u4E00\u6CE2\u6B21\u7684\u5176\u5B83\u8282\u70B9\u5E76\u884C\u8FD0\u884C\uFF0C\u5171\u4EAB\u540C\u4E00\u4E2A\u5DE5\u4F5C\u76EE\u5F55\uFF1A\u53EA\u8BFB\u53D6\u6587\u4EF6\uFF0C\u4E0D\u8981\u521B\u5EFA\u3001\u4FEE\u6539\u6216\u5220\u9664\u4EFB\u4F55\u6587\u4EF6\u3002";
+function buildPrompt(node, ctx) {
+  const outputs = {};
+  for (const item of ctx.upstream) outputs[item.nodeId] = item.output;
+  const task = resolveTemplate(node.args.task, outputs).text;
+  const sections = [`# \u4EFB\u52A1
+${task}`];
+  if (ctx.upstream.length > 0) {
+    const block = ["# \u4E0A\u6E38\u8F93\u5165"];
+    for (const item of [...ctx.upstream].sort((a, b) => compareIds(a.nodeId, b.nodeId))) {
+      block.push(`## ${item.title}`, clampText(item.output));
+    }
+    sections.push(block.join("\n"));
+  }
+  sections.push(OUTPUT_REQUIREMENT);
+  if (node.args.parallelSafe) sections.push(PARALLEL_SAFE_REQUIREMENT);
+  if (ctx.chainHint && ctx.chainHint.trim()) sections.push(ctx.chainHint.trim());
+  return { system: node.args.role.trim() || DEFAULT_ROLE, user: sections.join("\n\n") };
+}
+function buildPlan(graph) {
+  const sorted = topoOrder(graph);
+  if (!sorted.ok) throw sorted.error;
+  const byId = new Map(graph.nodes.map((node) => [node.id, node]));
+  const planNode = /* @__PURE__ */ new Map();
+  const order = [];
+  for (const id of sorted.value) {
+    const node = byId.get(id);
+    const upstream = upstreamNodes(graph, id).filter((up) => up.op !== "note").map((up) => up.id).sort(compareIds);
+    const wave = upstream.length === 0 ? 0 : Math.max(...upstream.map((up) => planNode.get(up)?.wave ?? 0)) + 1;
+    const entry = { nodeId: id, op: node.op, wave, upstream };
+    planNode.set(id, entry);
+    order.push(entry);
+  }
+  const waves = [];
+  for (const entry of order) (waves[entry.wave] ??= []).push(entry);
+  return { order, waves };
+}
+function renderOutput(graph, node, outputs) {
+  const template = node.args.template.trim();
+  if (template) return resolveTemplate(template, outputs);
+  const upstream = upstreamNodes(graph, node.id).sort((a, b) => compareIds(a.id, b.id));
+  const missing = [];
+  const parts = [];
+  for (const up of upstream) {
+    const value = outputs[up.id];
+    if (value === void 0) missing.push(up.id);
+    parts.push(`## ${up.title}
+${value ?? ""}`);
+  }
+  return { text: parts.join("\n\n"), missing };
+}
+var NODE_OUTPUT_SCHEMA = {
+  type: "object",
+  properties: {
+    outcome: { type: "string", enum: ["done", "escalate"] },
+    text: { type: "string" },
+    reason: { type: "string" },
+    attempted: { type: "string" },
+    partial: { type: "string" },
+    question: { type: "string" }
+  },
+  required: ["outcome"]
+};
+var DECISION_SCHEMA = {
+  type: "object",
+  properties: {
+    action: { type: "string", enum: ["guide", "reassign", "give_up"] },
+    guidance: { type: "string" },
+    model: { type: "string" },
+    role: { type: "string" },
+    task: { type: "string" },
+    reason: { type: "string" }
+  },
+  required: ["action"]
+};
+function parseDecision(structured) {
+  const s = typeof structured === "object" && structured !== null ? structured : {};
+  const str = (key) => typeof s[key] === "string" ? s[key].trim() : "";
+  switch (s.action) {
+    case "guide":
+      return str("guidance") === "" ? void 0 : { action: "guide", guidance: str("guidance") };
+    case "reassign":
+      return { action: "reassign", ...str("model") === "" ? {} : { model: str("model") }, ...str("role") === "" ? {} : { role: str("role") }, ...str("task") === "" ? {} : { task: str("task") } };
+    case "give_up":
+      return { action: "give_up", reason: str("reason") || "\u76D1\u7763\u8005\u672A\u8BF4\u660E\u539F\u56E0" };
+    default:
+      return void 0;
+  }
+}
+function parseNodeOutput(structured) {
+  const s = typeof structured === "object" && structured !== null ? structured : {};
+  const str = (key) => typeof s[key] === "string" ? s[key] : "";
+  const outcome = s.outcome === "done" ? "done" : "escalate";
+  const question = outcome === "escalate" ? str("question") : "";
+  return {
+    outcome,
+    text: str("text"),
+    // A question makes an escalation a request for a decision (F64) and serves as its reason.
+    reason: str("reason") || question || (outcome === "escalate" && str("text") === "" ? "\u5B50\u4EE3\u7406\u672A\u7ED9\u51FA\u539F\u56E0" : ""),
+    attempted: str("attempted"),
+    partial: str("partial") || (outcome === "escalate" ? str("text") : ""),
+    question
+  };
+}
 
 // ../graph-model/src/validate.ts
 function ancestors(graph, nodeId) {
@@ -321,6 +456,15 @@ function validateGraph(graph) {
         issues.push({ code: "EMPTY_TASK", nodeId: node.id, message: `\u300C${node.title}\u300D\u6CA1\u6709\u8BBE\u7F6E\u4EFB\u52A1` });
       }
       checkRefs(node.id, node.title, node.args.task, upstream, issues);
+      if (!isBudgetMaxTokensAllowed(node.args.budget.maxTokens)) {
+        issues.push({ code: "BAD_BUDGET", nodeId: node.id, message: `\u300C${node.title}\u300D\u7684\u5355\u6B21\u8F93\u51FA\u4E0A\u9650 ${node.args.budget.maxTokens} \u8D85\u8FC7\u5141\u8BB8\u7684\u6700\u5927\u503C ${SAFE_MAX_TOKENS}` });
+      }
+      if (!Number.isInteger(node.args.budget.maxSteps) || node.args.budget.maxSteps < 1) {
+        issues.push({ code: "BAD_BUDGET", nodeId: node.id, message: `\u300C${node.title}\u300D\u7684\u6B65\u6570\u4E0A\u9650\u5FC5\u987B\u662F\u4E0D\u5C0F\u4E8E 1 \u7684\u6574\u6570` });
+      }
+      if (!Number.isInteger(node.args.budget.timeoutMs) || node.args.budget.timeoutMs < 0) {
+        issues.push({ code: "BAD_BUDGET", nodeId: node.id, message: `\u300C${node.title}\u300D\u7684\u8D85\u65F6\u5FC5\u987B\u662F 0\uFF08\u4E0D\u9650\uFF09\u6216\u6B63\u6574\u6570\u6BEB\u79D2` });
+      }
     }
     if (node.op === "output") {
       checkRefs(node.id, node.title, node.args.template, upstream, issues);
@@ -360,7 +504,21 @@ function mergeDefaultArgs(op, raw) {
     const fallback = defaultsRecord[key];
     if (fallback !== void 0 && typeof fallback !== typeof value) continue;
     if (op === "agent" && key === "budget") {
-      merged.budget = isRecord(value) ? { ...defaults.budget, ...value } : fallback;
+      const budget = isRecord(value) ? { ...defaults.budget, ...value } : fallback;
+      const maxTokens = budget.maxTokens;
+      if (typeof maxTokens === "number" && maxTokens > SAFE_MAX_TOKENS) {
+        budget.maxTokens = SAFE_MAX_TOKENS;
+      }
+      merged.budget = budget;
+      continue;
+    }
+    if (op === "agent" && key === "supervisor") {
+      if (isRecord(value)) {
+        merged.supervisor = {
+          model: typeof value.model === "string" ? value.model : "",
+          notes: typeof value.notes === "string" ? value.notes : ""
+        };
+      }
       continue;
     }
     merged[key] = value;
@@ -805,13 +963,13 @@ var RunStore = class _RunStore {
     if (immediate) {
       if (pending !== void 0) this.deps.clearTimer?.(pending);
       this.dirty.delete(run.id);
-      void this.flush(run.id);
+      void this.flush(run.id).catch((error) => console.error("[ai-node] run persist failed", error));
       return;
     }
     if (pending !== void 0) return;
     const handle = (this.deps.setTimer ?? ((fn, ms) => setTimeout(fn, ms)))(() => {
       this.dirty.delete(run.id);
-      void this.flush(run.id);
+      void this.flush(run.id).catch((error) => console.error("[ai-node] run persist failed", error));
     }, this.deps.throttleMs ?? 200);
     this.dirty.set(run.id, handle);
   }
@@ -826,49 +984,889 @@ var RunStore = class _RunStore {
   }
 };
 
+// src/host/spawn.ts
+import { randomUUID } from "node:crypto";
+
+// src/host/node-tools.ts
+function newChildState() {
+  return { steps: 0, budgetHit: null, error: null, submissions: 0, lastCall: null };
+}
+var REPEAT_CALL_LIMIT = 3;
+var STRUCTURED_OUTPUT_TOOL = "structured_output";
+function describeAgentError(error) {
+  if (error === null || typeof error !== "object") return String(error);
+  const e = error;
+  const message = typeof e.failure?.message === "string" ? e.failure.message : typeof e.message === "string" ? e.message : "";
+  const code = typeof e.failure?.code === "string" ? e.failure.code : typeof e.code === "string" ? e.code : "";
+  if (message === "") return code !== "" ? code : String(error);
+  return code !== "" ? `${message} (${code})` : message;
+}
+var ROLE_SECTION_ORDER = 1;
+var ROLE_SECTION_NAME = "ai-node:role";
+function installChildObservers(agent, spec, observers, state) {
+  const ctx = agent.ctx;
+  const disposers = [];
+  if (ctx.systemPrompt !== void 0 && spec.system.trim() !== "") {
+    disposers.push(ctx.systemPrompt.section({ name: ROLE_SECTION_NAME, order: ROLE_SECTION_ORDER, text: spec.system, interpolate: false }));
+  }
+  const offPreStep = ctx.on("agent/pre-step", (...args) => {
+    try {
+      state.steps += 1;
+      observers.onStep(state.steps);
+      if (state.steps > spec.maxSteps && state.budgetHit === null) {
+        state.budgetHit = { kind: "steps", detail: `\u6B65\u6570\u8FBE\u5230\u4E0A\u9650 ${spec.maxSteps}` };
+        observers.onBudget("steps", state.budgetHit.detail);
+        agent.cancel({ kind: "hook", reason: `ai-node: step budget (${spec.maxSteps}) exceeded` });
+      }
+    } catch (error) {
+      console.error("[ai-node] child observer failed", error);
+    }
+    const next = args[args.length - 1];
+    return typeof next === "function" ? next() : void 0;
+  });
+  const offTool = ctx.on("tools/result", (...args) => {
+    try {
+      const exec = args[0];
+      if (exec !== null && typeof exec === "object" && typeof exec.name === "string") {
+        observers.onTool(exec.name);
+        if (exec.name === STRUCTURED_OUTPUT_TOOL && state.submissions === 0) {
+          state.submissions += 1;
+          observers.onStructured(exec.arguments);
+        }
+        if (state.budgetHit === null && exec.name !== STRUCTURED_OUTPUT_TOOL) {
+          let key = exec.name;
+          try {
+            key = `${exec.name}:${JSON.stringify(exec.arguments ?? null)}`;
+          } catch {
+            key = `${exec.name}:<unserializable>`;
+          }
+          const count = state.lastCall?.key === key ? state.lastCall.count + 1 : 1;
+          state.lastCall = { key, count };
+          if (count >= REPEAT_CALL_LIMIT) {
+            state.budgetHit = { kind: "repeat", detail: `\u91CD\u590D\u8C03\u7528 ${exec.name} ${count} \u6B21\uFF08\u53C2\u6570\u76F8\u540C\uFF09` };
+            observers.onBudget("repeat", state.budgetHit.detail);
+            agent.cancel({ kind: "hook", reason: `ai-node: repeat guard (${exec.name} \xD7${count})` });
+          }
+        }
+      }
+    } catch (error) {
+      console.error("[ai-node] child observer failed", error);
+    }
+  });
+  const offError = ctx.on("agent/error", (...args) => {
+    try {
+      const payload = args[0];
+      const detail = describeAgentError(payload?.error);
+      state.error = state.error === null ? detail : `${state.error}; ${detail}`;
+      observers.onError(detail);
+    } catch (error) {
+      console.error("[ai-node] child observer failed", error);
+    }
+  });
+  const unwind = () => {
+    offPreStep();
+    offTool();
+    offError();
+    for (const dispose of disposers.splice(0)) void dispose();
+  };
+  ctx.effect(() => unwind, "ai-node: child observers");
+  return unwind;
+}
+
+// src/host/spawn.ts
+var SpawnError = class extends Error {
+  code;
+  constructor(code, message) {
+    super(message);
+    this.name = "SpawnError";
+    this.code = code;
+  }
+};
+function makeLlmModelResolver(llm) {
+  return async (modelId, preferredProvider) => {
+    const providers = llm.listProviders();
+    const ordered = [...providers].sort((a, b) => a.id === preferredProvider ? -1 : b.id === preferredProvider ? 1 : 0);
+    for (const provider of ordered) {
+      let models;
+      try {
+        models = await llm.listModels(provider.id);
+      } catch {
+        continue;
+      }
+      if (models.some((model) => model.id === modelId)) return { provider: provider.id, model: modelId };
+    }
+    return void 0;
+  };
+}
+function textOf(output) {
+  return output.filter((block) => block.type === "text" && typeof block.text === "string").map((block) => block.text).join("\n");
+}
+function messageOf(error) {
+  if (error instanceof Error) return error.message;
+  if (typeof error === "string") return error;
+  try {
+    return JSON.stringify(error);
+  } catch {
+    return String(error);
+  }
+}
+var DshSpawner = class {
+  deps;
+  /** Reserved child ids whose agent has not been created yet. */
+  pending = /* @__PURE__ */ new Map();
+  /** Per-agent disposers kept by the plugin itself (F14): agent id → disposer. */
+  disposers = /* @__PURE__ */ new Map();
+  constructor(deps) {
+    this.deps = deps;
+  }
+  /** Number of live child agents this spawner still observes (0 after `disposeAll`). */
+  get observed() {
+    return this.disposers.size;
+  }
+  /** Call from the root `agent/created` listener; true when the agent is one of ours. */
+  onAgentCreated(agent) {
+    const prepared = this.pending.get(agent.id);
+    if (prepared === void 0) return false;
+    this.pending.delete(agent.id);
+    const dispose = installChildObservers(agent, { system: prepared.spec.system, maxSteps: prepared.spec.maxSteps }, prepared.observers, prepared.state);
+    this.disposers.set(agent.id, dispose);
+    this.deps.log?.(`child ${agent.id} (node ${prepared.spec.nodeId}) observers installed`);
+    return true;
+  }
+  /** Call from the root `agent/disposed` listener; true when it was ours. */
+  onAgentDisposed(agent) {
+    const dispose = this.disposers.get(agent.id);
+    if (dispose === void 0) return false;
+    this.disposers.delete(agent.id);
+    void dispose();
+    return true;
+  }
+  /** Plugin unload: unwind every child registration this spawner still owns. */
+  disposeAll() {
+    for (const [id, dispose] of [...this.disposers]) {
+      this.disposers.delete(id);
+      void dispose();
+    }
+    this.pending.clear();
+  }
+  async spawn(spec, observers) {
+    const childId = `session-${randomUUID()}`;
+    const prepared = { spec, observers, state: newChildState() };
+    this.pending.set(childId, prepared);
+    const activation = await this.activate(spec, childId, NODE_OUTPUT_SCHEMA);
+    this.pending.delete(childId);
+    const state = prepared.state;
+    const startedAt = Date.now();
+    const result = activation.result.then(
+      (result2) => {
+        try {
+          return {
+            stopReason: state.budgetHit !== null ? "budget" : result2.stopReason,
+            structured: result2.structured === void 0 ? void 0 : parseNodeOutput(result2.structured),
+            text: textOf(result2.output),
+            diagnostic: result2.diagnostic ?? state.error ?? void 0,
+            ...state.budgetHit === null ? {} : { budget: { ...state.budgetHit, steps: state.steps, elapsedMs: Date.now() - startedAt } }
+          };
+        } catch (error) {
+          return { stopReason: "error", text: "", diagnostic: messageOf(error) };
+        }
+      },
+      (error) => ({ stopReason: "error", text: "", diagnostic: messageOf(error) })
+    );
+    const settled = result.finally(() => void activation.dispose().catch(() => void 0));
+    return {
+      childId: activation.childId,
+      result: settled,
+      cancel: () => {
+        activation.abort();
+        void activation.dispose().catch(() => void 0);
+      }
+    };
+  }
+  async decide(spec) {
+    const childId = `session-${randomUUID()}`;
+    const state = newChildState();
+    const observers = { onStep: () => void 0, onTool: () => void 0, onError: () => void 0, onStructured: () => void 0, onBudget: () => void 0 };
+    this.pending.set(childId, { spec: { ...spec, nodeId: `supervisor:${spec.name}`, preset: "" }, observers, state });
+    const activation = await this.activate(spec, childId, DECISION_SCHEMA);
+    this.pending.delete(childId);
+    const decision = activation.result.then(
+      (result) => {
+        const stopReason = state.budgetHit ? "budget" : result.stopReason;
+        const parsed = stopReason === "completed" && result.structured !== void 0 ? parseDecision(result.structured) : void 0;
+        return { stopReason, decision: parsed, diagnostic: result.diagnostic ?? state.error ?? void 0 };
+      },
+      (error) => ({ stopReason: "error", diagnostic: messageOf(error) })
+    );
+    const settled = decision.finally(() => void activation.dispose().catch(() => void 0));
+    return {
+      childId: activation.childId,
+      result: settled.then((outcome) => ({ stopReason: outcome.stopReason, text: "", diagnostic: outcome.diagnostic })),
+      decision: settled,
+      cancel: () => {
+        activation.abort();
+        void activation.dispose().catch(() => void 0);
+      }
+    };
+  }
+  /**
+   * Start one local spawn activation under the orchestrating session's tree. A node model id is
+   * resolved to provider+model through the registry first (docs/03 F60): `agentOptions.model` alone
+   * would be looked up under the parent's provider.
+   */
+  async activate(spec, childId, schema) {
+    const parent = this.deps.agents.get(spec.sessionId);
+    if (parent === void 0) {
+      throw new SpawnError("PARENT_OFFLINE", `orchestrating session ${spec.sessionId} has no live agent`);
+    }
+    const controller = new AbortController();
+    const agentOptions = {};
+    if (spec.model !== "") {
+      const route = this.deps.resolveModel === void 0 ? void 0 : await this.deps.resolveModel(spec.model, parent.options?.provider);
+      if (route === void 0) {
+        throw new SpawnError("UNKNOWN_MODEL", `model "${spec.model}" is not offered by any configured provider; pick a model from the catalog or clear the node's model to inherit`);
+      }
+      agentOptions.provider = route.provider;
+      agentOptions.model = route.model;
+    }
+    const maxTokens = Math.min(spec.maxTokens, SAFE_MAX_TOKENS);
+    if (maxTokens > 0) agentOptions.maxTokens = maxTokens;
+    try {
+      const activation = await this.deps.subagents.startActivation({
+        provider: "spawn",
+        label: spec.title,
+        name: spec.name,
+        childId,
+        prompt: [{ type: "text", text: spec.user }],
+        parent,
+        signal: controller.signal,
+        delivery: "caller",
+        ...Object.keys(agentOptions).length > 0 ? { agentOptions } : {},
+        ...spec.preset !== void 0 && spec.preset !== "" ? { agentPreset: spec.preset } : {},
+        outputSchema: schema
+      });
+      return Object.assign(activation, { abort: () => controller.abort() });
+    } catch (error) {
+      throw new SpawnError("START_FAILED", messageOf(error));
+    }
+  }
+};
+
+// src/host/prompts.ts
+function nodePrompt(graph, node, outputs) {
+  const upstream = upstreamNodes(graph, node.id).filter((up) => up.op !== "note").map((up) => ({ nodeId: up.id, title: up.title, output: outputs[up.id] ?? "" }));
+  const prompt = buildPrompt(node, { upstream });
+  return { system: prompt.system, user: prompt.user, upstream };
+}
+function continuationPrompt(base, prior) {
+  const sections = [
+    "# \u4E0A\u4E00\u8F6E\u8BF7\u793A\u4E0E\u4EBA\u7684\u7B54\u590D",
+    "\u4E0A\u4E00\u8F6E\u4F60\uFF08\u672C\u8282\u70B9\u7684\u524D\u4E00\u4E2A\u4EE3\u7406\uFF09\u505C\u4E0B\u6765\u8BF7\u4EBA\u786E\u8BA4\uFF0C\u5185\u5BB9\u5982\u4E0B\uFF1A",
+    "## \u5B83\u8BF7\u793A\u7684\u5185\u5BB9",
+    prior.question !== "" ? prior.question : prior.reason,
+    ...prior.reason !== "" && prior.reason !== prior.question ? ["## \u5B83\u505C\u4E0B\u6765\u7684\u539F\u56E0", prior.reason] : [],
+    ...prior.partial !== "" ? ["## \u5B83\u5F53\u65F6\u7684\u4EA7\u51FA", prior.partial] : [],
+    "## \u4EBA\u7684\u7B54\u590D\uFF08\u539F\u6587\uFF09",
+    prior.answer,
+    "",
+    "\u8BF7\u6309\u4EBA\u7684\u7B54\u590D\u7EE7\u7EED\u5B8C\u6210\u539F\u4EFB\u52A1\uFF0C\u4E0D\u8981\u518D\u95EE\u540C\u4E00\u4E2A\u95EE\u9898\uFF1B\u5982\u4ECD\u6709\u5FC5\u987B\u7531\u4EBA\u51B3\u5B9A\u7684\u65B0\u95EE\u9898\uFF0C\u6309\u4EA7\u51FA\u8981\u6C42\u4E0A\u62A5\u3002"
+  ];
+  return { ...base, user: `${base.user}
+
+${sections.join("\n")}` };
+}
+function overriddenPrompt(base, node, override) {
+  if (override.role === void 0 && override.task === void 0) return base;
+  const patched = { ...node, args: { ...node.args, ...override.role === void 0 ? {} : { role: override.role }, ...override.task === void 0 ? {} : { task: override.task } } };
+  return { ...nodePrompt({ nodes: [patched], edges: [] }, patched, {}), upstream: base.upstream, user: override.task === void 0 ? base.user : buildPrompt(patched, { upstream: base.upstream }).user };
+}
+function childName(nodeId, suffix, taken = /* @__PURE__ */ new Set()) {
+  const tail = suffix.toLowerCase().replace(/[^a-z0-9]+/g, "").slice(-4).padStart(1, "x");
+  const budget = 32 - 6 - tail.length;
+  const stem = `node-${nodeId.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "")}`.slice(0, Math.max(1, budget)).replace(/-+$/, "");
+  let name = `${stem}-${tail}`;
+  for (let n = 2; taken.has(name); n++) name = `${stem.slice(0, 32 - String(n).length - 1)}-${tail}-${n}`;
+  return name;
+}
+
+// src/host/escalation.ts
+var PACKET_FIELD_LIMIT = 4e3;
+function truncate2(text, limit = PACKET_FIELD_LIMIT) {
+  if (text.length <= limit) return text;
+  const head = Math.ceil(limit / 2);
+  const tail = Math.floor(limit / 2);
+  const cut = text.length - limit;
+  return `${text.slice(0, head)}
+\u2026\uFF08\u5DF2\u622A\u65AD ${cut} \u5B57\uFF09
+${text.slice(text.length - tail)}`;
+}
+function buildPacket(run, node, outputs, submission) {
+  const graph = run.graphSnapshot;
+  const upstreamIds = (graph?.edges ?? []).filter((edge) => edge.to === node.id).map((edge) => edge.from);
+  const upstream = upstreamIds.map((id) => ({ nodeId: id, title: graph?.nodes.find((n) => n.id === id)?.title ?? id, output: truncate2(outputs[id] ?? run.nodes[id]?.output ?? "") })).filter((item) => item.output !== "");
+  const state = run.nodes[node.id];
+  const args = node.op === "agent" ? node.args : { role: "", task: "", budget: { maxSteps: 0, maxTokens: 0, timeoutMs: 0 } };
+  const layer = state?.escalations.length ?? 0;
+  return {
+    runId: run.id,
+    nodeId: node.id,
+    nodeTitle: node.title,
+    role: args.role,
+    task: args.task,
+    upstream,
+    attempted: submission.attempted !== "" ? submission.attempted : "\uFF08\u672A\u8BF4\u660E\uFF09",
+    reason: submission.reason !== "" ? submission.reason : submission.question,
+    ...submission.question !== "" ? { question: submission.question } : {},
+    ...submission.partial !== "" ? { partialOutput: truncate2(submission.partial) } : {},
+    layer
+  };
+}
+
+// src/host/supervisor.ts
+var DEFAULT_SUPERVISOR_ROLE = "\u4F60\u662F\u4E00\u540D AI \u5DE5\u4F5C\u6D41\u7684\u76D1\u7763\u8005\u3002\u4F60\u53EA\u62FF\u5230\u4E0B\u5C5E\u7684\u4E0A\u62A5\u5305\uFF0C\u770B\u4E0D\u5230\u5B8C\u6574\u5BF9\u8BDD\u3002\u4F60\u7684\u804C\u8D23\u662F\u7ED9\u51FA\u53EF\u7ACB\u5373\u6267\u884C\u7684\u4E0B\u4E00\u6B65\uFF1B\u4FE1\u606F\u4E0D\u8DB3\u65F6\u9009\u62E9 give_up\u3002";
+var SUPERVISOR_MAX_STEPS = 6;
+var SUPERVISOR_MAX_TOKENS = 8192;
+function supervisorPrompt(layer, packet, depth, notes = "") {
+  const chainRole = layer.kind === "ai" ? layer.role.trim() : "";
+  const trimmedNotes = notes.trim();
+  const role = [
+    DEFAULT_SUPERVISOR_ROLE,
+    ...chainRole === "" || chainRole === DEFAULT_SUPERVISOR_ROLE ? [] : [`
+
+# \u5192\u6CE1\u94FE\u5BF9\u8FD9\u4E2A\u76D1\u7763\u8005\u7684\u8981\u6C42
+${chainRole}`],
+    ...trimmedNotes === "" ? [] : [`
+
+# \u5173\u4E8E\u8FD9\u4E2A\u8282\u70B9\u7684\u6CE8\u610F\u4E8B\u9879\uFF08\u8282\u70B9\u4F5C\u8005\u5199\u7ED9\u4F60\uFF09
+${trimmedNotes}`]
+  ].join("");
+  const upstream = packet.upstream.map((item) => `## ${item.title}
+${item.output}`).join("\n\n");
+  const sections = [
+    `# \u4E0A\u62A5\u5305\uFF08\u7B2C ${depth + 1} \u7EA7\uFF09`,
+    `## \u8282\u70B9\uFF1A${packet.nodeTitle}`,
+    `## \u5B83\u7684\u89D2\u8272
+${packet.role}`,
+    `## \u5B83\u7684\u4EFB\u52A1
+${packet.task}`,
+    ...upstream === "" ? [] : ["## \u5B83\u62FF\u5230\u7684\u4E0A\u6E38\u8F93\u5165", upstream],
+    `## \u5B83\u505C\u4E0B\u6765\u7684\u539F\u56E0
+${packet.reason}`,
+    ...packet.question !== void 0 && packet.question !== "" ? ["## \u5B83\u8BF7\u793A\u7684\u95EE\u9898", packet.question] : [],
+    `## \u5B83\u5DF2\u7ECF\u5C1D\u8BD5\u4E86\u4EC0\u4E48
+${packet.attempted}`,
+    ...packet.partialOutput !== void 0 && packet.partialOutput !== "" ? ["## \u5B83\u76EE\u524D\u7684\u90E8\u5206\u4EA7\u51FA", packet.partialOutput] : [],
+    "",
+    "# \u4F60\u8981\u505A\u7684\u51B3\u5B9A\uFF08\u901A\u8FC7\u7ED3\u6784\u5316\u4EA7\u51FA\u63D0\u4EA4\uFF0Caction \u4E09\u9009\u4E00\uFF09",
+    "- guide\uFF1A\u7ED9\u5B83\u4E00\u6761\u80FD\u7ACB\u523B\u6267\u884C\u7684\u6307\u5BFC\uFF08guidance\uFF0C\u5177\u4F53\u3001\u53EF\u64CD\u4F5C\uFF0C\u2264 2000 \u5B57\uFF09\u3002\u9002\u5408\u7F3A\u4FE1\u606F\u4F46\u4F60\u80FD\u8865\u3001\u65B9\u5411\u504F\u79BB\u3001\u65B9\u6CD5\u4E0D\u5BF9\u3002",
+    "- reassign\uFF1A\u6362\u914D\u7F6E\u91CD\u8DD1\u2014\u2014\u53EF\u6539 model / role / task\uFF08\u7559\u7A7A = \u4E0D\u53D8\uFF09\u3002\u9002\u5408\u5B83\u80FD\u529B\u6216\u89D2\u8272\u4E0D\u9002\u5408\u8FD9\u4E2A\u4EFB\u52A1\u3002",
+    "- give_up\uFF1A\u4F60\u5224\u65AD\u8FD9\u4E2A\u95EE\u9898\u53EA\u80FD\u7531\u4EBA\uFF08\u6216\u66F4\u9AD8\u5C42\uFF09\u51B3\u5B9A\uFF0Creason \u5199\u6E05\u4E3A\u4EC0\u4E48\u3002**\u5982\u679C\u5B83\u8BF7\u793A\u7684\u95EE\u9898\u672C\u8D28\u662F\u9700\u8981\u4EBA\u62CD\u677F\uFF08\u9700\u6C42\u786E\u8BA4\u3001\u65B9\u6848\u9009\u62E9\u3001\u98CE\u9669\u63A5\u53D7\uFF09\uFF0C\u9009 give_up\u3002**",
+    "\u53EA\u80FD\u63D0\u4EA4\u4E00\u6B21\uFF1B\u4E0D\u8981\u7F16\u9020\u4E0A\u6E38\u6CA1\u6709\u7684\u4E8B\u5B9E\u3002"
+  ];
+  return { system: role, user: sections.join("\n") };
+}
+function briefFailure(text) {
+  let t = text.trim().replace(/\s*\([A-Z0-9_]+\)\s*$/, (code) => code).trim();
+  const suffix = t.match(/\s*\(([A-Z0-9_]+)\)$/);
+  const codeSuffix = suffix?.[1] ?? "";
+  if (suffix !== null) t = t.slice(0, suffix.index).trim();
+  const match = t.match(/\b(\d{3})\s*(\{.*\})\s*$/s);
+  if (match !== null) {
+    try {
+      const body = JSON.parse(match[2]);
+      const message = (body.error?.message ?? "").replace(/\[\w{20,}\]/g, "").trim();
+      t = `${match[1]} ${body.error?.type ?? ""}${body.error?.code ? `(${body.error.code})` : ""} ${message}`.replace(/\s+/g, " ").trim();
+    } catch {
+      t = `${match[1]} ${t.slice(0, 200)}`;
+    }
+  }
+  if (codeSuffix !== "" && !t.includes(codeSuffix)) t = `${t} (${codeSuffix})`;
+  return t.length > 300 ? `${t.slice(0, 300)}\u2026` : t;
+}
+async function supervisorDecide(spawner, spec, layer, packet, notes = "") {
+  const prompt = supervisorPrompt(layer, packet, packet.layer, notes);
+  try {
+    const handle = await spawner.decide({ ...spec, system: prompt.system, user: prompt.user });
+    const outcome = await handle.decision;
+    if (outcome.decision !== void 0) return { decision: outcome.decision, supervisorSessionId: handle.childId };
+    const why = outcome.stopReason === "completed" ? "\u76D1\u7763\u8005\u672A\u7ED9\u51FA\u6709\u6548\u51B3\u5B9A" : `\u76D1\u7763\u8005\u672A\u5B8C\u6210\uFF08${outcome.stopReason}${outcome.diagnostic ? `\uFF1A${briefFailure(outcome.diagnostic)}` : ""}\uFF09`;
+    return { decision: { action: "give_up", reason: why }, supervisorSessionId: handle.childId };
+  } catch (error) {
+    const detail = error instanceof SpawnError ? `${error.code}: ${error.message}` : error instanceof Error ? error.message : String(error);
+    return { decision: { action: "give_up", reason: `\u76D1\u7763\u8005\u65E0\u6CD5\u542F\u52A8\uFF08${briefFailure(detail)}\uFF09` } };
+  }
+}
+
+// src/host/parallel.ts
+async function runWithCap(tasks, cap) {
+  const limit = Math.max(1, Math.floor(cap));
+  const results = new Array(tasks.length);
+  let next = 0;
+  let firstError;
+  const worker = async () => {
+    while (next < tasks.length) {
+      const index = next++;
+      try {
+        results[index] = await tasks[index]();
+      } catch (error) {
+        firstError ??= { error };
+      }
+    }
+  };
+  await Promise.all(Array.from({ length: Math.min(limit, tasks.length) }, () => worker()));
+  if (firstError !== void 0) throw firstError.error;
+  return results;
+}
+
 // src/host/runner.ts
+var NODE_ERROR = {
+  parentOffline: "PARENT_OFFLINE",
+  startFailed: "START_FAILED",
+  unknownModel: "UNKNOWN_MODEL",
+  child: "CHILD_",
+  timeout: "TIMEOUT",
+  budget: "STEP_BUDGET",
+  escalate: "ESCALATE",
+  noSubmit: "NO_SUBMIT",
+  stopped: "STOPPED"
+};
+var DEFAULT_PARALLEL_CAP = 3;
 var Runner = class {
   runs;
   graphs;
-  constructor(runs, graphs) {
-    this.runs = runs;
-    this.graphs = graphs;
+  spawner;
+  parallelCap;
+  now;
+  setTimer;
+  clearTimer;
+  /** Live children per run, so `stop()` can cancel exactly the running nodes' subagents. */
+  children = /* @__PURE__ */ new Map();
+  timeouts = /* @__PURE__ */ new Map();
+  constructor(deps) {
+    this.runs = deps.runs;
+    this.graphs = deps.graphs;
+    this.spawner = deps.spawner;
+    this.parallelCap = Math.max(1, Math.floor(deps.parallelCap ?? DEFAULT_PARALLEL_CAP));
+    this.now = deps.now ?? Date.now;
+    this.setTimer = deps.setTimer ?? ((fn, ms) => setTimeout(fn, ms));
+    this.clearTimer = deps.clearTimer ?? ((handle) => clearTimeout(handle));
   }
-  async start(sessionId, graphId, inputs = {}) {
+  /** The subagent seam arrives through an optional service scope; without it runs are refused. */
+  setSpawner(spawner) {
+    this.spawner = spawner;
+    if (spawner === void 0) this.dispose();
+  }
+  async start(sessionId, graphId, inputs = {}, options = {}) {
     const graph = this.graphs.get(graphId);
     if (graph === void 0) return { ok: false, code: "NOT_FOUND", message: `no graph ${graphId}` };
     const issues = validateGraph(graph);
     if (issues.length > 0) return { ok: false, code: "INVALID_GRAPH", message: issues[0]?.message ?? "graph has issues", issues };
     const inputNodes = graph.nodes.filter((node) => node.op === "input");
-    const missing = inputNodes.filter((node) => (inputs[node.id] ?? "").trim() === "");
+    const missing = inputNodes.filter((node) => (inputs[node.id] ?? node.args.value ?? "").trim() === "");
     if (missing.length > 0) {
-      return { ok: false, code: "MISSING_INPUTS", message: `\u8F93\u5165\u8282\u70B9\u672A\u586B\u5199\uFF1A${missing.map((n) => n.title).join("\u3001")}` };
+      return { ok: false, code: "MISSING_INPUTS", message: `\u8F93\u5165\u8282\u70B9\u672A\u586B\u5199\uFF1A${missing.map((n) => n.title).join("\u3001")}`, issues: missing.map((n) => n.id) };
     }
     if (this.runs.isSessionBusy(sessionId)) {
       return { ok: false, code: "ALREADY_RUNNING", message: "\u8FD9\u4E2A\u4F1A\u8BDD\u5DF2\u6709\u6B63\u5728\u8FD0\u884C\u7684\u56FE" };
     }
-    const run = this.runs.create({ graph, sessionId, inputs });
-    return this.execute(run);
+    if (this.spawner === void 0) return { ok: false, code: "UNAVAILABLE", message: "\u5B50\u4EE3\u7406\u670D\u52A1\u4E0D\u53EF\u7528\uFF0C\u65E0\u6CD5\u8FD0\u884C" };
+    const run = this.runs.create({ graph, sessionId, inputs: this.resolvedInputs(graph, inputs), ...options.chain === void 0 ? {} : { chain: options.chain } });
+    void this.execute(run.id).catch((error) => console.error("[ai-node] runner crashed", error));
+    return { ok: true, run };
   }
-  /** S4-1 replaces this with the topological subagent loop. */
-  async execute(run) {
-    for (const id of Object.keys(run.nodes)) {
-      this.runs.patchNode(run.id, id, { status: "skipped" });
-    }
-    const finished = this.runs.patch(run.id, {
-      status: "failed",
-      endedAt: Date.now(),
-      error: "runner not implemented (S4-1)"
-    });
-    return { ok: true, run: finished ?? run };
-  }
-  /** S4-1 adds child interruption; here it only transitions the record. */
+  /** Stop a run: cancel its live children first (their node states land in the terminal frame), then mark it. */
   stop(runId) {
     const run = this.runs.get(runId);
     if (run === void 0) return { ok: false, code: "NOT_FOUND", message: `no run ${runId}` };
     if (run.status !== "running" && run.status !== "paused") return { ok: false, code: "NOT_RUNNING", message: `run is ${run.status}` };
-    const stopped = this.runs.patch(runId, { status: "stopped", endedAt: Date.now() });
+    this.cancelChildren(runId, NODE_ERROR.stopped);
+    const stopped = this.runs.patch(runId, { status: "stopped", endedAt: this.now() });
     return stopped === void 0 ? { ok: false, code: "NOT_FOUND", message: `no run ${runId}` } : { ok: true, run: stopped };
+  }
+  /** Plugin unload / seam gone: cancel every live child (S6-3 turns these into `paused`). */
+  dispose() {
+    for (const runId of [...this.children.keys()]) this.cancelChildren(runId, "UNAVAILABLE");
+  }
+  resolvedInputs(graph, inputs) {
+    const resolved = { ...inputs };
+    for (const node of graph.nodes) if (node.op === "input" && (resolved[node.id] ?? "").trim() === "") resolved[node.id] = node.args.value;
+    return resolved;
+  }
+  cancelChildren(runId, reason) {
+    const live = this.children.get(runId);
+    if (live === void 0) return;
+    for (const [nodeId, handle] of [...live]) {
+      live.delete(nodeId);
+      this.clearTimeout(runId, nodeId);
+      this.runs.patchNode(runId, nodeId, { status: "failed", error: reason, endedAt: this.now() });
+      handle.cancel();
+    }
+    for (const key of [...this.parked.keys()]) {
+      if (key.startsWith(`${runId}:`)) this.parked.get(key)?.resolve("stopped");
+    }
+  }
+  clearTimeouts(runId) {
+    for (const key of [...this.timeouts.keys()]) if (key.startsWith(`${runId}:`)) this.clearTimeoutByKey(key);
+  }
+  clearTimeoutByKey(key) {
+    const handle = this.timeouts.get(key);
+    if (handle !== void 0) {
+      this.timeouts.delete(key);
+      this.clearTimer(handle);
+    }
+  }
+  clearTimeout(runId, nodeId) {
+    this.clearTimeoutByKey(`${runId}:${nodeId}`);
+  }
+  mark(runId, nodeId, patch, immediate = false) {
+    this.runs.patchNode(runId, nodeId, patch, { immediate });
+  }
+  async execute(runId) {
+    try {
+      await this.executeLoop(runId);
+    } catch (error) {
+      const message = `RUNNER_ERROR: ${error instanceof Error ? error.message : String(error)}`;
+      const run = this.runs.get(runId);
+      if (run !== void 0 && run.status === "running") {
+        this.cancelChildren(runId, message);
+        const nodes = {};
+        for (const [id, node] of Object.entries(run.nodes)) {
+          nodes[id] = node.status === "pending" || node.status === "running" ? { ...node, status: "skipped" } : node;
+        }
+        this.runs.patch(runId, { status: "failed", error: message, endedAt: this.now(), nodes });
+      }
+    } finally {
+      this.clearTimeouts(runId);
+      this.children.delete(runId);
+    }
+  }
+  async executeLoop(runId) {
+    const run = this.runs.get(runId);
+    if (run === void 0) return;
+    const graph = run.graphSnapshot;
+    const spawner = this.spawner;
+    if (spawner === void 0) {
+      this.finish(runId, "failed", "UNAVAILABLE");
+      return;
+    }
+    const plan = buildPlan(graph);
+    const suffix = run.id.slice(-4);
+    const outputs = {};
+    const takenNames = /* @__PURE__ */ new Set();
+    const failures = [];
+    const notStopped = () => this.runs.get(runId)?.status === "running";
+    for (const wave of plan.waves) {
+      if (!notStopped()) break;
+      const agents = [];
+      for (const entry of wave) {
+        const node = graph.nodes.find((candidate) => candidate.id === entry.nodeId);
+        if (node === void 0 || node.op === "note") continue;
+        if (node.op === "agent") {
+          agents.push(node);
+          continue;
+        }
+        const failure = await this.execNode(runId, node, graph, outputs, spawner, takenNames, suffix);
+        if (failure !== null) failures.push(failure);
+      }
+      if (agents.length > 0) {
+        const sequential = [];
+        const parallel = [];
+        for (const node of agents) (node.op === "agent" && node.args.parallelSafe ? parallel : sequential).push(node);
+        for (const node of sequential) {
+          if (!notStopped()) break;
+          const failure = await this.execNode(runId, node, graph, outputs, spawner, takenNames, suffix);
+          if (failure !== null) failures.push(failure);
+        }
+        if (parallel.length > 0 && notStopped()) {
+          const results = await runWithCap(parallel.map((node) => () => this.execNode(runId, node, graph, outputs, spawner, takenNames, suffix).then((failure) => ({ node, failure }))), this.parallelCap);
+          for (const result of results) if (result.failure !== null) failures.push(result.failure);
+        }
+      }
+      if (failures.length > 0) break;
+    }
+    const final = this.runs.get(runId);
+    if (final === void 0) return;
+    const remaining = plan.order.map((entry) => entry.nodeId).filter((id) => final.nodes[id]?.status === "pending" || final.nodes[id]?.status === "running");
+    for (const id of remaining) this.mark(runId, id, { status: "skipped", endedAt: this.now() });
+    if (final.status === "running") {
+      const first = failures[0];
+      if (first === void 0) {
+        this.runs.patch(runId, { status: "done", endedAt: this.now() });
+      } else {
+        this.runs.patch(runId, { status: "failed", endedAt: this.now(), error: `${first.error}@${first.nodeId}` });
+      }
+    }
+    this.clearTimeouts(runId);
+    this.children.delete(runId);
+  }
+  /** Run one non-agent node or one agent node to completion; resolves null on success. */
+  async execNode(runId, node, graph, outputs, spawner, takenNames, suffix) {
+    const live = this.runs.get(runId);
+    if (live === void 0 || live.status !== "running") return null;
+    this.mark(runId, node.id, { status: "running", startedAt: this.now(), error: void 0, warning: void 0 }, true);
+    if (node.op === "input") {
+      outputs[node.id] = live.inputs[node.id] ?? node.args.value;
+      this.mark(runId, node.id, { status: "done", output: outputs[node.id], endedAt: this.now() }, true);
+      return null;
+    }
+    if (node.op === "output") {
+      const rendered = renderOutput(graph, node, outputs);
+      outputs[node.id] = rendered.text;
+      this.mark(runId, node.id, {
+        status: "done",
+        output: rendered.text,
+        endedAt: this.now(),
+        ...rendered.missing.length > 0 ? { warning: `MISSING_REF:${rendered.missing.join(",")}` } : {}
+      }, true);
+      return null;
+    }
+    if (node.op !== "agent") return null;
+    const failure = await this.runAgent(runId, node, graph, outputs, spawner, takenNames, suffix);
+    if (failure === null) {
+      outputs[node.id] = this.runs.get(runId)?.nodes[node.id]?.output ?? "";
+      return null;
+    }
+    return failure;
+  }
+  /**
+   * One agent node; resolves null when it produced an output, else the failure record.
+   *
+   * A loop of attempts. Each attempt spawns a fresh child with the node's prompt (plus, from the
+   * second attempt on, the previous attempt's question and the human's answer — F66: a schema child
+   * closes its input once it has submitted, so it is never resumed, the node is re-run). When an
+   * attempt escalates WITH a question and the chain has a human layer, the node parks as
+   * `waiting_human` (docs/02 §6, F64) until `answer()` wakes the loop.
+   */
+  async runAgent(runId, node, graph, outputs, spawner, takenNames, suffix) {
+    const base = nodePrompt(graph, node, outputs);
+    let prior;
+    const stoppedMeanwhile = () => (this.runs.get(runId)?.status ?? "running") !== "running";
+    const failStopped = () => {
+      if (this.runs.get(runId)?.nodes[node.id]?.status !== "failed") this.mark(runId, node.id, { status: "failed", error: NODE_ERROR.stopped, endedAt: this.now() }, true);
+      return { nodeId: node.id, error: NODE_ERROR.stopped };
+    };
+    let live = this.children.get(runId);
+    if (live === void 0) {
+      live = /* @__PURE__ */ new Map();
+      this.children.set(runId, live);
+    }
+    let override;
+    let promptBase = base;
+    for (let attempt = 0; ; attempt++) {
+      if (stoppedMeanwhile()) return failStopped();
+      const prompt = prior === void 0 ? promptBase : continuationPrompt(promptBase, prior);
+      let timedOut = false;
+      const timeoutMs = Math.max(0, node.args.budget.timeoutMs);
+      this.clearTimeoutByKey(`${runId}:${node.id}`);
+      if (timeoutMs > 0) this.timeouts.set(`${runId}:${node.id}`, this.setTimer(() => {
+        timedOut = true;
+        this.cancelNode(runId, node.id);
+      }, timeoutMs));
+      let handle;
+      try {
+        const name = childName(node.id, suffix, takenNames);
+        takenNames.add(name);
+        handle = await spawner.spawn({
+          sessionId: this.runs.get(runId)?.sessionId ?? "",
+          nodeId: node.id,
+          title: node.title,
+          name,
+          system: prompt.system,
+          user: prompt.user,
+          model: override?.model ?? node.args.model,
+          maxTokens: node.args.budget.maxTokens,
+          preset: node.args.preset,
+          maxSteps: node.args.budget.maxSteps
+        }, {
+          onStep: (step) => this.mark(runId, node.id, { steps: step }),
+          onTool: (tool) => this.mark(runId, node.id, { lastTool: tool }),
+          // The live error text on the node record, so the card can show the cause while the run settles.
+          onError: (detail) => this.mark(runId, node.id, { error: `${NODE_ERROR.child}${detail}` }),
+          onStructured: () => void 0,
+          // Live on the card: why the child was cut off (the escalation record carries the full story).
+          onBudget: (_kind, detail) => this.mark(runId, node.id, { warning: `[\u9884\u7B97] ${detail}` })
+        });
+      } catch (error) {
+        this.clearTimeoutByKey(`${runId}:${node.id}`);
+        const code = error instanceof SpawnError ? error.code : NODE_ERROR.startFailed;
+        const detail = error instanceof Error ? error.message : String(error);
+        this.mark(runId, node.id, { status: "failed", error: `${code}: ${detail}`, endedAt: this.now() }, true);
+        return { nodeId: node.id, error: code };
+      }
+      this.mark(runId, node.id, { childSessionId: handle.childId }, true);
+      if (stoppedMeanwhile() || this.spawner !== spawner) {
+        handle.cancel();
+        this.mark(runId, node.id, { status: "failed", error: this.spawner === spawner ? NODE_ERROR.stopped : "UNAVAILABLE", endedAt: this.now() }, true);
+        return { nodeId: node.id, error: this.spawner === spawner ? NODE_ERROR.stopped : "UNAVAILABLE" };
+      }
+      live.set(node.id, handle);
+      let outcome;
+      try {
+        outcome = await handle.result;
+      } finally {
+        live.delete(node.id);
+        this.clearTimeoutByKey(`${runId}:${node.id}`);
+      }
+      if (stoppedMeanwhile()) return failStopped();
+      const budget = timedOut ? { kind: "timeout", detail: `\u8D85\u8FC7\u65F6\u957F\u4E0A\u9650 ${Math.round(timeoutMs / 1e3)} \u79D2`, steps: this.runs.get(runId)?.nodes[node.id]?.steps ?? 0, elapsedMs: timeoutMs } : outcome.budget;
+      if (budget !== void 0) {
+        this.mark(runId, node.id, { budgetUsage: { steps: budget.steps, elapsedMs: budget.elapsedMs } }, true);
+      }
+      const escalated = budget !== void 0 ? { outcome: "escalate", text: outcome.text ?? "", reason: `[\u9884\u7B97] ${budget.detail}`, attempted: `\uFF08${budget.detail}\uFF0C\u7531\u7CFB\u7EDF\u4E0A\u62A5\uFF09`, partial: outcome.text ?? "", question: "" } : outcome.structured?.outcome === "escalate" ? outcome.structured : void 0;
+      if (escalated === void 0) {
+        const settled = this.settleChild(runId, node.id, outcome);
+        return settled === null ? null : settled;
+      }
+      const packet = buildPacket(this.runs.get(runId) ?? {}, node, outputs, escalated);
+      const next = await this.escalate(runId, node, packet, spawner, takenNames, suffix, stoppedMeanwhile);
+      if (next.kind === "failed") {
+        this.mark(runId, node.id, { status: "failed", error: `${NODE_ERROR.escalate}: ${next.reason}`, endedAt: this.now() }, true);
+        return { nodeId: node.id, error: NODE_ERROR.escalate };
+      }
+      if (next.kind === "stopped") return failStopped();
+      prior = next.prior;
+      if (next.override !== void 0) {
+        override = next.override;
+        promptBase = overriddenPrompt(base, node, next.override);
+      }
+    }
+  }
+  /**
+   * Walk the escalation chain from the node's next free layer (docs/02 §6, S5-2).
+   * - `ai` layer: a one-shot supervisor decides. `guide` / `reassign` → `rerun`; `give_up` → the
+   *   reason is merged into the packet and the walk continues with the next layer.
+   * - `human` layer: the node parks as `waiting_human` until `answer()`; → `rerun` with the answer.
+   * - Chain exhausted (or `maxEscalations` passed): `failed` with the last reason.
+   */
+  async escalate(runId, node, packet, spawner, takenNames, suffix, stoppedMeanwhile) {
+    const run = this.runs.get(runId);
+    if (run === void 0) return { kind: "stopped" };
+    const chain = run.chain;
+    let reason = packet.reason;
+    for (let layer = this.escalationCount(runId, node.id); ; layer++) {
+      if (stoppedMeanwhile()) return { kind: "stopped" };
+      if (layer >= chain.layers.length || layer >= chain.maxEscalations) {
+        return { kind: "failed", reason: `\u5192\u6CE1\u94FE\u8017\u5C3D\uFF1A${reason}` };
+      }
+      const spec = chain.layers[layer];
+      if (spec === void 0) return { kind: "failed", reason: `\u5192\u6CE1\u94FE\u8017\u5C3D\uFF1A${reason}` };
+      if (spec.kind === "human") {
+        this.recordEscalation(runId, node.id, { layer, at: this.now(), reason, packet: { ...packet, layer, reason } }, "waiting_human");
+        const wait = this.park(runId, node.id);
+        let wake;
+        try {
+          wake = await wait.promise;
+        } finally {
+          this.parked.delete(`${runId}:${node.id}`);
+        }
+        if (wake === "stopped" || stoppedMeanwhile()) return { kind: "stopped" };
+        return { kind: "rerun", prior: { question: packet.question ?? "", reason: packet.reason, partial: packet.partialOutput ?? "", answer: wait.answer ?? "" } };
+      }
+      this.recordEscalation(runId, node.id, { layer, at: this.now(), reason, packet: { ...packet, layer, reason } }, "escalated");
+      const sessionId = this.runs.get(runId)?.sessionId ?? "";
+      const decided = await supervisorDecide(spawner, {
+        sessionId,
+        // The label is what the user sees in the subagent menu: make the supervisor unmistakable.
+        title: `\u{1F50D} \u76D1\u7763\u8005 \xB7 ${node.title.trim() || node.id}`,
+        name: childName(`supervisor-${node.id}`, suffix, takenNames),
+        model: node.args.supervisor.model !== "" ? node.args.supervisor.model : spec.model,
+        maxTokens: SUPERVISOR_MAX_TOKENS,
+        maxSteps: SUPERVISOR_MAX_STEPS
+      }, spec, { ...packet, layer, reason }, node.args.supervisor.notes);
+      takenNames.add(childName(`sup-${node.id}`, suffix, takenNames));
+      if (stoppedMeanwhile()) return { kind: "stopped" };
+      const decision = decided.decision;
+      this.recordDecision(runId, node.id, layer, decision, decided.supervisorSessionId);
+      if (decision.action === "guide" || decision.action === "reassign" || decision.action === "answer") {
+        const prior = { question: packet.question ?? "", reason: packet.reason, partial: packet.partialOutput ?? "", answer: decision.action === "guide" ? `\u3010\u4E0A\u7EA7\u6307\u5BFC\u3011
+${decision.guidance}` : "" };
+        return decision.action === "reassign" ? { kind: "rerun", prior, override: decision } : { kind: "rerun", prior };
+      }
+      reason = decision.reason;
+    }
+  }
+  escalationCount(runId, nodeId) {
+    return this.runs.get(runId)?.nodes[nodeId]?.escalations.length ?? 0;
+  }
+  /** Append an escalation record and set the node status in one immediate write. */
+  recordEscalation(runId, nodeId, record, status) {
+    const current2 = this.runs.get(runId)?.nodes[nodeId];
+    if (current2 === void 0) return;
+    this.mark(runId, nodeId, { status, escalations: [...current2.escalations, record], error: void 0, lastTool: void 0 }, true);
+  }
+  /** Write the supervisor's decision onto its escalation record. */
+  recordDecision(runId, nodeId, layer, decision, supervisorSessionId) {
+    const current2 = this.runs.get(runId)?.nodes[nodeId];
+    if (current2 === void 0) return;
+    const escalations = current2.escalations.map((record) => record.layer === layer && record.decision === void 0 ? { ...record, decision, ...supervisorSessionId === void 0 ? {} : { supervisorSessionId } } : record);
+    this.mark(runId, nodeId, { escalations }, true);
+  }
+  /** Register the node as parked and hand back the slot `answer()` resolves. */
+  park(runId, nodeId) {
+    const slot = { promise: Promise.resolve("stopped"), answer: void 0, resolve: () => void 0 };
+    slot.promise = new Promise((done) => {
+      slot.resolve = done;
+    });
+    this.parked.set(`${runId}:${nodeId}`, slot);
+    return slot;
+  }
+  /**
+   * Human answer for a `waiting_human` node (the S6-1 dialog calls this through `runAnswer`): the
+   * node is re-run with the answer (F66). The node goes back to `running` at once; the new child's
+   * outcome settles it — or parks again if it asks a further question.
+   */
+  async answer(runId, nodeId, text) {
+    const run = this.runs.get(runId);
+    if (run === void 0) return { ok: false, code: "NOT_FOUND", message: `no run ${runId}` };
+    const node = run.nodes[nodeId];
+    const slot = this.parked.get(`${runId}:${nodeId}`);
+    if (node === void 0 || node.status !== "waiting_human" || slot === void 0) {
+      return { ok: false, code: "NOT_WAITING", message: `node ${nodeId} is not waiting for a decision` };
+    }
+    if (text.trim() === "") return { ok: false, code: "BAD_ANSWER", message: "answer is empty" };
+    const escalations = node.escalations.map((record, index) => index === node.escalations.length - 1 ? { ...record, decision: { action: "answer", answer: text } } : record);
+    slot.answer = text;
+    this.mark(runId, nodeId, { status: "running", escalations, lastTool: void 0, error: void 0 }, true);
+    slot.resolve("answered");
+    return { ok: true };
+  }
+  /** Nodes parked for a human answer, keyed `${runId}:${nodeId}`. */
+  parked = /* @__PURE__ */ new Map();
+  cancelNode(runId, nodeId) {
+    this.children.get(runId)?.get(nodeId)?.cancel();
+  }
+  /** Map a child's outcome onto the node record; resolves null on success. Budget outcomes never reach here (the loop escalates them). */
+  settleChild(runId, nodeId, outcome) {
+    const endedAt = this.now();
+    if (outcome.stopReason !== "completed") {
+      const unsubmitted = outcome.stopReason === "error" && outcome.structured === void 0 && outcome.diagnostic === void 0 && (outcome.text ?? "") !== "";
+      if (unsubmitted) {
+        this.mark(runId, nodeId, { status: "done", output: outcome.text ?? "", warning: NODE_ERROR.noSubmit, endedAt }, true);
+        return null;
+      }
+      const detail = outcome.diagnostic ? `: ${outcome.diagnostic}` : "";
+      this.mark(runId, nodeId, { status: "failed", error: `${NODE_ERROR.child}${outcome.stopReason}${detail}`, endedAt, ...(outcome.text ?? "") !== "" ? { output: outcome.text } : {} }, true);
+      return { nodeId, error: `${NODE_ERROR.child}${outcome.stopReason}` };
+    }
+    const structured = outcome.structured;
+    if (structured !== void 0 && structured.outcome === "escalate") {
+      this.mark(runId, nodeId, { status: "failed", error: `${NODE_ERROR.escalate}: ${structured.reason}`, output: structured.partial, endedAt }, true);
+      return { nodeId, error: NODE_ERROR.escalate };
+    }
+    if (structured !== void 0 && structured.outcome === "done") {
+      const text = structured.text !== "" ? structured.text : outcome.text;
+      this.mark(runId, nodeId, { status: "done", output: text, endedAt }, true);
+      return null;
+    }
+    this.mark(runId, nodeId, { status: "done", output: outcome.text ?? "", warning: NODE_ERROR.noSubmit, endedAt }, true);
+    return null;
+  }
+  finish(runId, status, error) {
+    const run = this.runs.get(runId);
+    if (run === void 0) return;
+    const nodes = {};
+    for (const id of Object.keys(run.nodes)) nodes[id] = { ...run.nodes[id], status: "skipped" };
+    this.runs.patch(runId, { status, error, endedAt: this.now(), nodes });
   }
 };
 
@@ -939,6 +1937,13 @@ var AiNodeService = class {
     const stopped = this.deps.runner.stop(request.runId);
     return stopped.ok ? { ok: true, data: { run: stopped.run } } : fail(stopped.code, stopped.message);
   }
+  /** Human answer for a `waiting_human` node (docs/02 §6, F64): continues the child with it. */
+  async runAnswer(request) {
+    if (typeof request.answer !== "string") return fail("BAD_REQUEST", "answer must be a string");
+    const answered = await this.deps.runner.answer(request.runId, request.nodeId, request.answer);
+    const run = this.deps.runs.get(request.runId);
+    return answered.ok && run !== void 0 ? { ok: true, data: { run } } : fail(answered.ok ? "NOT_FOUND" : answered.code, answered.ok ? `no run ${request.runId}` : answered.message);
+  }
   async runGet(request) {
     const run = this.deps.runs.get(request.runId);
     return run === void 0 ? fail("NOT_FOUND", `no run ${request.runId}`) : { ok: true, data: { run } };
@@ -1003,7 +2008,7 @@ function makeRemoteClass(Base, Remote) {
   };
   const AiNodeRemote = class AiNodeRemote extends Base {
     static {
-      for (const name of ["graphList", "graphGet", "graphSave", "graphDelete", "runStart", "runStop", "runGet", "runListBySession", "ping"]) {
+      for (const name of ["graphList", "graphGet", "graphSave", "graphDelete", "runStart", "runStop", "runAnswer", "runGet", "runListBySession", "ping"]) {
         decorate(this, name);
       }
       decorate(this, "watchRun", "stream");
@@ -1032,6 +2037,9 @@ function makeRemoteClass(Base, Remote) {
     }
     runStop(request) {
       return this.service.runStop(request);
+    }
+    runAnswer(request) {
+      return this.service.runAnswer(request);
     }
     runGet(request) {
       return this.service.runGet(request);
@@ -1075,23 +2083,46 @@ function diag(line) {
 
 // src/host/index.ts
 var mounted;
+var currentRunner;
+var currentSpawner;
+function syncSpawner() {
+  currentRunner?.setSpawner(currentSpawner);
+}
 function getRemote() {
   return mounted?.service;
 }
 function apply(ctx) {
   diag(`apply pid=${process.pid}`);
   ctx.inject(["storageDomain"], (scoped) => {
+    let alive = true;
+    scoped.effect(() => () => {
+      alive = false;
+    }, "ai-node: storage scope alive");
     void (async () => {
       try {
         const [graphs, runs] = await Promise.all([
           GraphStore.open(scoped.storageDomain, (line) => diag(line)),
           RunStore.open(scoped.storageDomain, (line) => diag(line))
         ]);
+        if (!alive) {
+          await runs.close();
+          await graphs.close();
+          return;
+        }
         const seeded = await graphs.ensureSeed();
+        if (!alive) {
+          await runs.close();
+          await graphs.close();
+          return;
+        }
         setGraphStore(graphs);
-        const runner = new Runner(runs, graphs);
+        const runner = new Runner({ runs, graphs, spawner: void 0 });
+        currentRunner = runner;
+        syncSpawner();
         diag(`stores ready graphs=${graphs.size} seeded=${seeded ?? "no"} runs=${runs.size} resolution=${JSON.stringify(lastDshResolution())}`);
         scoped.effect(() => () => {
+          currentRunner = void 0;
+          runner.dispose();
           clearGraphStore();
           void runs.flushAll().finally(() => void runs.close());
           void graphs.close();
@@ -1100,6 +2131,7 @@ function apply(ctx) {
         if (typeof pluginMount === "function") {
           try {
             const protocol = await loadDshModule("@deepseek-ai/dsh-typert-protocol");
+            if (!alive) return;
             const deps = { graphs, runs, runner };
             const RemoteClass = makeRemoteClass(protocol.TypertRemoteService, protocol.Remote);
             const fiber = pluginMount.call(scoped, RemoteClass, deps);
@@ -1116,6 +2148,43 @@ function apply(ctx) {
         diag(`stores open failed: ${String(error?.message ?? error)}`);
       }
     })();
+  });
+  ctx.inject(["subagents", "agents"], (scoped) => {
+    const llm = scoped.get("llm");
+    const spawner = new DshSpawner({
+      subagents: scoped.subagents,
+      agents: scoped.agents,
+      // Node model ids are resolved to provider+model through the live registry when `ctx.llm`
+      // exists; without it a node-level model is refused with UNKNOWN_MODEL rather than looked
+      // up under the wrong provider (docs/03 F60).
+      resolveModel: llm === void 0 ? void 0 : makeLlmModelResolver(llm),
+      log: (line) => diag(line)
+    });
+    currentSpawner = spawner;
+    const offCreated = scoped.on("agent/created", (...args) => {
+      const payload = args[0];
+      if (payload === void 0) return void 0;
+      try {
+        spawner.onAgentCreated(payload.agent);
+      } catch (error) {
+        diag(`child observer install failed: ${String(error?.message ?? error)}`);
+      }
+      return void 0;
+    });
+    const offDisposed = scoped.on("agent/disposed", (...args) => {
+      const payload = args[0];
+      if (payload !== void 0) spawner.onAgentDisposed(payload.agent);
+    });
+    syncSpawner();
+    diag(`subagent seam ready (model resolver: ${llm === void 0 ? "no ctx.llm" : "live"})`);
+    scoped.effect(() => () => {
+      offCreated();
+      offDisposed();
+      currentSpawner = void 0;
+      syncSpawner();
+      spawner.disposeAll();
+      diag(`subagent seam gone; child disposers left=${spawner.observed}`);
+    }, "ai-node: subagent seam");
   });
   ctx.inject(["tools"], (scoped) => {
     const tools = scoped.tools;
