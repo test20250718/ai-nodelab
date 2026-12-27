@@ -201,6 +201,18 @@ details.an-props-supervisor[open] > summary { color: var(--dsw-alias-label-prima
 .an-modal-body { margin: 0 0 14px; color: var(--dsw-alias-label-secondary); line-height: 18px; }
 .an-modal--wide { width: min(560px, calc(100vw - 32px)); max-height: calc(100vh - 64px); overflow: auto; }
 .an-modal--wide .an-modal-body { color: inherit; }
+/* Near-full viewport: a column box whose body scrolls and whose actions stay in reach. */
+.an-modal--fullscreen {
+  width: min(1400px, calc(100vw - 48px));
+  height: calc(100vh - 48px);
+  max-height: calc(100vh - 48px);
+  display: flex;
+  flex-direction: column;
+  padding: 16px 20px;
+  overflow: hidden;
+}
+.an-modal--fullscreen .an-modal-body { flex: 1 1 auto; min-height: 0; margin: 0 0 12px; overflow: auto; color: inherit; }
+.an-modal--fullscreen .an-modal-actions { flex: none; padding-top: 10px; border-top: 1px solid var(--dsw-alias-border-l1); }
 .an-modal-actions { display: flex; justify-content: flex-end; gap: 8px; }
 
 /* Status bar design-time state. */

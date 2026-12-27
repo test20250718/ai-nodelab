@@ -22,6 +22,8 @@ export interface ModalProps {
   single?: boolean;
   /** A wider dialog for content-rich bodies (run results). */
   wide?: boolean;
+  /** Nearly the whole viewport; the body scrolls and the actions stay put (escalation packets are long). */
+  fullscreen?: boolean;
   /** Extra buttons between cancel and confirm (e.g. a secondary action in the chain editor). */
   extraActions?: React.ReactNode;
   /** Disable the confirm button (e.g. while the body has validation problems). */
@@ -36,7 +38,7 @@ export interface ModalProps {
 
 const FOCUSABLE = 'button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
 
-export function Modal({ title, body, confirmLabel, cancelLabel, danger = false, cancelDanger = false, single = false, wide = false, extraActions, confirmDisabled = false, maskInert = false, submitOnEnter = true, onConfirm, onCancel }: ModalProps): React.ReactElement {
+export function Modal({ title, body, confirmLabel, cancelLabel, danger = false, cancelDanger = false, single = false, wide = false, fullscreen = false, extraActions, confirmDisabled = false, maskInert = false, submitOnEnter = true, onConfirm, onCancel }: ModalProps): React.ReactElement {
   const dialogRef = React.useRef<HTMLDivElement>(null);
   const confirmRef = React.useRef<HTMLButtonElement>(null);
   const titleId = React.useId();
@@ -88,7 +90,7 @@ export function Modal({ title, body, confirmLabel, cancelLabel, danger = false, 
           if (event.target === event.currentTarget && !single && !maskInert) onCancel();
         }}
       >
-        <div ref={dialogRef} className={wide ? 'an-modal an-modal--wide' : 'an-modal'} role="dialog" aria-modal="true" aria-labelledby={titleId} onKeyDown={onKeyDown}>
+        <div ref={dialogRef} className={['an-modal', wide ? 'an-modal--wide' : '', fullscreen ? 'an-modal--fullscreen' : ''].filter(Boolean).join(' ')} role="dialog" aria-modal="true" aria-labelledby={titleId} onKeyDown={onKeyDown} data-ai-node-modal={fullscreen ? 'fullscreen' : wide ? 'wide' : 'default'}>
           <h2 id={titleId} className="an-modal-title">{title}</h2>
           {body === undefined ? null : <div className="an-modal-body">{body}</div>}
           <div className="an-modal-actions">

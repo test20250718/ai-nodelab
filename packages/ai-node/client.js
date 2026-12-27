@@ -2008,6 +2008,18 @@ window.__ModuleLoader__.load({
     .an-modal-body { margin: 0 0 14px; color: var(--dsw-alias-label-secondary); line-height: 18px; }
     .an-modal--wide { width: min(560px, calc(100vw - 32px)); max-height: calc(100vh - 64px); overflow: auto; }
     .an-modal--wide .an-modal-body { color: inherit; }
+    /* Near-full viewport: a column box whose body scrolls and whose actions stay in reach. */
+    .an-modal--fullscreen {
+      width: min(1400px, calc(100vw - 48px));
+      height: calc(100vh - 48px);
+      max-height: calc(100vh - 48px);
+      display: flex;
+      flex-direction: column;
+      padding: 16px 20px;
+      overflow: hidden;
+    }
+    .an-modal--fullscreen .an-modal-body { flex: 1 1 auto; min-height: 0; margin: 0 0 12px; overflow: auto; color: inherit; }
+    .an-modal--fullscreen .an-modal-actions { flex: none; padding-top: 10px; border-top: 1px solid var(--dsw-alias-border-l1); }
     .an-modal-actions { display: flex; justify-content: flex-end; gap: 8px; }
     
     /* Status bar design-time state. */
@@ -2203,7 +2215,7 @@ window.__ModuleLoader__.load({
     // src/client/ui/Modal.tsx
     var React12 = __toESM(require("react"), 1);
     var FOCUSABLE = 'button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
-    function Modal({ title, body, confirmLabel, cancelLabel, danger = false, cancelDanger = false, single = false, wide = false, extraActions, confirmDisabled = false, maskInert = false, submitOnEnter = true, onConfirm, onCancel }) {
+    function Modal({ title, body, confirmLabel, cancelLabel, danger = false, cancelDanger = false, single = false, wide = false, fullscreen = false, extraActions, confirmDisabled = false, maskInert = false, submitOnEnter = true, onConfirm, onCancel }) {
       const dialogRef = React12.useRef(null);
       const confirmRef = React12.useRef(null);
       const titleId = React12.useId();
@@ -2247,7 +2259,7 @@ window.__ModuleLoader__.load({
             if (event.target === event.currentTarget && !single && !maskInert) onCancel();
           }
         },
-        /* @__PURE__ */ React12.createElement("div", { ref: dialogRef, className: wide ? "an-modal an-modal--wide" : "an-modal", role: "dialog", "aria-modal": "true", "aria-labelledby": titleId, onKeyDown }, /* @__PURE__ */ React12.createElement("h2", { id: titleId, className: "an-modal-title" }, title), body === void 0 ? null : /* @__PURE__ */ React12.createElement("div", { className: "an-modal-body" }, body), /* @__PURE__ */ React12.createElement("div", { className: "an-modal-actions" }, single ? null : /* @__PURE__ */ React12.createElement(Button, { className: cancelDanger ? "an-btn--danger" : void 0, onClick: onCancel }, cancelLabel), extraActions, /* @__PURE__ */ React12.createElement(Button, { buttonRef: confirmRef, className: danger ? "an-btn--danger" : void 0, disabled: confirmDisabled, onClick: onConfirm }, confirmLabel)))
+        /* @__PURE__ */ React12.createElement("div", { ref: dialogRef, className: ["an-modal", wide ? "an-modal--wide" : "", fullscreen ? "an-modal--fullscreen" : ""].filter(Boolean).join(" "), role: "dialog", "aria-modal": "true", "aria-labelledby": titleId, onKeyDown, "data-ai-node-modal": fullscreen ? "fullscreen" : wide ? "wide" : "default" }, /* @__PURE__ */ React12.createElement("h2", { id: titleId, className: "an-modal-title" }, title), body === void 0 ? null : /* @__PURE__ */ React12.createElement("div", { className: "an-modal-body" }, body), /* @__PURE__ */ React12.createElement("div", { className: "an-modal-actions" }, single ? null : /* @__PURE__ */ React12.createElement(Button, { className: cancelDanger ? "an-btn--danger" : void 0, onClick: onCancel }, cancelLabel), extraActions, /* @__PURE__ */ React12.createElement(Button, { buttonRef: confirmRef, className: danger ? "an-btn--danger" : void 0, disabled: confirmDisabled, onClick: onConfirm }, confirmLabel)))
       ));
     }
     
@@ -3307,7 +3319,7 @@ window.__ModuleLoader__.load({
       const others = resultNodes(run).filter((node) => !outputs.includes(node));
       const elapsed = formatDuration((run.endedAt ?? Date.now()) - run.startedAt);
       const body = /* @__PURE__ */ React29.createElement("div", { className: "an-rr", "data-ai-node-rr-run": run.id }, /* @__PURE__ */ React29.createElement("div", { className: "an-rr-head" }, /* @__PURE__ */ React29.createElement("span", { className: `an-result-status an-result-status--${run.status}` }, t(`run.status.${run.status}`)), elapsed === void 0 ? null : /* @__PURE__ */ React29.createElement("span", { className: "an-result-elapsed" }, elapsed)), run.status === "failed" || run.status === "stopped" ? /* @__PURE__ */ React29.createElement("p", { className: "an-rr-note" }, t(`run.result.note.${run.status}`)) : null, outputs.length === 0 ? /* @__PURE__ */ React29.createElement("p", { className: "an-rr-note" }, t("run.result.noOutput")) : null, outputs.map((node) => /* @__PURE__ */ React29.createElement(RunOutput, { key: node.id, node, state: run.nodes[node.id], t })), others.length > 0 ? /* @__PURE__ */ React29.createElement("details", { className: "an-rr-others" }, /* @__PURE__ */ React29.createElement("summary", { className: "an-rr-summary" }, t("run.result.others", { count: others.length })), others.map((node) => /* @__PURE__ */ React29.createElement(RunOutput, { key: node.id, node, state: run.nodes[node.id], t }))) : null);
-      return /* @__PURE__ */ React29.createElement(React29.Fragment, null, /* @__PURE__ */ React29.createElement(Style, { css: RR_CSS }), /* @__PURE__ */ React29.createElement(Style, { css: AN_CSS }), /* @__PURE__ */ React29.createElement(Modal, { wide: true, single: true, title: t("run.result.dialog.title", { name: graph.name }), body, confirmLabel: t("run.result.close"), cancelLabel: t("run.result.close"), onConfirm: onClose, onCancel: onClose }));
+      return /* @__PURE__ */ React29.createElement(React29.Fragment, null, /* @__PURE__ */ React29.createElement(Style, { css: RR_CSS }), /* @__PURE__ */ React29.createElement(Style, { css: AN_CSS }), /* @__PURE__ */ React29.createElement(Modal, { fullscreen: true, single: true, title: t("run.result.dialog.title", { name: graph.name }), body, confirmLabel: t("run.result.close"), cancelLabel: t("run.result.close"), onConfirm: onClose, onCancel: onClose }));
     }
     var RR_CSS = `
     .an-rr { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
@@ -3355,11 +3367,11 @@ window.__ModuleLoader__.load({
         if (answer.trim() === "" || busy) return;
         void onAnswer(current.nodeId, answer);
       };
-      const body = /* @__PURE__ */ React30.createElement("div", { className: "an-decision", "data-ai-node-decision": current.nodeId }, items.length > 1 ? /* @__PURE__ */ React30.createElement("div", { className: "an-decision-pager" }, /* @__PURE__ */ React30.createElement(Button, { disabled: page <= 0, onClick: () => setPage((p) => Math.max(0, p - 1)) }, "\u2039"), /* @__PURE__ */ React30.createElement("span", null, t("decision.page", { index: page + 1, total: items.length })), /* @__PURE__ */ React30.createElement(Button, { disabled: page >= items.length - 1, onClick: () => setPage((p) => Math.min(items.length - 1, p + 1)) }, "\u203A")) : null, /* @__PURE__ */ React30.createElement("div", { className: "an-decision-head" }, /* @__PURE__ */ React30.createElement("span", { className: "an-decision-title" }, t("decision.title", { name: current.nodeTitle })), /* @__PURE__ */ React30.createElement("span", { className: "an-decision-layer" }, t("decision.layer", { layer }))), supervisors.length > 0 ? /* @__PURE__ */ React30.createElement("div", { className: "an-decision-supervisors", "data-ai-node-decision-supervisors": current.nodeId }, supervisors.map((item) => /* @__PURE__ */ React30.createElement("div", { key: item.layer, className: "an-decision-supervisor" }, /* @__PURE__ */ React30.createElement("span", { className: `an-esc-action an-esc-action--${item.decision.action}` }, t(`escalation.action.${item.decision.action}`)), /* @__PURE__ */ React30.createElement("span", { className: "an-decision-supervisor-reason" }, item.decision.action === "give_up" ? item.decision.reason : item.decision.action === "guide" ? item.decision.guidance : item.decision.action === "reassign" ? [item.decision.role, item.decision.task, item.decision.model].filter(Boolean).join(" \xB7 ") : ""), item.sessionId !== void 0 && onOpenSession !== void 0 ? /* @__PURE__ */ React30.createElement(Button, { data: { "data-ai-node-open-supervisor": item.sessionId }, onClick: () => onOpenSession(item.sessionId) }, t("escalation.openSupervisor")) : null))) : null, packet === void 0 ? /* @__PURE__ */ React30.createElement("p", { className: "an-decision-text" }, t("decision.noPacket")) : /* @__PURE__ */ React30.createElement(React30.Fragment, null, /* @__PURE__ */ React30.createElement("section", { className: "an-decision-section an-decision-question" }, /* @__PURE__ */ React30.createElement("h3", { className: "an-decision-label" }, t("decision.question")), /* @__PURE__ */ React30.createElement("div", { className: "an-decision-text" }, packet.question ?? packet.reason), packet.reason.startsWith("[\u9884\u7B97]") ? /* @__PURE__ */ React30.createElement("div", { className: "an-decision-note" }, t("decision.budgetNote")) : null), packet.reason !== "" && packet.reason !== packet.question ? /* @__PURE__ */ React30.createElement("details", { className: "an-decision-section" }, /* @__PURE__ */ React30.createElement("summary", { className: "an-decision-label" }, t("decision.why")), /* @__PURE__ */ React30.createElement("div", { className: "an-decision-text" }, packet.reason)) : null, packet.attempted !== "" ? /* @__PURE__ */ React30.createElement("details", { className: "an-decision-section" }, /* @__PURE__ */ React30.createElement("summary", { className: "an-decision-label" }, t("decision.attempted")), /* @__PURE__ */ React30.createElement("div", { className: "an-decision-text" }, packet.attempted)) : null, packet.partialOutput !== void 0 && packet.partialOutput !== "" ? /* @__PURE__ */ React30.createElement("details", { className: "an-decision-section" }, /* @__PURE__ */ React30.createElement("summary", { className: "an-decision-label" }, t("decision.partial")), /* @__PURE__ */ React30.createElement("pre", { className: "an-decision-output" }, packet.partialOutput)) : null), /* @__PURE__ */ React30.createElement("label", { className: "an-field an-decision-answer" }, /* @__PURE__ */ React30.createElement("span", { className: "an-field-label" }, t("decision.answer")), /* @__PURE__ */ React30.createElement(
+      const body = /* @__PURE__ */ React30.createElement("div", { className: "an-decision", "data-ai-node-decision": current.nodeId }, items.length > 1 ? /* @__PURE__ */ React30.createElement("div", { className: "an-decision-pager" }, /* @__PURE__ */ React30.createElement(Button, { disabled: page <= 0, onClick: () => setPage((p) => Math.max(0, p - 1)) }, "\u2039"), /* @__PURE__ */ React30.createElement("span", null, t("decision.page", { index: page + 1, total: items.length })), /* @__PURE__ */ React30.createElement(Button, { disabled: page >= items.length - 1, onClick: () => setPage((p) => Math.min(items.length - 1, p + 1)) }, "\u203A")) : null, /* @__PURE__ */ React30.createElement("div", { className: "an-decision-head" }, /* @__PURE__ */ React30.createElement("span", { className: "an-decision-title" }, t("decision.title", { name: current.nodeTitle })), /* @__PURE__ */ React30.createElement("span", { className: "an-decision-layer" }, t("decision.layer", { layer }))), supervisors.length > 0 ? /* @__PURE__ */ React30.createElement("div", { className: "an-decision-supervisors", "data-ai-node-decision-supervisors": current.nodeId }, supervisors.map((item) => /* @__PURE__ */ React30.createElement("div", { key: item.layer, className: "an-decision-supervisor" }, /* @__PURE__ */ React30.createElement("span", { className: `an-esc-action an-esc-action--${item.decision.action}` }, t(`escalation.action.${item.decision.action}`)), /* @__PURE__ */ React30.createElement("span", { className: "an-decision-supervisor-reason" }, item.decision.action === "give_up" ? item.decision.reason : item.decision.action === "guide" ? item.decision.guidance : item.decision.action === "reassign" ? [item.decision.role, item.decision.task, item.decision.model].filter(Boolean).join(" \xB7 ") : ""), item.sessionId !== void 0 && onOpenSession !== void 0 ? /* @__PURE__ */ React30.createElement(Button, { data: { "data-ai-node-open-supervisor": item.sessionId }, onClick: () => onOpenSession(item.sessionId) }, t("escalation.openSupervisor")) : null))) : null, packet === void 0 ? /* @__PURE__ */ React30.createElement("p", { className: "an-decision-text" }, t("decision.noPacket")) : /* @__PURE__ */ React30.createElement(React30.Fragment, null, /* @__PURE__ */ React30.createElement("section", { className: "an-decision-section an-decision-question" }, /* @__PURE__ */ React30.createElement("h3", { className: "an-decision-label" }, t("decision.question")), /* @__PURE__ */ React30.createElement("div", { className: "an-decision-text" }, packet.question ?? packet.reason), packet.reason.startsWith("[\u9884\u7B97]") ? /* @__PURE__ */ React30.createElement("div", { className: "an-decision-note" }, t("decision.budgetNote")) : null), /* @__PURE__ */ React30.createElement("div", { className: "an-decision-side", "data-ai-node-decision-side": "" }, packet.reason !== "" && packet.reason !== packet.question ? /* @__PURE__ */ React30.createElement("details", { className: "an-decision-section", open: true }, /* @__PURE__ */ React30.createElement("summary", { className: "an-decision-label" }, t("decision.why")), /* @__PURE__ */ React30.createElement("div", { className: "an-decision-text" }, packet.reason)) : null, packet.attempted !== "" ? /* @__PURE__ */ React30.createElement("details", { className: "an-decision-section", open: true }, /* @__PURE__ */ React30.createElement("summary", { className: "an-decision-label" }, t("decision.attempted")), /* @__PURE__ */ React30.createElement("div", { className: "an-decision-text" }, packet.attempted)) : null, packet.partialOutput !== void 0 && packet.partialOutput !== "" ? /* @__PURE__ */ React30.createElement("details", { className: "an-decision-section", open: true }, /* @__PURE__ */ React30.createElement("summary", { className: "an-decision-label" }, t("decision.partial")), /* @__PURE__ */ React30.createElement("pre", { className: "an-decision-output" }, packet.partialOutput)) : null)), /* @__PURE__ */ React30.createElement("label", { className: "an-field an-decision-answer" }, /* @__PURE__ */ React30.createElement("span", { className: "an-field-label" }, t("decision.answer")), /* @__PURE__ */ React30.createElement(
         Textarea,
         {
           ariaLabel: t("decision.answer"),
-          rows: 4,
+          rows: 6,
           value: answer,
           placeholder: t("decision.answerPlaceholder"),
           onChange: (value) => setAnswers((all) => ({ ...all, [current.nodeId]: value }))
@@ -3368,7 +3380,7 @@ window.__ModuleLoader__.load({
       return /* @__PURE__ */ React30.createElement(React30.Fragment, null, /* @__PURE__ */ React30.createElement(Style, { css: DECISION_CSS }), /* @__PURE__ */ React30.createElement(Style, { css: AN_CSS }), /* @__PURE__ */ React30.createElement(
         Modal,
         {
-          wide: true,
+          fullscreen: true,
           maskInert: true,
           title: t("decision.dialogTitle"),
           body,
@@ -3380,25 +3392,31 @@ window.__ModuleLoader__.load({
       ));
     }
     var DECISION_CSS = `
-    .an-decision { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
-    .an-decision-pager { display: flex; align-items: center; gap: 8px; align-self: flex-end; color: var(--dsw-alias-label-secondary); font: var(--dsw-font-xxs-12); }
-    .an-decision-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+    .an-decision { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-areas: "pager pager" "head head" "supervisors supervisors" "question side" "answer answer"; gap: 10px 14px; min-width: 0; height: 100%; }
+    .an-decision-pager { grid-area: pager; display: flex; align-items: center; gap: 8px; justify-self: end; color: var(--dsw-alias-label-secondary); font: var(--dsw-font-xxs-12); }
+    .an-decision-head { grid-area: head; display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
     .an-decision-title { font: var(--dsw-font-s-strong-14); color: var(--dsw-alias-label-primary); }
     .an-decision-layer { flex: none; padding: 1px 6px; border-radius: var(--dsw-radius-xs); background: var(--dsw-alias-bg-layer-3); color: var(--dsw-alias-state-warn-primary); font: var(--dsw-font-xxs-12); }
-    .an-decision-section { border-top: 1px solid var(--dsw-alias-border-l1); padding-top: 6px; }
-    .an-decision-question { border-top: 0; padding: 8px 10px; border: 1px solid var(--dsw-alias-border-l1); border-left: 3px solid var(--dsw-alias-state-warn-primary); border-radius: var(--dsw-radius-xs); background: var(--dsw-alias-bg-layer-1); }
+    .an-decision-supervisors { grid-area: supervisors; display: flex; flex-direction: column; gap: 4px; padding: 6px 8px; border: 1px dashed var(--dsw-alias-border-l1); border-radius: var(--dsw-radius-xs); }
+    .an-decision-question { grid-area: question; }
+    /* The long material (why / attempted / partial output) stacks in the right column, each piece scrolls in its own box. */
+    .an-decision-side { grid-area: side; display: flex; flex-direction: column; gap: 8px; min-height: 0; }
+    .an-decision-section { border-top: 1px solid var(--dsw-alias-border-l1); padding-top: 6px; min-width: 0; }
+    .an-decision-question { border: 1px solid var(--dsw-alias-border-l1); border-left: 3px solid var(--dsw-alias-state-warn-primary); border-radius: var(--dsw-radius-xs); padding: 8px 10px; background: var(--dsw-alias-bg-layer-1); }
     .an-decision-label { margin: 0 0 4px; color: var(--dsw-alias-label-secondary); font: var(--dsw-font-xxs-strong-12); cursor: pointer; }
-    .an-decision-text { color: var(--dsw-alias-label-primary); font: var(--dsw-font-xs-13); line-height: 18px; white-space: pre-wrap; word-break: break-word; max-height: 200px; overflow: auto; }
-    .an-decision-output { margin: 0; padding: 6px; max-height: 200px; overflow: auto; border-radius: var(--dsw-radius-xs); background: var(--dsw-alias-bg-layer-2); color: var(--dsw-alias-label-primary); font: var(--dsw-font-xxs-12); line-height: 16px; white-space: pre-wrap; word-break: break-word; }
+    .an-decision-text { color: var(--dsw-alias-label-primary); font: var(--dsw-font-xs-13); line-height: 18px; white-space: pre-wrap; word-break: break-word; }
+    .an-decision-question .an-decision-text { max-height: 40vh; overflow: auto; }
+    .an-decision-output { margin: 0; padding: 6px; max-height: 48vh; overflow: auto; border-radius: var(--dsw-radius-xs); background: var(--dsw-alias-bg-layer-2); color: var(--dsw-alias-label-primary); font: var(--dsw-font-xxs-12); line-height: 16px; white-space: pre-wrap; word-break: break-word; }
+    .an-decision-answer { grid-area: answer; }
     .an-decision-answer .an-input, .an-decision-answer textarea { width: 100%; }
-    .an-decision-error { margin: 0; color: var(--dsw-alias-state-error-primary); font: var(--dsw-font-xxs-12); }
+    .an-decision-error { grid-area: answer; margin: 0; color: var(--dsw-alias-state-error-primary); font: var(--dsw-font-xxs-12); }
     .an-decision-note { margin-top: 6px; color: var(--dsw-alias-label-secondary); font: var(--dsw-font-xxs-12); }
-    .an-decision-supervisors { display: flex; flex-direction: column; gap: 4px; padding: 6px 8px; border: 1px dashed var(--dsw-alias-border-l1); border-radius: var(--dsw-radius-xs); }
     .an-decision-supervisor { display: flex; align-items: flex-start; gap: 6px; font: var(--dsw-font-xxs-12); line-height: 16px; }
     .an-decision-supervisor-reason { flex: 1 1 auto; min-width: 0; color: var(--dsw-alias-label-secondary); white-space: pre-wrap; word-break: break-word; }
     .an-esc-action--guide { color: var(--dsw-alias-brand-primary); }
     .an-esc-action--give_up { color: var(--dsw-alias-state-warn-primary); }
     .an-esc-action--reassign { color: var(--dsw-alias-brand-primary); }
+    @media (max-width: 900px) { .an-decision { grid-template-columns: minmax(0, 1fr); grid-template-areas: "pager" "head" "supervisors" "question" "side" "answer"; } }
     `;
     
     // src/client/panels/StatusBar.tsx

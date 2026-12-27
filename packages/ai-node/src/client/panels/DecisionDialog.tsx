@@ -100,31 +100,33 @@ export function DecisionDialog({ items, onAnswer, busy, error, onOpenSession, on
             <div className="an-decision-text">{packet.question ?? packet.reason}</div>
             {packet.reason.startsWith('[预算]') ? <div className="an-decision-note">{t('decision.budgetNote')}</div> : null}
           </section>
-          {packet.reason !== '' && packet.reason !== packet.question ? (
-            <details className="an-decision-section">
-              <summary className="an-decision-label">{t('decision.why')}</summary>
-              <div className="an-decision-text">{packet.reason}</div>
-            </details>
-          ) : null}
-          {packet.attempted !== '' ? (
-            <details className="an-decision-section">
-              <summary className="an-decision-label">{t('decision.attempted')}</summary>
-              <div className="an-decision-text">{packet.attempted}</div>
-            </details>
-          ) : null}
-          {packet.partialOutput !== undefined && packet.partialOutput !== '' ? (
-            <details className="an-decision-section">
-              <summary className="an-decision-label">{t('decision.partial')}</summary>
-              <pre className="an-decision-output">{packet.partialOutput}</pre>
-            </details>
-          ) : null}
+          <div className="an-decision-side" data-ai-node-decision-side="">
+            {packet.reason !== '' && packet.reason !== packet.question ? (
+              <details className="an-decision-section" open>
+                <summary className="an-decision-label">{t('decision.why')}</summary>
+                <div className="an-decision-text">{packet.reason}</div>
+              </details>
+            ) : null}
+            {packet.attempted !== '' ? (
+              <details className="an-decision-section" open>
+                <summary className="an-decision-label">{t('decision.attempted')}</summary>
+                <div className="an-decision-text">{packet.attempted}</div>
+              </details>
+            ) : null}
+            {packet.partialOutput !== undefined && packet.partialOutput !== '' ? (
+              <details className="an-decision-section" open>
+                <summary className="an-decision-label">{t('decision.partial')}</summary>
+                <pre className="an-decision-output">{packet.partialOutput}</pre>
+              </details>
+            ) : null}
+          </div>
         </>
       )}
       <label className="an-field an-decision-answer">
         <span className="an-field-label">{t('decision.answer')}</span>
         <Textarea
           ariaLabel={t('decision.answer')}
-          rows={4}
+          rows={6}
           value={answer}
           placeholder={t('decision.answerPlaceholder')}
           onChange={(value) => setAnswers((all) => ({ ...all, [current.nodeId]: value }))}
@@ -138,7 +140,7 @@ export function DecisionDialog({ items, onAnswer, busy, error, onOpenSession, on
       <Style css={DECISION_CSS} />
       <Style css={AN_CSS} />
       <Modal
-        wide
+        fullscreen
         maskInert
         title={t('decision.dialogTitle')}
         body={body}
@@ -152,23 +154,29 @@ export function DecisionDialog({ items, onAnswer, busy, error, onOpenSession, on
 }
 
 const DECISION_CSS = `
-.an-decision { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
-.an-decision-pager { display: flex; align-items: center; gap: 8px; align-self: flex-end; color: var(--dsw-alias-label-secondary); font: var(--dsw-font-xxs-12); }
-.an-decision-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+.an-decision { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-areas: "pager pager" "head head" "supervisors supervisors" "question side" "answer answer"; gap: 10px 14px; min-width: 0; height: 100%; }
+.an-decision-pager { grid-area: pager; display: flex; align-items: center; gap: 8px; justify-self: end; color: var(--dsw-alias-label-secondary); font: var(--dsw-font-xxs-12); }
+.an-decision-head { grid-area: head; display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
 .an-decision-title { font: var(--dsw-font-s-strong-14); color: var(--dsw-alias-label-primary); }
 .an-decision-layer { flex: none; padding: 1px 6px; border-radius: var(--dsw-radius-xs); background: var(--dsw-alias-bg-layer-3); color: var(--dsw-alias-state-warn-primary); font: var(--dsw-font-xxs-12); }
-.an-decision-section { border-top: 1px solid var(--dsw-alias-border-l1); padding-top: 6px; }
-.an-decision-question { border-top: 0; padding: 8px 10px; border: 1px solid var(--dsw-alias-border-l1); border-left: 3px solid var(--dsw-alias-state-warn-primary); border-radius: var(--dsw-radius-xs); background: var(--dsw-alias-bg-layer-1); }
+.an-decision-supervisors { grid-area: supervisors; display: flex; flex-direction: column; gap: 4px; padding: 6px 8px; border: 1px dashed var(--dsw-alias-border-l1); border-radius: var(--dsw-radius-xs); }
+.an-decision-question { grid-area: question; }
+/* The long material (why / attempted / partial output) stacks in the right column, each piece scrolls in its own box. */
+.an-decision-side { grid-area: side; display: flex; flex-direction: column; gap: 8px; min-height: 0; }
+.an-decision-section { border-top: 1px solid var(--dsw-alias-border-l1); padding-top: 6px; min-width: 0; }
+.an-decision-question { border: 1px solid var(--dsw-alias-border-l1); border-left: 3px solid var(--dsw-alias-state-warn-primary); border-radius: var(--dsw-radius-xs); padding: 8px 10px; background: var(--dsw-alias-bg-layer-1); }
 .an-decision-label { margin: 0 0 4px; color: var(--dsw-alias-label-secondary); font: var(--dsw-font-xxs-strong-12); cursor: pointer; }
-.an-decision-text { color: var(--dsw-alias-label-primary); font: var(--dsw-font-xs-13); line-height: 18px; white-space: pre-wrap; word-break: break-word; max-height: 200px; overflow: auto; }
-.an-decision-output { margin: 0; padding: 6px; max-height: 200px; overflow: auto; border-radius: var(--dsw-radius-xs); background: var(--dsw-alias-bg-layer-2); color: var(--dsw-alias-label-primary); font: var(--dsw-font-xxs-12); line-height: 16px; white-space: pre-wrap; word-break: break-word; }
+.an-decision-text { color: var(--dsw-alias-label-primary); font: var(--dsw-font-xs-13); line-height: 18px; white-space: pre-wrap; word-break: break-word; }
+.an-decision-question .an-decision-text { max-height: 40vh; overflow: auto; }
+.an-decision-output { margin: 0; padding: 6px; max-height: 48vh; overflow: auto; border-radius: var(--dsw-radius-xs); background: var(--dsw-alias-bg-layer-2); color: var(--dsw-alias-label-primary); font: var(--dsw-font-xxs-12); line-height: 16px; white-space: pre-wrap; word-break: break-word; }
+.an-decision-answer { grid-area: answer; }
 .an-decision-answer .an-input, .an-decision-answer textarea { width: 100%; }
-.an-decision-error { margin: 0; color: var(--dsw-alias-state-error-primary); font: var(--dsw-font-xxs-12); }
+.an-decision-error { grid-area: answer; margin: 0; color: var(--dsw-alias-state-error-primary); font: var(--dsw-font-xxs-12); }
 .an-decision-note { margin-top: 6px; color: var(--dsw-alias-label-secondary); font: var(--dsw-font-xxs-12); }
-.an-decision-supervisors { display: flex; flex-direction: column; gap: 4px; padding: 6px 8px; border: 1px dashed var(--dsw-alias-border-l1); border-radius: var(--dsw-radius-xs); }
 .an-decision-supervisor { display: flex; align-items: flex-start; gap: 6px; font: var(--dsw-font-xxs-12); line-height: 16px; }
 .an-decision-supervisor-reason { flex: 1 1 auto; min-width: 0; color: var(--dsw-alias-label-secondary); white-space: pre-wrap; word-break: break-word; }
 .an-esc-action--guide { color: var(--dsw-alias-brand-primary); }
 .an-esc-action--give_up { color: var(--dsw-alias-state-warn-primary); }
 .an-esc-action--reassign { color: var(--dsw-alias-brand-primary); }
+@media (max-width: 900px) { .an-decision { grid-template-columns: minmax(0, 1fr); grid-template-areas: "pager" "head" "supervisors" "question" "side" "answer"; } }
 `;

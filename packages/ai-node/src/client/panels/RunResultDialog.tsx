@@ -67,7 +67,7 @@ export function RunResultDialog({ graph, run, onClose, t }: RunResultDialogProps
     <>
       <Style css={RR_CSS} />
       <Style css={AN_CSS} />
-      <Modal wide single title={t('run.result.dialog.title', { name: graph.name })} body={body} confirmLabel={t('run.result.close')} cancelLabel={t('run.result.close')} onConfirm={onClose} onCancel={onClose} />
+      <Modal fullscreen single title={t('run.result.dialog.title', { name: graph.name })} body={body} confirmLabel={t('run.result.close')} cancelLabel={t('run.result.close')} onConfirm={onClose} onCancel={onClose} />
     </>
   );
 }

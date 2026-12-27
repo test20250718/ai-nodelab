@@ -420,6 +420,10 @@ const waitingRun = {
   const text = out.text.join(' ').replace(/\s+/g, ' ');
   console.log(`\n[node waiting for a decision] ok — dialog=${count(/^div\[data-ai-node-decision=/)} badge=${out.data.filter((d) => /data-ai-node-badge="waiting"/.test(d)).length} stop=${count(/^button\[data-ai-node-stop/)} supervisors=${count(/^div\[data-ai-node-decision-supervisors=/)} openSupervisor=${count(/^button\[data-ai-node-open-supervisor=/)}`);
   for (const needle of ['需要你的决策', '确认这份需求？', '你的答复', '答复并继续', '稍后再答', '第 1 级', '待决策', '监督者交给你决定', '需求确认需由人拍板', '看监督者']) if (!text.includes(needle)) throw new Error(`decision dialog text lacks "${needle}"`);
+  // The decision dialog is near-full-viewport (2026-12-27 user request: it was too small to read a packet).
+  if (!out.data.some((d) => /\[data-ai-node-modal="fullscreen"\]/.test(d))) throw new Error('decision dialog must be fullscreen');
+  if (!out.data.some((d) => /data-ai-node-decision-side=""|data-ai-node-decision-side=/.test(d))) throw new Error('decision dialog lacks the side column (why / attempted / partial)');
+  console.log('  decision dialog: fullscreen, two-column');
   if (count(/^div\[data-ai-node-decision=/) !== 1) throw new Error('decision dialog should appear for a waiting node');
   if (count(/^div\[data-ai-node-rr-run=/) !== 0) throw new Error('no result dialog while a run is still live');
   if (count(/^div\[data-ai-node-decision-supervisors=/) !== 1) throw new Error('the dialog should show the supervisor layer that passed the question up');
