@@ -125,16 +125,59 @@ export function hasOutputPort(node: GraphNode): boolean {
   return specOf(node.op).hasOutput;
 }
 
-/** Input socket: on the card's left edge. */
+/** Input socket: on the card's left edge. The HANDLE for pressing/dragging a wire (the wire itself leaves from the nearest edge). */
 export function inputPortPos(node: GraphNode, cam: Camera, origin: Pt): Pt {
   const r = nodeRect(node, cam, origin);
   return { x: r.x, y: r.y + PORT_DY * cam.zoom };
 }
 
-/** Output socket: on the card's right edge. */
+/** Output socket: on the card's right edge. The HANDLE for pulling a wire. */
 export function outputPortPos(node: GraphNode, cam: Camera, origin: Pt): Pt {
   const r = nodeRect(node, cam, origin);
   return { x: r.x + r.w, y: r.y + PORT_DY * cam.zoom };
+}
+
+/** Which card side an anchor sits on; also the unit normal the wire leaves/enters along. */
+export type Side = 'left' | 'right' | 'top' | 'bottom';
+
+/**
+ * Where a wire meets a card: the point on the card's border on the segment from the card centre
+ * towards `towards`, so a wire to a node below leaves through the bottom edge (2026-12-27 user
+ * request: wires used to be pinned to the left/right sockets, which forced left-to-right chains).
+ * Returns the point and the side it is on.
+ */
+export function borderAnchor(rect: Rect, towards: Pt): { pt: Pt; side: Side } {
+  const cx = rect.x + rect.w / 2;
+  const cy = rect.y + rect.h / 2;
+  const dx = towards.x - cx;
+  const dy = towards.y - cy;
+  if (dx === 0 && dy === 0) return { pt: { x: rect.x + rect.w, y: cy }, side: 'right' };
+  // Scale the centre→towards ray until it hits the border: the first axis whose half-extent is reached.
+  const sx = dx === 0 ? Number.POSITIVE_INFINITY : rect.w / 2 / Math.abs(dx);
+  const sy = dy === 0 ? Number.POSITIVE_INFINITY : rect.h / 2 / Math.abs(dy);
+  const s = Math.min(sx, sy);
+  const px = cx + dx * s;
+  const py = cy + dy * s;
+  const side: Side = sx <= sy ? (dx > 0 ? 'right' : 'left') : (dy > 0 ? 'bottom' : 'top');
+  // Snap to the exact border coordinate to avoid sub-pixel gaps.
+  const pt = side === 'left' ? { x: rect.x, y: py } : side === 'right' ? { x: rect.x + rect.w, y: py } : side === 'top' ? { x: px, y: rect.y } : { x: px, y: rect.y + rect.h };
+  return { pt, side };
+}
+
+/** Outward unit normal of a card side (the direction a wire leaves/enters). */
+export function sideNormal(side: Side): Pt {
+  return side === 'left' ? { x: -1, y: 0 } : side === 'right' ? { x: 1, y: 0 } : side === 'top' ? { x: 0, y: -1 } : { x: 0, y: 1 };
+}
+
+/** Both ends of the wire from `from` to `to`: border points facing each other's card centre. */
+export function edgeAnchors(from: GraphNode, to: GraphNode, cam: Camera, origin: Pt): { a: Pt; aSide: Side; b: Pt; bSide: Side } {
+  const ra = nodeRect(from, cam, origin);
+  const rb = nodeRect(to, cam, origin);
+  const ca = { x: ra.x + ra.w / 2, y: ra.y + ra.h / 2 };
+  const cb = { x: rb.x + rb.w / 2, y: rb.y + rb.h / 2 };
+  const ea = borderAnchor(ra, cb);
+  const eb = borderAnchor(rb, ca);
+  return { a: ea.pt, aSide: ea.side, b: eb.pt, bSide: eb.side };
 }
 
 /** Horizontal distance of both cubic control points from their end: `max(|Δx|, 36) * 0.5`. */
@@ -142,17 +185,34 @@ export function bezierControlDx(a: Pt, b: Pt): number {
   return Math.max(Math.abs(b.x - a.x), EDGE_DX_MIN) * 0.5;
 }
 
-/** SVG path of one edge: a cubic bezier whose control points leave horizontally. */
-export function edgePath(a: Pt, b: Pt): string {
-  const dx = bezierControlDx(a, b);
-  return `M ${a.x} ${a.y} C ${a.x + dx} ${a.y}, ${b.x - dx} ${b.y}, ${b.x} ${b.y}`;
+/**
+ * Control-point reach from each end: half the distance between the ends projected on that end's
+ * normal (so left/right sockets keep the original `|Δx| * 0.5` look, a top/bottom pair uses `|Δy|`),
+ * never below EDGE_DX_MIN / 2 so short wires still bow out.
+ */
+function controlReach(a: Pt, b: Pt, normal: Pt): number {
+  const projected = Math.abs((b.x - a.x) * normal.x + (b.y - a.y) * normal.y);
+  return Math.max(projected, EDGE_DX_MIN) * 0.5;
+}
+
+/**
+ * SVG path of one edge: a cubic bezier whose control points leave along the ends' side normals
+ * (horizontal when both are the classic left/right sockets — the original curve).
+ */
+export function edgePath(a: Pt, b: Pt, aSide: Side = 'right', bSide: Side = 'left'): string {
+  const na = sideNormal(aSide);
+  const nb = sideNormal(bSide);
+  const c1 = { x: a.x + na.x * controlReach(a, b, na), y: a.y + na.y * controlReach(a, b, na) };
+  const c2 = { x: b.x + nb.x * controlReach(a, b, nb), y: b.y + nb.y * controlReach(a, b, nb) };
+  return `M ${a.x} ${a.y} C ${c1.x} ${c1.y}, ${c2.x} ${c2.y}, ${b.x} ${b.y}`;
 }
 
 /** The same curve as `edgePath`, sampled into `segments` straight pieces for hit-testing. */
-export function edgePoints(a: Pt, b: Pt, segments = 16): Pt[] {
-  const dx = bezierControlDx(a, b);
-  const c1 = { x: a.x + dx, y: a.y };
-  const c2 = { x: b.x - dx, y: b.y };
+export function edgePoints(a: Pt, b: Pt, segments = 16, aSide: Side = 'right', bSide: Side = 'left'): Pt[] {
+  const na = sideNormal(aSide);
+  const nb = sideNormal(bSide);
+  const c1 = { x: a.x + na.x * controlReach(a, b, na), y: a.y + na.y * controlReach(a, b, na) };
+  const c2 = { x: b.x + nb.x * controlReach(a, b, nb), y: b.y + nb.y * controlReach(a, b, nb) };
   const points: Pt[] = [];
   for (let i = 0; i <= segments; i++) {
     const s = i / segments;
@@ -216,7 +276,8 @@ export function hitEdge(edges: readonly GraphEdge[], nodes: readonly GraphNode[]
     const from = byId.get(edge.from);
     const to = byId.get(edge.to);
     if (from === undefined || to === undefined) continue;
-    const points = edgePoints(outputPortPos(from, cam, origin), inputPortPos(to, cam, origin));
+    const anchors = edgeAnchors(from, to, cam, origin);
+    const points = edgePoints(anchors.a, anchors.b, 16, anchors.aSide, anchors.bSide);
     for (let i = 1; i < points.length; i++) {
       const d = distToSegment(p, points[i - 1] as Pt, points[i] as Pt);
       if (best === null ? d <= bestDist : d < bestDist) {

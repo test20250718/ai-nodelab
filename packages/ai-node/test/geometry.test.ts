@@ -17,6 +17,8 @@ import {
   distToSegment,
   edgePath,
   edgePoints,
+  edgeAnchors,
+  borderAnchor,
   fittedCamera,
   hitEdge,
   hitNode,
@@ -206,16 +208,14 @@ test('hitPort matches sockets by kind within 9 px and skips nodes without that s
 
 test('hitEdge picks the edge under the pointer (≤ 6 px), nearest first, else null', () => {
   const g = fixture();
-  const a = outputPortPos(node(g, 'n1'), IDENTITY, ORIGIN_ZERO);
-  const b = inputPortPos(node(g, 'n2'), IDENTITY, ORIGIN_ZERO);
-  const mid = edgePoints(a, b)[8] as Pt;
+  const anchors = edgeAnchors(node(g, 'n1'), node(g, 'n2'), IDENTITY, ORIGIN_ZERO);
+  const mid = edgePoints(anchors.a, anchors.b, 16, anchors.aSide, anchors.bSide)[8] as Pt;
   assert.equal(hitEdge(g.edges, g.nodes, mid, IDENTITY, ORIGIN_ZERO), 'e1');
   assert.notEqual(hitEdge(g.edges, g.nodes, { x: mid.x, y: mid.y + EDGE_HIT_R - 0.5 }, IDENTITY, ORIGIN_ZERO), null);
   assert.equal(hitEdge(g.edges, g.nodes, { x: mid.x, y: mid.y + EDGE_HIT_R + 2 }, IDENTITY, ORIGIN_ZERO), null);
   assert.equal(hitEdge(g.edges, g.nodes, { x: 5000, y: 5000 }, IDENTITY, ORIGIN_ZERO), null);
   // edges referencing unknown nodes are ignored instead of throwing
-  assert.equal(hitEdge([{ id: 'e9', from: 'n1', to: 'nope' }], g.nodes, a, IDENTITY, ORIGIN_ZERO), null);
-
+  assert.equal(hitEdge([{ id: 'e9', from: 'n1', to: 'nope' }], g.nodes, anchors.a, IDENTITY, ORIGIN_ZERO), null);
 });
 
 test('fittedCamera frames a bounds inside the viewport: centred, padded, zoom clamped to [ZOOM_MIN, 1]', () => {
@@ -242,4 +242,52 @@ test('fittedCamera frames a bounds inside the viewport: centred, padded, zoom cl
   const centre = screenOf(cam as Camera, ORIGIN_ZERO, { x: 500, y: 100 });
   assert.equal(centre.x, 270);
   assert.equal(centre.y, 200);
+
+test('borderAnchor: the border point on the centre→towards ray, with the side it lands on', () => {
+  const rect = { x: 100, y: 100, w: 200, h: 100 }; // centre (200, 150)
+  assert.deepEqual(borderAnchor(rect, { x: 400, y: 150 }), { pt: { x: 300, y: 150 }, side: 'right' }, 'straight right → right edge middle');
+  assert.deepEqual(borderAnchor(rect, { x: 0, y: 150 }), { pt: { x: 100, y: 150 }, side: 'left' });
+  assert.deepEqual(borderAnchor(rect, { x: 200, y: 400 }), { pt: { x: 200, y: 200 }, side: 'bottom' });
+  assert.deepEqual(borderAnchor(rect, { x: 200, y: 0 }), { pt: { x: 200, y: 100 }, side: 'top' });
+  // Diagonal to the corner (dx=100, dy=50: both half-extents reached at s=1 → tie → right, the corner point).
+  const diag = borderAnchor(rect, { x: 300, y: 200 });
+  assert.equal(diag.side, 'right');
+  assert.equal(diag.pt.x, 300);
+  assert.equal(diag.pt.y, 200);
+  // Steeper diagonal hits the bottom edge instead.
+  const steep = borderAnchor(rect, { x: 220, y: 250 });
+  assert.equal(steep.side, 'bottom');
+  assert.equal(steep.pt.y, 200);
+  // Degenerate: towards the centre itself → right edge, middle (never NaN).
+  const same = borderAnchor(rect, { x: 200, y: 150 });
+  assert.deepEqual(same, { pt: { x: 300, y: 150 }, side: 'right' });
+});
+
+test('edgeAnchors: a node below another leaves through the bottom and enters through the top; side by side keeps left/right', () => {
+  const a = unwrap(addNode(createGraph('g', 1), 'input', [0, 0], 1)).node;
+  const below = unwrap(addNode(createGraph('g', 1), 'agent', [0, 400], 1)).node;
+  const cam = { pan: { x: 0, y: 0 }, zoom: 1 };
+  const vertical = edgeAnchors(a, below, cam, ORIGIN_ZERO);
+  assert.equal(vertical.aSide, 'bottom', 'the upper node exits downwards');
+  assert.equal(vertical.bSide, 'top', 'the lower node is entered from above');
+  assert.ok(vertical.a.y > vertical.b.y === false && vertical.a.y < vertical.b.y, 'a is above b');
+  const right = unwrap(addNode(createGraph('g', 1), 'agent', [400, 0], 1)).node;
+  const horizontal = edgeAnchors(a, right, cam, ORIGIN_ZERO);
+  assert.equal(horizontal.aSide, 'right');
+  assert.equal(horizontal.bSide, 'left');
+  assert.ok(horizontal.a.x < horizontal.b.x);
+});
+
+test('edgePath defaults reproduce the original horizontal curve; a vertical pair leaves vertically', () => {
+  const a = { x: 0, y: 0 };
+  const b = { x: 200, y: 0 };
+  const legacy = `M 0 0 C ${100} 0, ${100} 0, 200 0`; // max(|dx|,36)*0.5 = 100 horizontally
+  assert.equal(edgePath(a, b), legacy);
+  const vertical = edgePath({ x: 0, y: 0 }, { x: 0, y: 200 }, 'bottom', 'top');
+  assert.equal(vertical, `M 0 0 C 0 100, 0 100, 0 200`, 'control points along the side normals');
+  // The sampled polyline follows the same curve (first/last points are the anchors).
+  const pts = edgePoints(a, b, 4, 'right', 'left');
+  assert.deepEqual(pts[0], a);
+  assert.deepEqual(pts[pts.length - 1], b);
+});
 });

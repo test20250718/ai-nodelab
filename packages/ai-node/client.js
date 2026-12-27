@@ -2432,17 +2432,49 @@ window.__ModuleLoader__.load({
       const r = nodeRect(node, cam, origin);
       return { x: r.x + r.w, y: r.y + PORT_DY * cam.zoom };
     }
-    function bezierControlDx(a, b) {
-      return Math.max(Math.abs(b.x - a.x), EDGE_DX_MIN) * 0.5;
+    function borderAnchor(rect, towards) {
+      const cx = rect.x + rect.w / 2;
+      const cy = rect.y + rect.h / 2;
+      const dx = towards.x - cx;
+      const dy = towards.y - cy;
+      if (dx === 0 && dy === 0) return { pt: { x: rect.x + rect.w, y: cy }, side: "right" };
+      const sx = dx === 0 ? Number.POSITIVE_INFINITY : rect.w / 2 / Math.abs(dx);
+      const sy = dy === 0 ? Number.POSITIVE_INFINITY : rect.h / 2 / Math.abs(dy);
+      const s = Math.min(sx, sy);
+      const px = cx + dx * s;
+      const py = cy + dy * s;
+      const side = sx <= sy ? dx > 0 ? "right" : "left" : dy > 0 ? "bottom" : "top";
+      const pt = side === "left" ? { x: rect.x, y: py } : side === "right" ? { x: rect.x + rect.w, y: py } : side === "top" ? { x: px, y: rect.y } : { x: px, y: rect.y + rect.h };
+      return { pt, side };
     }
-    function edgePath(a, b) {
-      const dx = bezierControlDx(a, b);
-      return `M ${a.x} ${a.y} C ${a.x + dx} ${a.y}, ${b.x - dx} ${b.y}, ${b.x} ${b.y}`;
+    function sideNormal(side) {
+      return side === "left" ? { x: -1, y: 0 } : side === "right" ? { x: 1, y: 0 } : side === "top" ? { x: 0, y: -1 } : { x: 0, y: 1 };
     }
-    function edgePoints(a, b, segments = 16) {
-      const dx = bezierControlDx(a, b);
-      const c1 = { x: a.x + dx, y: a.y };
-      const c2 = { x: b.x - dx, y: b.y };
+    function edgeAnchors(from, to, cam, origin) {
+      const ra = nodeRect(from, cam, origin);
+      const rb = nodeRect(to, cam, origin);
+      const ca = { x: ra.x + ra.w / 2, y: ra.y + ra.h / 2 };
+      const cb = { x: rb.x + rb.w / 2, y: rb.y + rb.h / 2 };
+      const ea = borderAnchor(ra, cb);
+      const eb = borderAnchor(rb, ca);
+      return { a: ea.pt, aSide: ea.side, b: eb.pt, bSide: eb.side };
+    }
+    function controlReach(a, b, normal) {
+      const projected = Math.abs((b.x - a.x) * normal.x + (b.y - a.y) * normal.y);
+      return Math.max(projected, EDGE_DX_MIN) * 0.5;
+    }
+    function edgePath(a, b, aSide = "right", bSide = "left") {
+      const na = sideNormal(aSide);
+      const nb = sideNormal(bSide);
+      const c1 = { x: a.x + na.x * controlReach(a, b, na), y: a.y + na.y * controlReach(a, b, na) };
+      const c2 = { x: b.x + nb.x * controlReach(a, b, nb), y: b.y + nb.y * controlReach(a, b, nb) };
+      return `M ${a.x} ${a.y} C ${c1.x} ${c1.y}, ${c2.x} ${c2.y}, ${b.x} ${b.y}`;
+    }
+    function edgePoints(a, b, segments = 16, aSide = "right", bSide = "left") {
+      const na = sideNormal(aSide);
+      const nb = sideNormal(bSide);
+      const c1 = { x: a.x + na.x * controlReach(a, b, na), y: a.y + na.y * controlReach(a, b, na) };
+      const c2 = { x: b.x + nb.x * controlReach(a, b, nb), y: b.y + nb.y * controlReach(a, b, nb) };
       const points = [];
       for (let i = 0; i <= segments; i++) {
         const s = i / segments;
@@ -2496,7 +2528,8 @@ window.__ModuleLoader__.load({
         const from = byId.get(edge.from);
         const to = byId.get(edge.to);
         if (from === void 0 || to === void 0) continue;
-        const points = edgePoints(outputPortPos(from, cam, origin), inputPortPos(to, cam, origin));
+        const anchors = edgeAnchors(from, to, cam, origin);
+        const points = edgePoints(anchors.a, anchors.b, 16, anchors.aSide, anchors.bSide);
         for (let i = 1; i < points.length; i++) {
           const d = distToSegment(p, points[i - 1], points[i]);
           if (best === null ? d <= bestDist : d < bestDist) {
@@ -3628,7 +3661,8 @@ window.__ModuleLoader__.load({
         const from = byId.get(edge.from);
         const to = byId.get(edge.to);
         if (from === void 0 || to === void 0) return null;
-        const d = edgePath(outputPortPos(from, cam, ORIGIN_ZERO), inputPortPos(to, cam, ORIGIN_ZERO));
+        const anchors = edgeAnchors(from, to, cam, ORIGIN_ZERO);
+        const d = edgePath(anchors.a, anchors.b, anchors.aSide, anchors.bSide);
         const selected = edge.id === selectedEdge;
         const runClass = edgeRunClass(edge.from, edge.to, runNodes);
         const className = ["an-edge", selected ? "an-edge--selected" : "", runClass === "" ? "" : `an-edge--${runClass}`].filter(Boolean).join(" ");
@@ -3639,8 +3673,10 @@ window.__ModuleLoader__.load({
       if (link === null || link.pointer === null) return null;
       const source = nodeIndex(graph?.nodes).get(link.from);
       if (source === void 0) return null;
-      const from = outputPortPos(source, { pan, zoom }, ORIGIN_ZERO);
-      return /* @__PURE__ */ React33.createElement(React33.Fragment, null, /* @__PURE__ */ React33.createElement(Style, { css: EDGE_CSS }), /* @__PURE__ */ React33.createElement(CanvasSvg, null, /* @__PURE__ */ React33.createElement("g", { "data-ai-node-link": "preview", "aria-hidden": "true" }, /* @__PURE__ */ React33.createElement("line", { className: "an-link-preview", x1: from.x, y1: from.y, x2: link.pointer.x, y2: link.pointer.y }), /* @__PURE__ */ React33.createElement("circle", { className: "an-link-origin", cx: from.x, cy: from.y, r: 4 }))));
+      const cam = { pan, zoom };
+      const anchor = borderAnchor(nodeRect(source, cam, ORIGIN_ZERO), link.pointer);
+      const handle = outputPortPos(source, cam, ORIGIN_ZERO);
+      return /* @__PURE__ */ React33.createElement(React33.Fragment, null, /* @__PURE__ */ React33.createElement(Style, { css: EDGE_CSS }), /* @__PURE__ */ React33.createElement(CanvasSvg, null, /* @__PURE__ */ React33.createElement("g", { "data-ai-node-link": "preview", "aria-hidden": "true" }, /* @__PURE__ */ React33.createElement("path", { className: "an-link-preview", d: edgePath(anchor.pt, link.pointer, anchor.side, "left") }), /* @__PURE__ */ React33.createElement("circle", { className: "an-link-origin", cx: handle.x, cy: handle.y, r: 4 }))));
     }
     
     // src/client/canvas/useDragNodes.ts
@@ -4078,7 +4114,9 @@ window.__ModuleLoader__.load({
         }
         const inPort = portAt(nodes, p, cam, "in");
         if (inPort !== null && graph !== null) {
-          const existing = inputEdgeTo(graph, inPort.nodeId);
+          const nearEdge = hitEdge(graph.edges, nodes, p, cam, ORIGIN_ZERO);
+          const near = nearEdge === null ? void 0 : graph.edges.find((edge2) => edge2.id === nearEdge && edge2.to === inPort.nodeId);
+          const existing = near ?? inputEdgeTo(graph, inPort.nodeId);
           if (existing !== void 0) {
             event.preventDefault();
             el.setPointerCapture(event.pointerId);

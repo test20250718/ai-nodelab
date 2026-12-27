@@ -10,7 +10,7 @@
 import * as React from 'react';
 
 import type { EdgeId, Graph, GraphNode, NodeId } from '../../../../graph-model/src/types.ts';
-import { ORIGIN_ZERO, edgePath, inputPortPos, outputPortPos, type Camera, type Pt } from './geometry.ts';
+import { ORIGIN_ZERO, borderAnchor, edgeAnchors, edgePath, nodeRect, outputPortPos, type Camera, type Pt } from './geometry.ts';
 import { CanvasSvg } from './CanvasSvg.tsx';
 import { Style } from '../ui/index.ts';
 import { edgeRunClass } from '../run/runLive.ts';
@@ -62,7 +62,8 @@ export function EdgeLayer({ graph, pan, zoom, selectedEdge, runNodes }: EdgeLaye
           const from = byId.get(edge.from);
           const to = byId.get(edge.to);
           if (from === undefined || to === undefined) return null;
-          const d = edgePath(outputPortPos(from, cam, ORIGIN_ZERO), inputPortPos(to, cam, ORIGIN_ZERO));
+          const anchors = edgeAnchors(from, to, cam, ORIGIN_ZERO);
+          const d = edgePath(anchors.a, anchors.b, anchors.aSide, anchors.bSide);
           const selected = edge.id === selectedEdge;
           const runClass = edgeRunClass(edge.from, edge.to, runNodes);
           const className = ['an-edge', selected ? 'an-edge--selected' : '', runClass === '' ? '' : `an-edge--${runClass}`].filter(Boolean).join(' ');
@@ -89,14 +90,18 @@ export function LinkPreviewLayer({ graph, pan, zoom, link }: LinkPreviewLayerPro
   if (link === null || link.pointer === null) return null;
   const source = nodeIndex(graph?.nodes).get(link.from);
   if (source === undefined) return null;
-  const from = outputPortPos(source, { pan, zoom }, ORIGIN_ZERO);
+  const cam: Camera = { pan, zoom };
+  // The preview leaves the card border towards the pointer (as the finished wire will) and keeps
+  // the socket dot at the handle so the gesture reads as "pulled from here".
+  const anchor = borderAnchor(nodeRect(source, cam, ORIGIN_ZERO), link.pointer);
+  const handle = outputPortPos(source, cam, ORIGIN_ZERO);
   return (
     <>
       <Style css={EDGE_CSS} />
       <CanvasSvg>
         <g data-ai-node-link="preview" aria-hidden="true">
-          <line className="an-link-preview" x1={from.x} y1={from.y} x2={link.pointer.x} y2={link.pointer.y} />
-          <circle className="an-link-origin" cx={from.x} cy={from.y} r={4} />
+          <path className="an-link-preview" d={edgePath(anchor.pt, link.pointer, anchor.side, 'left')} />
+          <circle className="an-link-origin" cx={handle.x} cy={handle.y} r={4} />
         </g>
       </CanvasSvg>
     </>

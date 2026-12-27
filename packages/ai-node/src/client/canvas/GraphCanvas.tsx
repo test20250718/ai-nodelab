@@ -352,9 +352,13 @@ export function GraphCanvas({ graph, loading = false, camera, selection, pending
       return;
     }
     // §5.2.2 输入端口：已有线 → 拔起来（先断开，松手不成立再原样接回）；没有线 → 选中该节点。
+    // With several upstreams (2026-12-27) each wire enters the card border from its own side, so
+    // the press picks the wire nearest to the pointer; the last one is the fallback.
     const inPort = portAt(nodes, p, cam, 'in');
     if (inPort !== null && graph !== null) {
-      const existing = inputEdgeTo(graph, inPort.nodeId);
+      const nearEdge = hitEdge(graph.edges, nodes, p, cam, ORIGIN_ZERO);
+      const near = nearEdge === null ? undefined : graph.edges.find((edge) => edge.id === nearEdge && edge.to === inPort.nodeId);
+      const existing = near ?? inputEdgeTo(graph, inPort.nodeId);
       if (existing !== undefined) {
         event.preventDefault();
         el.setPointerCapture(event.pointerId);
