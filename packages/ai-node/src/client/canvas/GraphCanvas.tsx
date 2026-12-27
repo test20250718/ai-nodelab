@@ -347,10 +347,12 @@ export function GraphCanvas({ graph, loading = false, camera, selection, pending
       pending.cancel();
       return;
     }
-    // S8-1 (2026-12-27 user decision): press ON A WIRE to re-attach it. The end nearer to the
-    // press is the one that will move; the drop pins it to the card it lands on.
+    // S8-1 (2026-12-27 user decision): press ON A WIRE to re-attach it — but only its MIDDLE.
+    // A press within reach of a big socket is a socket gesture (pull a NEW wire), never a wire
+    // drag: the socket sits exactly where a pinned wire starts (2026-12-27 user report).
     if (graph !== null) {
-      const onWire = hitEdge(graph.edges, nodes, p, cam, ORIGIN_ZERO);
+      const nearSocket = portAt(nodes, p, cam, 'out') !== null || portAt(nodes, p, cam, 'in') !== null;
+      const onWire = nearSocket ? null : hitEdge(graph.edges, nodes, p, cam, ORIGIN_ZERO);
       if (onWire !== null) {
         const edge = graph.edges.find((item) => item.id === onWire);
         const from = nodes.find((n) => n.id === edge?.from);

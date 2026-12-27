@@ -4185,7 +4185,8 @@ window.__ModuleLoader__.load({
           return;
         }
         if (graph !== null) {
-          const onWire = hitEdge(graph.edges, nodes, p, cam, ORIGIN_ZERO);
+          const nearSocket = portAt(nodes, p, cam, "out") !== null || portAt(nodes, p, cam, "in") !== null;
+          const onWire = nearSocket ? null : hitEdge(graph.edges, nodes, p, cam, ORIGIN_ZERO);
           if (onWire !== null) {
             const edge2 = graph.edges.find((item) => item.id === onWire);
             const from = nodes.find((n) => n.id === edge2?.from);
