@@ -263,31 +263,6 @@ export function distToSegment(p: Pt, a: Pt, b: Pt): number {
   return Math.sqrt(dx * dx + dy * dy);
 }
 
-/** Which end of a wire a grabbed handle belongs to. */
-export type EdgeEnd = 'from' | 'to';
-
-/** The wire end under the pointer, if any: within `PORT_HIT_R` of a wire's attachment point (S8-1). */
-export function hitEdgeHandle(edges: readonly GraphEdge[], nodes: readonly GraphNode[], p: Pt, cam: Camera, origin: Pt): { edgeId: EdgeId; end: EdgeEnd } | null {
-  const byId = new Map<string, GraphNode>();
-  for (const node of nodes) byId.set(node.id, node);
-  let best: { edgeId: EdgeId; end: EdgeEnd } | null = null;
-  let bestDist = PORT_HIT_R;
-  for (const edge of edges) {
-    const from = byId.get(edge.from);
-    const to = byId.get(edge.to);
-    if (from === undefined || to === undefined) continue;
-    const anchors = edgeAnchors(edge, from, to, cam, origin);
-    for (const [end, at] of [['from', anchors.a], ['to', anchors.b]] as const) {
-      const d = Math.hypot(p.x - at.x, p.y - at.y);
-      if (d <= bestDist) {
-        bestDist = d;
-        best = { edgeId: edge.id, end };
-      }
-    }
-  }
-  return best;
-}
-
 export function dist(a: Pt, b: Pt): number {
   return Math.sqrt((a.x - b.x) ** 2 + (a.y - b.y) ** 2);
 }

@@ -15,12 +15,12 @@
 import * as React from 'react';
 
 import { connect } from '../../../../graph-model/src/graph.ts';
-import type { EdgeId, Graph, GraphEdge, GraphNode, NodeId, NodeOp, PortAnchor } from '../../../../graph-model/src/index.ts';
+import type { Graph, GraphNode, NodeId, NodeOp } from '../../../../graph-model/src/index.ts';
 import type { ComponentProps } from 'react';
 import type { Run } from '../../shared/run-types.ts';
 import { cardBadge, cardRunState, nodeElapsedMs, runningRows, type CardBadge, type ChildLive } from '../run/runLive.ts';
 import type { CameraApi } from './useCamera.ts';
-import { ORIGIN_ZERO, edgeAnchors, hasInputPort, hitEdge, hitNode, nearestSide, nodeRect, placeNodeWorld, rowCountOf, worldOf, type Camera, type EdgeEnd, type Pt } from './geometry.ts';
+import { ORIGIN_ZERO, hasInputPort, hitEdge, hitNode, nodeRect, placeNodeWorld, rowCountOf, worldOf, type Camera, type Pt } from './geometry.ts';
 import { portAt } from './ports.ts';
 import { EdgeLayer, LinkPreviewLayer } from './EdgeLayer.tsx';
 import { CARD_CSS, NodeCard } from './NodeCard.tsx';
@@ -86,7 +86,6 @@ const ZERO: Pt = { x: 0, y: 0 };
 type Drag =
   | { kind: 'pan'; pointerId: number; last: Pt }
   | { kind: 'link'; pointerId: number; press: Pt }
-  | { kind: 'handle'; pointerId: number; press: Pt; edgeId: EdgeId; end: EdgeEnd }
   | { kind: 'move'; pointerId: number; press: Pt; offset: Pt }
   | { kind: 'marquee'; pointerId: number; press: Pt };
 
@@ -123,8 +122,6 @@ export interface GraphCanvasProps {
   onNodeOpen(nodeId: NodeId): void;
   /** The 「待决策」badge on a card was pressed (2026-12-27): open that node's decision dialog. */
   onOpenDecision?(nodeId: NodeId): void;
-  /** A wire end was dropped on a card border (S8-1): pin it there (`undefined` side = back to auto). */
-  onSetEdgePorts?(edgeId: EdgeId, ports: { fromPort?: PortAnchor; toPort?: PortAnchor }): void;
   onDeleteSelection(): void;
   /** The run attached to the view, if any (docs/01 §4.2); absent in design time. */
   run?: Run | null;
@@ -178,12 +175,10 @@ function wheelPixels(event: WheelEvent, pageHeight: number): number {
   return event.deltaY * scale;
 }
 
-export function GraphCanvas({ graph, loading = false, camera, selection, pending, link, onPlaceNode, onLinkStart, onUnplugEdge, onLinkFinish, onMoveNodes, onNodeOpen, onOpenDecision, onSetEdgePorts, onDeleteSelection, run, childLive, now, flash, fitRequest, onSize, t }: GraphCanvasProps): React.ReactElement {
+export function GraphCanvas({ graph, loading = false, camera, selection, pending, link, onPlaceNode, onLinkStart, onUnplugEdge, onLinkFinish, onMoveNodes, onNodeOpen, onOpenDecision, onDeleteSelection, run, childLive, now, flash, fitRequest, onSize, t }: GraphCanvasProps): React.ReactElement {
   const rootRef = React.useRef<HTMLDivElement>(null);
   const dragRef = React.useRef<Drag | null>(null);
   const [size, setSize] = React.useState<{ w: number; h: number }>({ w: 0, h: 0 });
-  // Wire-end drag (S8-1): which end is being re-attached and where the pointer is now.
-  const [handleDrag, setHandleDrag] = React.useState<{ edgeId: EdgeId; end: EdgeEnd; pointer: Pt | null } | null>(null);
   const [panning, setPanning] = React.useState(false);
   // Set once a press moved past the threshold; a double-click that follows a drag is ignored.
   const movedRef = React.useRef(false);
@@ -347,28 +342,6 @@ export function GraphCanvas({ graph, loading = false, camera, selection, pending
       pending.cancel();
       return;
     }
-    // S8-1 (2026-12-27 user decision): press ON A WIRE to re-attach it — but only its MIDDLE.
-    // A press within reach of a big socket is a socket gesture (pull a NEW wire), never a wire
-    // drag: the socket sits exactly where a pinned wire starts (2026-12-27 user report).
-    if (graph !== null) {
-      const nearSocket = portAt(nodes, p, cam, 'out') !== null || portAt(nodes, p, cam, 'in') !== null;
-      const onWire = nearSocket ? null : hitEdge(graph.edges, nodes, p, cam, ORIGIN_ZERO);
-      if (onWire !== null) {
-        const edge = graph.edges.find((item) => item.id === onWire);
-        const from = nodes.find((n) => n.id === edge?.from);
-        const to = nodes.find((n) => n.id === edge?.to);
-        if (edge !== undefined && from !== undefined && to !== undefined) {
-          const anchors = edgeAnchors(edge, from, to, cam, ORIGIN_ZERO);
-          const end: EdgeEnd = Math.hypot(p.x - anchors.a.x, p.y - anchors.a.y) <= Math.hypot(p.x - anchors.b.x, p.y - anchors.b.y) ? 'from' : 'to';
-          event.preventDefault();
-          el.setPointerCapture(event.pointerId);
-          dragRef.current = { kind: 'handle', pointerId: event.pointerId, press: p, edgeId: edge.id, end };
-          setHandleDrag({ edgeId: edge.id, end, pointer: null });
-          selection.selectEdge(edge.id);
-          return;
-        }
-      }
-    }
     // §5.2.1 输出端口 → 开始拉线（捕获指针），并选中它所在的节点。
     const outPort = portAt(nodes, p, cam, 'out');
     if (outPort !== null && graph !== null) {
@@ -446,7 +419,6 @@ export function GraphCanvas({ graph, loading = false, camera, selection, pending
     // §5.3 拖动 / §5.5 框选 / §5.4 拉线预览 all start only once the press has actually moved.
     if (!movedRef.current) return;
     if (link.active) link.moveTo(p);
-    if (drag?.kind === 'handle') setHandleDrag((current) => (current === null ? current : { ...current, pointer: p }));
     if (drag?.kind === 'move') {
       const world = worldOf(cam, ORIGIN_ZERO, p);
       dragNodes.moveTo({ x: world.x + drag.offset.x, y: world.y + drag.offset.y });
@@ -495,24 +467,6 @@ export function GraphCanvas({ graph, loading = false, camera, selection, pending
         const ids = nodesInRect(nodes, cam, rect.a, rect.b);
         if (event.shiftKey) selection.addMany(ids);
         else selection.selectMany(ids);
-        return;
-      }
-      case 'handle': {
-        // S8-1: the wire end lands on a card → pin THAT end (the one being dragged) to the card's
-        // nearest border at that spot; blank canvas / cancel → springs back, nothing written.
-        setHandleDrag(null);
-        const edge = graph?.edges.find((item) => item.id === drag.edgeId);
-        const under = released && movedRef.current ? hitNode(nodes, p, cam, ORIGIN_ZERO) : null;
-        if (edge === undefined || under === null) return;
-        // Which end moves is re-decided at release too (the user may have dragged across): the
-        // end whose card was hit — if both ends belong to it, the nearer anchor.
-        const owner = under === edge.from ? 'from' : under === edge.to ? 'to' : null;
-        if (owner === null) return;
-        const card = nodes.find((n) => n.id === under) as GraphNode;
-        // Snap to the MIDDLE of the nearest side (2026-12-27 user decision): four predictable
-        // landing spots per card instead of an arbitrary point along the border.
-        const anchor: PortAnchor = { side: nearestSide(nodeRect(card, cam, ORIGIN_ZERO), p).side, t: 0.5 };
-        onSetEdgePorts?.(edge.id, owner === 'from' ? { fromPort: anchor } : { toPort: anchor });
         return;
       }
       case 'link': {
@@ -646,7 +600,7 @@ export function GraphCanvas({ graph, loading = false, camera, selection, pending
         onKeyDown={onKeyDown}
       >
         {/* Edges sit under the cards. */}
-        <EdgeLayer graph={graph} pan={camera.pan} zoom={zoom} selectedEdge={current.edge} runNodes={run === undefined || run === null ? undefined : run.nodes} dragging={handleDrag} />
+        <EdgeLayer graph={graph} pan={camera.pan} zoom={zoom} selectedEdge={current.edge} runNodes={run === undefined || run === null ? undefined : run.nodes} />
         {graph?.nodes.map((node: GraphNode) => (
           <NodeCard
             key={node.id}

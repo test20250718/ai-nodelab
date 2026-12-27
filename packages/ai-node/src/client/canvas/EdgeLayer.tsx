@@ -10,7 +10,7 @@
 import * as React from 'react';
 
 import type { EdgeId, Graph, GraphNode, NodeId } from '../../../../graph-model/src/types.ts';
-import { ORIGIN_ZERO, borderAnchor, edgeAnchors, edgePath, nodeRect, outputPortPos, type Camera, type EdgeEnd, type Pt } from './geometry.ts';
+import { ORIGIN_ZERO, borderAnchor, edgeAnchors, edgePath, nodeRect, outputPortPos, type Camera, type Pt } from './geometry.ts';
 import { CanvasSvg } from './CanvasSvg.tsx';
 import { Style } from '../ui/index.ts';
 import { edgeRunClass } from '../run/runLive.ts';
@@ -25,8 +25,6 @@ export const EDGE_CSS = `
 @media (prefers-reduced-motion: reduce) { .an-edge--flow { animation: none; } }
 .an-link-preview { stroke: var(--dsw-alias-brand-primary); stroke-width: 1.6; stroke-linecap: round; }
 .an-link-origin { fill: var(--dsw-alias-brand-primary); }
-/* Shown only while a wire is being re-attached (S8-1): the dragged end as a dot. */
-.an-edge-handle--drag { fill: var(--dsw-alias-brand-primary); stroke: var(--dsw-alias-brand-primary); }
 `;
 
 /** The wire being pulled: its source node's output socket and the pointer (canvas-local px). */
@@ -48,13 +46,11 @@ export interface EdgeLayerProps {
   selectedEdge: EdgeId | null;
   /** Node run states of the attached run: an edge flows while its source is `done` and its target `running`. */
   runNodes?: Readonly<Record<string, { status: string }>>;
-  /** A wire is being re-attached (S8-1): the dragged end follows the pointer live. */
-  dragging?: { edgeId: EdgeId; end: EdgeEnd; pointer: Pt | null } | null;
 }
 
 export { edgeRunClass } from '../run/runLive.ts';
 
-export function EdgeLayer({ graph, pan, zoom, selectedEdge, runNodes, dragging = null }: EdgeLayerProps): React.ReactElement {
+export function EdgeLayer({ graph, pan, zoom, selectedEdge, runNodes }: EdgeLayerProps): React.ReactElement {
   const cam: Camera = { pan, zoom };
   const nodes = graph?.nodes;
   const byId = React.useMemo(() => nodeIndex(nodes), [nodes]);
@@ -67,21 +63,14 @@ export function EdgeLayer({ graph, pan, zoom, selectedEdge, runNodes, dragging =
           const to = byId.get(edge.to);
           if (from === undefined || to === undefined) return null;
           const anchors = edgeAnchors(edge, from, to, cam, ORIGIN_ZERO);
-          // While an end is dragged the wire previews its new attachment at the pointer (S8-1).
-          const live = dragging !== null && dragging.edgeId === edge.id && dragging.pointer !== null
-            ? dragging.end === 'from' ? { a: dragging.pointer, aSide: anchors.aSide, b: anchors.b, bSide: anchors.bSide } : { a: anchors.a, aSide: anchors.aSide, b: dragging.pointer, bSide: anchors.bSide }
-            : anchors;
-          const d = edgePath(live.a, live.b, live.aSide, live.bSide);
+          const d = edgePath(anchors.a, anchors.b, anchors.aSide, anchors.bSide);
           const selected = edge.id === selectedEdge;
           const runClass = edgeRunClass(edge.from, edge.to, runNodes);
           const className = ['an-edge', selected ? 'an-edge--selected' : '', runClass === '' ? '' : `an-edge--${runClass}`].filter(Boolean).join(' ');
-          const isDragged = dragging !== null && dragging.edgeId === edge.id;
           return (
             <g key={edge.id} data-ai-node-edge={edge.id} data-ai-node-edge-run={runClass === '' ? undefined : runClass}>
               {selected ? <path className="an-edge-halo" d={d} /> : null}
               <path className={className} d={d} />
-              {isDragged ? <circle className="an-edge-handle--drag" cx={live.a.x} cy={live.a.y} r={5} data-ai-node-edge-handle={`${edge.id}:from`} /> : null}
-              {isDragged ? <circle className="an-edge-handle--drag" cx={live.b.x} cy={live.b.y} r={5} data-ai-node-edge-handle={`${edge.id}:to`} /> : null}
             </g>
           );
         })}

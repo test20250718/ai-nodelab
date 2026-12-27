@@ -15,7 +15,7 @@
 import * as React from 'react';
 
 import type { EscalationChain, Graph, GraphNode, NodeId, NodeOp } from '../../../../graph-model/src/index.ts';
-import { setChain, setEdgePorts, layoutGraph } from '../../../../graph-model/src/index.ts';
+import { setChain, layoutGraph } from '../../../../graph-model/src/index.ts';
 import type { Run } from '../../shared/run-types.ts';
 import { specOf } from '../../../../graph-model/src/catalog.ts';
 import { updateNode } from '../../../../graph-model/src/graph.ts';
@@ -678,7 +678,6 @@ export function NodeGraphView({ sessionId, rpc, remote, sessionsList, sidebarRig
             onLinkStart={linkStart}
             onUnplugEdge={unplug}
             onLinkFinish={finishLink}
-            onSetEdgePorts={(edgeId, ports) => state.setGraph((g) => setEdgePorts(g, edgeId, ports))}
             onMoveNodes={moveSelected}
             onNodeOpen={openNode}
             onDeleteSelection={deleteSelection}

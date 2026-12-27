@@ -21,7 +21,6 @@ import {
   borderAnchor,
   anchorOnSide,
   nearestSide,
-  hitEdgeHandle,
   fittedCamera,
   hitEdge,
   hitNode,
@@ -251,10 +250,6 @@ test('edgeAnchors prefers a stored attachment over the nearest-edge default (S8-
   assert.equal(pinned.bSide, 'bottom');
   assert.deepEqual(pinned.a, anchorOnSide(nodeRect(a, cam, ORIGIN_ZERO), 'top', 0.5));
   assert.deepEqual(pinned.b, anchorOnSide(nodeRect(b, cam, ORIGIN_ZERO), 'bottom', 0.25));
-  // The handle hit-test finds the pinned end where it now sits.
-  const hit = hitEdgeHandle([{ id: 'e1', from: a.id, to: b.id, fromPort: { side: 'top', t: 0.5 } }], [a, b], { x: pinned.a.x + 2, y: pinned.a.y - 2 }, cam, ORIGIN_ZERO);
-  assert.deepEqual(hit, { edgeId: 'e1', end: 'from' });
-  assert.equal(hitEdgeHandle([{ id: 'e1', from: a.id, to: b.id }], [a, b], { x: pinned.a.x, y: pinned.a.y }, cam, ORIGIN_ZERO), null, 'not within reach of the auto handle');
 });
 
 test('fittedCamera frames a bounds inside the viewport: centred, padded, zoom clamped to [ZOOM_MIN, 1]', () => {

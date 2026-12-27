@@ -851,16 +851,6 @@ window.__ModuleLoader__.load({
       const edge = { id: nextEdgeId(graph), from, to };
       return ok(touch(graph, { edges: [...graph.edges, edge] }, now));
     }
-    function setEdgePorts(graph, edgeId, ports, now = Date.now()) {
-      const edge = graph.edges.find((item) => item.id === edgeId);
-      if (edge === void 0) return graph;
-      const fromPort = "fromPort" in ports ? ports.fromPort : edge.fromPort;
-      const toPort = "toPort" in ports ? ports.toPort : edge.toPort;
-      if (fromPort === edge.fromPort && toPort === edge.toPort) return graph;
-      const { fromPort: _f, toPort: _t, ...rest } = edge;
-      const next = { ...rest, ...fromPort === void 0 ? {} : { fromPort }, ...toPort === void 0 ? {} : { toPort } };
-      return touch(graph, { edges: graph.edges.map((item) => item.id === edgeId ? next : item) }, now);
-    }
     function normalizeIds(graph) {
       const seenNodes = /* @__PURE__ */ new Set();
       let counter = maxNumericSuffix(graph.nodes.map((node) => node.id), "n");
@@ -2481,15 +2471,6 @@ window.__ModuleLoader__.load({
       const k = Math.min(1, Math.max(0, t));
       return side === "left" ? { x: rect.x, y: rect.y + rect.h * k } : side === "right" ? { x: rect.x + rect.w, y: rect.y + rect.h * k } : side === "top" ? { x: rect.x + rect.w * k, y: rect.y } : { x: rect.x + rect.w * k, y: rect.y + rect.h };
     }
-    function nearestSide(rect, p) {
-      const dl = Math.abs(p.x - rect.x);
-      const dr = Math.abs(p.x - (rect.x + rect.w));
-      const dt = Math.abs(p.y - rect.y);
-      const db = Math.abs(p.y - (rect.y + rect.h));
-      const side = dl <= dr && dl <= dt && dl <= db ? "left" : dr <= dt && dr <= db ? "right" : dt <= db ? "top" : "bottom";
-      const t = side === "left" || side === "right" ? (p.y - rect.y) / rect.h : (p.x - rect.x) / rect.w;
-      return { side, t: Math.min(1, Math.max(0, Number.isFinite(t) ? t : 0.5)) };
-    }
     function edgeAnchors(edge, from, to, cam, origin) {
       const ra = nodeRect(from, cam, origin);
       const rb = nodeRect(to, cam, origin);
@@ -3724,15 +3705,13 @@ window.__ModuleLoader__.load({
     @media (prefers-reduced-motion: reduce) { .an-edge--flow { animation: none; } }
     .an-link-preview { stroke: var(--dsw-alias-brand-primary); stroke-width: 1.6; stroke-linecap: round; }
     .an-link-origin { fill: var(--dsw-alias-brand-primary); }
-    /* Shown only while a wire is being re-attached (S8-1): the dragged end as a dot. */
-    .an-edge-handle--drag { fill: var(--dsw-alias-brand-primary); stroke: var(--dsw-alias-brand-primary); }
     `;
     function nodeIndex(nodes) {
       const map = /* @__PURE__ */ new Map();
       for (const node of nodes ?? []) map.set(node.id, node);
       return map;
     }
-    function EdgeLayer({ graph, pan, zoom, selectedEdge, runNodes, dragging = null }) {
+    function EdgeLayer({ graph, pan, zoom, selectedEdge, runNodes }) {
       const cam = { pan, zoom };
       const nodes = graph?.nodes;
       const byId = React33.useMemo(() => nodeIndex(nodes), [nodes]);
@@ -3741,13 +3720,11 @@ window.__ModuleLoader__.load({
         const to = byId.get(edge.to);
         if (from === void 0 || to === void 0) return null;
         const anchors = edgeAnchors(edge, from, to, cam, ORIGIN_ZERO);
-        const live = dragging !== null && dragging.edgeId === edge.id && dragging.pointer !== null ? dragging.end === "from" ? { a: dragging.pointer, aSide: anchors.aSide, b: anchors.b, bSide: anchors.bSide } : { a: anchors.a, aSide: anchors.aSide, b: dragging.pointer, bSide: anchors.bSide } : anchors;
-        const d = edgePath(live.a, live.b, live.aSide, live.bSide);
+        const d = edgePath(anchors.a, anchors.b, anchors.aSide, anchors.bSide);
         const selected = edge.id === selectedEdge;
         const runClass = edgeRunClass(edge.from, edge.to, runNodes);
         const className = ["an-edge", selected ? "an-edge--selected" : "", runClass === "" ? "" : `an-edge--${runClass}`].filter(Boolean).join(" ");
-        const isDragged = dragging !== null && dragging.edgeId === edge.id;
-        return /* @__PURE__ */ React33.createElement("g", { key: edge.id, "data-ai-node-edge": edge.id, "data-ai-node-edge-run": runClass === "" ? void 0 : runClass }, selected ? /* @__PURE__ */ React33.createElement("path", { className: "an-edge-halo", d }) : null, /* @__PURE__ */ React33.createElement("path", { className, d }), isDragged ? /* @__PURE__ */ React33.createElement("circle", { className: "an-edge-handle--drag", cx: live.a.x, cy: live.a.y, r: 5, "data-ai-node-edge-handle": `${edge.id}:from` }) : null, isDragged ? /* @__PURE__ */ React33.createElement("circle", { className: "an-edge-handle--drag", cx: live.b.x, cy: live.b.y, r: 5, "data-ai-node-edge-handle": `${edge.id}:to` }) : null);
+        return /* @__PURE__ */ React33.createElement("g", { key: edge.id, "data-ai-node-edge": edge.id, "data-ai-node-edge-run": runClass === "" ? void 0 : runClass }, selected ? /* @__PURE__ */ React33.createElement("path", { className: "an-edge-halo", d }) : null, /* @__PURE__ */ React33.createElement("path", { className, d }));
       })));
     }
     function LinkPreviewLayer({ graph, pan, zoom, link }) {
@@ -4048,11 +4025,10 @@ window.__ModuleLoader__.load({
       const scale = event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? Math.max(pageHeight, 1) : 1;
       return event.deltaY * scale;
     }
-    function GraphCanvas({ graph, loading = false, camera, selection, pending, link, onPlaceNode, onLinkStart, onUnplugEdge, onLinkFinish, onMoveNodes, onNodeOpen, onOpenDecision, onSetEdgePorts, onDeleteSelection, run, childLive, now, flash, fitRequest, onSize, t }) {
+    function GraphCanvas({ graph, loading = false, camera, selection, pending, link, onPlaceNode, onLinkStart, onUnplugEdge, onLinkFinish, onMoveNodes, onNodeOpen, onOpenDecision, onDeleteSelection, run, childLive, now, flash, fitRequest, onSize, t }) {
       const rootRef = React38.useRef(null);
       const dragRef = React38.useRef(null);
       const [size, setSize] = React38.useState({ w: 0, h: 0 });
-      const [handleDrag, setHandleDrag] = React38.useState(null);
       const [panning, setPanning] = React38.useState(false);
       const movedRef = React38.useRef(false);
       const dragNodes = useDragNodes(onMoveNodes);
@@ -4184,25 +4160,6 @@ window.__ModuleLoader__.load({
           pending.cancel();
           return;
         }
-        if (graph !== null) {
-          const nearSocket = portAt(nodes, p, cam, "out") !== null || portAt(nodes, p, cam, "in") !== null;
-          const onWire = nearSocket ? null : hitEdge(graph.edges, nodes, p, cam, ORIGIN_ZERO);
-          if (onWire !== null) {
-            const edge2 = graph.edges.find((item) => item.id === onWire);
-            const from = nodes.find((n) => n.id === edge2?.from);
-            const to = nodes.find((n) => n.id === edge2?.to);
-            if (edge2 !== void 0 && from !== void 0 && to !== void 0) {
-              const anchors = edgeAnchors(edge2, from, to, cam, ORIGIN_ZERO);
-              const end = Math.hypot(p.x - anchors.a.x, p.y - anchors.a.y) <= Math.hypot(p.x - anchors.b.x, p.y - anchors.b.y) ? "from" : "to";
-              event.preventDefault();
-              el.setPointerCapture(event.pointerId);
-              dragRef.current = { kind: "handle", pointerId: event.pointerId, press: p, edgeId: edge2.id, end };
-              setHandleDrag({ edgeId: edge2.id, end, pointer: null });
-              selection.selectEdge(edge2.id);
-              return;
-            }
-          }
-        }
         const outPort = portAt(nodes, p, cam, "out");
         if (outPort !== null && graph !== null) {
           event.preventDefault();
@@ -4268,7 +4225,6 @@ window.__ModuleLoader__.load({
         if (pending.active) pending.moveTo(p);
         if (!movedRef.current) return;
         if (link.active) link.moveTo(p);
-        if (drag?.kind === "handle") setHandleDrag((current2) => current2 === null ? current2 : { ...current2, pointer: p });
         if (drag?.kind === "move") {
           const world = worldOf(cam, ORIGIN_ZERO, p);
           dragNodes.moveTo({ x: world.x + drag.offset.x, y: world.y + drag.offset.y });
@@ -4309,18 +4265,6 @@ window.__ModuleLoader__.load({
             const ids = nodesInRect(nodes, cam, rect.a, rect.b);
             if (event.shiftKey) selection.addMany(ids);
             else selection.selectMany(ids);
-            return;
-          }
-          case "handle": {
-            setHandleDrag(null);
-            const edge = graph?.edges.find((item) => item.id === drag.edgeId);
-            const under = released && movedRef.current ? hitNode(nodes, p, cam, ORIGIN_ZERO) : null;
-            if (edge === void 0 || under === null) return;
-            const owner = under === edge.from ? "from" : under === edge.to ? "to" : null;
-            if (owner === null) return;
-            const card = nodes.find((n) => n.id === under);
-            const anchor = { side: nearestSide(nodeRect(card, cam, ORIGIN_ZERO), p).side, t: 0.5 };
-            onSetEdgePorts?.(edge.id, owner === "from" ? { fromPort: anchor } : { toPort: anchor });
             return;
           }
           case "link": {
@@ -4428,7 +4372,7 @@ window.__ModuleLoader__.load({
           onDoubleClick,
           onKeyDown
         },
-        /* @__PURE__ */ React38.createElement(EdgeLayer, { graph, pan: camera.pan, zoom, selectedEdge: current.edge, runNodes: run === void 0 || run === null ? void 0 : run.nodes, dragging: handleDrag }),
+        /* @__PURE__ */ React38.createElement(EdgeLayer, { graph, pan: camera.pan, zoom, selectedEdge: current.edge, runNodes: run === void 0 || run === null ? void 0 : run.nodes }),
         graph?.nodes.map((node) => /* @__PURE__ */ React38.createElement(
           NodeCard,
           {
@@ -5283,7 +5227,6 @@ window.__ModuleLoader__.load({
           onLinkStart: linkStart,
           onUnplugEdge: unplug,
           onLinkFinish: finishLink,
-          onSetEdgePorts: (edgeId, ports) => state.setGraph((g) => setEdgePorts(g, edgeId, ports)),
           onMoveNodes: moveSelected,
           onNodeOpen: openNode,
           onDeleteSelection: deleteSelection,
