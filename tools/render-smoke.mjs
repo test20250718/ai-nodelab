@@ -466,15 +466,43 @@ const waitingRun = {
   renderComponent(registered.component, { ...viewProps, ...extra, t }, 'NodeGraphView', out);
   const count = (re) => out.data.filter((d) => re.test(d)).length;
   const text = out.text.join(' ').replace(/\s+/g, ' ');
-  console.log(`\n[node waiting for a decision] ok — dialog=${count(/^div\[data-ai-node-decision=/)} badge=${out.data.filter((d) => /data-ai-node-badge="waiting"/.test(d)).length} stop=${count(/^button\[data-ai-node-stop/)} supervisors=${count(/^div\[data-ai-node-decision-supervisors=/)} openSupervisor=${count(/^button\[data-ai-node-open-supervisor=/)}`);
-  for (const needle of ['需要你的决策', '确认这份需求？', '你的答复', '答复并继续', '稍后再答', '第 1 级', '待决策', '监督者交给你决定', '需求确认需由人拍板', '看监督者']) if (!text.includes(needle)) throw new Error(`decision dialog text lacks "${needle}"`);
-  // The decision dialog is near-full-viewport (2026-12-27 user request: it was too small to read a packet).
-  if (!out.data.some((d) => /\[data-ai-node-modal="fullscreen"\]/.test(d))) throw new Error('decision dialog must be fullscreen');
-  if (!out.data.some((d) => /data-ai-node-decision-side=""|data-ai-node-decision-side=/.test(d))) throw new Error('decision dialog lacks the side column (why / attempted / partial)');
-  console.log('  decision dialog: fullscreen, two-column');
-  if (count(/^div\[data-ai-node-decision=/) !== 1) throw new Error('decision dialog should appear for a waiting node');
+  console.log(`\n[node waiting for a decision] ok — dialog=${count(/^div\[data-ai-node-decision=/)} badgeButton=${count(/^button\[[^\]]*data-ai-node-open-decision="n2"/)} statusEntry=${count(/^button\[data-ai-node-open-decisions=/)} stop=${count(/^button\[data-ai-node-stop/)}`);
+  // 2026-12-27 user request: the dialog does NOT pop up on its own; the card's badge and the status
+  // bar are the two ways in. Both must be present and the dialog absent.
+  if (count(/^div\[data-ai-node-decision=/) !== 0) throw new Error('the decision dialog must not open by itself');
+  if (count(/^button\[[^\]]*data-ai-node-open-decision="n2"/) !== 1) throw new Error('the waiting card must carry a clickable 「待决策」badge');
+  if (count(/^button\[[^\]]*data-ai-node-open-decisions=(1|"1")/) !== 1) throw new Error('the status bar must offer 「1 个待决策」 as a button');
+  if (!text.includes('待决策') || !text.includes('💬')) throw new Error('waiting badge / status entry text missing');
   if (count(/^div\[data-ai-node-rr-run=/) !== 0) throw new Error('no result dialog while a run is still live');
-  if (count(/^div\[data-ai-node-decision-supervisors=/) !== 1) throw new Error('the dialog should show the supervisor layer that passed the question up');
+
+  // Opened by the user (the status-bar entry): the fullscreen two-column dialog pages every waiting node.
+  // Find the `decisionTarget` useState slot by probing: the one that makes the dialog appear for 'all'.
+  let slot = -1;
+  for (const idx of [21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32]) {
+    seeds.clear();
+    seeds.set('NodeGraphView', { ...baseSeeds, 16: waitingRun, 17: false, 18: false, 19: Date.now(), 20: sessionList.getSnapshot(), [idx]: 'all' });
+    instances.length = 0;
+    const probe = { tags: {}, text: [], data: [] };
+    try {
+      renderComponent(registered.component, { ...viewProps, ...extra, t }, 'NodeGraphView', probe);
+    } catch {
+      continue; // a probed slot belongs to another state whose non-'all' value we clobbered
+    }
+    if (probe.data.some((d) => /^div\[data-ai-node-decision="n2"\]/.test(d))) { slot = idx; break; }
+  }
+  if (slot < 0) throw new Error('decision dialog did not open for any probed decisionTarget slot');
+  seeds.clear();
+  seeds.set('NodeGraphView', { ...baseSeeds, 16: waitingRun, 17: false, 18: false, 19: Date.now(), 20: sessionList.getSnapshot(), [slot]: 'all' });
+  instances.length = 0;
+  const open = { tags: {}, text: [], data: [] };
+  renderComponent(registered.component, { ...viewProps, ...extra, t }, 'NodeGraphView', open);
+  const openText = open.text.join(' ').replace(/\s+/g, ' ');
+  const openCount = (re) => open.data.filter((d) => re.test(d)).length;
+  console.log(`  [decision dialog opened] slot ${slot} — dialog=${openCount(/^div\[data-ai-node-decision=/)} supervisors=${openCount(/^div\[data-ai-node-decision-supervisors=/)}`);
+  for (const needle of ['需要你的决策', '确认这份需求？', '你的答复', '答复并继续', '稍后再答', '第 1 级', '待决策', '监督者交给你决定', '需求确认需由人拍板', '看监督者']) if (!openText.includes(needle)) throw new Error(`decision dialog text lacks "${needle}"`);
+  if (!open.data.some((d) => /\[data-ai-node-modal="fullscreen"\]/.test(d))) throw new Error('decision dialog must be fullscreen');
+  if (!open.data.some((d) => /data-ai-node-decision-side=""|data-ai-node-decision-side=/.test(d))) throw new Error('decision dialog lacks the side column (why / attempted / partial)');
+  if (openCount(/^div\[data-ai-node-decision-supervisors=/) !== 1) throw new Error('the dialog should show the supervisor layer that passed the question up');
 }
 // State 6: the view WATCHED a run go live → done: the result dialog pops once (outputs up front,
 // other nodes collapsed under <details>). A run restored on open (no live frame seen) must NOT pop.

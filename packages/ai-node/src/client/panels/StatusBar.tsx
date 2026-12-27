@@ -47,6 +47,11 @@ export const STATUS_CSS = `
 .an-status-run--stopped { color: var(--dsw-alias-label-secondary); }
 .an-status-run--failed { color: var(--dsw-alias-state-error-primary); }
 .an-status-stop { flex: none; margin-right: 8px; }
+/* The 「N 个待决策」entry in the status bar: warn colour, breathing, hover/focus inverts (2026-12-27). */
+.an-status-waiting { padding: 0 5px; border: 1px solid var(--dsw-alias-state-warn-primary); border-radius: var(--dsw-radius-xs); background: transparent; color: var(--dsw-alias-state-warn-primary); font: var(--dsw-font-xxs-strong-12); line-height: 16px; cursor: pointer; animation: an-status-breathe 1.6s ease-in-out infinite; }
+.an-status-waiting:hover, .an-status-waiting:focus-visible { background: var(--dsw-alias-state-warn-primary); color: var(--dsw-alias-bg-layer-1); outline: none; }
+@keyframes an-status-breathe { 0%, 100% { opacity: 1; } 50% { opacity: 0.55; } }
+@media (prefers-reduced-motion: reduce) { .an-status-waiting { animation: none; } }
 /* Screen-reader-only text. */
 .an-sr-only {
   position: absolute;
@@ -86,10 +91,12 @@ export interface StatusBarProps {
   /** Pause the running run / resume the paused one (S6-3). */
   onPause?: () => void;
   onResume?: () => void;
+  /** Open the decision dialog for every waiting node (2026-12-27). */
+  onOpenDecisions?(): void;
   t: Translate;
 }
 
-export function StatusBar({ graph, loading = false, issues, dirty, zoom, hint, notice, noticeTone = 'error', announcement, run, runHint, onStop, onPause, onResume, t }: StatusBarProps): React.ReactElement {
+export function StatusBar({ graph, loading = false, issues, dirty, zoom, hint, notice, noticeTone = 'error', announcement, run, runHint, onStop, onPause, onResume, onOpenDecisions, t }: StatusBarProps): React.ReactElement {
   const live = run !== undefined && run !== null && (run.status === 'running' || run.status === 'paused');
   const running = run?.status === 'running';
   const paused = run?.status === 'paused';
@@ -122,7 +129,17 @@ export function StatusBar({ graph, loading = false, issues, dirty, zoom, hint, n
             {progress !== null ? (
               <span className={`an-status-run an-status-run--${run?.status ?? 'running'}`}>
                 {t('run.progress', { done: progress.done, total: progress.total, status: t(`run.status.${progress.status}`) })}
-                {progress.waiting > 0 ? ` · ${t('run.progress.waiting', { count: progress.waiting })}` : ''}
+                {progress.waiting > 0 ? (
+                  // 「N 个待决策」is the second way into the decision dialog (2026-12-27); it breathes until answered.
+                  onOpenDecisions !== undefined ? (
+                    <>
+                      {' · '}
+                      <button type="button" className="an-status-waiting" onClick={onOpenDecisions} data-ai-node-open-decisions={progress.waiting} title={t('run.progress.waitingHint')}>
+                        <span aria-hidden="true">💬</span> {t('run.progress.waiting', { count: progress.waiting })}
+                      </button>
+                    </>
+                  ) : ` · ${t('run.progress.waiting', { count: progress.waiting })}`
+                ) : ''}
                 {progress.escalated > 0 ? ` · ${t('run.progress.escalated', { count: progress.escalated })}` : ''}
                 {progress.failed > 0 ? ` · ${t('run.progress.failed', { count: progress.failed })}` : ''}
               </span>

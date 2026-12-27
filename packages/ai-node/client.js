@@ -174,6 +174,7 @@ window.__ModuleLoader__.load({
       "run.dialog.askBadge": "@ask {ask}",
       "run.progress": "{status} {done}/{total}",
       "run.progress.waiting": "{count} \u4E2A\u5F85\u51B3\u7B56",
+      "run.progress.waitingHint": "\u6709\u8282\u70B9\u5728\u7B49\u4F60\u7B54\u590D\u2014\u2014\u70B9\u51FB\u67E5\u770B",
       "run.progress.escalated": "{count} \u4E2A\u5DF2\u4E0A\u62A5",
       "run.progress.failed": "{count} \u4E2A\u5931\u8D25",
       "run.status.running": "\u8FD0\u884C\u4E2D",
@@ -448,6 +449,7 @@ window.__ModuleLoader__.load({
       "run.dialog.askBadge": "@ask {ask}",
       "run.progress": "{status} {done}/{total}",
       "run.progress.waiting": "{count} awaiting decision",
+      "run.progress.waitingHint": "A node is waiting for your answer \u2014 click to see",
       "run.progress.escalated": "{count} escalated",
       "run.progress.failed": "{count} failed",
       "run.status.running": "Running",
@@ -2687,6 +2689,16 @@ window.__ModuleLoader__.load({
     }
     .an-card-badge--escalated,
     .an-card-badge--waiting { color: var(--dsw-alias-state-warn-primary); }
+    /* The \u300C\u5F85\u51B3\u7B56\u300Dbadge is a button: clickable, focusable, and it breathes until opened (2026-12-27). */
+    .an-card-badge--button {
+      border: 1px solid var(--dsw-alias-state-warn-primary);
+      cursor: pointer;
+      font-family: inherit;
+      animation: an-badge-breathe 1.6s ease-in-out infinite;
+    }
+    .an-card-badge--button:hover, .an-card-badge--button:focus-visible { background: var(--dsw-alias-state-warn-primary); color: var(--dsw-alias-bg-layer-1); outline: none; }
+    @keyframes an-badge-breathe { 0%, 100% { opacity: 1; } 50% { opacity: 0.55; } }
+    @media (prefers-reduced-motion: reduce) { .an-card-badge--button { animation: none; } }
     .an-card-badge--failed { color: var(--dsw-alias-state-error-primary); }
     .an-card-badge--paused,
     .an-card-badge--skipped { color: var(--dsw-alias-label-secondary); }
@@ -2715,7 +2727,7 @@ window.__ModuleLoader__.load({
           return t("card.outputCount", { count: row.count ?? 0 });
       }
     }
-    var NodeCard = React15.memo(function NodeCard2({ node, pan, zoom, selected, primary = false, upstreamCount, ghost = false, hot, opLabel, run, flash = false, t, tabIndex, ariaSelected }) {
+    var NodeCard = React15.memo(function NodeCard2({ node, pan, zoom, selected, primary = false, upstreamCount, ghost = false, hot, opLabel, run, flash = false, t, tabIndex, ariaSelected, onOpenDecision }) {
       const spec = specOf(node.op);
       const catalogRows = spec.summarize(node, upstreamCount).map((row) => summaryText(row, t));
       const rows = run !== void 0 && run.state === "running" && run.rows.length > 0 ? run.rows : catalogRows;
@@ -2764,7 +2776,28 @@ window.__ModuleLoader__.load({
         hasInputPort(node) ? /* @__PURE__ */ React15.createElement("span", { className: hot === void 0 ? "an-card-port an-card-port-in" : `an-card-port an-card-port-in an-card-port--${hot}`, "data-ai-node-port": "in" }) : null,
         hasOutputPort(node) ? /* @__PURE__ */ React15.createElement("span", { className: "an-card-port an-card-port-out", "data-ai-node-port": "out" }) : null,
         runState === null ? null : /* @__PURE__ */ React15.createElement("span", { className: "an-card-dot", "aria-hidden": "true" }),
-        run?.badge === null || run?.badge === void 0 ? null : /* @__PURE__ */ React15.createElement("span", { className: `an-card-badge an-card-badge--${run.badge.kind}`, "data-ai-node-badge": run.badge.kind }, run.badgeLabel)
+        run?.badge === null || run?.badge === void 0 ? null : run.badge.kind === "waiting" ? (
+          // 「待决策」is a button (2026-12-27 user request): the graph-level dialog no longer pops up on
+          // its own; the badge on the card is how the user opens it for this node.
+          /* @__PURE__ */ React15.createElement(
+            "button",
+            {
+              type: "button",
+              className: "an-card-badge an-card-badge--waiting an-card-badge--button",
+              "data-ai-node-badge": "waiting",
+              "data-ai-node-open-decision": node.id,
+              "aria-label": run.badgeLabel,
+              title: run.badgeLabel,
+              onClick: (event) => {
+                event.stopPropagation();
+                onOpenDecision?.(node.id);
+              }
+            },
+            /* @__PURE__ */ React15.createElement("span", { "aria-hidden": "true" }, "\u{1F4AC}"),
+            " ",
+            run.badgeLabel
+          )
+        ) : /* @__PURE__ */ React15.createElement("span", { className: `an-card-badge an-card-badge--${run.badge.kind}`, "data-ai-node-badge": run.badge.kind }, run.badgeLabel)
       );
     });
     
@@ -3575,6 +3608,11 @@ window.__ModuleLoader__.load({
     .an-status-run--stopped { color: var(--dsw-alias-label-secondary); }
     .an-status-run--failed { color: var(--dsw-alias-state-error-primary); }
     .an-status-stop { flex: none; margin-right: 8px; }
+    /* The \u300CN \u4E2A\u5F85\u51B3\u7B56\u300Dentry in the status bar: warn colour, breathing, hover/focus inverts (2026-12-27). */
+    .an-status-waiting { padding: 0 5px; border: 1px solid var(--dsw-alias-state-warn-primary); border-radius: var(--dsw-radius-xs); background: transparent; color: var(--dsw-alias-state-warn-primary); font: var(--dsw-font-xxs-strong-12); line-height: 16px; cursor: pointer; animation: an-status-breathe 1.6s ease-in-out infinite; }
+    .an-status-waiting:hover, .an-status-waiting:focus-visible { background: var(--dsw-alias-state-warn-primary); color: var(--dsw-alias-bg-layer-1); outline: none; }
+    @keyframes an-status-breathe { 0%, 100% { opacity: 1; } 50% { opacity: 0.55; } }
+    @media (prefers-reduced-motion: reduce) { .an-status-waiting { animation: none; } }
     /* Screen-reader-only text. */
     .an-sr-only {
       position: absolute;
@@ -3588,13 +3626,16 @@ window.__ModuleLoader__.load({
       border: 0;
     }
     `;
-    function StatusBar({ graph, loading = false, issues, dirty, zoom, hint, notice, noticeTone = "error", announcement, run, runHint, onStop, onPause, onResume, t }) {
+    function StatusBar({ graph, loading = false, issues, dirty, zoom, hint, notice, noticeTone = "error", announcement, run, runHint, onStop, onPause, onResume, onOpenDecisions, t }) {
       const live = run !== void 0 && run !== null && (run.status === "running" || run.status === "paused");
       const running = run?.status === "running";
       const paused = run?.status === "paused";
       const progress = run === void 0 || run === null ? null : runProgress(run);
       const lead = notice ?? runHint ?? hint ?? t("status.hint");
-      return /* @__PURE__ */ React31.createElement(React31.Fragment, null, /* @__PURE__ */ React31.createElement(Style, { css: STATUS_CSS }), /* @__PURE__ */ React31.createElement("div", { className: "an-status", role: "group", "aria-label": t("status.title") }, /* @__PURE__ */ React31.createElement("span", { className: notice === void 0 ? "an-status-hint" : `an-status-hint ${noticeTone === "ok" ? "an-status-ok" : "an-status-notice"}`, role: "status", title: lead }, lead), running && onPause !== void 0 ? /* @__PURE__ */ React31.createElement("button", { type: "button", className: "an-btn an-btn--ghost an-status-stop", onClick: onPause, "data-ai-node-pause": "" }, t("run.pause")) : null, paused && onResume !== void 0 ? /* @__PURE__ */ React31.createElement("button", { type: "button", className: "an-btn an-btn--ghost an-status-stop", onClick: onResume, "data-ai-node-resume": "" }, t("run.resume")) : null, live && onStop !== void 0 ? /* @__PURE__ */ React31.createElement("button", { type: "button", className: "an-btn an-btn--ghost an-status-stop", onClick: onStop, "data-ai-node-stop": "" }, t("run.stop")) : null, /* @__PURE__ */ React31.createElement("span", { className: "an-status-state" }, /* @__PURE__ */ React31.createElement("span", { role: "status" }, progress !== null ? /* @__PURE__ */ React31.createElement("span", { className: `an-status-run an-status-run--${run?.status ?? "running"}` }, t("run.progress", { done: progress.done, total: progress.total, status: t(`run.status.${progress.status}`) }), progress.waiting > 0 ? ` \xB7 ${t("run.progress.waiting", { count: progress.waiting })}` : "", progress.escalated > 0 ? ` \xB7 ${t("run.progress.escalated", { count: progress.escalated })}` : "", progress.failed > 0 ? ` \xB7 ${t("run.progress.failed", { count: progress.failed })}` : "") : graph === null ? loading ? "" : t("status.noGraph") : issues.length === 0 ? /* @__PURE__ */ React31.createElement("span", { className: "an-status-ok" }, t("status.ready")) : /* @__PURE__ */ React31.createElement("span", { className: "an-status-warn" }, t("status.issueCount", { count: issues.length }), " \xB7 ", issueText(issues[0], graph, t)), dirty ? /* @__PURE__ */ React31.createElement(React31.Fragment, null, " \xB7 ", /* @__PURE__ */ React31.createElement("span", { className: "an-status-dirty" }, t("status.unsaved"))) : null), /* @__PURE__ */ React31.createElement("span", { className: "an-status-zoom" }, " \xB7 ", t("status.zoom", { percent: Math.round(zoom * 100) }))), /* @__PURE__ */ React31.createElement("span", { className: "an-sr-only", role: "status", "aria-atomic": "true" }, announcement ?? "")));
+      return /* @__PURE__ */ React31.createElement(React31.Fragment, null, /* @__PURE__ */ React31.createElement(Style, { css: STATUS_CSS }), /* @__PURE__ */ React31.createElement("div", { className: "an-status", role: "group", "aria-label": t("status.title") }, /* @__PURE__ */ React31.createElement("span", { className: notice === void 0 ? "an-status-hint" : `an-status-hint ${noticeTone === "ok" ? "an-status-ok" : "an-status-notice"}`, role: "status", title: lead }, lead), running && onPause !== void 0 ? /* @__PURE__ */ React31.createElement("button", { type: "button", className: "an-btn an-btn--ghost an-status-stop", onClick: onPause, "data-ai-node-pause": "" }, t("run.pause")) : null, paused && onResume !== void 0 ? /* @__PURE__ */ React31.createElement("button", { type: "button", className: "an-btn an-btn--ghost an-status-stop", onClick: onResume, "data-ai-node-resume": "" }, t("run.resume")) : null, live && onStop !== void 0 ? /* @__PURE__ */ React31.createElement("button", { type: "button", className: "an-btn an-btn--ghost an-status-stop", onClick: onStop, "data-ai-node-stop": "" }, t("run.stop")) : null, /* @__PURE__ */ React31.createElement("span", { className: "an-status-state" }, /* @__PURE__ */ React31.createElement("span", { role: "status" }, progress !== null ? /* @__PURE__ */ React31.createElement("span", { className: `an-status-run an-status-run--${run?.status ?? "running"}` }, t("run.progress", { done: progress.done, total: progress.total, status: t(`run.status.${progress.status}`) }), progress.waiting > 0 ? (
+        // 「N 个待决策」is the second way into the decision dialog (2026-12-27); it breathes until answered.
+        onOpenDecisions !== void 0 ? /* @__PURE__ */ React31.createElement(React31.Fragment, null, " \xB7 ", /* @__PURE__ */ React31.createElement("button", { type: "button", className: "an-status-waiting", onClick: onOpenDecisions, "data-ai-node-open-decisions": progress.waiting, title: t("run.progress.waitingHint") }, /* @__PURE__ */ React31.createElement("span", { "aria-hidden": "true" }, "\u{1F4AC}"), " ", t("run.progress.waiting", { count: progress.waiting }))) : ` \xB7 ${t("run.progress.waiting", { count: progress.waiting })}`
+      ) : "", progress.escalated > 0 ? ` \xB7 ${t("run.progress.escalated", { count: progress.escalated })}` : "", progress.failed > 0 ? ` \xB7 ${t("run.progress.failed", { count: progress.failed })}` : "") : graph === null ? loading ? "" : t("status.noGraph") : issues.length === 0 ? /* @__PURE__ */ React31.createElement("span", { className: "an-status-ok" }, t("status.ready")) : /* @__PURE__ */ React31.createElement("span", { className: "an-status-warn" }, t("status.issueCount", { count: issues.length }), " \xB7 ", issueText(issues[0], graph, t)), dirty ? /* @__PURE__ */ React31.createElement(React31.Fragment, null, " \xB7 ", /* @__PURE__ */ React31.createElement("span", { className: "an-status-dirty" }, t("status.unsaved"))) : null), /* @__PURE__ */ React31.createElement("span", { className: "an-status-zoom" }, " \xB7 ", t("status.zoom", { percent: Math.round(zoom * 100) }))), /* @__PURE__ */ React31.createElement("span", { className: "an-sr-only", role: "status", "aria-atomic": "true" }, announcement ?? "")));
     }
     function issueText(issue, graph, t) {
       const node = issue.nodeId === void 0 ? void 0 : graph.nodes.find((item) => item.id === issue.nodeId);
@@ -3967,7 +4008,7 @@ window.__ModuleLoader__.load({
       const scale = event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? Math.max(pageHeight, 1) : 1;
       return event.deltaY * scale;
     }
-    function GraphCanvas({ graph, loading = false, camera, selection, pending, link, onPlaceNode, onLinkStart, onUnplugEdge, onLinkFinish, onMoveNodes, onNodeOpen, onDeleteSelection, run, childLive, now, flash, fitRequest, onSize, t }) {
+    function GraphCanvas({ graph, loading = false, camera, selection, pending, link, onPlaceNode, onLinkStart, onUnplugEdge, onLinkFinish, onMoveNodes, onNodeOpen, onOpenDecision, onDeleteSelection, run, childLive, now, flash, fitRequest, onSize, t }) {
       const rootRef = React38.useRef(null);
       const dragRef = React38.useRef(null);
       const [size, setSize] = React38.useState({ w: 0, h: 0 });
@@ -4331,6 +4372,7 @@ window.__ModuleLoader__.load({
             flash: flash === node.id,
             t,
             tabIndex: node.id === tabStopId ? 0 : -1,
+            onOpenDecision,
             ariaSelected: current.nodes.includes(node.id)
           }
         )),
@@ -5089,15 +5131,11 @@ window.__ModuleLoader__.load({
       const draft = state.pendingDraft;
       const [resultRun, setResultRun] = React42.useState(null);
       const waiting = waitingNodes(liveRun, state.graph);
-      const [dismissed, setDismissed] = React42.useState({ runId: null, nodes: {} });
-      const dismissedNodes = dismissed.runId === liveRun?.id ? dismissed.nodes : {};
+      const [decisionTarget, setDecisionTarget] = React42.useState(null);
+      const decisionItems = decisionTarget === null ? [] : waiting.filter((item) => decisionTarget === "all" || item.nodeId === decisionTarget);
+      const effectiveDecisionTarget = decisionTarget !== null && decisionTarget !== "all" && decisionItems.length === 0 ? null : decisionTarget;
       const [answerBusy, setAnswerBusy] = React42.useState(false);
       const [answerError, setAnswerError] = React42.useState(void 0);
-      const openDecisions = waiting.filter((item) => (dismissedNodes[item.nodeId] ?? -1) < item.record.escalations.length);
-      const dismissNode = (nodeId, escalations) => {
-        const runId = liveRun?.id ?? null;
-        setDismissed((all) => ({ runId, nodes: { ...all.runId === runId ? all.nodes : {}, [nodeId]: escalations } }));
-      };
       const answerDecision = async (nodeId, answer) => {
         if (rpc === void 0 || liveRun === null) return;
         setAnswerBusy(true);
@@ -5109,14 +5147,12 @@ window.__ModuleLoader__.load({
             return;
           }
           if (isRun(result.value?.run)) runState.track(result.value.run);
-          dismissNode(nodeId, liveRun.nodes[nodeId]?.escalations.length ?? 0);
+          if (decisionTarget !== "all" || waiting.length <= 1) setDecisionTarget(null);
         } finally {
           setAnswerBusy(false);
         }
       };
-      const closeDecisions = () => {
-        for (const item of openDecisions) dismissNode(item.nodeId, item.record.escalations.length);
-      };
+      const closeDecisions = () => setDecisionTarget(null);
       const lastLiveId = React42.useRef(null);
       const [announced, setAnnounced] = React42.useState(() => /* @__PURE__ */ new Set());
       const previousLiveId = lastLiveId.current;
@@ -5180,6 +5216,7 @@ window.__ModuleLoader__.load({
           run: liveRun,
           flash,
           fitRequest,
+          onOpenDecision: (nodeId) => setDecisionTarget(nodeId),
           childLive,
           now: runState.now,
           t
@@ -5201,6 +5238,7 @@ window.__ModuleLoader__.load({
           onStop: sessionActive ? () => void stopRun() : void 0,
           onPause: liveRun?.status === "running" ? () => void pauseRun() : void 0,
           onResume: liveRun?.status === "paused" ? () => void resumeRun() : void 0,
+          onOpenDecisions: waiting.length > 0 ? () => setDecisionTarget("all") : void 0,
           t
         }
       ), confirmDialog.dialog, importDialog ? /* @__PURE__ */ React42.createElement(ImportDialog, { onSave: saveImport, onClose: () => setImportDialog(false), t }) : null, chainDialog && state.graph !== null && defaultChain !== null ? /* @__PURE__ */ React42.createElement(
@@ -5215,10 +5253,11 @@ window.__ModuleLoader__.load({
           onClose: () => setChainDialog(false),
           t
         }
-      ) : null, runDialog && state.graph !== null ? /* @__PURE__ */ React42.createElement(RunDialog, { graph: state.graph, error: runDialogError, busy: starting, onStart: (inputs) => void startRun(inputs), onCancel: () => setRunDialog(false), t }) : null, resultRun !== null && state.graph !== null ? /* @__PURE__ */ React42.createElement(RunResultDialog, { key: resultRun.id, graph: state.graph, run: resultRun, onClose: () => setResultRun(null), t }) : null, openDecisions.length > 0 && !runDialog ? /* @__PURE__ */ React42.createElement(
+      ) : null, runDialog && state.graph !== null ? /* @__PURE__ */ React42.createElement(RunDialog, { graph: state.graph, error: runDialogError, busy: starting, onStart: (inputs) => void startRun(inputs), onCancel: () => setRunDialog(false), t }) : null, resultRun !== null && state.graph !== null ? /* @__PURE__ */ React42.createElement(RunResultDialog, { key: resultRun.id, graph: state.graph, run: resultRun, onClose: () => setResultRun(null), t }) : null, effectiveDecisionTarget !== null && decisionItems.length > 0 && !runDialog ? /* @__PURE__ */ React42.createElement(
         DecisionDialog,
         {
-          items: openDecisions.map((item) => ({ nodeId: item.nodeId, nodeTitle: item.node.title.trim() || t(`op.${item.node.op}`), record: item.record })),
+          key: `${effectiveDecisionTarget}:${liveRun?.id ?? ""}`,
+          items: decisionItems.map((item) => ({ nodeId: item.nodeId, nodeTitle: item.node.title.trim() || t(`op.${item.node.op}`), record: item.record })),
           onAnswer: answerDecision,
           busy: answerBusy,
           error: answerError,

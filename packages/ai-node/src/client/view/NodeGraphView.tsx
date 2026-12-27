@@ -567,19 +567,19 @@ export function NodeGraphView({ sessionId, rpc, remote, sessionsList, sidebarRig
   // that was live on the previous render; when that same run is now terminal, it just finished.
   const [resultRun, setResultRun] = React.useState<Run | null>(null);
   // Nodes parked on the human layer (docs/01 §4.5, F64): the dialog shows the ones not dismissed;
-  // a dismissed node keeps its 「待决策」 badge and comes back when a NEW escalation lands on it.
+  // Every node parked on the human layer (its card shows a clickable 💬 「待决策」badge).
   const waiting = waitingNodes(liveRun, state.graph);
-  // Dismissals are scoped to ONE run (S7-1 review): keyed by run id, so a new run's first escalation
-  // on the same node pops again even if the previous run's dialog was dismissed.
-  const [dismissed, setDismissed] = React.useState<{ runId: string | null; nodes: Partial<Record<NodeId, number>> }>({ runId: null, nodes: {} });
-  const dismissedNodes = dismissed.runId === liveRun?.id ? dismissed.nodes : {};
+  // The dialog is opened BY THE USER (2026-12-27 user request: no more pop-ups fighting for focus):
+  // from a card's badge (that node) or the status bar (all of them, paged). Null = closed.
+  const [decisionTarget, setDecisionTarget] = React.useState<NodeId | 'all' | null>(null);
+  // Which nodes the open dialog pages through: the one requested, or every waiting node.
+  const decisionItems = decisionTarget === null
+    ? []
+    : waiting.filter((item) => decisionTarget === 'all' || item.nodeId === decisionTarget);
+  // A target whose node is no longer waiting (answered elsewhere, or the run moved on) closes itself.
+  const effectiveDecisionTarget = decisionTarget !== null && decisionTarget !== 'all' && decisionItems.length === 0 ? null : decisionTarget;
   const [answerBusy, setAnswerBusy] = React.useState(false);
   const [answerError, setAnswerError] = React.useState<string | undefined>(undefined);
-  const openDecisions = waiting.filter((item) => (dismissedNodes[item.nodeId] ?? -1) < item.record.escalations.length);
-  const dismissNode = (nodeId: NodeId, escalations: number): void => {
-    const runId = liveRun?.id ?? null;
-    setDismissed((all) => ({ runId, nodes: { ...(all.runId === runId ? all.nodes : {}), [nodeId]: escalations } }));
-  };
   const answerDecision = async (nodeId: NodeId, answer: string): Promise<void> => {
     if (rpc === undefined || liveRun === null) return;
     setAnswerBusy(true);
@@ -591,14 +591,13 @@ export function NodeGraphView({ sessionId, rpc, remote, sessionsList, sidebarRig
         return;
       }
       if (isRun(result.value?.run)) runState.track(result.value.run);
-      dismissNode(nodeId, liveRun.nodes[nodeId]?.escalations.length ?? 0);
+      // Answered: close when this was the only node in the dialog; otherwise page on.
+      if (decisionTarget !== 'all' || waiting.length <= 1) setDecisionTarget(null);
     } finally {
       setAnswerBusy(false);
     }
   };
-  const closeDecisions = (): void => {
-    for (const item of openDecisions) dismissNode(item.nodeId, item.record.escalations.length);
-  };
+  const closeDecisions = (): void => setDecisionTarget(null);
   // The run that was live on the previous render; when that same run is now terminal it "just
   // finished". `announced` remembers every run whose dialog was already shown, so dismissing it
   // (or any later re-render) never pops it again for the same run.
@@ -685,6 +684,7 @@ export function NodeGraphView({ sessionId, rpc, remote, sessionsList, sidebarRig
             run={liveRun}
             flash={flash}
             fitRequest={fitRequest}
+            onOpenDecision={(nodeId) => setDecisionTarget(nodeId)}
             childLive={childLive}
             now={runState.now}
             t={t}
@@ -706,6 +706,7 @@ export function NodeGraphView({ sessionId, rpc, remote, sessionsList, sidebarRig
           onStop={sessionActive ? () => void stopRun() : undefined}
           onPause={liveRun?.status === 'running' ? () => void pauseRun() : undefined}
           onResume={liveRun?.status === 'paused' ? () => void resumeRun() : undefined}
+          onOpenDecisions={waiting.length > 0 ? () => setDecisionTarget('all') : undefined}
           t={t}
         />
         {confirmDialog.dialog}
@@ -728,9 +729,10 @@ export function NodeGraphView({ sessionId, rpc, remote, sessionsList, sidebarRig
         {resultRun !== null && state.graph !== null ? (
           <RunResultDialog key={resultRun.id} graph={state.graph} run={resultRun} onClose={() => setResultRun(null)} t={t} />
         ) : null}
-        {openDecisions.length > 0 && !runDialog ? (
+        {effectiveDecisionTarget !== null && decisionItems.length > 0 && !runDialog ? (
           <DecisionDialog
-            items={openDecisions.map((item) => ({ nodeId: item.nodeId, nodeTitle: item.node.title.trim() || t(`op.${item.node.op}`), record: item.record }))}
+            key={`${effectiveDecisionTarget}:${liveRun?.id ?? ''}`}
+            items={decisionItems.map((item) => ({ nodeId: item.nodeId, nodeTitle: item.node.title.trim() || t(`op.${item.node.op}`), record: item.record }))}
             onAnswer={answerDecision}
             busy={answerBusy}
             error={answerError}

@@ -9,7 +9,7 @@
  */
 import * as React from 'react';
 
-import type { GraphNode, NodeGroup } from '../../../../graph-model/src/types.ts';
+import type { GraphNode, NodeGroup, NodeId } from '../../../../graph-model/src/types.ts';
 import { specOf, type SummaryRow } from '../../../../graph-model/src/catalog.ts';
 import { ORIGIN_ZERO, hasInputPort, hasOutputPort, nodeRect, type Pt } from './geometry.ts';
 import { NodeIcon } from './icons.tsx';
@@ -166,6 +166,16 @@ export const CARD_CSS = `
 }
 .an-card-badge--escalated,
 .an-card-badge--waiting { color: var(--dsw-alias-state-warn-primary); }
+/* The 「待决策」badge is a button: clickable, focusable, and it breathes until opened (2026-12-27). */
+.an-card-badge--button {
+  border: 1px solid var(--dsw-alias-state-warn-primary);
+  cursor: pointer;
+  font-family: inherit;
+  animation: an-badge-breathe 1.6s ease-in-out infinite;
+}
+.an-card-badge--button:hover, .an-card-badge--button:focus-visible { background: var(--dsw-alias-state-warn-primary); color: var(--dsw-alias-bg-layer-1); outline: none; }
+@keyframes an-badge-breathe { 0%, 100% { opacity: 1; } 50% { opacity: 0.55; } }
+@media (prefers-reduced-motion: reduce) { .an-card-badge--button { animation: none; } }
 .an-card-badge--failed { color: var(--dsw-alias-state-error-primary); }
 .an-card-badge--paused,
 .an-card-badge--skipped { color: var(--dsw-alias-label-secondary); }
@@ -202,6 +212,8 @@ export interface NodeCardProps {
   tabIndex?: 0 | -1;
   /** `aria-selected` for the canvas listbox semantics. */
   ariaSelected?: boolean;
+  /** The 「待决策」badge was pressed: open this node's decision dialog. */
+  onOpenDecision?(nodeId: NodeId): void;
 }
 
 /** One card summary row as display text: literal text as-is, placeholders through the locale (S7-1). */
@@ -218,7 +230,7 @@ export function summaryText(row: SummaryRow, t: Translate): string {
   }
 }
 
-export const NodeCard = React.memo(function NodeCard({ node, pan, zoom, selected, primary = false, upstreamCount, ghost = false, hot, opLabel, run, flash = false, t, tabIndex, ariaSelected }: NodeCardProps): React.ReactElement {
+export const NodeCard = React.memo(function NodeCard({ node, pan, zoom, selected, primary = false, upstreamCount, ghost = false, hot, opLabel, run, flash = false, t, tabIndex, ariaSelected, onOpenDecision }: NodeCardProps): React.ReactElement {
   const spec = specOf(node.op);
   const catalogRows = spec.summarize(node, upstreamCount).map((row) => summaryText(row, t));
   // While running, the summary shows live facts instead of the design-time summary (docs/01 §4.2).
@@ -281,7 +293,24 @@ export const NodeCard = React.memo(function NodeCard({ node, pan, zoom, selected
       ) : null}
       {hasOutputPort(node) ? <span className="an-card-port an-card-port-out" data-ai-node-port="out" /> : null}
       {runState === null ? null : <span className="an-card-dot" aria-hidden="true" />}
-      {run?.badge === null || run?.badge === undefined ? null : (
+      {run?.badge === null || run?.badge === undefined ? null : run.badge.kind === 'waiting' ? (
+        // 「待决策」is a button (2026-12-27 user request): the graph-level dialog no longer pops up on
+        // its own; the badge on the card is how the user opens it for this node.
+        <button
+          type="button"
+          className="an-card-badge an-card-badge--waiting an-card-badge--button"
+          data-ai-node-badge="waiting"
+          data-ai-node-open-decision={node.id}
+          aria-label={run.badgeLabel}
+          title={run.badgeLabel}
+          onClick={(event) => {
+            event.stopPropagation();
+            onOpenDecision?.(node.id);
+          }}
+        >
+          <span aria-hidden="true">💬</span> {run.badgeLabel}
+        </button>
+      ) : (
         <span className={`an-card-badge an-card-badge--${run.badge.kind}`} data-ai-node-badge={run.badge.kind}>
           {run.badgeLabel}
         </span>

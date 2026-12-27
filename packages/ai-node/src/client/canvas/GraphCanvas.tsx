@@ -120,6 +120,8 @@ export interface GraphCanvasProps {
   onMoveNodes(primaryId: NodeId, desired: Pt): void;
   /** Double-click on a node (not after a drag). */
   onNodeOpen(nodeId: NodeId): void;
+  /** The 「待决策」badge on a card was pressed (2026-12-27): open that node's decision dialog. */
+  onOpenDecision?(nodeId: NodeId): void;
   onDeleteSelection(): void;
   /** The run attached to the view, if any (docs/01 §4.2); absent in design time. */
   run?: Run | null;
@@ -173,7 +175,7 @@ function wheelPixels(event: WheelEvent, pageHeight: number): number {
   return event.deltaY * scale;
 }
 
-export function GraphCanvas({ graph, loading = false, camera, selection, pending, link, onPlaceNode, onLinkStart, onUnplugEdge, onLinkFinish, onMoveNodes, onNodeOpen, onDeleteSelection, run, childLive, now, flash, fitRequest, onSize, t }: GraphCanvasProps): React.ReactElement {
+export function GraphCanvas({ graph, loading = false, camera, selection, pending, link, onPlaceNode, onLinkStart, onUnplugEdge, onLinkFinish, onMoveNodes, onNodeOpen, onOpenDecision, onDeleteSelection, run, childLive, now, flash, fitRequest, onSize, t }: GraphCanvasProps): React.ReactElement {
   const rootRef = React.useRef<HTMLDivElement>(null);
   const dragRef = React.useRef<Drag | null>(null);
   const [size, setSize] = React.useState<{ w: number; h: number }>({ w: 0, h: 0 });
@@ -614,6 +616,7 @@ export function GraphCanvas({ graph, loading = false, camera, selection, pending
             flash={flash === node.id}
             t={t}
             tabIndex={node.id === tabStopId ? 0 : -1}
+            onOpenDecision={onOpenDecision}
             ariaSelected={current.nodes.includes(node.id)}
           />
         ))}
