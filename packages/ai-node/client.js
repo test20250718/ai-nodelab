@@ -4319,7 +4319,7 @@ window.__ModuleLoader__.load({
             const owner = under === edge.from ? "from" : under === edge.to ? "to" : null;
             if (owner === null) return;
             const card = nodes.find((n) => n.id === under);
-            const anchor = nearestSide(nodeRect(card, cam, ORIGIN_ZERO), p);
+            const anchor = { side: nearestSide(nodeRect(card, cam, ORIGIN_ZERO), p).side, t: 0.5 };
             onSetEdgePorts?.(edge.id, owner === "from" ? { fromPort: anchor } : { toPort: anchor });
             return;
           }
