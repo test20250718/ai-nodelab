@@ -1811,9 +1811,23 @@ var Runner = class {
     }
     return recovered;
   }
-  /** Plugin unload / seam gone: cancel every live child (S6-3 turns these into `paused`). */
+  /**
+   * Plugin unload / seam gone: every live run becomes `paused` (not failed) so the user can resume
+   * it after the plugin comes back (S6-3). The status is persisted BEFORE the children are
+   * cancelled so a crash in between still leaves a resumable run. Seen 2026-12-27: a reload
+   * mid-run marked a node `UNAVAILABLE` and the run `failed`, and recovery had nothing to pick up.
+   */
   dispose() {
-    for (const runId of [...this.children.keys()]) this.cancelChildren(runId, "UNAVAILABLE");
+    for (const runId of [...this.children.keys()]) {
+      const run = this.runs.get(runId);
+      if (run === void 0 || run.status !== "running") continue;
+      this.runs.patch(runId, { status: "paused" }, { immediate: true });
+      this.cancelChildren(runId, NODE_ERROR.paused, "paused");
+    }
+    for (const run of this.runs.listAll()) {
+      if (run.status !== "running") continue;
+      this.runs.patch(run.id, { status: "paused" }, { immediate: true });
+    }
   }
   resolvedInputs(graph, inputs) {
     const resolved = { ...inputs };

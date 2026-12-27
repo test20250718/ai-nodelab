@@ -736,6 +736,34 @@ describe('Runner (serial subagent loop)', () => {
     assert.match(rerun, /draft v1/, 'the re-run prompt carries what the paused attempt had produced');
   });
 
+  test('dispose() mid-run parks the run as `paused` (not failed), so recovery can resume it (2026-12-27 reload incident)', async () => {
+    const spawner = fakeSpawner(); // children hang until released → a live run at dispose time
+    const h = harness(spawner);
+    const graph = await h.graphs.save(seedLikeGraph());
+    const started = await h.runner.start('s', graph.id, { n1: 'x' });
+    assert.ok(started.ok);
+    await settle();
+    assert.equal(spawner.calls.length, 1, 'n2 is live');
+    h.runner.dispose();
+    assert.equal(spawner.calls[0]!.cancelled(), true, 'the child was cancelled');
+    const run = h.runs.get(started.run.id)!;
+    assert.equal(run.status, 'paused', 'NOT failed/UNAVAILABLE');
+    assert.equal(run.nodes.n2?.status, 'paused');
+    assert.equal(run.nodes.n2?.error, undefined, 'no error text on the node');
+    // The new process's runner finds nothing to recover (the old one already parked it) but can resume.
+    const h2 = harness(spawner);
+    assert.deepEqual(h2.runner.recoverInterrupted(), [], 'already paused by dispose; recovery is a no-op');
+    spawner.auto = (spec) => ({ stopReason: 'completed', structured: { outcome: 'done', text: `o:${spec.nodeId}`, reason: '', attempted: '', partial: '', question: '' } });
+    const resumed = await (async () => {
+      // Resume on the SAME runner (same store): paused nodes re-run, finished ones are skipped.
+      return h.runner.resume(started.run.id);
+    })();
+    assert.ok(resumed.ok);
+    await settle();
+    assert.equal(h.runs.get(started.run.id)?.status, 'done');
+    assert.equal(h.runs.get(started.run.id)?.nodes.n3?.status, 'done');
+  });
+
   test('S6-3 transient failure: a 5xx/429 error re-runs the node once with a system note; a second failure is final; non-transient errors never retry', async () => {
     const done = (text: string): ChildOutcome => ({ stopReason: 'completed', structured: { outcome: 'done', text, reason: '', attempted: '', partial: '', question: '' } });
     // (1) 503 then success
