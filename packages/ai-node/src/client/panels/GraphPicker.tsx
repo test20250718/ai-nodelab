@@ -47,11 +47,15 @@ export interface GraphPickerProps {
   onCreate(): void;
   /** Open the "import JSON" dialog (S6-4): paste a graph written elsewhere (by an AI, by hand). */
   onImport?(): void;
+  /** Delete the open saved graph (2026-12-27); absent while none is open or it is not saved. */
+  onDelete?(): void;
+  /** The open graph has a live run: it cannot be deleted (the button explains). */
+  deleteBlockedReason?: string;
   onRetry(): void;
   t: Translate;
 }
 
-export function GraphPicker({ summaries, graph, openingId, loading, dirty, error, onOpen, onCreate, onImport, onRetry, t }: GraphPickerProps): React.ReactElement {
+export function GraphPicker({ summaries, graph, openingId, loading, dirty, error, onOpen, onCreate, onImport, onDelete, deleteBlockedReason, onRetry, t }: GraphPickerProps): React.ReactElement {
   const currentId = openingId ?? graph?.id ?? '';
   const currentSaved = graph !== null && summaries.some((item) => item.id === graph.id);
   // Nothing to pick until the first list arrives, and nothing to pick after a failed one: disable.
@@ -88,6 +92,11 @@ export function GraphPicker({ summaries, graph, openingId, loading, dirty, error
         <Button onClick={onCreate}>{t('picker.new')}</Button>
         {onImport !== undefined ? (
           <Button className="an-btn--ghost" onClick={onImport} title={t('import.title')} data={{ 'data-ai-node-import': '' }}>{t('picker.import')}</Button>
+        ) : null}
+        {onDelete !== undefined && currentSaved ? (
+          <Button className="an-btn--ghost an-btn--danger" onClick={onDelete} disabled={deleteBlockedReason !== undefined} title={deleteBlockedReason ?? t('picker.deleteHint')} data={{ 'data-ai-node-delete-graph': deleteBlockedReason === undefined ? 'ready' : 'blocked' }}>
+            {t('picker.delete')}
+          </Button>
         ) : null}
         {/* The option already says "loading"; only a non-empty-state error needs the extra line. */}
         {error !== null && !failedEmpty ? (

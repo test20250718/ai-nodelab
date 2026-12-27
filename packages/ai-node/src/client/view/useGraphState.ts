@@ -66,6 +66,11 @@ export interface GraphState {
   open(graphId: string): Promise<void>;
   /** Start a new empty graph with the given display name (unsaved; it joins the list once saved). Returns it. */
   createNew(name: string): Graph;
+  /**
+   * Delete a saved graph from the library (2026-12-27). If it is the current one, the view goes blank
+   * (its draft, if any, is dropped too). Returns an error message instead of throwing.
+   */
+  remove(graphId: string): Promise<{ ok: true } | { ok: false; message: string }>;
   /** Immutable update of the current graph. No-op without a current graph; an updater that returns the same graph leaves `dirty` as is. */
   setGraph(updater: (graph: Graph) => Graph): void;
   /** Put a graph back without marking it dirty (a cancelled gesture restores the pre-gesture graph). */
@@ -154,6 +159,25 @@ export function useGraphState(rpc: RpcCall | undefined, sessionId: string, optio
     remember(created.id);
     return created;
   }, [untitledName, remember]);
+
+  const remove = React.useCallback(async (graphId: string): Promise<{ ok: true } | { ok: false; message: string }> => {
+    const handle = rpcRef.current;
+    if (handle === undefined) return { ok: false, message: 'ctx.connection.rpc is unavailable' };
+    const result = await graphApi.delete(handle, graphId);
+    if (!result.ok) return { ok: false, message: result.message };
+    setSummaries((list) => list.filter((item) => item.id !== graphId));
+    // Deleting the open graph: drop its draft and go blank. Another graph open meanwhile stays.
+    const store = storageRef.current;
+    if (store !== null) clearDraft(store, sessionId, graphId);
+    if (currentRef.current?.id === graphId) {
+      generation.current += 1;
+      setOpeningId(null);
+      setError(null);
+      setPendingDraft(null);
+      startBlank();
+    }
+    return { ok: true };
+  }, [sessionId, startBlank]);
 
   const open = React.useCallback(async (graphId: string): Promise<void> => {
     const handle = rpcRef.current;
@@ -352,6 +376,6 @@ export function useGraphState(rpc: RpcCall | undefined, sessionId: string, optio
 
   return {
     summaries, graph, openingId, dirty, loading, saving, error, pendingDraft,
-    reload, open, createNew, setGraph, restoreGraph, save, saveAs, restorePendingDraft, discardPendingDraft, discardCurrentDraft, current,
+    reload, open, createNew, remove, setGraph, restoreGraph, save, saveAs, restorePendingDraft, discardPendingDraft, discardCurrentDraft, current,
   };
 }

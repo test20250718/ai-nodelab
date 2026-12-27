@@ -2429,6 +2429,8 @@ var AiNodeService = class {
     }
   }
   async graphDelete(request) {
+    const busy = this.deps.runs.listAll().some((run) => run.graphId === request.graphId && (run.status === "running" || run.status === "paused"));
+    if (busy) return fail("GRAPH_BUSY", "this graph has a running or paused run; stop it first");
     return { ok: true, data: { ok: await this.deps.graphs.delete(request.graphId) } };
   }
   async runStart(request) {

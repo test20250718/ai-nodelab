@@ -56,6 +56,14 @@ window.__ModuleLoader__.load({
       "picker.unsavedOption": "{name}\uFF08\u672A\u4FDD\u5B58\uFF09",
       "picker.new": "\u65B0\u5EFA",
       "picker.import": "\u5BFC\u5165 JSON\u2026",
+      "picker.delete": "\u5220\u9664\u6B64\u56FE",
+      "picker.deleteHint": "\u4ECE\u56FE\u5E93\u91CC\u5220\u9664\u5F53\u524D\u6253\u5F00\u7684\u8FD9\u5F20\u56FE\uFF08\u4E0D\u53EF\u64A4\u9500\uFF09",
+      "picker.deleteBlockedLive": "\u8FD9\u5F20\u56FE\u6B63\u5728\u8FD0\u884C\u6216\u5DF2\u6682\u505C\uFF0C\u5148\u505C\u6B62\u5B83\u518D\u5220\u9664",
+      "picker.deleted": "\u5DF2\u5220\u9664\u300C{name}\u300D",
+      "picker.deleteFailed": "\u5220\u9664\u5931\u8D25\uFF1A{message}",
+      "confirm.deleteGraph.title": "\u5220\u9664\u300C{name}\u300D\uFF1F",
+      "confirm.deleteGraph.body": "\u8FD9\u5F20\u56FE\uFF08{nodes} \u4E2A\u8282\u70B9\uFF09\u4F1A\u4ECE\u56FE\u5E93\u91CC\u5220\u9664\uFF0C\u4E0D\u53EF\u64A4\u9500\u3002\u5B83\u7684\u5386\u53F2\u8FD0\u884C\u8BB0\u5F55\u4F1A\u4FDD\u7559\u3002",
+      "confirm.deleteGraph.confirm": "\u5220\u9664",
       "import.title": "\u5BFC\u5165\u8282\u70B9\u56FE\uFF08\u7C98\u8D34 JSON\uFF09",
       "import.paste": "\u8282\u70B9\u56FE JSON",
       "import.placeholder": "\u628A\u8282\u70B9\u56FE JSON \u7C98\u8D34\u5230\u8FD9\u91CC\u3002\u53EF\u4EE5\u662F AI \u5728\u5BF9\u8BDD\u91CC\u7528 ai_node_graph \u5DE5\u5177\u7684 describe \u683C\u5F0F\u5199\u7684\u56FE\uFF0C\u4E5F\u53EF\u4EE5\u662F\u522B\u5904\u5BFC\u51FA\u7684\u3002",
@@ -321,6 +329,14 @@ window.__ModuleLoader__.load({
       "picker.unsavedOption": "{name} (unsaved)",
       "picker.new": "New",
       "picker.import": "Import JSON\u2026",
+      "picker.delete": "Delete this graph",
+      "picker.deleteHint": "Remove the open graph from the library (cannot be undone)",
+      "picker.deleteBlockedLive": "This graph is running or paused; stop it before deleting",
+      "picker.deleted": 'Deleted "{name}"',
+      "picker.deleteFailed": "Could not delete: {message}",
+      "confirm.deleteGraph.title": 'Delete "{name}"?',
+      "confirm.deleteGraph.body": "This graph ({nodes} nodes) will be removed from the library and cannot be recovered. Its past run records are kept.",
+      "confirm.deleteGraph.confirm": "Delete",
       "import.title": "Import a node graph (paste JSON)",
       "import.paste": "Graph JSON",
       "import.placeholder": "Paste the graph JSON here \u2014 written by an AI in a chat with the ai_node_graph tool (describe format), or exported elsewhere.",
@@ -2306,7 +2322,7 @@ window.__ModuleLoader__.load({
     .an-picker-status { color: var(--dsw-alias-label-secondary); }
     .an-picker-error { color: var(--dsw-alias-state-error-primary); }
     `;
-    function GraphPicker({ summaries, graph, openingId, loading, dirty, error, onOpen, onCreate, onImport, onRetry, t }) {
+    function GraphPicker({ summaries, graph, openingId, loading, dirty, error, onOpen, onCreate, onImport, onDelete, deleteBlockedReason, onRetry, t }) {
       const currentId = openingId ?? graph?.id ?? "";
       const currentSaved = graph !== null && summaries.some((item) => item.id === graph.id);
       const blocked = loading && summaries.length === 0 || error !== null && graph === null && summaries.length === 0;
@@ -2316,7 +2332,7 @@ window.__ModuleLoader__.load({
         if (id !== "" && id !== currentId) onOpen(id);
       };
       const placeholder = loading ? t("picker.loading") : failedEmpty ? t("error.load", { message: error.message }) : summaries.length === 0 ? t("picker.empty") : t("picker.choose");
-      return /* @__PURE__ */ React13.createElement(React13.Fragment, null, /* @__PURE__ */ React13.createElement(Style, { css: PICKER_CSS }), /* @__PURE__ */ React13.createElement("div", { className: "an-picker" }, /* @__PURE__ */ React13.createElement("select", { className: "an-picker-select", "aria-label": t("picker.label"), value: currentId, onChange, disabled: blocked }, currentId === "" ? /* @__PURE__ */ React13.createElement("option", { value: "" }, placeholder) : null, graph !== null && !currentSaved && openingId === null ? /* @__PURE__ */ React13.createElement("option", { value: graph.id }, dirty ? t("picker.unsavedOption", { name: graph.name }) : graph.name) : null, summaries.map((item) => /* @__PURE__ */ React13.createElement("option", { key: item.id, value: item.id }, item.name))), failedEmpty ? /* @__PURE__ */ React13.createElement(Button, { onClick: onRetry, title: error.message }, t("picker.retry")) : null, /* @__PURE__ */ React13.createElement(Button, { onClick: onCreate }, t("picker.new")), onImport !== void 0 ? /* @__PURE__ */ React13.createElement(Button, { className: "an-btn--ghost", onClick: onImport, title: t("import.title"), data: { "data-ai-node-import": "" } }, t("picker.import")) : null, error !== null && !failedEmpty ? /* @__PURE__ */ React13.createElement("span", { className: "an-picker-error", role: "alert" }, t("error.load", { message: error.message })) : null));
+      return /* @__PURE__ */ React13.createElement(React13.Fragment, null, /* @__PURE__ */ React13.createElement(Style, { css: PICKER_CSS }), /* @__PURE__ */ React13.createElement("div", { className: "an-picker" }, /* @__PURE__ */ React13.createElement("select", { className: "an-picker-select", "aria-label": t("picker.label"), value: currentId, onChange, disabled: blocked }, currentId === "" ? /* @__PURE__ */ React13.createElement("option", { value: "" }, placeholder) : null, graph !== null && !currentSaved && openingId === null ? /* @__PURE__ */ React13.createElement("option", { value: graph.id }, dirty ? t("picker.unsavedOption", { name: graph.name }) : graph.name) : null, summaries.map((item) => /* @__PURE__ */ React13.createElement("option", { key: item.id, value: item.id }, item.name))), failedEmpty ? /* @__PURE__ */ React13.createElement(Button, { onClick: onRetry, title: error.message }, t("picker.retry")) : null, /* @__PURE__ */ React13.createElement(Button, { onClick: onCreate }, t("picker.new")), onImport !== void 0 ? /* @__PURE__ */ React13.createElement(Button, { className: "an-btn--ghost", onClick: onImport, title: t("import.title"), data: { "data-ai-node-import": "" } }, t("picker.import")) : null, onDelete !== void 0 && currentSaved ? /* @__PURE__ */ React13.createElement(Button, { className: "an-btn--ghost an-btn--danger", onClick: onDelete, disabled: deleteBlockedReason !== void 0, title: deleteBlockedReason ?? t("picker.deleteHint"), data: { "data-ai-node-delete-graph": deleteBlockedReason === void 0 ? "ready" : "blocked" } }, t("picker.delete")) : null, error !== null && !failedEmpty ? /* @__PURE__ */ React13.createElement("span", { className: "an-picker-error", role: "alert" }, t("error.load", { message: error.message })) : null));
     }
     
     // src/client/panels/Palette.tsx
@@ -4416,6 +4432,23 @@ window.__ModuleLoader__.load({
         remember(created.id);
         return created;
       }, [untitledName, remember]);
+      const remove = React41.useCallback(async (graphId) => {
+        const handle = rpcRef.current;
+        if (handle === void 0) return { ok: false, message: "ctx.connection.rpc is unavailable" };
+        const result = await graphApi.delete(handle, graphId);
+        if (!result.ok) return { ok: false, message: result.message };
+        setSummaries((list) => list.filter((item) => item.id !== graphId));
+        const store = storageRef.current;
+        if (store !== null) clearDraft(store, sessionId, graphId);
+        if (currentRef.current?.id === graphId) {
+          generation.current += 1;
+          setOpeningId(null);
+          setError(null);
+          setPendingDraft(null);
+          startBlank();
+        }
+        return { ok: true };
+      }, [sessionId, startBlank]);
       const open = React41.useCallback(async (graphId) => {
         const handle = rpcRef.current;
         if (handle === void 0) return;
@@ -4587,6 +4620,7 @@ window.__ModuleLoader__.load({
         reload,
         open,
         createNew,
+        remove,
         setGraph,
         restoreGraph,
         save,
@@ -4794,6 +4828,21 @@ window.__ModuleLoader__.load({
           nameInputRef.current?.focus();
           nameInputRef.current?.select();
         });
+      };
+      const deleteGraph = async () => {
+        const current2 = state.current();
+        if (current2 === null || !state.summaries.some((item) => item.id === current2.id)) return;
+        const yes = await confirmDialog.confirm({
+          title: t("confirm.deleteGraph.title", { name: current2.name }),
+          body: t("confirm.deleteGraph.body", { nodes: current2.nodes.length }),
+          confirmLabel: t("confirm.deleteGraph.confirm"),
+          cancelLabel: t("confirm.cancel"),
+          danger: true
+        });
+        if (!yes) return;
+        const result = await state.remove(current2.id);
+        if (result.ok) notify(t("picker.deleted", { name: current2.name }), "ok");
+        else notify(t("picker.deleteFailed", { message: result.message }));
       };
       const openGraph = async (id) => {
         if (!await mayLeave()) return;
@@ -5036,6 +5085,8 @@ window.__ModuleLoader__.load({
           onOpen: (id) => void openGraph(id),
           onCreate: () => void newGraph(),
           onImport: () => setImportDialog(true),
+          onDelete: () => void deleteGraph(),
+          deleteBlockedReason: liveRun !== null && (liveRun.status === "running" || liveRun.status === "paused") ? t("picker.deleteBlockedLive") : void 0,
           onRetry: () => void state.reload(),
           t
         }

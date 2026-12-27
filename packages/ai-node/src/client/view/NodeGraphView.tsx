@@ -313,6 +313,23 @@ export function NodeGraphView({ sessionId, rpc, remote, sessionsList, sidebarRig
     });
   };
 
+  /** Delete the open saved graph (2026-12-27): confirmed; a live run blocks it. */
+  const deleteGraph = async (): Promise<void> => {
+    const current = state.current();
+    if (current === null || !state.summaries.some((item) => item.id === current.id)) return;
+    const yes = await confirmDialog.confirm({
+      title: t('confirm.deleteGraph.title', { name: current.name }),
+      body: t('confirm.deleteGraph.body', { nodes: current.nodes.length }),
+      confirmLabel: t('confirm.deleteGraph.confirm'),
+      cancelLabel: t('confirm.cancel'),
+      danger: true,
+    });
+    if (!yes) return;
+    const result = await state.remove(current.id);
+    if (result.ok) notify(t('picker.deleted', { name: current.name }), 'ok');
+    else notify(t('picker.deleteFailed', { message: result.message }));
+  };
+
   const openGraph = async (id: string): Promise<void> => {
     if (!(await mayLeave())) return;
     setNotice(null);
@@ -624,6 +641,8 @@ export function NodeGraphView({ sessionId, rpc, remote, sessionsList, sidebarRig
             onOpen={(id) => void openGraph(id)}
             onCreate={() => void newGraph()}
             onImport={() => setImportDialog(true)}
+            onDelete={() => void deleteGraph()}
+            deleteBlockedReason={liveRun !== null && (liveRun.status === 'running' || liveRun.status === 'paused') ? t('picker.deleteBlockedLive') : undefined}
             onRetry={() => void state.reload()}
             t={t}
           />

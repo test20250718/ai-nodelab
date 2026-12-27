@@ -335,6 +335,13 @@ smoke('agent selected', agentSeeds);
   if (!importBtn) throw new Error('toolbar lacks the import button');
   if (!text.includes('导入 JSON…')) throw new Error('import button text missing');
   console.log('  import button: present');
+  // Delete the open graph (2026-12-27): a ghost danger button while a saved graph is open; blocked while live.
+  {
+    const del = out.data.find((d) => /^button\[data-ai-node-delete-graph="ready"\]/.test(d));
+    if (!del) throw new Error('toolbar lacks the delete-graph button while a saved graph is open');
+    if (!text.includes('删除此图')) throw new Error('delete-graph button text missing');
+    console.log('  delete-graph button: present (saved graph open)');
+  }
   // S6-5: the toolbar offers 「整理布局」.
   if (!out.data.some((d) => /^button\[data-ai-node-tidy=""\]/.test(d))) throw new Error('toolbar lacks the tidy-layout button');
   if (!text.includes('整理布局')) throw new Error('tidy-layout button text missing');
@@ -419,6 +426,9 @@ const pausedRun = { ...liveRun, status: 'paused', nodes: { ...nodes, n2: { ...no
   if (count(/^button\[data-ai-node-resume/) !== 1 || count(/^button\[data-ai-node-pause/) !== 0) throw new Error('a paused run offers Resume, not Pause');
   const runBtn = out.data.find((d) => /^button\[data-run-state=/.test(d));
   if (!runBtn || !runBtn.includes('paused')) throw new Error(`the Run button should report the paused state: ${runBtn}`);
+  // While live, the delete-graph button is disabled and says why.
+  const del = out.data.find((d) => /^button\[data-ai-node-delete-graph="blocked"\]/.test(d));
+  if (!del) throw new Error('a paused run must block deleting its graph');
 }
 // State 5: n2 parked on the human layer with a question → the decision dialog pops (question,
 // folded why/attempted/partial, answer box, "answer and continue" / "later").

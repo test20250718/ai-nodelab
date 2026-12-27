@@ -89,6 +89,9 @@ export class AiNodeService {
   }
 
   async graphDelete(request: GraphDeleteRequest): Promise<RemoteReply<{ ok: boolean }>> {
+    // A graph with a live or paused run keeps its record until that run ends (the run holds its snapshot).
+    const busy = this.deps.runs.listAll().some((run) => run.graphId === request.graphId && (run.status === 'running' || run.status === 'paused'));
+    if (busy) return fail('GRAPH_BUSY', 'this graph has a running or paused run; stop it first');
     return { ok: true, data: { ok: await this.deps.graphs.delete(request.graphId) } };
   }
 
