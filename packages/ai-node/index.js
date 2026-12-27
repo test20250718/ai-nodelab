@@ -540,6 +540,14 @@ var MIGRATIONS = {};
 function isRecord(value) {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
+function parsePortAnchor(raw) {
+  if (!isRecord(raw)) return void 0;
+  const side = raw.side;
+  if (side !== "left" && side !== "right" && side !== "top" && side !== "bottom") return void 0;
+  const t = raw.t;
+  if (typeof t !== "number" || !Number.isFinite(t) || t < 0 || t > 1) return void 0;
+  return { side, t };
+}
 function mergeDefaultArgs(op, raw) {
   const defaults = NODE_CATALOG[op].defaultArgs();
   if (!isRecord(raw)) return defaults;
@@ -611,7 +619,14 @@ function fromJSON(value) {
     const node = parseNode(rawNode);
     if (node !== void 0) nodes.push(node);
   }
-  const edges = (Array.isArray(current2.edges) ? current2.edges : []).filter(isRecord).filter((edge) => typeof edge.from === "string" && typeof edge.to === "string").map((edge) => ({ id: typeof edge.id === "string" ? edge.id : "", from: edge.from, to: edge.to }));
+  const edges = (Array.isArray(current2.edges) ? current2.edges : []).filter(isRecord).filter((edge) => typeof edge.from === "string" && typeof edge.to === "string").map((edge) => {
+    const out = { id: typeof edge.id === "string" ? edge.id : "", from: edge.from, to: edge.to };
+    const fromPort = parsePortAnchor(edge.fromPort);
+    const toPort = parsePortAnchor(edge.toPort);
+    if (fromPort !== void 0) out.fromPort = fromPort;
+    if (toPort !== void 0) out.toPort = toPort;
+    return out;
+  });
   const chain = isRecord(current2.chain) ? parseChain(current2.chain) : void 0;
   const graph = {
     schema: GRAPH_SCHEMA,
@@ -685,7 +700,7 @@ function formatGuide() {
     "\u4E00\u5F20\u56FE = \u4E00\u4E2A JSON \u5BF9\u8C61\uFF1A`{ schema, name, nodes[], edges[], chain? }`\u3002",
     '- `schema` \u56FA\u5B9A\u4E3A `"ai-node.graph/1"`\u3002',
     "- `nodes[]`\uFF1A\u6BCF\u4E2A\u8282\u70B9 `{ id, op, pos: [x, y], title, args }`\u3002`id` \u7528 `n1, n2, \u2026`\uFF08\u5B57\u7B26\u4E32\uFF09\u3002`pos` \u662F\u753B\u5E03\u5750\u6807\uFF1B\u7559 `[0,0]` \u6216\u91CD\u53E0\u4E5F\u884C\uFF0C\u4FDD\u5B58\u65F6\u4F1A\u81EA\u52A8\u5206\u5C42\u5E03\u5C40\u3002",
-    "- `edges[]`\uFF1A`{ id, from, to }`\uFF0C`id` \u7528 `e1, e2, \u2026`\uFF1B`from` \u5FC5\u987B\u662F\u6709\u8F93\u51FA\u7684\u8282\u70B9\uFF0C`to` \u5FC5\u987B\u80FD\u63A5\u6536\u8F93\u5165\u3002\u4E0D\u80FD\u6210\u73AF\u3002",
+    "- `edges[]`\uFF1A`{ id, from, to }`\uFF0C`id` \u7528 `e1, e2, \u2026`\uFF1B`from` \u5FC5\u987B\u662F\u6709\u8F93\u51FA\u7684\u8282\u70B9\uFF0C`to` \u5FC5\u987B\u80FD\u63A5\u6536\u8F93\u5165\u3002\u4E0D\u80FD\u6210\u73AF\u3002\u53EF\u9009 `fromPort` / `toPort: { side, t }` \u56FA\u5B9A\u8FDE\u7EBF\u5728\u5361\u7247\u8FB9\u6846\u4E0A\u7684\u4F4D\u7F6E\uFF08side \u2208 left/right/top/bottom\uFF0Ct \u4E3A\u6CBF\u8FB9\u6BD4\u4F8B 0\u20131\uFF09\uFF1B\u4E0D\u5199\u5C31\u81EA\u52A8\u53D6\u6700\u8FD1\u8FB9\u3002",
     "- `chain`\uFF08\u53EF\u9009\uFF09\uFF1A\u8FD9\u5F20\u56FE\u7684\u5192\u6CE1\u94FE\u8986\u76D6\uFF1B\u4E0D\u5199\u5C31\u7528\u5168\u5C40\u9ED8\u8BA4\u3002\u4E00\u822C\u4E0D\u7528\u5199\u3002",
     "",
     "## \u8282\u70B9\u7C7B\u578B\uFF08op\uFF09\u4E0E args"

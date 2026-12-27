@@ -2,7 +2,7 @@
  * Immutable graph operations, ported from the reference project's `node_graph.rs:661-870`.
  * Every operation returns a new `Graph`; nothing is mutated in place (React state / undo friendly).
  */
-import type { EscalationChain, Graph, GraphEdge, GraphNode, NodeId, NodeOp, Result } from './types.ts';
+import type { EdgeId, EscalationChain, Graph, GraphEdge, GraphNode, NodeId, NodeOp, PortAnchor, Result } from './types.ts';
 import { GRAPH_SCHEMA, GraphError, err, ok } from './types.ts';
 import { NODE_CATALOG, specOf } from './catalog.ts';
 
@@ -196,6 +196,21 @@ export function connect(graph: Graph, from: NodeId, to: NodeId, now: number = Da
 export function disconnect(graph: Graph, from: NodeId, to: NodeId, now: number = Date.now()): Graph {
   if (!graph.edges.some((edge) => edge.from === from && edge.to === to)) return graph;
   return touch(graph, { edges: graph.edges.filter((edge) => !(edge.from === from && edge.to === to)) }, now);
+}
+
+/**
+ * Pin (or unpin) where a wire meets its cards (S8-1): `undefined` clears a side back to "auto".
+ * Returns the same graph when nothing changes.
+ */
+export function setEdgePorts(graph: Graph, edgeId: EdgeId, ports: { fromPort?: PortAnchor | undefined; toPort?: PortAnchor | undefined }, now: number = Date.now()): Graph {
+  const edge = graph.edges.find((item) => item.id === edgeId);
+  if (edge === undefined) return graph;
+  const fromPort = 'fromPort' in ports ? ports.fromPort : edge.fromPort;
+  const toPort = 'toPort' in ports ? ports.toPort : edge.toPort;
+  if (fromPort === edge.fromPort && toPort === edge.toPort) return graph;
+  const { fromPort: _f, toPort: _t, ...rest } = edge;
+  const next: GraphEdge = { ...rest, ...(fromPort === undefined ? {} : { fromPort }), ...(toPort === undefined ? {} : { toPort }) };
+  return touch(graph, { edges: graph.edges.map((item) => (item.id === edgeId ? next : item)) }, now);
 }
 
 /**

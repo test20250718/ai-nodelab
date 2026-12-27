@@ -851,6 +851,16 @@ window.__ModuleLoader__.load({
       const edge = { id: nextEdgeId(graph), from, to };
       return ok(touch(graph, { edges: [...graph.edges, edge] }, now));
     }
+    function setEdgePorts(graph, edgeId, ports, now = Date.now()) {
+      const edge = graph.edges.find((item) => item.id === edgeId);
+      if (edge === void 0) return graph;
+      const fromPort = "fromPort" in ports ? ports.fromPort : edge.fromPort;
+      const toPort = "toPort" in ports ? ports.toPort : edge.toPort;
+      if (fromPort === edge.fromPort && toPort === edge.toPort) return graph;
+      const { fromPort: _f, toPort: _t, ...rest } = edge;
+      const next = { ...rest, ...fromPort === void 0 ? {} : { fromPort }, ...toPort === void 0 ? {} : { toPort } };
+      return touch(graph, { edges: graph.edges.map((item) => item.id === edgeId ? next : item) }, now);
+    }
     function normalizeIds(graph) {
       const seenNodes = /* @__PURE__ */ new Set();
       let counter = maxNumericSuffix(graph.nodes.map((node) => node.id), "n");
@@ -1045,6 +1055,14 @@ window.__ModuleLoader__.load({
     function isRecord(value) {
       return typeof value === "object" && value !== null && !Array.isArray(value);
     }
+    function parsePortAnchor(raw) {
+      if (!isRecord(raw)) return void 0;
+      const side = raw.side;
+      if (side !== "left" && side !== "right" && side !== "top" && side !== "bottom") return void 0;
+      const t = raw.t;
+      if (typeof t !== "number" || !Number.isFinite(t) || t < 0 || t > 1) return void 0;
+      return { side, t };
+    }
     function mergeDefaultArgs(op, raw) {
       const defaults = NODE_CATALOG[op].defaultArgs();
       if (!isRecord(raw)) return defaults;
@@ -1113,7 +1131,14 @@ window.__ModuleLoader__.load({
         const node = parseNode(rawNode);
         if (node !== void 0) nodes.push(node);
       }
-      const edges = (Array.isArray(current.edges) ? current.edges : []).filter(isRecord).filter((edge) => typeof edge.from === "string" && typeof edge.to === "string").map((edge) => ({ id: typeof edge.id === "string" ? edge.id : "", from: edge.from, to: edge.to }));
+      const edges = (Array.isArray(current.edges) ? current.edges : []).filter(isRecord).filter((edge) => typeof edge.from === "string" && typeof edge.to === "string").map((edge) => {
+        const out = { id: typeof edge.id === "string" ? edge.id : "", from: edge.from, to: edge.to };
+        const fromPort = parsePortAnchor(edge.fromPort);
+        const toPort = parsePortAnchor(edge.toPort);
+        if (fromPort !== void 0) out.fromPort = fromPort;
+        if (toPort !== void 0) out.toPort = toPort;
+        return out;
+      });
       const chain = isRecord(current.chain) ? parseChain(current.chain) : void 0;
       const graph = {
         schema: GRAPH_SCHEMA,
@@ -2452,13 +2477,26 @@ window.__ModuleLoader__.load({
     function sideNormal(side) {
       return side === "left" ? { x: -1, y: 0 } : side === "right" ? { x: 1, y: 0 } : side === "top" ? { x: 0, y: -1 } : { x: 0, y: 1 };
     }
-    function edgeAnchors(from, to, cam, origin) {
+    function anchorOnSide(rect, side, t) {
+      const k = Math.min(1, Math.max(0, t));
+      return side === "left" ? { x: rect.x, y: rect.y + rect.h * k } : side === "right" ? { x: rect.x + rect.w, y: rect.y + rect.h * k } : side === "top" ? { x: rect.x + rect.w * k, y: rect.y } : { x: rect.x + rect.w * k, y: rect.y + rect.h };
+    }
+    function nearestSide(rect, p) {
+      const dl = Math.abs(p.x - rect.x);
+      const dr = Math.abs(p.x - (rect.x + rect.w));
+      const dt = Math.abs(p.y - rect.y);
+      const db = Math.abs(p.y - (rect.y + rect.h));
+      const side = dl <= dr && dl <= dt && dl <= db ? "left" : dr <= dt && dr <= db ? "right" : dt <= db ? "top" : "bottom";
+      const t = side === "left" || side === "right" ? (p.y - rect.y) / rect.h : (p.x - rect.x) / rect.w;
+      return { side, t: Math.min(1, Math.max(0, Number.isFinite(t) ? t : 0.5)) };
+    }
+    function edgeAnchors(edge, from, to, cam, origin) {
       const ra = nodeRect(from, cam, origin);
       const rb = nodeRect(to, cam, origin);
       const ca = { x: ra.x + ra.w / 2, y: ra.y + ra.h / 2 };
       const cb = { x: rb.x + rb.w / 2, y: rb.y + rb.h / 2 };
-      const ea = borderAnchor(ra, cb);
-      const eb = borderAnchor(rb, ca);
+      const ea = edge.fromPort !== void 0 ? { pt: anchorOnSide(ra, edge.fromPort.side, edge.fromPort.t), side: edge.fromPort.side } : borderAnchor(ra, cb);
+      const eb = edge.toPort !== void 0 ? { pt: anchorOnSide(rb, edge.toPort.side, edge.toPort.t), side: edge.toPort.side } : borderAnchor(rb, ca);
       return { a: ea.pt, aSide: ea.side, b: eb.pt, bSide: eb.side };
     }
     function controlReach(a, b, normal) {
@@ -2497,6 +2535,26 @@ window.__ModuleLoader__.load({
       const dy = p.y - (a.y + aby * t);
       return Math.sqrt(dx * dx + dy * dy);
     }
+    function hitEdgeHandle(edges, nodes, p, cam, origin) {
+      const byId = /* @__PURE__ */ new Map();
+      for (const node of nodes) byId.set(node.id, node);
+      let best = null;
+      let bestDist = PORT_HIT_R;
+      for (const edge of edges) {
+        const from = byId.get(edge.from);
+        const to = byId.get(edge.to);
+        if (from === void 0 || to === void 0) continue;
+        const anchors = edgeAnchors(edge, from, to, cam, origin);
+        for (const [end, at] of [["from", anchors.a], ["to", anchors.b]]) {
+          const d = Math.hypot(p.x - at.x, p.y - at.y);
+          if (d <= bestDist) {
+            bestDist = d;
+            best = { edgeId: edge.id, end };
+          }
+        }
+      }
+      return best;
+    }
     function dist(a, b) {
       return Math.sqrt((a.x - b.x) ** 2 + (a.y - b.y) ** 2);
     }
@@ -2530,7 +2588,7 @@ window.__ModuleLoader__.load({
         const from = byId.get(edge.from);
         const to = byId.get(edge.to);
         if (from === void 0 || to === void 0) continue;
-        const anchors = edgeAnchors(from, to, cam, origin);
+        const anchors = edgeAnchors(edge, from, to, cam, origin);
         const points = edgePoints(anchors.a, anchors.b, 16, anchors.aSide, anchors.bSide);
         for (let i = 1; i < points.length; i++) {
           const d = distToSegment(p, points[i - 1], points[i]);
@@ -3688,13 +3746,16 @@ window.__ModuleLoader__.load({
     @media (prefers-reduced-motion: reduce) { .an-edge--flow { animation: none; } }
     .an-link-preview { stroke: var(--dsw-alias-brand-primary); stroke-width: 1.6; stroke-linecap: round; }
     .an-link-origin { fill: var(--dsw-alias-brand-primary); }
+    /* Wire attachment handles (S8-1): small dots at both ends, larger when the wire is selected or dragged. */
+    .an-edge-handle { fill: var(--dsw-alias-bg-layer-1); stroke: var(--dsw-alias-border-l2); stroke-width: 1.4; cursor: grab; }
+    .an-edge-handle--drag { fill: var(--dsw-alias-brand-primary); stroke: var(--dsw-alias-brand-primary); cursor: grabbing; }
     `;
     function nodeIndex(nodes) {
       const map = /* @__PURE__ */ new Map();
       for (const node of nodes ?? []) map.set(node.id, node);
       return map;
     }
-    function EdgeLayer({ graph, pan, zoom, selectedEdge, runNodes }) {
+    function EdgeLayer({ graph, pan, zoom, selectedEdge, runNodes, dragging = null }) {
       const cam = { pan, zoom };
       const nodes = graph?.nodes;
       const byId = React33.useMemo(() => nodeIndex(nodes), [nodes]);
@@ -3702,12 +3763,14 @@ window.__ModuleLoader__.load({
         const from = byId.get(edge.from);
         const to = byId.get(edge.to);
         if (from === void 0 || to === void 0) return null;
-        const anchors = edgeAnchors(from, to, cam, ORIGIN_ZERO);
-        const d = edgePath(anchors.a, anchors.b, anchors.aSide, anchors.bSide);
+        const anchors = edgeAnchors(edge, from, to, cam, ORIGIN_ZERO);
+        const live = dragging !== null && dragging.edgeId === edge.id && dragging.pointer !== null ? dragging.end === "from" ? { a: dragging.pointer, aSide: anchors.aSide, b: anchors.b, bSide: anchors.bSide } : { a: anchors.a, aSide: anchors.aSide, b: dragging.pointer, bSide: anchors.bSide } : anchors;
+        const d = edgePath(live.a, live.b, live.aSide, live.bSide);
         const selected = edge.id === selectedEdge;
         const runClass = edgeRunClass(edge.from, edge.to, runNodes);
         const className = ["an-edge", selected ? "an-edge--selected" : "", runClass === "" ? "" : `an-edge--${runClass}`].filter(Boolean).join(" ");
-        return /* @__PURE__ */ React33.createElement("g", { key: edge.id, "data-ai-node-edge": edge.id, "data-ai-node-edge-run": runClass === "" ? void 0 : runClass }, selected ? /* @__PURE__ */ React33.createElement("path", { className: "an-edge-halo", d }) : null, /* @__PURE__ */ React33.createElement("path", { className, d }));
+        const isDragged = dragging !== null && dragging.edgeId === edge.id;
+        return /* @__PURE__ */ React33.createElement("g", { key: edge.id, "data-ai-node-edge": edge.id, "data-ai-node-edge-run": runClass === "" ? void 0 : runClass }, selected ? /* @__PURE__ */ React33.createElement("path", { className: "an-edge-halo", d }) : null, /* @__PURE__ */ React33.createElement("path", { className, d }), /* @__PURE__ */ React33.createElement("circle", { className: isDragged ? "an-edge-handle an-edge-handle--drag" : "an-edge-handle", cx: live.a.x, cy: live.a.y, r: selected || isDragged ? 5 : 3.5, "data-ai-node-edge-handle": `${edge.id}:from` }), /* @__PURE__ */ React33.createElement("circle", { className: isDragged ? "an-edge-handle an-edge-handle--drag" : "an-edge-handle", cx: live.b.x, cy: live.b.y, r: selected || isDragged ? 5 : 3.5, "data-ai-node-edge-handle": `${edge.id}:to` }));
       })));
     }
     function LinkPreviewLayer({ graph, pan, zoom, link }) {
@@ -4008,10 +4071,11 @@ window.__ModuleLoader__.load({
       const scale = event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? Math.max(pageHeight, 1) : 1;
       return event.deltaY * scale;
     }
-    function GraphCanvas({ graph, loading = false, camera, selection, pending, link, onPlaceNode, onLinkStart, onUnplugEdge, onLinkFinish, onMoveNodes, onNodeOpen, onOpenDecision, onDeleteSelection, run, childLive, now, flash, fitRequest, onSize, t }) {
+    function GraphCanvas({ graph, loading = false, camera, selection, pending, link, onPlaceNode, onLinkStart, onUnplugEdge, onLinkFinish, onMoveNodes, onNodeOpen, onOpenDecision, onSetEdgePorts, onDeleteSelection, run, childLive, now, flash, fitRequest, onSize, t }) {
       const rootRef = React38.useRef(null);
       const dragRef = React38.useRef(null);
       const [size, setSize] = React38.useState({ w: 0, h: 0 });
+      const [handleDrag, setHandleDrag] = React38.useState(null);
       const [panning, setPanning] = React38.useState(false);
       const movedRef = React38.useRef(false);
       const dragNodes = useDragNodes(onMoveNodes);
@@ -4143,6 +4207,17 @@ window.__ModuleLoader__.load({
           pending.cancel();
           return;
         }
+        if (graph !== null) {
+          const handle = hitEdgeHandle(graph.edges, nodes, p, cam, ORIGIN_ZERO);
+          if (handle !== null) {
+            event.preventDefault();
+            el.setPointerCapture(event.pointerId);
+            dragRef.current = { kind: "handle", pointerId: event.pointerId, press: p, edgeId: handle.edgeId, end: handle.end };
+            setHandleDrag({ edgeId: handle.edgeId, end: handle.end, pointer: p });
+            selection.selectEdge(handle.edgeId);
+            return;
+          }
+        }
         const outPort = portAt(nodes, p, cam, "out");
         if (outPort !== null && graph !== null) {
           event.preventDefault();
@@ -4208,6 +4283,7 @@ window.__ModuleLoader__.load({
         if (pending.active) pending.moveTo(p);
         if (!movedRef.current) return;
         if (link.active) link.moveTo(p);
+        if (drag?.kind === "handle") setHandleDrag((current2) => current2 === null ? current2 : { ...current2, pointer: p });
         if (drag?.kind === "move") {
           const world = worldOf(cam, ORIGIN_ZERO, p);
           dragNodes.moveTo({ x: world.x + drag.offset.x, y: world.y + drag.offset.y });
@@ -4248,6 +4324,18 @@ window.__ModuleLoader__.load({
             const ids = nodesInRect(nodes, cam, rect.a, rect.b);
             if (event.shiftKey) selection.addMany(ids);
             else selection.selectMany(ids);
+            return;
+          }
+          case "handle": {
+            setHandleDrag(null);
+            const edge = graph?.edges.find((item) => item.id === drag.edgeId);
+            if (edge === void 0) return;
+            const owner = drag.end === "from" ? edge.from : edge.to;
+            const under = released && movedRef.current ? hitNode(nodes, p, cam, ORIGIN_ZERO) : null;
+            if (under === null || under !== owner) return;
+            const card = nodes.find((n) => n.id === owner);
+            const anchor = nearestSide(nodeRect(card, cam, ORIGIN_ZERO), p);
+            onSetEdgePorts?.(edge.id, drag.end === "from" ? { fromPort: anchor } : { toPort: anchor });
             return;
           }
           case "link": {
@@ -4355,7 +4443,7 @@ window.__ModuleLoader__.load({
           onDoubleClick,
           onKeyDown
         },
-        /* @__PURE__ */ React38.createElement(EdgeLayer, { graph, pan: camera.pan, zoom, selectedEdge: current.edge, runNodes: run === void 0 || run === null ? void 0 : run.nodes }),
+        /* @__PURE__ */ React38.createElement(EdgeLayer, { graph, pan: camera.pan, zoom, selectedEdge: current.edge, runNodes: run === void 0 || run === null ? void 0 : run.nodes, dragging: handleDrag }),
         graph?.nodes.map((node) => /* @__PURE__ */ React38.createElement(
           NodeCard,
           {
@@ -5210,6 +5298,7 @@ window.__ModuleLoader__.load({
           onLinkStart: linkStart,
           onUnplugEdge: unplug,
           onLinkFinish: finishLink,
+          onSetEdgePorts: (edgeId, ports) => state.setGraph((g) => setEdgePorts(g, edgeId, ports)),
           onMoveNodes: moveSelected,
           onNodeOpen: openNode,
           onDeleteSelection: deleteSelection,

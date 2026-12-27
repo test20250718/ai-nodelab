@@ -3,7 +3,7 @@
  * Lenient where user data is concerned (missing arg fields fall back to catalog defaults,
  * dangling edges are dropped), strict about the envelope (schema must be known).
  */
-import type { EscalationChain, EscalationLayer, Graph, GraphNode, NodeArgs, NodeOp } from './types.ts';
+import type { EscalationChain, EscalationLayer, Graph, GraphEdge, GraphNode, NodeArgs, NodeOp, PortAnchor } from './types.ts';
 import { DEFAULT_CHAIN, GRAPH_SCHEMA, GraphError, validateChain } from './types.ts';
 import { NODE_CATALOG, defaultAgentArgs, isNodeOp } from './catalog.ts';
 import { createGraph, normalizeIds } from './graph.ts';
@@ -17,6 +17,16 @@ export const MIGRATIONS: Readonly<Record<string, (value: unknown) => unknown>> =
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+/** A wire attachment point as stored data: side must be one of the four, t a finite number in 0..1. */
+function parsePortAnchor(raw: unknown): PortAnchor | undefined {
+  if (!isRecord(raw)) return undefined;
+  const side = raw.side;
+  if (side !== 'left' && side !== 'right' && side !== 'top' && side !== 'bottom') return undefined;
+  const t = raw.t;
+  if (typeof t !== 'number' || !Number.isFinite(t) || t < 0 || t > 1) return undefined;
+  return { side, t };
 }
 
 /** Fill missing/invalid arg fields with catalog defaults so older or hand-edited graphs load. */
@@ -107,7 +117,15 @@ export function fromJSON(value: unknown): Graph {
   const edges = (Array.isArray(current.edges) ? current.edges : [])
     .filter(isRecord)
     .filter((edge) => typeof edge.from === 'string' && typeof edge.to === 'string')
-    .map((edge) => ({ id: typeof edge.id === 'string' ? edge.id : '', from: edge.from as string, to: edge.to as string }));
+    .map((edge) => {
+      const out: GraphEdge = { id: typeof edge.id === 'string' ? edge.id : '', from: edge.from as string, to: edge.to as string };
+      // Attachment points are optional and only visual (S8-1): a malformed one is dropped, never fatal.
+      const fromPort = parsePortAnchor(edge.fromPort);
+      const toPort = parsePortAnchor(edge.toPort);
+      if (fromPort !== undefined) out.fromPort = fromPort;
+      if (toPort !== undefined) out.toPort = toPort;
+      return out;
+    });
   const chain = isRecord(current.chain) ? parseChain(current.chain) : undefined;
   const graph: Graph = {
     schema: GRAPH_SCHEMA,

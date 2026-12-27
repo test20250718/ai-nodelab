@@ -55,7 +55,7 @@ export function formatGuide(): string {
     '一张图 = 一个 JSON 对象：`{ schema, name, nodes[], edges[], chain? }`。',
     '- `schema` 固定为 `"ai-node.graph/1"`。',
     '- `nodes[]`：每个节点 `{ id, op, pos: [x, y], title, args }`。`id` 用 `n1, n2, …`（字符串）。`pos` 是画布坐标；留 `[0,0]` 或重叠也行，保存时会自动分层布局。',
-    '- `edges[]`：`{ id, from, to }`，`id` 用 `e1, e2, …`；`from` 必须是有输出的节点，`to` 必须能接收输入。不能成环。',
+    '- `edges[]`：`{ id, from, to }`，`id` 用 `e1, e2, …`；`from` 必须是有输出的节点，`to` 必须能接收输入。不能成环。可选 `fromPort` / `toPort: { side, t }` 固定连线在卡片边框上的位置（side ∈ left/right/top/bottom，t 为沿边比例 0–1）；不写就自动取最近边。',
     '- `chain`（可选）：这张图的冒泡链覆盖；不写就用全局默认。一般不用写。',
     '',
     '## 节点类型（op）与 args',

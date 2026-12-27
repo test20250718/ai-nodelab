@@ -10,7 +10,7 @@
  * Card sizes scale with zoom (one deviation from the reference, which keeps cards at a fixed
  * screen size: at zoom 0.35 its cards would overlap). Hit tolerances stay in screen px.
  */
-import type { EdgeId, GraphEdge, GraphNode, NodeId } from '../../../../graph-model/src/types.ts';
+import type { EdgeId, GraphEdge, GraphNode, NodeId, PortAnchor, PortSide } from '../../../../graph-model/src/types.ts';
 import { specOf } from '../../../../graph-model/src/catalog.ts';
 
 export const CARD_W = 178;
@@ -169,14 +169,42 @@ export function sideNormal(side: Side): Pt {
   return side === 'left' ? { x: -1, y: 0 } : side === 'right' ? { x: 1, y: 0 } : side === 'top' ? { x: 0, y: -1 } : { x: 0, y: 1 };
 }
 
-/** Both ends of the wire from `from` to `to`: border points facing each other's card centre. */
-export function edgeAnchors(from: GraphNode, to: GraphNode, cam: Camera, origin: Pt): { a: Pt; aSide: Side; b: Pt; bSide: Side } {
+/**
+ * A point on one side of the rect at fraction `t` along that side (S8-1). Sides run clockwise
+ * from the top-left corner: left = top→bottom, top = left→right, right = top→bottom, bottom = left→right.
+ */
+export function anchorOnSide(rect: Rect, side: PortSide, t: number): Pt {
+  const k = Math.min(1, Math.max(0, t));
+  return side === 'left' ? { x: rect.x, y: rect.y + rect.h * k }
+    : side === 'right' ? { x: rect.x + rect.w, y: rect.y + rect.h * k }
+      : side === 'top' ? { x: rect.x + rect.w * k, y: rect.y }
+        : { x: rect.x + rect.w * k, y: rect.y + rect.h };
+}
+
+/**
+ * The nearest side of `rect` to `p`, and the fraction along it (S8-1: where a dropped handle lands).
+ */
+export function nearestSide(rect: Rect, p: Pt): PortAnchor {
+  const dl = Math.abs(p.x - rect.x);
+  const dr = Math.abs(p.x - (rect.x + rect.w));
+  const dt = Math.abs(p.y - rect.y);
+  const db = Math.abs(p.y - (rect.y + rect.h));
+  const side: PortSide = dl <= dr && dl <= dt && dl <= db ? 'left' : dr <= dt && dr <= db ? 'right' : dt <= db ? 'top' : 'bottom';
+  const t = side === 'left' || side === 'right' ? (p.y - rect.y) / rect.h : (p.x - rect.x) / rect.w;
+  return { side, t: Math.min(1, Math.max(0, Number.isFinite(t) ? t : 0.5)) };
+}
+
+/**
+ * Both ends of the wire from `from` to `to`. A stored attachment (`edge.fromPort` / `edge.toPort`,
+ * S8-1) wins; otherwise the border point facing the other card's centre (the "nearest edge").
+ */
+export function edgeAnchors(edge: GraphEdge, from: GraphNode, to: GraphNode, cam: Camera, origin: Pt): { a: Pt; aSide: Side; b: Pt; bSide: Side } {
   const ra = nodeRect(from, cam, origin);
   const rb = nodeRect(to, cam, origin);
   const ca = { x: ra.x + ra.w / 2, y: ra.y + ra.h / 2 };
   const cb = { x: rb.x + rb.w / 2, y: rb.y + rb.h / 2 };
-  const ea = borderAnchor(ra, cb);
-  const eb = borderAnchor(rb, ca);
+  const ea = edge.fromPort !== undefined ? { pt: anchorOnSide(ra, edge.fromPort.side, edge.fromPort.t), side: edge.fromPort.side } : borderAnchor(ra, cb);
+  const eb = edge.toPort !== undefined ? { pt: anchorOnSide(rb, edge.toPort.side, edge.toPort.t), side: edge.toPort.side } : borderAnchor(rb, ca);
   return { a: ea.pt, aSide: ea.side, b: eb.pt, bSide: eb.side };
 }
 
@@ -235,6 +263,31 @@ export function distToSegment(p: Pt, a: Pt, b: Pt): number {
   return Math.sqrt(dx * dx + dy * dy);
 }
 
+/** Which end of a wire a grabbed handle belongs to. */
+export type EdgeEnd = 'from' | 'to';
+
+/** The wire end under the pointer, if any: within `PORT_HIT_R` of a wire's attachment point (S8-1). */
+export function hitEdgeHandle(edges: readonly GraphEdge[], nodes: readonly GraphNode[], p: Pt, cam: Camera, origin: Pt): { edgeId: EdgeId; end: EdgeEnd } | null {
+  const byId = new Map<string, GraphNode>();
+  for (const node of nodes) byId.set(node.id, node);
+  let best: { edgeId: EdgeId; end: EdgeEnd } | null = null;
+  let bestDist = PORT_HIT_R;
+  for (const edge of edges) {
+    const from = byId.get(edge.from);
+    const to = byId.get(edge.to);
+    if (from === undefined || to === undefined) continue;
+    const anchors = edgeAnchors(edge, from, to, cam, origin);
+    for (const [end, at] of [['from', anchors.a], ['to', anchors.b]] as const) {
+      const d = Math.hypot(p.x - at.x, p.y - at.y);
+      if (d <= bestDist) {
+        bestDist = d;
+        best = { edgeId: edge.id, end };
+      }
+    }
+  }
+  return best;
+}
+
 export function dist(a: Pt, b: Pt): number {
   return Math.sqrt((a.x - b.x) ** 2 + (a.y - b.y) ** 2);
 }
@@ -276,7 +329,7 @@ export function hitEdge(edges: readonly GraphEdge[], nodes: readonly GraphNode[]
     const from = byId.get(edge.from);
     const to = byId.get(edge.to);
     if (from === undefined || to === undefined) continue;
-    const anchors = edgeAnchors(from, to, cam, origin);
+    const anchors = edgeAnchors(edge, from, to, cam, origin);
     const points = edgePoints(anchors.a, anchors.b, 16, anchors.aSide, anchors.bSide);
     for (let i = 1; i < points.length; i++) {
       const d = distToSegment(p, points[i - 1] as Pt, points[i] as Pt);

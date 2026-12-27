@@ -19,6 +19,9 @@ import {
   edgePoints,
   edgeAnchors,
   borderAnchor,
+  anchorOnSide,
+  nearestSide,
+  hitEdgeHandle,
   fittedCamera,
   hitEdge,
   hitNode,
@@ -208,7 +211,7 @@ test('hitPort matches sockets by kind within 9 px and skips nodes without that s
 
 test('hitEdge picks the edge under the pointer (≤ 6 px), nearest first, else null', () => {
   const g = fixture();
-  const anchors = edgeAnchors(node(g, 'n1'), node(g, 'n2'), IDENTITY, ORIGIN_ZERO);
+  const anchors = edgeAnchors(g.edges[0]!, node(g, 'n1'), node(g, 'n2'), IDENTITY, ORIGIN_ZERO);
   const mid = edgePoints(anchors.a, anchors.b, 16, anchors.aSide, anchors.bSide)[8] as Pt;
   assert.equal(hitEdge(g.edges, g.nodes, mid, IDENTITY, ORIGIN_ZERO), 'e1');
   assert.notEqual(hitEdge(g.edges, g.nodes, { x: mid.x, y: mid.y + EDGE_HIT_R - 0.5 }, IDENTITY, ORIGIN_ZERO), null);
@@ -216,6 +219,42 @@ test('hitEdge picks the edge under the pointer (≤ 6 px), nearest first, else n
   assert.equal(hitEdge(g.edges, g.nodes, { x: 5000, y: 5000 }, IDENTITY, ORIGIN_ZERO), null);
   // edges referencing unknown nodes are ignored instead of throwing
   assert.equal(hitEdge([{ id: 'e9', from: 'n1', to: 'nope' }], g.nodes, anchors.a, IDENTITY, ORIGIN_ZERO), null);
+});
+
+test('anchorOnSide places a point on each border at fraction t; nearestSide inverts it (S8-1)', () => {
+  const rect = { x: 100, y: 100, w: 200, h: 100 };
+  assert.deepEqual(anchorOnSide(rect, 'left', 0.25), { x: 100, y: 125 }, 'left runs top→bottom');
+  assert.deepEqual(anchorOnSide(rect, 'right', 0.75), { x: 300, y: 175 });
+  assert.deepEqual(anchorOnSide(rect, 'top', 0.25), { x: 150, y: 100 }, 'top runs left→right');
+  assert.deepEqual(anchorOnSide(rect, 'bottom', 0.75), { x: 250, y: 200 });
+  assert.deepEqual(anchorOnSide(rect, 'bottom', 2), { x: 300, y: 200 }, 't is clamped to 1');
+  // Inverse: a point near a side maps back to (side, t).
+  assert.deepEqual(nearestSide(rect, { x: 100, y: 130 }), { side: 'left', t: 0.3 });
+  assert.deepEqual(nearestSide(rect, { x: 260, y: 200 }), { side: 'bottom', t: 0.8 });
+  assert.deepEqual(nearestSide(rect, { x: 300, y: 175 }), { side: 'right', t: 0.75 });
+  assert.deepEqual(nearestSide(rect, { x: 150, y: 100 }), { side: 'top', t: 0.25 });
+});
+
+test('edgeAnchors prefers a stored attachment over the nearest-edge default (S8-1)', () => {
+  const cam = { pan: { x: 0, y: 0 }, zoom: 1 };
+  let g = createGraph('g', 1);
+  g = unwrap(addNode(g, 'input', [0, 0], 1)).graph;
+  g = unwrap(addNode(g, 'agent', [400, 0], 1)).graph; // side by side → default right/left
+  const a = g.nodes[0] as GraphNode;
+  const b = g.nodes[1] as GraphNode;
+  const auto = edgeAnchors({ id: 'e1', from: a.id, to: b.id }, a, b, cam, ORIGIN_ZERO);
+  assert.equal(auto.aSide, 'right');
+  assert.equal(auto.bSide, 'left');
+  // Pinned: the wire now leaves the TOP of a and enters the BOTTOM of b, whatever their positions.
+  const pinned = edgeAnchors({ id: 'e1', from: a.id, to: b.id, fromPort: { side: 'top', t: 0.5 }, toPort: { side: 'bottom', t: 0.25 } }, a, b, cam, ORIGIN_ZERO);
+  assert.equal(pinned.aSide, 'top');
+  assert.equal(pinned.bSide, 'bottom');
+  assert.deepEqual(pinned.a, anchorOnSide(nodeRect(a, cam, ORIGIN_ZERO), 'top', 0.5));
+  assert.deepEqual(pinned.b, anchorOnSide(nodeRect(b, cam, ORIGIN_ZERO), 'bottom', 0.25));
+  // The handle hit-test finds the pinned end where it now sits.
+  const hit = hitEdgeHandle([{ id: 'e1', from: a.id, to: b.id, fromPort: { side: 'top', t: 0.5 } }], [a, b], { x: pinned.a.x + 2, y: pinned.a.y - 2 }, cam, ORIGIN_ZERO);
+  assert.deepEqual(hit, { edgeId: 'e1', end: 'from' });
+  assert.equal(hitEdgeHandle([{ id: 'e1', from: a.id, to: b.id }], [a, b], { x: pinned.a.x, y: pinned.a.y }, cam, ORIGIN_ZERO), null, 'not within reach of the auto handle');
 });
 
 test('fittedCamera frames a bounds inside the viewport: centred, padded, zoom clamped to [ZOOM_MIN, 1]', () => {
@@ -267,12 +306,12 @@ test('edgeAnchors: a node below another leaves through the bottom and enters thr
   const a = unwrap(addNode(createGraph('g', 1), 'input', [0, 0], 1)).node;
   const below = unwrap(addNode(createGraph('g', 1), 'agent', [0, 400], 1)).node;
   const cam = { pan: { x: 0, y: 0 }, zoom: 1 };
-  const vertical = edgeAnchors(a, below, cam, ORIGIN_ZERO);
+  const vertical = edgeAnchors({ id: 'e1', from: a.id, to: below.id }, a, below, cam, ORIGIN_ZERO);
   assert.equal(vertical.aSide, 'bottom', 'the upper node exits downwards');
   assert.equal(vertical.bSide, 'top', 'the lower node is entered from above');
   assert.ok(vertical.a.y > vertical.b.y === false && vertical.a.y < vertical.b.y, 'a is above b');
   const right = unwrap(addNode(createGraph('g', 1), 'agent', [400, 0], 1)).node;
-  const horizontal = edgeAnchors(a, right, cam, ORIGIN_ZERO);
+  const horizontal = edgeAnchors({ id: 'e1', from: a.id, to: right.id }, a, right, cam, ORIGIN_ZERO);
   assert.equal(horizontal.aSide, 'right');
   assert.equal(horizontal.bSide, 'left');
   assert.ok(horizontal.a.x < horizontal.b.x);

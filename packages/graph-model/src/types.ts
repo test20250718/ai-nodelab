@@ -106,11 +106,27 @@ export type GraphNode =
 
 export type GraphNodeOf<Op extends NodeOp> = Extract<GraphNode, { op: Op }>;
 
+/** Which card border a wire is attached to. */
+export type PortSide = 'left' | 'right' | 'top' | 'bottom';
+
+/**
+ * Where a wire meets a card border (S8-1): `t` is the position along that side as a fraction
+ * 0..1 from the side's start (left/top edges start at the card's top-left corner), so the point
+ * stays on the border whatever the card's height. Relative on purpose: zoom- and layout-independent.
+ */
+export interface PortAnchor {
+  side: PortSide;
+  t: number;
+}
+
 /** Directed edge. Every node has one input socket and one output socket; fan-in/out is by edges. */
 export interface GraphEdge {
   id: EdgeId;
   from: NodeId;
   to: NodeId;
+  /** Optional fixed attachment points (S8-1, user-dragged). Absent → computed as the nearest edge. */
+  fromPort?: PortAnchor;
+  toPort?: PortAnchor;
 }
 
 export type EscalationLayer = { kind: 'ai'; model: string; role: string } | { kind: 'human' };
