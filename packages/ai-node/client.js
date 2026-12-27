@@ -160,6 +160,9 @@ window.__ModuleLoader__.load({
       "run.dialog.start": "\u5F00\u59CB",
       "run.dialog.noInputs": "\u8FD9\u5F20\u56FE\u6CA1\u6709\u8F93\u5165\u8282\u70B9\uFF0C\u70B9\u300C\u5F00\u59CB\u300D\u76F4\u63A5\u8FD0\u884C\u3002",
       "run.dialog.valuesNote": "\u8FD9\u91CC\u586B\u7684\u503C\u4F1A\u4FDD\u5B58\u4E3A\u5BF9\u5E94\u8F93\u5165\u8282\u70B9\u7684\u9ED8\u8BA4\u503C\u3002",
+      "run.dialog.plan": "\u5C06\u8981\u8FD0\u884C",
+      "run.dialog.parallel": "\u5E76\u884C",
+      "run.dialog.askBadge": "@ask {ask}",
       "run.progress": "{status} {done}/{total}",
       "run.progress.waiting": "{count} \u4E2A\u5F85\u51B3\u7B56",
       "run.progress.escalated": "{count} \u4E2A\u5DF2\u4E0A\u62A5",
@@ -421,6 +424,9 @@ window.__ModuleLoader__.load({
       "run.dialog.start": "Start",
       "run.dialog.noInputs": "This graph has no input nodes; Start runs it right away.",
       "run.dialog.valuesNote": "The values you type here are saved as the matching input nodes' default values.",
+      "run.dialog.plan": "Will run",
+      "run.dialog.parallel": "parallel",
+      "run.dialog.askBadge": "@ask {ask}",
       "run.progress": "{status} {done}/{total}",
       "run.progress.waiting": "{count} awaiting decision",
       "run.progress.escalated": "{count} escalated",
@@ -3153,24 +3159,34 @@ window.__ModuleLoader__.load({
     
     // src/client/panels/RunDialog.tsx
     var React26 = __toESM(require("react"), 1);
+    function taskBrief(task, max = 80) {
+      const first = task.split("\n").map((line) => line.trim()).find((line) => line !== "" && !line.startsWith("@ask")) ?? "";
+      const chars = Array.from(first);
+      return chars.length > max ? `${chars.slice(0, max).join("")}\u2026` : first;
+    }
     function RunDialog({ graph, error, busy = false, onStart, onCancel, t }) {
       const inputs = graph.nodes.filter((node) => node.op === "input");
+      const agents = graph.nodes.filter((node) => node.op === "agent");
       const [values, setValues] = React26.useState(
         () => Object.fromEntries(inputs.map((node) => [node.id, node.args.value]))
       );
-      const body = /* @__PURE__ */ React26.createElement("div", { className: "an-run-form", "data-ai-node-run-form": "" }, inputs.length === 0 ? /* @__PURE__ */ React26.createElement("p", { className: "an-field-hint" }, t("run.dialog.noInputs")) : null, inputs.map((node) => /* @__PURE__ */ React26.createElement("label", { key: node.id, className: "an-field" }, /* @__PURE__ */ React26.createElement("span", { className: "an-field-label" }, node.title.trim() || t("op.input")), /* @__PURE__ */ React26.createElement(
+      const body = /* @__PURE__ */ React26.createElement("div", { className: "an-run-form", "data-ai-node-run-form": "" }, /* @__PURE__ */ React26.createElement("div", { className: "an-run-form-main" }, inputs.length === 0 ? /* @__PURE__ */ React26.createElement("p", { className: "an-field-hint" }, t("run.dialog.noInputs")) : null, inputs.map((node) => /* @__PURE__ */ React26.createElement("label", { key: node.id, className: "an-field" }, /* @__PURE__ */ React26.createElement("span", { className: "an-field-label" }, node.title.trim() || t("op.input")), /* @__PURE__ */ React26.createElement(
         Textarea,
         {
           ariaLabel: node.title.trim() || t("op.input"),
-          rows: 3,
+          rows: Math.max(6, inputs.length === 1 ? 18 : 8),
           value: values[node.id] ?? "",
           placeholder: node.args.placeholder,
           onChange: (value) => setValues((current) => ({ ...current, [node.id]: value }))
         }
-      ))), inputs.length > 0 ? /* @__PURE__ */ React26.createElement("p", { className: "an-field-hint", "data-ai-node-run-form-note": "" }, t("run.dialog.valuesNote")) : null, error === void 0 ? null : /* @__PURE__ */ React26.createElement("p", { className: "an-run-error", role: "alert", "data-ai-node-run-error": "" }, error));
-      return /* @__PURE__ */ React26.createElement(
+      ))), inputs.length > 0 ? /* @__PURE__ */ React26.createElement("p", { className: "an-field-hint", "data-ai-node-run-form-note": "" }, t("run.dialog.valuesNote")) : null, error === void 0 ? null : /* @__PURE__ */ React26.createElement("p", { className: "an-run-error", role: "alert", "data-ai-node-run-error": "" }, error)), /* @__PURE__ */ React26.createElement("aside", { className: "an-run-form-side", "aria-label": t("run.dialog.plan"), "data-ai-node-run-plan": "" }, /* @__PURE__ */ React26.createElement("div", { className: "an-panel-title" }, t("run.dialog.plan")), /* @__PURE__ */ React26.createElement("ol", { className: "an-run-plan" }, agents.map((node) => {
+        const asks = parseAsks(node.args.task).filter((ask) => ask !== "");
+        return /* @__PURE__ */ React26.createElement("li", { key: node.id, className: "an-run-plan-item", "data-ai-node-run-plan-node": node.id }, /* @__PURE__ */ React26.createElement("span", { className: "an-run-plan-title" }, node.title.trim() || t("op.agent")), node.args.model.trim() !== "" ? /* @__PURE__ */ React26.createElement("span", { className: "an-run-plan-meta" }, node.args.model) : null, node.args.parallelSafe ? /* @__PURE__ */ React26.createElement("span", { className: "an-run-plan-meta" }, t("run.dialog.parallel")) : null, /* @__PURE__ */ React26.createElement("span", { className: "an-run-plan-task" }, taskBrief(node.args.task)), asks.map((ask, index) => /* @__PURE__ */ React26.createElement("span", { key: index, className: "an-run-plan-ask", "data-ai-node-run-plan-ask": "" }, t("run.dialog.askBadge", { ask }))));
+      }))));
+      return /* @__PURE__ */ React26.createElement(React26.Fragment, null, /* @__PURE__ */ React26.createElement(Style, { css: AN_CSS }), /* @__PURE__ */ React26.createElement(Style, { css: RUN_FORM_CSS }), /* @__PURE__ */ React26.createElement(
         Modal,
         {
+          fullscreen: true,
           title: t("run.dialog.title", { name: graph.name }),
           body,
           submitOnEnter: false,
@@ -3180,8 +3196,22 @@ window.__ModuleLoader__.load({
           onConfirm: () => onStart(values),
           onCancel
         }
-      );
+      ));
     }
+    var RUN_FORM_CSS = `
+    .an-run-form { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(260px, 1fr); gap: 16px; min-width: 0; height: 100%; }
+    .an-run-form-main { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+    .an-run-form-main textarea { min-height: 140px; }
+    .an-run-form-side { min-width: 0; padding-left: 14px; border-left: 1px solid var(--dsw-alias-border-l1); overflow: auto; }
+    .an-run-plan { margin: 6px 0 0; padding-left: 18px; display: flex; flex-direction: column; gap: 8px; }
+    .an-run-plan-item { display: flex; flex-direction: column; gap: 2px; font: var(--dsw-font-xxs-12); line-height: 16px; }
+    .an-run-plan-title { color: var(--dsw-alias-label-primary); font: var(--dsw-font-xxs-strong-12); }
+    .an-run-plan-meta { color: var(--dsw-alias-label-secondary); font: var(--dsw-font-xxs-12); }
+    .an-run-plan-task { color: var(--dsw-alias-label-secondary); white-space: pre-wrap; word-break: break-word; }
+    .an-run-plan-ask { color: var(--dsw-alias-state-warn-primary); }
+    .an-run-error { margin: 0; color: var(--dsw-alias-state-error-primary); font: var(--dsw-font-xxs-12); }
+    @media (max-width: 900px) { .an-run-form { grid-template-columns: minmax(0, 1fr); } .an-run-form-side { border-left: 0; padding-left: 0; border-top: 1px solid var(--dsw-alias-border-l1); padding-top: 10px; } }
+    `;
     
     // src/client/panels/ChainEditor.tsx
     var React27 = __toESM(require("react"), 1);

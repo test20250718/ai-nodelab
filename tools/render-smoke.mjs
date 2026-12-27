@@ -304,6 +304,32 @@ smoke('agent selected', agentSeeds);
   const chainBtn = out.data.find((d) => /^button\[data-ai-node-open-chain=/.test(d));
   if (!chainBtn) throw new Error('toolbar lacks the chain button');
   console.log(`  chain button: ${chainBtn}`);
+  // Run dialog (2026-12-27): near-full-viewport with a side column listing what will run.
+  {
+    seeds.clear();
+    // Find the `runDialog` useState slot: try the documented index first, then scan nearby ones.
+    let hit = -1;
+    for (const idx of [21, 22, 23, 20, 24, 19]) {
+      seeds.clear();
+      seeds.set('NodeGraphView', { ...baseSeeds, [idx]: true });
+      instances.length = 0;
+      const probe = { tags: {}, text: [], data: [] };
+      renderComponent(registered.component, { ...viewProps, t }, 'NodeGraphView', probe);
+      if (probe.data.some((d) => /data-ai-node-run-form=""|data-ai-node-run-form=/.test(d))) { hit = idx; break; }
+    }
+    if (hit < 0) throw new Error('run dialog did not render for any probed useState slot');
+    seeds.clear();
+    seeds.set('NodeGraphView', { ...baseSeeds, [hit]: true });
+    instances.length = 0;
+    const out = { tags: {}, text: [], data: [] };
+    renderComponent(registered.component, { ...viewProps, t }, 'NodeGraphView', out);
+    if (!out.data.some((d) => /\[data-ai-node-modal="fullscreen"\]/.test(d))) throw new Error('run dialog must be fullscreen');
+    const planNodes = out.data.filter((d) => /data-ai-node-run-plan-node=/.test(d));
+    if (planNodes.length !== 2) throw new Error(`run plan should list the 2 agent nodes, got ${planNodes.length}`);
+    const text = out.text.join(' ');
+    for (const needle of ['将要运行', '分析需求', '制定方案']) if (!text.includes(needle)) throw new Error(`run dialog text lacks "${needle}"`);
+    console.log(`  run dialog: fullscreen (slot ${hit}), plan lists ${planNodes.length} agents`);
+  }
   // S6-4: the toolbar offers 「导入 JSON…」.
   const importBtn = out.data.find((d) => /^button\[data-ai-node-import=""\]/.test(d));
   if (!importBtn) throw new Error('toolbar lacks the import button');
