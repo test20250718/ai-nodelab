@@ -196,15 +196,15 @@ export function nearestSide(rect: Rect, p: Pt): PortAnchor {
 
 /**
  * Both ends of the wire from `from` to `to`. A stored attachment (`edge.fromPort` / `edge.toPort`,
- * S8-1) wins; otherwise the border point facing the other card's centre (the "nearest edge").
+ * S8-1) wins; otherwise the classic sockets — the output handle's row on the right edge of the
+ * source and the input handle's row on the left edge of the target (2026-12-27 user decision: wires
+ * start concentrated at the big sockets; the user can drag a wire onto another border to re-attach).
  */
 export function edgeAnchors(edge: GraphEdge, from: GraphNode, to: GraphNode, cam: Camera, origin: Pt): { a: Pt; aSide: Side; b: Pt; bSide: Side } {
   const ra = nodeRect(from, cam, origin);
   const rb = nodeRect(to, cam, origin);
-  const ca = { x: ra.x + ra.w / 2, y: ra.y + ra.h / 2 };
-  const cb = { x: rb.x + rb.w / 2, y: rb.y + rb.h / 2 };
-  const ea = edge.fromPort !== undefined ? { pt: anchorOnSide(ra, edge.fromPort.side, edge.fromPort.t), side: edge.fromPort.side } : borderAnchor(ra, cb);
-  const eb = edge.toPort !== undefined ? { pt: anchorOnSide(rb, edge.toPort.side, edge.toPort.t), side: edge.toPort.side } : borderAnchor(rb, ca);
+  const ea = edge.fromPort !== undefined ? { pt: anchorOnSide(ra, edge.fromPort.side, edge.fromPort.t), side: edge.fromPort.side } : { pt: outputPortPos(from, cam, origin), side: 'right' as Side };
+  const eb = edge.toPort !== undefined ? { pt: anchorOnSide(rb, edge.toPort.side, edge.toPort.t), side: edge.toPort.side } : { pt: inputPortPos(to, cam, origin), side: 'left' as Side };
   return { a: ea.pt, aSide: ea.side, b: eb.pt, bSide: eb.side };
 }
 

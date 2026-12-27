@@ -302,14 +302,21 @@ test('borderAnchor: the border point on the centre→towards ray, with the side 
   assert.deepEqual(same, { pt: { x: 300, y: 150 }, side: 'right' });
 });
 
-test('edgeAnchors: a node below another leaves through the bottom and enters through the top; side by side keeps left/right', () => {
+test('edgeAnchors: an unpinned wire uses the classic sockets (right of source, left of target) whatever the layout; a pinned one uses its side', () => {
   const a = unwrap(addNode(createGraph('g', 1), 'input', [0, 0], 1)).node;
   const below = unwrap(addNode(createGraph('g', 1), 'agent', [0, 400], 1)).node;
   const cam = { pan: { x: 0, y: 0 }, zoom: 1 };
+  // 2026-12-27 user decision: wires start concentrated at the big sockets (not "nearest edge").
   const vertical = edgeAnchors({ id: 'e1', from: a.id, to: below.id }, a, below, cam, ORIGIN_ZERO);
-  assert.equal(vertical.aSide, 'bottom', 'the upper node exits downwards');
-  assert.equal(vertical.bSide, 'top', 'the lower node is entered from above');
-  assert.ok(vertical.a.y > vertical.b.y === false && vertical.a.y < vertical.b.y, 'a is above b');
+  assert.equal(vertical.aSide, 'right', 'still the output socket, even with the target below');
+  assert.equal(vertical.bSide, 'left', 'still the input socket');
+  assert.deepEqual(vertical.a, outputPortPos(a, cam, ORIGIN_ZERO), 'a == the big output socket');
+  assert.deepEqual(vertical.b, inputPortPos(below, cam, ORIGIN_ZERO), 'b == the big input socket');
+  // Pinned by the user → that side wins.
+  const pinned = edgeAnchors({ id: 'e1', from: a.id, to: below.id, fromPort: { side: 'bottom', t: 0.2 }, toPort: { side: 'top', t: 0.8 } }, a, below, cam, ORIGIN_ZERO);
+  assert.equal(pinned.aSide, 'bottom');
+  assert.equal(pinned.bSide, 'top');
+  assert.ok(pinned.a.y < pinned.b.y, 'a is above b');
   const right = unwrap(addNode(createGraph('g', 1), 'agent', [400, 0], 1)).node;
   const horizontal = edgeAnchors({ id: 'e1', from: a.id, to: right.id }, a, right, cam, ORIGIN_ZERO);
   assert.equal(horizontal.aSide, 'right');

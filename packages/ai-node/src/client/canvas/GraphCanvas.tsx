@@ -15,12 +15,12 @@
 import * as React from 'react';
 
 import { connect } from '../../../../graph-model/src/graph.ts';
-import type { EdgeId, Graph, GraphNode, NodeId, NodeOp, PortAnchor } from '../../../../graph-model/src/index.ts';
+import type { EdgeId, Graph, GraphEdge, GraphNode, NodeId, NodeOp, PortAnchor } from '../../../../graph-model/src/index.ts';
 import type { ComponentProps } from 'react';
 import type { Run } from '../../shared/run-types.ts';
 import { cardBadge, cardRunState, nodeElapsedMs, runningRows, type CardBadge, type ChildLive } from '../run/runLive.ts';
 import type { CameraApi } from './useCamera.ts';
-import { ORIGIN_ZERO, hasInputPort, hitEdge, hitEdgeHandle, hitNode, nearestSide, nodeRect, placeNodeWorld, rowCountOf, worldOf, type Camera, type EdgeEnd, type Pt } from './geometry.ts';
+import { ORIGIN_ZERO, edgeAnchors, hasInputPort, hitEdge, hitNode, nearestSide, nodeRect, placeNodeWorld, rowCountOf, worldOf, type Camera, type EdgeEnd, type Pt } from './geometry.ts';
 import { portAt } from './ports.ts';
 import { EdgeLayer, LinkPreviewLayer } from './EdgeLayer.tsx';
 import { CARD_CSS, NodeCard } from './NodeCard.tsx';
@@ -347,17 +347,24 @@ export function GraphCanvas({ graph, loading = false, camera, selection, pending
       pending.cancel();
       return;
     }
-    // S8-1: a wire's end handle → re-attach drag. Checked before the sockets so a handle that
-    // sits on a socket wins (handles are the finer target).
+    // S8-1 (2026-12-27 user decision): press ON A WIRE to re-attach it. The end nearer to the
+    // press is the one that will move; the drop pins it to the card it lands on.
     if (graph !== null) {
-      const handle = hitEdgeHandle(graph.edges, nodes, p, cam, ORIGIN_ZERO);
-      if (handle !== null) {
-        event.preventDefault();
-        el.setPointerCapture(event.pointerId);
-        dragRef.current = { kind: 'handle', pointerId: event.pointerId, press: p, edgeId: handle.edgeId, end: handle.end };
-        setHandleDrag({ edgeId: handle.edgeId, end: handle.end, pointer: p });
-        selection.selectEdge(handle.edgeId);
-        return;
+      const onWire = hitEdge(graph.edges, nodes, p, cam, ORIGIN_ZERO);
+      if (onWire !== null) {
+        const edge = graph.edges.find((item) => item.id === onWire);
+        const from = nodes.find((n) => n.id === edge?.from);
+        const to = nodes.find((n) => n.id === edge?.to);
+        if (edge !== undefined && from !== undefined && to !== undefined) {
+          const anchors = edgeAnchors(edge, from, to, cam, ORIGIN_ZERO);
+          const end: EdgeEnd = Math.hypot(p.x - anchors.a.x, p.y - anchors.a.y) <= Math.hypot(p.x - anchors.b.x, p.y - anchors.b.y) ? 'from' : 'to';
+          event.preventDefault();
+          el.setPointerCapture(event.pointerId);
+          dragRef.current = { kind: 'handle', pointerId: event.pointerId, press: p, edgeId: edge.id, end };
+          setHandleDrag({ edgeId: edge.id, end, pointer: null });
+          selection.selectEdge(edge.id);
+          return;
+        }
       }
     }
     // §5.2.1 输出端口 → 开始拉线（捕获指针），并选中它所在的节点。
@@ -489,18 +496,19 @@ export function GraphCanvas({ graph, loading = false, camera, selection, pending
         return;
       }
       case 'handle': {
-        // S8-1: the wire end lands on its own card → pin it to that card's nearest border at that
-        // spot; released on blank canvas (or a cancel) → it springs back (nothing written).
+        // S8-1: the wire end lands on a card → pin THAT end (the one being dragged) to the card's
+        // nearest border at that spot; blank canvas / cancel → springs back, nothing written.
         setHandleDrag(null);
         const edge = graph?.edges.find((item) => item.id === drag.edgeId);
-        if (edge === undefined) return;
-        const owner = drag.end === 'from' ? edge.from : edge.to;
         const under = released && movedRef.current ? hitNode(nodes, p, cam, ORIGIN_ZERO) : null;
-        // The handle must stay on ITS OWN card's border (the `from` end on the source card, `to` on the target).
-        if (under === null || under !== owner) return;
-        const card = nodes.find((n) => n.id === owner) as GraphNode;
+        if (edge === undefined || under === null) return;
+        // Which end moves is re-decided at release too (the user may have dragged across): the
+        // end whose card was hit — if both ends belong to it, the nearer anchor.
+        const owner = under === edge.from ? 'from' : under === edge.to ? 'to' : null;
+        if (owner === null) return;
+        const card = nodes.find((n) => n.id === under) as GraphNode;
         const anchor = nearestSide(nodeRect(card, cam, ORIGIN_ZERO), p);
-        onSetEdgePorts?.(edge.id, drag.end === 'from' ? { fromPort: anchor } : { toPort: anchor });
+        onSetEdgePorts?.(edge.id, owner === 'from' ? { fromPort: anchor } : { toPort: anchor });
         return;
       }
       case 'link': {

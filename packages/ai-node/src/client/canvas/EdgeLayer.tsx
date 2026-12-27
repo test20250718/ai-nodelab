@@ -25,9 +25,8 @@ export const EDGE_CSS = `
 @media (prefers-reduced-motion: reduce) { .an-edge--flow { animation: none; } }
 .an-link-preview { stroke: var(--dsw-alias-brand-primary); stroke-width: 1.6; stroke-linecap: round; }
 .an-link-origin { fill: var(--dsw-alias-brand-primary); }
-/* Wire attachment handles (S8-1): small dots at both ends, larger when the wire is selected or dragged. */
-.an-edge-handle { fill: var(--dsw-alias-bg-layer-1); stroke: var(--dsw-alias-border-l2); stroke-width: 1.4; cursor: grab; }
-.an-edge-handle--drag { fill: var(--dsw-alias-brand-primary); stroke: var(--dsw-alias-brand-primary); cursor: grabbing; }
+/* Shown only while a wire is being re-attached (S8-1): the dragged end as a dot. */
+.an-edge-handle--drag { fill: var(--dsw-alias-brand-primary); stroke: var(--dsw-alias-brand-primary); }
 `;
 
 /** The wire being pulled: its source node's output socket and the pointer (canvas-local px). */
@@ -49,7 +48,7 @@ export interface EdgeLayerProps {
   selectedEdge: EdgeId | null;
   /** Node run states of the attached run: an edge flows while its source is `done` and its target `running`. */
   runNodes?: Readonly<Record<string, { status: string }>>;
-  /** The wire end being dragged (S8-1): its handles draw highlighted, the wire follows the pointer live. */
+  /** A wire is being re-attached (S8-1): the dragged end follows the pointer live. */
   dragging?: { edgeId: EdgeId; end: EdgeEnd; pointer: Pt | null } | null;
 }
 
@@ -81,9 +80,8 @@ export function EdgeLayer({ graph, pan, zoom, selectedEdge, runNodes, dragging =
             <g key={edge.id} data-ai-node-edge={edge.id} data-ai-node-edge-run={runClass === '' ? undefined : runClass}>
               {selected ? <path className="an-edge-halo" d={d} /> : null}
               <path className={className} d={d} />
-              {/* Attachment handles (S8-1): grab and drag to re-attach this end to another card border. */}
-              <circle className={isDragged ? 'an-edge-handle an-edge-handle--drag' : 'an-edge-handle'} cx={live.a.x} cy={live.a.y} r={selected || isDragged ? 5 : 3.5} data-ai-node-edge-handle={`${edge.id}:from`} />
-              <circle className={isDragged ? 'an-edge-handle an-edge-handle--drag' : 'an-edge-handle'} cx={live.b.x} cy={live.b.y} r={selected || isDragged ? 5 : 3.5} data-ai-node-edge-handle={`${edge.id}:to`} />
+              {isDragged ? <circle className="an-edge-handle--drag" cx={live.a.x} cy={live.a.y} r={5} data-ai-node-edge-handle={`${edge.id}:from`} /> : null}
+              {isDragged ? <circle className="an-edge-handle--drag" cx={live.b.x} cy={live.b.y} r={5} data-ai-node-edge-handle={`${edge.id}:to`} /> : null}
             </g>
           );
         })}

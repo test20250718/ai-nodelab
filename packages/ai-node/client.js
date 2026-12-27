@@ -2493,10 +2493,8 @@ window.__ModuleLoader__.load({
     function edgeAnchors(edge, from, to, cam, origin) {
       const ra = nodeRect(from, cam, origin);
       const rb = nodeRect(to, cam, origin);
-      const ca = { x: ra.x + ra.w / 2, y: ra.y + ra.h / 2 };
-      const cb = { x: rb.x + rb.w / 2, y: rb.y + rb.h / 2 };
-      const ea = edge.fromPort !== void 0 ? { pt: anchorOnSide(ra, edge.fromPort.side, edge.fromPort.t), side: edge.fromPort.side } : borderAnchor(ra, cb);
-      const eb = edge.toPort !== void 0 ? { pt: anchorOnSide(rb, edge.toPort.side, edge.toPort.t), side: edge.toPort.side } : borderAnchor(rb, ca);
+      const ea = edge.fromPort !== void 0 ? { pt: anchorOnSide(ra, edge.fromPort.side, edge.fromPort.t), side: edge.fromPort.side } : { pt: outputPortPos(from, cam, origin), side: "right" };
+      const eb = edge.toPort !== void 0 ? { pt: anchorOnSide(rb, edge.toPort.side, edge.toPort.t), side: edge.toPort.side } : { pt: inputPortPos(to, cam, origin), side: "left" };
       return { a: ea.pt, aSide: ea.side, b: eb.pt, bSide: eb.side };
     }
     function controlReach(a, b, normal) {
@@ -2534,26 +2532,6 @@ window.__ModuleLoader__.load({
       const dx = p.x - (a.x + abx * t);
       const dy = p.y - (a.y + aby * t);
       return Math.sqrt(dx * dx + dy * dy);
-    }
-    function hitEdgeHandle(edges, nodes, p, cam, origin) {
-      const byId = /* @__PURE__ */ new Map();
-      for (const node of nodes) byId.set(node.id, node);
-      let best = null;
-      let bestDist = PORT_HIT_R;
-      for (const edge of edges) {
-        const from = byId.get(edge.from);
-        const to = byId.get(edge.to);
-        if (from === void 0 || to === void 0) continue;
-        const anchors = edgeAnchors(edge, from, to, cam, origin);
-        for (const [end, at] of [["from", anchors.a], ["to", anchors.b]]) {
-          const d = Math.hypot(p.x - at.x, p.y - at.y);
-          if (d <= bestDist) {
-            bestDist = d;
-            best = { edgeId: edge.id, end };
-          }
-        }
-      }
-      return best;
     }
     function dist(a, b) {
       return Math.sqrt((a.x - b.x) ** 2 + (a.y - b.y) ** 2);
@@ -3746,9 +3724,8 @@ window.__ModuleLoader__.load({
     @media (prefers-reduced-motion: reduce) { .an-edge--flow { animation: none; } }
     .an-link-preview { stroke: var(--dsw-alias-brand-primary); stroke-width: 1.6; stroke-linecap: round; }
     .an-link-origin { fill: var(--dsw-alias-brand-primary); }
-    /* Wire attachment handles (S8-1): small dots at both ends, larger when the wire is selected or dragged. */
-    .an-edge-handle { fill: var(--dsw-alias-bg-layer-1); stroke: var(--dsw-alias-border-l2); stroke-width: 1.4; cursor: grab; }
-    .an-edge-handle--drag { fill: var(--dsw-alias-brand-primary); stroke: var(--dsw-alias-brand-primary); cursor: grabbing; }
+    /* Shown only while a wire is being re-attached (S8-1): the dragged end as a dot. */
+    .an-edge-handle--drag { fill: var(--dsw-alias-brand-primary); stroke: var(--dsw-alias-brand-primary); }
     `;
     function nodeIndex(nodes) {
       const map = /* @__PURE__ */ new Map();
@@ -3770,7 +3747,7 @@ window.__ModuleLoader__.load({
         const runClass = edgeRunClass(edge.from, edge.to, runNodes);
         const className = ["an-edge", selected ? "an-edge--selected" : "", runClass === "" ? "" : `an-edge--${runClass}`].filter(Boolean).join(" ");
         const isDragged = dragging !== null && dragging.edgeId === edge.id;
-        return /* @__PURE__ */ React33.createElement("g", { key: edge.id, "data-ai-node-edge": edge.id, "data-ai-node-edge-run": runClass === "" ? void 0 : runClass }, selected ? /* @__PURE__ */ React33.createElement("path", { className: "an-edge-halo", d }) : null, /* @__PURE__ */ React33.createElement("path", { className, d }), /* @__PURE__ */ React33.createElement("circle", { className: isDragged ? "an-edge-handle an-edge-handle--drag" : "an-edge-handle", cx: live.a.x, cy: live.a.y, r: selected || isDragged ? 5 : 3.5, "data-ai-node-edge-handle": `${edge.id}:from` }), /* @__PURE__ */ React33.createElement("circle", { className: isDragged ? "an-edge-handle an-edge-handle--drag" : "an-edge-handle", cx: live.b.x, cy: live.b.y, r: selected || isDragged ? 5 : 3.5, "data-ai-node-edge-handle": `${edge.id}:to` }));
+        return /* @__PURE__ */ React33.createElement("g", { key: edge.id, "data-ai-node-edge": edge.id, "data-ai-node-edge-run": runClass === "" ? void 0 : runClass }, selected ? /* @__PURE__ */ React33.createElement("path", { className: "an-edge-halo", d }) : null, /* @__PURE__ */ React33.createElement("path", { className, d }), isDragged ? /* @__PURE__ */ React33.createElement("circle", { className: "an-edge-handle--drag", cx: live.a.x, cy: live.a.y, r: 5, "data-ai-node-edge-handle": `${edge.id}:from` }) : null, isDragged ? /* @__PURE__ */ React33.createElement("circle", { className: "an-edge-handle--drag", cx: live.b.x, cy: live.b.y, r: 5, "data-ai-node-edge-handle": `${edge.id}:to` }) : null);
       })));
     }
     function LinkPreviewLayer({ graph, pan, zoom, link }) {
@@ -4208,14 +4185,21 @@ window.__ModuleLoader__.load({
           return;
         }
         if (graph !== null) {
-          const handle = hitEdgeHandle(graph.edges, nodes, p, cam, ORIGIN_ZERO);
-          if (handle !== null) {
-            event.preventDefault();
-            el.setPointerCapture(event.pointerId);
-            dragRef.current = { kind: "handle", pointerId: event.pointerId, press: p, edgeId: handle.edgeId, end: handle.end };
-            setHandleDrag({ edgeId: handle.edgeId, end: handle.end, pointer: p });
-            selection.selectEdge(handle.edgeId);
-            return;
+          const onWire = hitEdge(graph.edges, nodes, p, cam, ORIGIN_ZERO);
+          if (onWire !== null) {
+            const edge2 = graph.edges.find((item) => item.id === onWire);
+            const from = nodes.find((n) => n.id === edge2?.from);
+            const to = nodes.find((n) => n.id === edge2?.to);
+            if (edge2 !== void 0 && from !== void 0 && to !== void 0) {
+              const anchors = edgeAnchors(edge2, from, to, cam, ORIGIN_ZERO);
+              const end = Math.hypot(p.x - anchors.a.x, p.y - anchors.a.y) <= Math.hypot(p.x - anchors.b.x, p.y - anchors.b.y) ? "from" : "to";
+              event.preventDefault();
+              el.setPointerCapture(event.pointerId);
+              dragRef.current = { kind: "handle", pointerId: event.pointerId, press: p, edgeId: edge2.id, end };
+              setHandleDrag({ edgeId: edge2.id, end, pointer: null });
+              selection.selectEdge(edge2.id);
+              return;
+            }
           }
         }
         const outPort = portAt(nodes, p, cam, "out");
@@ -4329,13 +4313,13 @@ window.__ModuleLoader__.load({
           case "handle": {
             setHandleDrag(null);
             const edge = graph?.edges.find((item) => item.id === drag.edgeId);
-            if (edge === void 0) return;
-            const owner = drag.end === "from" ? edge.from : edge.to;
             const under = released && movedRef.current ? hitNode(nodes, p, cam, ORIGIN_ZERO) : null;
-            if (under === null || under !== owner) return;
-            const card = nodes.find((n) => n.id === owner);
+            if (edge === void 0 || under === null) return;
+            const owner = under === edge.from ? "from" : under === edge.to ? "to" : null;
+            if (owner === null) return;
+            const card = nodes.find((n) => n.id === under);
             const anchor = nearestSide(nodeRect(card, cam, ORIGIN_ZERO), p);
-            onSetEdgePorts?.(edge.id, drag.end === "from" ? { fromPort: anchor } : { toPort: anchor });
+            onSetEdgePorts?.(edge.id, owner === "from" ? { fromPort: anchor } : { toPort: anchor });
             return;
           }
           case "link": {
