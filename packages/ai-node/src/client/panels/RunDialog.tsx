@@ -1,8 +1,9 @@
 /**
- * RunDialog — the form before a run (docs/01 §4.4): one field per `input` node (title + the
- * node's own placeholder), prefilled with the node's default value, plus a side column listing
- * what the run will execute (2026-12-27: near-full-viewport so a long bug description fits).
- * "Start" hands the values to `onStart`. Reuses the self-written Modal (Esc cancels, focus trap).
+ * RunDialog — the form before a run (docs/01 §4.4): a compact strip on top listing what the run
+ * will execute (agent nodes, their task brief, `@ask` markers), then one field per `input` node
+ * (title + the node's own placeholder) filling the rest of a near-full-viewport dialog, prefilled
+ * with the node's default value. "Start" hands the values to `onStart`. Reuses the self-written
+ * Modal (Esc cancels, focus trap).
  */
 import * as React from 'react';
 
@@ -38,24 +39,7 @@ export function RunDialog({ graph, error, busy = false, onStart, onCancel, t }: 
   );
   const body = (
     <div className="an-run-form" data-ai-node-run-form="">
-      <div className="an-run-form-main">
-        {inputs.length === 0 ? <p className="an-field-hint">{t('run.dialog.noInputs')}</p> : null}
-        {inputs.map((node) => (
-          <label key={node.id} className="an-field">
-            <span className="an-field-label">{node.title.trim() || t('op.input')}</span>
-            <Textarea
-              ariaLabel={node.title.trim() || t('op.input')}
-              rows={Math.max(6, inputs.length === 1 ? 18 : 8)}
-              value={values[node.id] ?? ''}
-              placeholder={node.args.placeholder}
-              onChange={(value) => setValues((current) => ({ ...current, [node.id]: value }))}
-            />
-          </label>
-        ))}
-        {inputs.length > 0 ? <p className="an-field-hint" data-ai-node-run-form-note="">{t('run.dialog.valuesNote')}</p> : null}
-        {error === undefined ? null : <p className="an-run-error" role="alert" data-ai-node-run-error="">{error}</p>}
-      </div>
-      <aside className="an-run-form-side" aria-label={t('run.dialog.plan')} data-ai-node-run-plan="">
+      <aside className="an-run-form-plan" aria-label={t('run.dialog.plan')} data-ai-node-run-plan="">
         <div className="an-panel-title">{t('run.dialog.plan')}</div>
         <ol className="an-run-plan">
           {agents.map((node) => {
@@ -65,7 +49,7 @@ export function RunDialog({ graph, error, busy = false, onStart, onCancel, t }: 
                 <span className="an-run-plan-title">{node.title.trim() || t('op.agent')}</span>
                 {node.args.model.trim() !== '' ? <span className="an-run-plan-meta">{node.args.model}</span> : null}
                 {node.args.parallelSafe ? <span className="an-run-plan-meta">{t('run.dialog.parallel')}</span> : null}
-                <span className="an-run-plan-task">{taskBrief(node.args.task)}</span>
+                <span className="an-run-plan-task">{taskBrief(node.args.task, 120)}</span>
                 {asks.map((ask, index) => (
                   <span key={index} className="an-run-plan-ask" data-ai-node-run-plan-ask="">{t('run.dialog.askBadge', { ask })}</span>
                 ))}
@@ -74,6 +58,23 @@ export function RunDialog({ graph, error, busy = false, onStart, onCancel, t }: 
           })}
         </ol>
       </aside>
+      <div className="an-run-form-inputs">
+        {inputs.length === 0 ? <p className="an-field-hint">{t('run.dialog.noInputs')}</p> : null}
+        {inputs.map((node) => (
+          <label key={node.id} className="an-field an-run-input">
+            <span className="an-field-label">{node.title.trim() || t('op.input')}</span>
+            <Textarea
+              ariaLabel={node.title.trim() || t('op.input')}
+              rows={1}
+              value={values[node.id] ?? ''}
+              placeholder={node.args.placeholder}
+              onChange={(value) => setValues((current) => ({ ...current, [node.id]: value }))}
+            />
+          </label>
+        ))}
+        {inputs.length > 0 ? <p className="an-field-hint" data-ai-node-run-form-note="">{t('run.dialog.valuesNote')}</p> : null}
+        {error === undefined ? null : <p className="an-run-error" role="alert" data-ai-node-run-error="">{error}</p>}
+      </div>
     </div>
   );
   return (
@@ -95,17 +96,18 @@ export function RunDialog({ graph, error, busy = false, onStart, onCancel, t }: 
   );
 }
 
+/* Stacked (2026-12-27 user request): the plan is a compact strip on top; the inputs fill the rest. */
 const RUN_FORM_CSS = `
-.an-run-form { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(260px, 1fr); gap: 16px; min-width: 0; height: 100%; }
-.an-run-form-main { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
-.an-run-form-main textarea { min-height: 140px; }
-.an-run-form-side { min-width: 0; padding-left: 14px; border-left: 1px solid var(--dsw-alias-border-l1); overflow: auto; }
-.an-run-plan { margin: 6px 0 0; padding-left: 18px; display: flex; flex-direction: column; gap: 8px; }
-.an-run-plan-item { display: flex; flex-direction: column; gap: 2px; font: var(--dsw-font-xxs-12); line-height: 16px; }
+.an-run-form { display: flex; flex-direction: column; gap: 12px; min-width: 0; height: 100%; }
+.an-run-form-plan { flex: none; }
+.an-run-plan { margin: 6px 0 0; padding: 0; list-style: none; display: flex; flex-wrap: wrap; gap: 8px; }
+.an-run-plan-item { display: flex; flex-direction: column; gap: 2px; max-width: 320px; padding: 6px 8px; border: 1px solid var(--dsw-alias-border-l1); border-radius: var(--dsw-radius-xs); font: var(--dsw-font-xxs-12); line-height: 16px; }
 .an-run-plan-title { color: var(--dsw-alias-label-primary); font: var(--dsw-font-xxs-strong-12); }
 .an-run-plan-meta { color: var(--dsw-alias-label-secondary); font: var(--dsw-font-xxs-12); }
 .an-run-plan-task { color: var(--dsw-alias-label-secondary); white-space: pre-wrap; word-break: break-word; }
 .an-run-plan-ask { color: var(--dsw-alias-state-warn-primary); }
-.an-run-error { margin: 0; color: var(--dsw-alias-state-error-primary); font: var(--dsw-font-xxs-12); }
-@media (max-width: 900px) { .an-run-form { grid-template-columns: minmax(0, 1fr); } .an-run-form-side { border-left: 0; padding-left: 0; border-top: 1px solid var(--dsw-alias-border-l1); padding-top: 10px; } }
+.an-run-form-inputs { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; gap: 10px; }
+.an-run-input { flex: 1 1 0; min-height: 0; display: flex; flex-direction: column; }
+.an-run-input .an-textarea { flex: 1 1 auto; min-height: 120px; height: 100%; resize: none; }
+.an-run-error { flex: none; margin: 0; color: var(--dsw-alias-state-error-primary); font: var(--dsw-font-xxs-12); }
 `;
