@@ -203,9 +203,13 @@ describe('Runner (skeleton) + AiNodeService', () => {
     const ping = await h.service.ping({ text: 'hi' });
     assert.ok(ping.ok && ping.data.text === 'hi');
 
+    // A graph with a live run cannot be deleted (2026-12-27); once the run is terminal it can.
+    const busy = await h.service.graphDelete({ graphId: graph.id });
+    assert.ok(!busy.ok && busy.code === 'GRAPH_BUSY', `live run blocks deletion: ${JSON.stringify(busy)}`);
+    h.runs.patch(created.id, { status: 'done', endedAt: 1 }, { immediate: true });
     const deleted = await h.service.graphDelete({ graphId: graph.id });
     assert.ok(deleted.ok && deleted.data.ok === true);
-    assert.equal((await h.service.graphDelete({ graphId: graph.id })).ok && true, true);
+    assert.equal((await h.service.graphDelete({ graphId: graph.id })).ok && true, true, 'deleting again is a benign ok:false (already gone)');
   });
 
   test('watchRun yields the current run, then each change, and ends when the run settles', async () => {
