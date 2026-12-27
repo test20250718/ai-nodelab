@@ -3,6 +3,7 @@ import { describe, test } from 'node:test';
 
 import type { Graph, Result } from '../src/index.ts';
 import {
+  MAX_STEPS_LIMIT,
   SAFE_MAX_TOKENS,
   addNode,
   connect,
@@ -61,6 +62,9 @@ describe('validateGraph', () => {
     assert.equal(codes(withBudget({ maxTokens: 0 })).includes('BAD_BUDGET'), false, '0 (inherit) is allowed');
     assert.equal(codes(withBudget({ maxSteps: 0 })).includes('BAD_BUDGET'), true);
     assert.equal(codes(withBudget({ maxSteps: 2.5 })).includes('BAD_BUDGET'), true);
+    assert.equal(codes(withBudget({ maxSteps: MAX_STEPS_LIMIT })).includes('BAD_BUDGET'), false, `${MAX_STEPS_LIMIT} is the ceiling (2026-12-27)`);
+    assert.equal(codes(withBudget({ maxSteps: MAX_STEPS_LIMIT + 1 })).includes('BAD_BUDGET'), true, 'one over the ceiling is rejected');
+    assert.equal(codes(withBudget({ maxSteps: 4000 })).includes('BAD_BUDGET'), false, '4000 (user request) is fine');
     assert.equal(codes(withBudget({ timeoutMs: -1 })).includes('BAD_BUDGET'), true);
     assert.equal(codes(withBudget({ timeoutMs: 0 })).includes('BAD_BUDGET'), false, '0 = no timeout is allowed');
   });

@@ -111,6 +111,9 @@ window.__ModuleLoader__.load({
       "props.agent.presetHint": "\u5DE5\u5177\u96C6\u51B3\u5B9A\u5B50\u4EE3\u7406\u53EF\u7528\u7684\u5DE5\u5177\u4E0E\u63D0\u793A\u6BB5",
       "props.agent.budget": "\u9884\u7B97",
       "props.agent.maxSteps": "\u6B65\u6570\u4E0A\u9650",
+      "props.agent.maxStepsHint": "\u5DE5\u5177\u8C03\u7528\u6B21\u6570\u7684\u62A4\u680F\uFF08\u9ED8\u8BA4 400\uFF0C\u6700\u591A 10000\uFF09\u3002\u8D85\u8FC7\u540E\u8282\u70B9\u81EA\u52A8\u4E0A\u62A5\u800C\u4E0D\u662F\u5931\u8D25\u3002",
+      "props.agent.maxTokensHint": "\u5355\u6B21\u6A21\u578B\u8BF7\u6C42\u7684\u8F93\u51FA\u4E0A\u9650\uFF08\u6700\u591A 65536\uFF09\uFF0C\u4E0D\u662F\u8282\u70B9\u603B\u91CF\u3002",
+      "props.agent.budgetHint": "\u9884\u7B97\u662F\u62A4\u680F\uFF1A\u4EFB\u4F55\u4E00\u9879\u8017\u5C3D\uFF0C\u8282\u70B9\u90FD\u4F1A\u5E26\u7740\u5DF2\u5B8C\u6210\u7684\u4EA7\u51FA\u4E0A\u62A5\uFF0C\u800C\u4E0D\u662F\u76F4\u63A5\u5931\u8D25\u3002",
       "props.agent.maxTokens": "Token \u4E0A\u9650",
       "props.agent.timeoutMinutes": "\u8D85\u65F6\uFF08\u5206\u949F\uFF09",
       "props.agent.parallel": "\u5E76\u884C",
@@ -366,6 +369,9 @@ window.__ModuleLoader__.load({
       "props.agent.presetHint": "The toolset decides which tools and prompt sections the subagent gets",
       "props.agent.budget": "Budget",
       "props.agent.maxSteps": "Max steps",
+      "props.agent.maxStepsHint": "Guard on tool calls (default 400, at most 10000). When hit the node escalates instead of failing.",
+      "props.agent.maxTokensHint": "Per-request output cap (at most 65536), not a node total.",
+      "props.agent.budgetHint": "Budgets are guards: when any one runs out the node escalates with what it has produced instead of failing.",
       "props.agent.maxTokens": "Max tokens",
       "props.agent.timeoutMinutes": "Timeout (min)",
       "props.agent.parallel": "Parallel",
@@ -596,7 +602,8 @@ window.__ModuleLoader__.load({
     var err = (error) => ({ ok: false, error });
     
     // ../graph-model/src/catalog.ts
-    var DEFAULT_MAX_STEPS = 40;
+    var DEFAULT_MAX_STEPS = 400;
+    var MAX_STEPS_LIMIT = 1e4;
     var SAFE_MAX_TOKENS = 65536;
     var DEFAULT_MAX_TOKENS = SAFE_MAX_TOKENS;
     var DEFAULT_TIMEOUT_MS = 20 * 60 * 1e3;
@@ -952,8 +959,8 @@ window.__ModuleLoader__.load({
           if (!isBudgetMaxTokensAllowed(node.args.budget.maxTokens)) {
             issues.push({ code: "BAD_BUDGET", nodeId: node.id, message: `\u300C${node.title}\u300D\u7684\u5355\u6B21\u8F93\u51FA\u4E0A\u9650 ${node.args.budget.maxTokens} \u8D85\u8FC7\u5141\u8BB8\u7684\u6700\u5927\u503C ${SAFE_MAX_TOKENS}` });
           }
-          if (!Number.isInteger(node.args.budget.maxSteps) || node.args.budget.maxSteps < 1) {
-            issues.push({ code: "BAD_BUDGET", nodeId: node.id, message: `\u300C${node.title}\u300D\u7684\u6B65\u6570\u4E0A\u9650\u5FC5\u987B\u662F\u4E0D\u5C0F\u4E8E 1 \u7684\u6574\u6570` });
+          if (!Number.isInteger(node.args.budget.maxSteps) || node.args.budget.maxSteps < 1 || node.args.budget.maxSteps > MAX_STEPS_LIMIT) {
+            issues.push({ code: "BAD_BUDGET", nodeId: node.id, message: `\u300C${node.title}\u300D\u7684\u6B65\u6570\u4E0A\u9650\u5FC5\u987B\u662F 1 \u5230 ${MAX_STEPS_LIMIT} \u4E4B\u95F4\u7684\u6574\u6570` });
           }
           if (!Number.isInteger(node.args.budget.timeoutMs) || node.args.budget.timeoutMs < 0) {
             issues.push({ code: "BAD_BUDGET", nodeId: node.id, message: `\u300C${node.title}\u300D\u7684\u8D85\u65F6\u5FC5\u987B\u662F 0\uFF08\u4E0D\u9650\uFF09\u6216\u6B63\u6574\u6570\u6BEB\u79D2` });
@@ -1001,6 +1008,10 @@ window.__ModuleLoader__.load({
           const maxTokens = budget.maxTokens;
           if (typeof maxTokens === "number" && maxTokens > SAFE_MAX_TOKENS) {
             budget.maxTokens = SAFE_MAX_TOKENS;
+          }
+          const maxSteps = budget.maxSteps;
+          if (typeof maxSteps === "number" && maxSteps > MAX_STEPS_LIMIT) {
+            budget.maxSteps = MAX_STEPS_LIMIT;
           }
           merged.budget = budget;
           continue;
@@ -2865,7 +2876,7 @@ window.__ModuleLoader__.load({
           options: [{ id: "", label: t("props.agent.presetInherit") }, ...presets.options],
           onChange: (preset) => onArgs((current) => ({ ...current, preset }))
         }
-      )) : null, /* @__PURE__ */ React19.createElement("div", { className: "an-props-section" }, t("props.agent.budget")), /* @__PURE__ */ React19.createElement("div", { className: "an-row" }, /* @__PURE__ */ React19.createElement(Field, { label: t("props.agent.maxSteps") }, /* @__PURE__ */ React19.createElement(NumberInput, { ariaLabel: t("props.agent.maxSteps"), value: args.budget.maxSteps, onCommit: (maxSteps) => onArgs((current) => ({ ...current, budget: { ...current.budget, maxSteps } })) })), /* @__PURE__ */ React19.createElement(Field, { label: t("props.agent.maxTokens") }, /* @__PURE__ */ React19.createElement(NumberInput, { ariaLabel: t("props.agent.maxTokens"), value: args.budget.maxTokens, onCommit: (maxTokens) => onArgs((current) => ({ ...current, budget: { ...current.budget, maxTokens } })) })), /* @__PURE__ */ React19.createElement(Field, { label: t("props.agent.timeoutMinutes") }, /* @__PURE__ */ React19.createElement(NumberInput, { ariaLabel: t("props.agent.timeoutMinutes"), value: msToMinutes(args.budget.timeoutMs), onCommit: (minutes) => onArgs((current) => ({ ...current, budget: { ...current.budget, timeoutMs: minutesToMs(minutes) } })) }))), /* @__PURE__ */ React19.createElement(Field, { label: t("props.agent.parallel") }, /* @__PURE__ */ React19.createElement(Tooltip, { text: t("props.agent.parallelHint") }, /* @__PURE__ */ React19.createElement(Switch, { label: t("props.agent.parallelSafe"), checked: args.parallelSafe, onChange: (parallelSafe) => onArgs((current) => ({ ...current, parallelSafe })) }))), /* @__PURE__ */ React19.createElement("details", { className: "an-props-section an-props-supervisor", "data-ai-node-supervisor-config": node.id }, /* @__PURE__ */ React19.createElement("summary", null, t("props.supervisor.section"), args.supervisor.enabled ? " \u2022" : ""), /* @__PURE__ */ React19.createElement(Field, { label: t("props.supervisor.enable"), hint: t("props.supervisor.enableHint") }, /* @__PURE__ */ React19.createElement(Switch, { label: t("props.supervisor.enable"), checked: args.supervisor.enabled, onChange: (enabled) => onArgs((current) => ({ ...current, supervisor: { ...current.supervisor, enabled } })) })), args.supervisor.enabled ? /* @__PURE__ */ React19.createElement(React19.Fragment, null, /* @__PURE__ */ React19.createElement(Field, { label: t("props.supervisor.model"), hint: t("props.supervisor.modelHint") }, models.status === "ready" && models.options.length > 0 ? /* @__PURE__ */ React19.createElement(
+      )) : null, /* @__PURE__ */ React19.createElement("div", { className: "an-props-section" }, t("props.agent.budget")), /* @__PURE__ */ React19.createElement("p", { className: "an-field-hint", "data-ai-node-budget-note": "" }, t("props.agent.budgetHint")), /* @__PURE__ */ React19.createElement("div", { className: "an-row" }, /* @__PURE__ */ React19.createElement(Field, { label: t("props.agent.maxSteps"), hint: t("props.agent.maxStepsHint") }, /* @__PURE__ */ React19.createElement(NumberInput, { ariaLabel: t("props.agent.maxSteps"), value: args.budget.maxSteps, onCommit: (maxSteps) => onArgs((current) => ({ ...current, budget: { ...current.budget, maxSteps } })) })), /* @__PURE__ */ React19.createElement(Field, { label: t("props.agent.maxTokens"), hint: t("props.agent.maxTokensHint") }, /* @__PURE__ */ React19.createElement(NumberInput, { ariaLabel: t("props.agent.maxTokens"), value: args.budget.maxTokens, onCommit: (maxTokens) => onArgs((current) => ({ ...current, budget: { ...current.budget, maxTokens } })) })), /* @__PURE__ */ React19.createElement(Field, { label: t("props.agent.timeoutMinutes") }, /* @__PURE__ */ React19.createElement(NumberInput, { ariaLabel: t("props.agent.timeoutMinutes"), value: msToMinutes(args.budget.timeoutMs), onCommit: (minutes) => onArgs((current) => ({ ...current, budget: { ...current.budget, timeoutMs: minutesToMs(minutes) } })) }))), /* @__PURE__ */ React19.createElement(Field, { label: t("props.agent.parallel") }, /* @__PURE__ */ React19.createElement(Tooltip, { text: t("props.agent.parallelHint") }, /* @__PURE__ */ React19.createElement(Switch, { label: t("props.agent.parallelSafe"), checked: args.parallelSafe, onChange: (parallelSafe) => onArgs((current) => ({ ...current, parallelSafe })) }))), /* @__PURE__ */ React19.createElement("details", { className: "an-props-section an-props-supervisor", "data-ai-node-supervisor-config": node.id }, /* @__PURE__ */ React19.createElement("summary", null, t("props.supervisor.section"), args.supervisor.enabled ? " \u2022" : ""), /* @__PURE__ */ React19.createElement(Field, { label: t("props.supervisor.enable"), hint: t("props.supervisor.enableHint") }, /* @__PURE__ */ React19.createElement(Switch, { label: t("props.supervisor.enable"), checked: args.supervisor.enabled, onChange: (enabled) => onArgs((current) => ({ ...current, supervisor: { ...current.supervisor, enabled } })) })), args.supervisor.enabled ? /* @__PURE__ */ React19.createElement(React19.Fragment, null, /* @__PURE__ */ React19.createElement(Field, { label: t("props.supervisor.model"), hint: t("props.supervisor.modelHint") }, models.status === "ready" && models.options.length > 0 ? /* @__PURE__ */ React19.createElement(
         Select,
         {
           ariaLabel: t("props.supervisor.model"),

@@ -7,7 +7,7 @@ import type { EscalationChain, EscalationLayer, Graph, GraphNode, NodeArgs, Node
 import { DEFAULT_CHAIN, GRAPH_SCHEMA, GraphError, validateChain } from './types.ts';
 import { NODE_CATALOG, defaultAgentArgs, isNodeOp } from './catalog.ts';
 import { createGraph, normalizeIds } from './graph.ts';
-import { SAFE_MAX_TOKENS } from './catalog.ts';
+import { MAX_STEPS_LIMIT, SAFE_MAX_TOKENS } from './catalog.ts';
 
 /**
  * Migrations keyed by the schema they upgrade FROM. Register future versions here:
@@ -36,6 +36,11 @@ function mergeDefaultArgs(op: NodeOp, raw: unknown): NodeArgs {
       const maxTokens = (budget as { maxTokens?: unknown }).maxTokens;
       if (typeof maxTokens === 'number' && maxTokens > SAFE_MAX_TOKENS) {
         (budget as { maxTokens: number }).maxTokens = SAFE_MAX_TOKENS;
+      }
+      // Same courtesy for a step budget above the hard cap (a typo'd zero): clamp on load.
+      const maxSteps = (budget as { maxSteps?: unknown }).maxSteps;
+      if (typeof maxSteps === 'number' && maxSteps > MAX_STEPS_LIMIT) {
+        (budget as { maxSteps: number }).maxSteps = MAX_STEPS_LIMIT;
       }
       merged.budget = budget;
       continue;

@@ -26,7 +26,15 @@ export interface OpSpec {
   readonly summarize: (node: GraphNode, upstreamCount?: number) => SummaryRow[];
 }
 
-const DEFAULT_MAX_STEPS = 40;
+/**
+ * Default step budget of an agent node (2026-12-27, user request: 40 was too small for real
+ * multi-step work). Unlike `maxTokens` there is no provider cap on steps — the budget is purely a
+ * runaway guard, so it is set where an honest long task fits (hundreds of tool calls) while a
+ * stuck loop still gets cut off before it costs a fortune. The repeat-call and timeout guards
+ * catch most loops earlier anyway. Hard cap `MAX_STEPS_LIMIT` keeps a stray zero from disabling it.
+ */
+export const DEFAULT_MAX_STEPS = 400;
+export const MAX_STEPS_LIMIT = 10_000;
 /**
  * Per-request output budget of an agent node. A provider rejects `max_tokens` above its own cap
  * with a 400 before the model runs (glm routes: 131072 — seen 2026-12-25 with 200000, F67), and

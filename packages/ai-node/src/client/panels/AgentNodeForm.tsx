@@ -87,11 +87,12 @@ export function AgentNodeForm({ node, graph, onArgs, models, presets, t }: Agent
         </Field>
       ) : null}
       <div className="an-props-section">{t('props.agent.budget')}</div>
+      <p className="an-field-hint" data-ai-node-budget-note="">{t('props.agent.budgetHint')}</p>
       <div className="an-row">
-        <Field label={t('props.agent.maxSteps')}>
+        <Field label={t('props.agent.maxSteps')} hint={t('props.agent.maxStepsHint')}>
           <NumberInput ariaLabel={t('props.agent.maxSteps')} value={args.budget.maxSteps} onCommit={(maxSteps) => onArgs((current) => ({ ...current, budget: { ...current.budget, maxSteps } }))} />
         </Field>
-        <Field label={t('props.agent.maxTokens')}>
+        <Field label={t('props.agent.maxTokens')} hint={t('props.agent.maxTokensHint')}>
           <NumberInput ariaLabel={t('props.agent.maxTokens')} value={args.budget.maxTokens} onCommit={(maxTokens) => onArgs((current) => ({ ...current, budget: { ...current.budget, maxTokens } }))} />
         </Field>
         <Field label={t('props.agent.timeoutMinutes')}>
