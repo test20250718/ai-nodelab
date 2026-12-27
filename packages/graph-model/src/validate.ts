@@ -5,7 +5,7 @@
  */
 import type { Graph, NodeId } from './types.ts';
 import { downstreamOf, upstreamNodes, upstreamOf } from './graph.ts';
-import { collectRefs, topoOrder } from './compile.ts';
+import { collectRefs, parseAsks, topoOrder } from './compile.ts';
 import { isBudgetMaxTokensAllowed, MAX_STEPS_LIMIT, SAFE_MAX_TOKENS } from './catalog.ts';
 
 export type IssueCode =
@@ -16,7 +16,8 @@ export type IssueCode =
   | 'EMPTY_TASK'
   | 'EMPTY_ROLE'
   | 'UNREACHABLE_OUTPUT'
-  | 'BAD_BUDGET';
+  | 'BAD_BUDGET'
+  | 'BAD_ASK';
 
 export interface GraphIssue {
   code: IssueCode;
@@ -65,6 +66,9 @@ export function validateGraph(graph: Graph): GraphIssue[] {
         issues.push({ code: 'EMPTY_TASK', nodeId: node.id, message: `「${node.title}」没有设置任务` });
       }
       checkRefs(node.id, node.title, node.args.task, upstream, issues);
+      // `@ask` must carry a question (2026-12-27): an empty marker would be a silent no-op in the prompt.
+      const emptyAsk = parseAsks(node.args.task).some((ask) => ask === '');
+      if (emptyAsk) issues.push({ code: 'BAD_ASK', nodeId: node.id, message: `「${node.title}」的 @ask 后面要写上要问人的问题，例如 @ask 是否需要补一个测试用例？` });
       // A provider rejects `max_tokens` over its cap before the model runs (F67); stop at the door.
       if (!isBudgetMaxTokensAllowed(node.args.budget.maxTokens)) {
         issues.push({ code: 'BAD_BUDGET', nodeId: node.id, message: `「${node.title}」的单次输出上限 ${node.args.budget.maxTokens} 超过允许的最大值 ${SAFE_MAX_TOKENS}` });

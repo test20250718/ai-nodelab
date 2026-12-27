@@ -22,6 +22,7 @@ import type { GraphStore } from './graph-store.ts';
 import type { RunStore } from './run-store.ts';
 import { SpawnError, type ChildHandle, type ChildObservers, type ChildOutcome, type Spawner } from './spawn.ts';
 import { childName, continuationPrompt, nodePrompt, overriddenPrompt, type PriorAttempt } from './prompts.ts';
+import { parseAsks } from '../../../graph-model/src/index.ts';
 import { buildPacket } from './escalation.ts';
 import { SUPERVISOR_MAX_STEPS, SUPERVISOR_MAX_TOKENS, supervisorDecide } from './supervisor.ts';
 import { runWithCap } from './parallel.ts';
@@ -57,6 +58,7 @@ export const NODE_ERROR = {
   budget: 'STEP_BUDGET',
   escalate: 'ESCALATE',
   noSubmit: 'NO_SUBMIT',
+  bypassedAsk: 'HUMAN_BYPASSED',
   stopped: 'STOPPED',
   paused: 'PAUSED',
 } as const;
@@ -749,12 +751,32 @@ export class Runner {
     }
     if (structured !== undefined && structured.outcome === 'done') {
       const text = structured.text !== '' ? structured.text : outcome.text;
-      this.mark(runId, nodeId, { status: 'done', output: text, endedAt }, true);
+      this.mark(runId, nodeId, { status: 'done', output: text, endedAt, ...(this.bypassedAsks(runId, nodeId) ? { warning: NODE_ERROR.bypassedAsk } : {}) }, true);
       return null;
     }
     // Finished without a structured submission: keep the assistant text and flag it.
     this.mark(runId, nodeId, { status: 'done', output: outcome.text ?? '', warning: NODE_ERROR.noSubmit, endedAt }, true);
     return null;
+  }
+
+  /**
+   * `@ask` audit (2026-12-27): the task named things the human must decide, and the node finished
+   * without ever asking one of them. Reported as a warning, not a failure — the work may still be
+   * fine — so the result panel shows 「该问没问」 and the user can judge.
+   */
+  private bypassedAsks(runId: string, nodeId: NodeId): boolean {
+    const run = this.runs.get(runId);
+    const node = run?.graphSnapshot.nodes.find((n) => n.id === nodeId);
+    if (run === undefined || node === undefined || node.op !== 'agent') return false;
+    const asks = parseAsks(node.args.task);
+    if (asks.length === 0) return false;
+    const asked = new Set<string>();
+    for (const escalation of run.nodes[nodeId]?.escalations ?? []) {
+      const q = (escalation.packet?.question ?? '').trim();
+      if (q !== '') asked.add(q);
+    }
+    // An ask counts as honoured when some escalation's question carries its text (the child may add context).
+    return asks.some((ask) => ask !== '' && ![...asked].some((q) => q.includes(ask) || ask.includes(q)));
   }
 
   private finish(runId: string, status: 'failed', error: string): void {

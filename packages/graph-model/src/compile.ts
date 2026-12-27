@@ -109,12 +109,32 @@ export const OUTPUT_REQUIREMENT = [
   '# 产出要求',
   '完成后通过结构化产出提交结果：outcome 为 done 并在 text 写入你的产出。',
   '若确实无法完成（缺信息、缺权限、反复失败、超出能力范围），outcome 为 escalate 并如实填写 reason / attempted / partial，不要编造结果。',
-  '若任务要求先与人确认（需求确认、方案选择、需要对方拍板），outcome 为 escalate，在 question 里写清要请对方确认的内容与可选项，然后结束本轮；对方的答复会作为新消息发给你，届时再继续。',
+  '若任务要求先与人确认（需求确认、方案选择、需要对方拍板，或任务里有 @ask 标记的事项），outcome 为 escalate，在 question 里写清要请对方确认的内容与可选项，然后结束本轮；对方的答复会作为新消息发给你，届时再继续。',
   '不要用 ask_user_question、send_message 或 wait_agent 去等人：子会话里人工交互不可用，等待不会得到回应。',
 ].join('\n');
 
 /** Added to the prompt of a `parallelSafe` node (docs/01 D7): it shares the workspace with running siblings. */
 export const PARALLEL_SAFE_REQUIREMENT = '你与同一波次的其它节点并行运行，共享同一个工作目录：只读取文件，不要创建、修改或删除任何文件。';
+
+/**
+ * `@ask <question>` in a task (2026-12-27 user request): an explicit, nameable "ask the human"
+ * directive the author can put in a node's task — the counterpart of `{{nX}}` for control instead
+ * of data. One per line; runs to the end of the line; Chinese or ASCII colon optional.
+ */
+const ASK_RE = /@ask[ \t]*[：:]?[ \t]*([^\n]*)/g;
+
+/** Every `@ask` question in a task text, trimmed, in order; empty ones are kept as '' so validation can flag them. */
+export function parseAsks(task: string): string[] {
+  return [...task.matchAll(ASK_RE)].map((match) => (match[1] ?? '').trim());
+}
+
+/** The prompt block that turns the task's `@ask` lines into an explicit checklist the child must satisfy. */
+export function asksRequirement(asks: readonly string[]): string {
+  if (asks.length === 0) return '';
+  const lines = ['# 必须先问人的事项', '任务里用 @ask 标出了下面这些必须由人拍板的事项。到达对应步骤时，**不要自行决定**：以 outcome 为 escalate 提交，question 原样写该项（可补上必要的上下文与可选项），然后结束本轮；人的答复会作为新消息发给你，届时再继续。'];
+  asks.forEach((ask, index) => lines.push(`${index + 1}. ${ask}`));
+  return lines.join('\n');
+}
 
 /** Build the system/user prompt for an `agent` node exactly in the docs/02 §4 layout. */
 export function buildPrompt(node: GraphNodeOf<'agent'>, ctx: PromptContext): Prompt {
@@ -130,6 +150,8 @@ export function buildPrompt(node: GraphNodeOf<'agent'>, ctx: PromptContext): Pro
     sections.push(block.join('\n'));
   }
   sections.push(OUTPUT_REQUIREMENT);
+  const asks = asksRequirement(parseAsks(task));
+  if (asks !== '') sections.push(asks);
   if (node.args.parallelSafe) sections.push(PARALLEL_SAFE_REQUIREMENT);
   if (ctx.chainHint && ctx.chainHint.trim()) sections.push(ctx.chainHint.trim());
   return { system: node.args.role.trim() || DEFAULT_ROLE, user: sections.join('\n\n') };

@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
 
-import { addNode, connect, createGraph, FORMAT_EXAMPLE, formatGuide, layoutGraph, needsLayout, NODE_OPS, parse, updateNode, validateGraph } from '../src/index.ts';
-import type { Graph, Result } from '../src/index.ts';
+import { addNode, buildPrompt, connect, createGraph, FORMAT_EXAMPLE, formatGuide, layoutGraph, needsLayout, NODE_OPS, parse, parseAsks, updateNode, validateGraph } from '../src/index.ts';
+import type { Graph, GraphNodeOf, Result } from '../src/index.ts';
 
 function ok<T>(r: Result<T>): T {
   if (r.ok) return r.value;
@@ -83,5 +83,36 @@ describe('layoutGraph (S6-4 simple layered layout)', () => {
     assert.equal(needsLayout([{ pos: [0, 0] }, { pos: [0, 0] }]), true);
     assert.equal(needsLayout([{ pos: [10, 10] }, { pos: [10, 10] }]), true, 'a duplicate position counts as stacked');
     assert.equal(needsLayout([]), false);
+  });
+});
+
+describe('@ask directive (2026-12-27)', () => {
+  test('parseAsks finds @ask lines, tolerates colons and spacing, keeps empty ones for validation', () => {
+    assert.deepEqual(parseAsks('做测试\n@ask 是否需要补一个测试用例？\n继续'), ['是否需要补一个测试用例？']);
+    assert.deepEqual(parseAsks('@ask：要重构吗\n@ask  用哪个库'), ['要重构吗', '用哪个库']);
+    assert.deepEqual(parseAsks('@ask\n@ask   \n正常任务'), ['', '']);
+    assert.deepEqual(parseAsks('没有标记的任务'), []);
+  });
+
+  test('buildPrompt appends an explicit checklist for @ask items; no block when there are none', () => {
+    const base = createGraph('g', 1);
+    const agent = ok(addNode(base, 'agent', [0, 0], 1));
+    const g = updateNode(agent.graph, agent.node.id, { args: { ...agent.node.args, role: 'r', task: '先写实现\n@ask 是否需要补一个测试用例？\n然后收尾' } }, 1);
+    const prompt = buildPrompt(g.nodes[0] as GraphNodeOf<'agent'>, { upstream: [] });
+    assert.match(prompt.user, /先写实现\n@ask 是否需要补一个测试用例？\n然后收尾/, 'the task text itself is untouched');
+    assert.match(prompt.user, /# 必须先问人的事项\n[^\n]*\n1\. 是否需要补一个测试用例？/, 'a numbered checklist follows the output requirement');
+    assert.ok(prompt.user.indexOf('# 必须先问人的事项') > prompt.user.indexOf('# 产出要求'));
+    const plain = buildPrompt((ok(addNode(base, 'agent', [0, 0], 1)).graph).nodes[0] as GraphNodeOf<'agent'>, { upstream: [] });
+    assert.ok(!plain.user.includes('必须先问人的事项'));
+    assert.match(plain.user, /@ask/, 'the general requirement still mentions the directive');
+  });
+
+  test('an @ask without a question is a BAD_ASK issue (run disabled until fixed)', () => {
+    const base = createGraph('g', 1);
+    const agent = ok(addNode(base, 'agent', [0, 0], 1));
+    const good = updateNode(agent.graph, agent.node.id, { args: { ...agent.node.args, role: 'r', task: '@ask 要不要' } }, 1);
+    assert.ok(!validateGraph(good).some((i) => i.code === 'BAD_ASK'), 'a question after @ask is fine (other issues like ORPHAN_AGENT are not this test\'s concern)');
+    const bad = updateNode(good, agent.node.id, { args: { ...agent.node.args, task: '@ask  \n干活' } }, 1);
+    assert.ok(validateGraph(bad).some((i) => i.code === 'BAD_ASK'));
   });
 });

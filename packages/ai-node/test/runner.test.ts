@@ -829,6 +829,52 @@ describe('Runner (serial subagent loop)', () => {
     assert.equal(reopened.get(started.run.id)?.nodes.n3?.status, 'done');
   });
 
+  test('@ask audit: a node whose task has @ask gets HUMAN_BYPASSED only if it finished without asking; asking clears it', async () => {
+    const done = (text: string): ChildOutcome => ({ stopReason: 'completed', structured: { outcome: 'done', text, reason: '', attempted: '', partial: '', question: '' } });
+    // (1) Never asked → warned.
+    const a = fakeSpawner();
+    a.auto = (spec) => done(`o:${spec.nodeId}`);
+    const ha = harness(a, { supervise: false });
+    const base = seedLikeGraph();
+    const n2 = base.nodes.find((n) => n.id === 'n2')!;
+    assert.ok(n2.op === 'agent');
+    const ga = await ha.graphs.save(updateNode(base, 'n2', { args: { ...n2.args, task: `${n2.args.task}\n@ask 是否需要补一个测试用例？` } }));
+    const sa = await ha.runner.start('s', ga.id, { n1: 'x' });
+    assert.ok(sa.ok);
+    await settle();
+    assert.equal(ha.runs.get(sa.run.id)?.nodes.n2?.status, 'done');
+    assert.equal(ha.runs.get(sa.run.id)?.nodes.n2?.warning, 'HUMAN_BYPASSED');
+    assert.match(a.calls[0]!.spec.user, /# 必须先问人的事项\n[^\n]*\n1\. 是否需要补一个测试用例？/, 'the child was given the checklist');
+    // (2) Asked (escalate + question), answered, then done → no warning.
+    const b = fakeSpawner();
+    let asked = false;
+    b.auto = (spec) => {
+      if (spec.nodeId === 'n2' && !asked) {
+        asked = true;
+        return { stopReason: 'completed', structured: { outcome: 'escalate', text: '', reason: '需要确认', attempted: '', partial: '', question: '是否需要补一个测试用例？（我倾向要）' } };
+      }
+      return done(`o:${spec.nodeId}`);
+    };
+    const hb = harness(b, { supervise: false });
+    const gb = await hb.graphs.save(updateNode(base, 'n2', { args: { ...n2.args, task: `${n2.args.task}\n@ask 是否需要补一个测试用例？` } }));
+    const sb = await hb.runner.start('s', gb.id, { n1: 'x' });
+    assert.ok(sb.ok);
+    await settle();
+    assert.equal(hb.runs.get(sb.run.id)?.nodes.n2?.status, 'waiting_human');
+    assert.ok((await hb.runner.answer(sb.run.id, 'n2', '要')).ok);
+    await settle();
+    assert.equal(hb.runs.get(sb.run.id)?.nodes.n2?.status, 'done');
+    assert.equal(hb.runs.get(sb.run.id)?.nodes.n2?.warning, undefined, 'asked and answered → no bypass warning');
+    // (3) A task without @ask never gets the warning even though it asked nothing.
+    const c = fakeSpawner();
+    c.auto = (spec) => done(`o:${spec.nodeId}`);
+    const hc = harness(c);
+    const sc = await hc.runner.start('s', (await hc.graphs.save(seedLikeGraph())).id, { n1: 'x' });
+    assert.ok(sc.ok);
+    await settle();
+    assert.equal(hc.runs.get(sc.run.id)?.nodes.n2?.warning, undefined);
+  });
+
   test('S6-3 transient failure: a 5xx/429 error re-runs the node once with a system note; a second failure is final; non-transient errors never retry', async () => {
     const done = (text: string): ChildOutcome => ({ stopReason: 'completed', structured: { outcome: 'done', text, reason: '', attempted: '', partial: '', question: '' } });
     // (1) 503 then success

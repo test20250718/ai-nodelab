@@ -31,7 +31,7 @@ export interface NodePanelProps {
 }
 
 /** Issue codes that have a locale line (graph-model's own messages are Chinese data). */
-const ISSUE_CODES: readonly string[] = ['ORPHAN_AGENT', 'BAD_REF', 'EMPTY_TASK', 'EMPTY_ROLE', 'UNREACHABLE_OUTPUT', 'BAD_BUDGET'];
+const ISSUE_CODES: readonly string[] = ['ORPHAN_AGENT', 'BAD_REF', 'EMPTY_TASK', 'EMPTY_ROLE', 'UNREACHABLE_OUTPUT', 'BAD_BUDGET', 'BAD_ASK'];
 
 export function NodePanel({ graph, node, models, presets, onPatchNode, onPatchArgs, titleInputRef, t }: NodePanelProps): React.ReactElement {
   const issues = nodeIssues(graph, node.id);

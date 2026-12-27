@@ -36,6 +36,7 @@ export function describeNodeError(error: string, t: Translate): string {
 export function describeWarning(warning: string | undefined, t: Translate): string {
   if (warning === undefined) return '';
   if (warning === 'NO_SUBMIT') return t('run.warning.noSubmit');
+  if (warning === 'HUMAN_BYPASSED') return t('run.warning.bypassedAsk');
   if (warning.startsWith('MISSING_REF:')) return t('run.warning.missingRef', { refs: warning.slice('MISSING_REF:'.length).split(',').join(', ') });
   return warning;
 }

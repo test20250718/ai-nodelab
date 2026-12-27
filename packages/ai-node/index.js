@@ -333,10 +333,20 @@ var OUTPUT_REQUIREMENT = [
   "# \u4EA7\u51FA\u8981\u6C42",
   "\u5B8C\u6210\u540E\u901A\u8FC7\u7ED3\u6784\u5316\u4EA7\u51FA\u63D0\u4EA4\u7ED3\u679C\uFF1Aoutcome \u4E3A done \u5E76\u5728 text \u5199\u5165\u4F60\u7684\u4EA7\u51FA\u3002",
   "\u82E5\u786E\u5B9E\u65E0\u6CD5\u5B8C\u6210\uFF08\u7F3A\u4FE1\u606F\u3001\u7F3A\u6743\u9650\u3001\u53CD\u590D\u5931\u8D25\u3001\u8D85\u51FA\u80FD\u529B\u8303\u56F4\uFF09\uFF0Coutcome \u4E3A escalate \u5E76\u5982\u5B9E\u586B\u5199 reason / attempted / partial\uFF0C\u4E0D\u8981\u7F16\u9020\u7ED3\u679C\u3002",
-  "\u82E5\u4EFB\u52A1\u8981\u6C42\u5148\u4E0E\u4EBA\u786E\u8BA4\uFF08\u9700\u6C42\u786E\u8BA4\u3001\u65B9\u6848\u9009\u62E9\u3001\u9700\u8981\u5BF9\u65B9\u62CD\u677F\uFF09\uFF0Coutcome \u4E3A escalate\uFF0C\u5728 question \u91CC\u5199\u6E05\u8981\u8BF7\u5BF9\u65B9\u786E\u8BA4\u7684\u5185\u5BB9\u4E0E\u53EF\u9009\u9879\uFF0C\u7136\u540E\u7ED3\u675F\u672C\u8F6E\uFF1B\u5BF9\u65B9\u7684\u7B54\u590D\u4F1A\u4F5C\u4E3A\u65B0\u6D88\u606F\u53D1\u7ED9\u4F60\uFF0C\u5C4A\u65F6\u518D\u7EE7\u7EED\u3002",
+  "\u82E5\u4EFB\u52A1\u8981\u6C42\u5148\u4E0E\u4EBA\u786E\u8BA4\uFF08\u9700\u6C42\u786E\u8BA4\u3001\u65B9\u6848\u9009\u62E9\u3001\u9700\u8981\u5BF9\u65B9\u62CD\u677F\uFF0C\u6216\u4EFB\u52A1\u91CC\u6709 @ask \u6807\u8BB0\u7684\u4E8B\u9879\uFF09\uFF0Coutcome \u4E3A escalate\uFF0C\u5728 question \u91CC\u5199\u6E05\u8981\u8BF7\u5BF9\u65B9\u786E\u8BA4\u7684\u5185\u5BB9\u4E0E\u53EF\u9009\u9879\uFF0C\u7136\u540E\u7ED3\u675F\u672C\u8F6E\uFF1B\u5BF9\u65B9\u7684\u7B54\u590D\u4F1A\u4F5C\u4E3A\u65B0\u6D88\u606F\u53D1\u7ED9\u4F60\uFF0C\u5C4A\u65F6\u518D\u7EE7\u7EED\u3002",
   "\u4E0D\u8981\u7528 ask_user_question\u3001send_message \u6216 wait_agent \u53BB\u7B49\u4EBA\uFF1A\u5B50\u4F1A\u8BDD\u91CC\u4EBA\u5DE5\u4EA4\u4E92\u4E0D\u53EF\u7528\uFF0C\u7B49\u5F85\u4E0D\u4F1A\u5F97\u5230\u56DE\u5E94\u3002"
 ].join("\n");
 var PARALLEL_SAFE_REQUIREMENT = "\u4F60\u4E0E\u540C\u4E00\u6CE2\u6B21\u7684\u5176\u5B83\u8282\u70B9\u5E76\u884C\u8FD0\u884C\uFF0C\u5171\u4EAB\u540C\u4E00\u4E2A\u5DE5\u4F5C\u76EE\u5F55\uFF1A\u53EA\u8BFB\u53D6\u6587\u4EF6\uFF0C\u4E0D\u8981\u521B\u5EFA\u3001\u4FEE\u6539\u6216\u5220\u9664\u4EFB\u4F55\u6587\u4EF6\u3002";
+var ASK_RE = /@ask[ \t]*[：:]?[ \t]*([^\n]*)/g;
+function parseAsks(task) {
+  return [...task.matchAll(ASK_RE)].map((match) => (match[1] ?? "").trim());
+}
+function asksRequirement(asks) {
+  if (asks.length === 0) return "";
+  const lines = ["# \u5FC5\u987B\u5148\u95EE\u4EBA\u7684\u4E8B\u9879", "\u4EFB\u52A1\u91CC\u7528 @ask \u6807\u51FA\u4E86\u4E0B\u9762\u8FD9\u4E9B\u5FC5\u987B\u7531\u4EBA\u62CD\u677F\u7684\u4E8B\u9879\u3002\u5230\u8FBE\u5BF9\u5E94\u6B65\u9AA4\u65F6\uFF0C**\u4E0D\u8981\u81EA\u884C\u51B3\u5B9A**\uFF1A\u4EE5 outcome \u4E3A escalate \u63D0\u4EA4\uFF0Cquestion \u539F\u6837\u5199\u8BE5\u9879\uFF08\u53EF\u8865\u4E0A\u5FC5\u8981\u7684\u4E0A\u4E0B\u6587\u4E0E\u53EF\u9009\u9879\uFF09\uFF0C\u7136\u540E\u7ED3\u675F\u672C\u8F6E\uFF1B\u4EBA\u7684\u7B54\u590D\u4F1A\u4F5C\u4E3A\u65B0\u6D88\u606F\u53D1\u7ED9\u4F60\uFF0C\u5C4A\u65F6\u518D\u7EE7\u7EED\u3002"];
+  asks.forEach((ask, index) => lines.push(`${index + 1}. ${ask}`));
+  return lines.join("\n");
+}
 function buildPrompt(node, ctx) {
   const outputs = {};
   for (const item of ctx.upstream) outputs[item.nodeId] = item.output;
@@ -351,6 +361,8 @@ ${task}`];
     sections.push(block.join("\n"));
   }
   sections.push(OUTPUT_REQUIREMENT);
+  const asks = asksRequirement(parseAsks(task));
+  if (asks !== "") sections.push(asks);
   if (node.args.parallelSafe) sections.push(PARALLEL_SAFE_REQUIREMENT);
   if (ctx.chainHint && ctx.chainHint.trim()) sections.push(ctx.chainHint.trim());
   return { system: node.args.role.trim() || DEFAULT_ROLE, user: sections.join("\n\n") };
@@ -477,6 +489,8 @@ function validateGraph(graph) {
         issues.push({ code: "EMPTY_TASK", nodeId: node.id, message: `\u300C${node.title}\u300D\u6CA1\u6709\u8BBE\u7F6E\u4EFB\u52A1` });
       }
       checkRefs(node.id, node.title, node.args.task, upstream, issues);
+      const emptyAsk = parseAsks(node.args.task).some((ask) => ask === "");
+      if (emptyAsk) issues.push({ code: "BAD_ASK", nodeId: node.id, message: `\u300C${node.title}\u300D\u7684 @ask \u540E\u9762\u8981\u5199\u4E0A\u8981\u95EE\u4EBA\u7684\u95EE\u9898\uFF0C\u4F8B\u5982 @ask \u662F\u5426\u9700\u8981\u8865\u4E00\u4E2A\u6D4B\u8BD5\u7528\u4F8B\uFF1F` });
       if (!isBudgetMaxTokensAllowed(node.args.budget.maxTokens)) {
         issues.push({ code: "BAD_BUDGET", nodeId: node.id, message: `\u300C${node.title}\u300D\u7684\u5355\u6B21\u8F93\u51FA\u4E0A\u9650 ${node.args.budget.maxTokens} \u8D85\u8FC7\u5141\u8BB8\u7684\u6700\u5927\u503C ${SAFE_MAX_TOKENS}` });
       }
@@ -624,7 +638,7 @@ var FIELD_DOCS = {
   ],
   agent: [
     { name: "role", type: "string", doc: "\u7CFB\u7EDF\u63D0\u793A\u524D\u5BFC\uFF08\u4EBA\u8BBE\uFF09", required: true },
-    { name: "task", type: "string", doc: "\u4EFB\u52A1\u63D0\u793A\u8BCD\u6A21\u677F\uFF1B\u7528 {{nX}} \u5F15\u7528\u4E0A\u6E38\u8282\u70B9\u7684\u4EA7\u51FA\uFF0C\u53EA\u80FD\u5F15\u7528\u76F4\u63A5\u4E0A\u6E38", required: true },
+    { name: "task", type: "string", doc: "\u4EFB\u52A1\u63D0\u793A\u8BCD\u6A21\u677F\uFF1B\u7528 {{nX}} \u5F15\u7528\u4E0A\u6E38\u8282\u70B9\u7684\u4EA7\u51FA\uFF08\u53EA\u80FD\u5F15\u7528\u76F4\u63A5\u4E0A\u6E38\uFF09\u3002\u8981\u8BA9\u4EBA\u62CD\u677F\u7684\u4E8B\u9879\u5199\u6210\u5355\u72EC\u4E00\u884C `@ask \u95EE\u9898`\uFF0CAI \u5230\u90A3\u4E00\u6B65\u4F1A\u4E0A\u62A5\u95EE\u4EBA\uFF0C\u800C\u4E0D\u662F\u81EA\u884C\u51B3\u5B9A", required: true },
     { name: "model", type: "string", doc: '\u6A21\u578B id\uFF1B"" = \u7EE7\u627F\u7F16\u6392\u4F1A\u8BDD\u7684\u6A21\u578B' },
     { name: "preset", type: "string", doc: '\u5DE5\u5177\u96C6\uFF08agent preset\uFF09id\uFF1B"" = \u7EE7\u627F' },
     { name: "parallelSafe", type: "boolean", doc: "true \u65F6\u53EF\u4E0E\u540C\u5C42\u5176\u5B83 parallelSafe \u8282\u70B9\u5E76\u884C\u8FD0\u884C\uFF08\u53EA\u8BFB\u4EFB\u52A1\u624D\u8BBE true\uFF09" },
@@ -1684,6 +1698,7 @@ var NODE_ERROR = {
   budget: "STEP_BUDGET",
   escalate: "ESCALATE",
   noSubmit: "NO_SUBMIT",
+  bypassedAsk: "HUMAN_BYPASSED",
   stopped: "STOPPED",
   paused: "PAUSED"
 };
@@ -2247,11 +2262,29 @@ ${decision.guidance}` : "" };
     }
     if (structured !== void 0 && structured.outcome === "done") {
       const text = structured.text !== "" ? structured.text : outcome.text;
-      this.mark(runId, nodeId, { status: "done", output: text, endedAt }, true);
+      this.mark(runId, nodeId, { status: "done", output: text, endedAt, ...this.bypassedAsks(runId, nodeId) ? { warning: NODE_ERROR.bypassedAsk } : {} }, true);
       return null;
     }
     this.mark(runId, nodeId, { status: "done", output: outcome.text ?? "", warning: NODE_ERROR.noSubmit, endedAt }, true);
     return null;
+  }
+  /**
+   * `@ask` audit (2026-12-27): the task named things the human must decide, and the node finished
+   * without ever asking one of them. Reported as a warning, not a failure — the work may still be
+   * fine — so the result panel shows 「该问没问」 and the user can judge.
+   */
+  bypassedAsks(runId, nodeId) {
+    const run = this.runs.get(runId);
+    const node = run?.graphSnapshot.nodes.find((n) => n.id === nodeId);
+    if (run === void 0 || node === void 0 || node.op !== "agent") return false;
+    const asks = parseAsks(node.args.task);
+    if (asks.length === 0) return false;
+    const asked = /* @__PURE__ */ new Set();
+    for (const escalation of run.nodes[nodeId]?.escalations ?? []) {
+      const q = (escalation.packet?.question ?? "").trim();
+      if (q !== "") asked.add(q);
+    }
+    return asks.some((ask) => ask !== "" && ![...asked].some((q) => q.includes(ask) || ask.includes(q)));
   }
   finish(runId, status, error) {
     const run = this.runs.get(runId);
