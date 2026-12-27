@@ -5,7 +5,7 @@
  */
 import type { Graph, NodeId } from './types.ts';
 import { downstreamOf, upstreamNodes, upstreamOf } from './graph.ts';
-import { collectRefs, parseAsks, topoOrder } from './compile.ts';
+import { collectRefs, parseAsks, topoOrder, usesSelfRef } from './compile.ts';
 import { isBudgetMaxTokensAllowed, MAX_STEPS_LIMIT, SAFE_MAX_TOKENS } from './catalog.ts';
 
 export type IssueCode =
@@ -83,6 +83,8 @@ export function validateGraph(graph: Graph): GraphIssue[] {
 
     if (node.op === 'output') {
       checkRefs(node.id, node.title, node.args.template, upstream, issues);
+      // `{{me}}` names a child's own submission; an output node has none (it renders upstream text).
+      if (usesSelfRef(node.args.template)) issues.push({ code: 'BAD_REF', nodeId: node.id, message: `「${node.title}」是输出节点，没有自己的产出，不能用 {{me}}；用 {{nX}} 引用上游` });
       if (upstream.length === 0) {
         issues.push({ code: 'UNREACHABLE_OUTPUT', nodeId: node.id, message: `「${node.title}」没有上游` });
       } else if (hasInput) {

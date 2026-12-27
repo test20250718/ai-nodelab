@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
 
-import { addNode, buildPrompt, connect, createGraph, FORMAT_EXAMPLE, formatGuide, layoutGraph, needsLayout, NODE_OPS, parse, parseAsks, updateNode, validateGraph } from '../src/index.ts';
+import { addNode, buildPrompt, collectRefs, connect, createGraph, FORMAT_EXAMPLE, formatGuide, layoutGraph, needsLayout, NODE_OPS, parse, parseAsks, SELF_OUTPUT_PHRASE, updateNode, usesSelfRef, validateGraph } from '../src/index.ts';
 import type { Graph, GraphNodeOf, Result } from '../src/index.ts';
 
 function ok<T>(r: Result<T>): T {
@@ -83,6 +83,37 @@ describe('layoutGraph (S6-4 simple layered layout)', () => {
     assert.equal(needsLayout([{ pos: [0, 0] }, { pos: [0, 0] }]), true);
     assert.equal(needsLayout([{ pos: [10, 10] }, { pos: [10, 10] }]), true, 'a duplicate position counts as stacked');
     assert.equal(needsLayout([]), false);
+  });
+});
+
+describe('{{me}} self-reference (2026-12-27)', () => {
+  test('task and role {{me}} / {{产出}} / {{output}} become the named phrase; never a node reference', () => {
+    const base = createGraph('g', 1);
+    const agent = ok(addNode(base, 'agent', [0, 0], 1));
+    const g = updateNode(agent.graph, agent.node.id, { args: { ...agent.node.args, role: '你是审校，负责 {{产出}} 的质量。', task: '调研根因。\n最终提交时：{{me}} = 一份 markdown，含结论与证据，不超过 800 字。别名 {{ output }} 也行。' } }, 1);
+    const node = g.nodes[0] as GraphNodeOf<'agent'>;
+    assert.deepEqual(collectRefs(node.args.task), [], '{{me}} is not an upstream id');
+    const prompt = buildPrompt(node, { upstream: [] });
+    assert.match(prompt.system, new RegExp(`你是审校，负责 ${SELF_OUTPUT_PHRASE} 的质量。`), 'role is resolved too');
+    assert.match(prompt.user, new RegExp(`最终提交时：${SELF_OUTPUT_PHRASE} = 一份 markdown`));
+    assert.equal(prompt.user.split(SELF_OUTPUT_PHRASE).length - 1, 3, 'task (2 aliases) + the output requirement line');
+    // The task and role are fully resolved; the only literal `{{me}}` left is the requirement line that explains the marker.
+    const taskSection = prompt.user.slice(0, prompt.user.indexOf('# 产出要求'));
+    assert.ok(!taskSection.includes('{{me}}') && !taskSection.includes('{{产出}}') && !taskSection.includes('{{ output }}'), 'no raw marker from the task reaches the model');
+    assert.match(prompt.user, /# 产出要求\n[^\n]*\n[^\n]*\{\{me\}\}/, 'the output requirement names the marker');
+    assert.ok(usesSelfRef('{{me}}') && usesSelfRef('{{ 产出 }}') && !usesSelfRef('{{n1}}'));
+  });
+
+  test('an output node has no submission: {{me}} in its template is BAD_REF; for an agent it is fine', () => {
+    const base = createGraph('g', 1);
+    let g = ok(addNode(base, 'agent', [0, 0], 1)).graph;
+    g = updateNode(g, 'n1', { args: { ...g.nodes[0]!.args, role: 'r', task: '{{me}} 要短' } }, 1);
+    const out = ok(addNode(g, 'output', [226, 0], 1));
+    g = ok(connect(out.graph, 'n1', 'n2', 1));
+    assert.ok(!validateGraph(g).some((i) => i.code === 'BAD_REF'), `agent may use {{me}}: ${JSON.stringify(validateGraph(g))}`);
+    const bad = updateNode(g, 'n2', { args: { template: '{{me}}' } }, 1);
+    const issue = validateGraph(bad).find((i) => i.code === 'BAD_REF' && i.nodeId === 'n2');
+    assert.ok(issue !== undefined && issue.message.includes('{{me}}'));
   });
 });
 

@@ -55,8 +55,8 @@ export function AgentNodeForm({ node, graph, onArgs, models, presets, t }: Agent
       </Field>
       <Field
         label={t('props.agent.task')}
-        trailing={<RefMenu upstream={upstream} onPick={insertRef} t={t} />}
-        hint={t('props.agent.taskHint', { ref: '{{nX}}' })}
+        trailing={<RefMenu upstream={upstream} self onPick={insertRef} t={t} />}
+        hint={t('props.agent.taskHint', { ref: '{{nX}}', me: '{{me}}' })}
       >
         <Textarea
           ariaLabel={t('props.agent.task')}

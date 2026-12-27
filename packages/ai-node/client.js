@@ -297,7 +297,8 @@ window.__ModuleLoader__.load({
       "issue.BAD_BUDGET": "\u9884\u7B97\u8BBE\u7F6E\u4E0D\u5408\u6CD5\uFF08\u5355\u6B21\u8F93\u51FA\u4E0A\u9650\u4E0D\u80FD\u8D85\u8FC7 65536\uFF09",
       "issue.BAD_ASK": "@ask \u540E\u9762\u8981\u5199\u4E0A\u8981\u95EE\u4EBA\u7684\u95EE\u9898",
       "run.warning.bypassedAsk": "\u4EFB\u52A1\u91CC\u6709 @ask \u8981\u6C42\u5148\u95EE\u4EBA\uFF0C\u4F46\u8FD9\u4E2A\u8282\u70B9\u6CA1\u6709\u95EE\u5C31\u505A\u5B8C\u4E86\u2014\u2014\u8BF7\u68C0\u67E5\u5B83\u7684\u4EA7\u51FA",
-      "props.agent.taskHint": "\u7528 {{nX}} \u5F15\u7528\u4E0A\u6E38\u4EA7\u51FA\uFF1B\u7528 @ask \u95EE\u9898\uFF08\u5355\u72EC\u4E00\u884C\uFF09\u6807\u51FA\u5FC5\u987B\u5148\u95EE\u4EBA\u7684\u4E8B\u9879\uFF0C\u4F8B\u5982 @ask \u662F\u5426\u9700\u8981\u8865\u4E00\u4E2A\u6D4B\u8BD5\u7528\u4F8B\uFF1F",
+      "props.agent.taskHint": "\u7528 {{ref}} \u5F15\u7528\u4E0A\u6E38\u4EA7\u51FA\uFF1B\u7528 {{me}} \u6307\u4EE3\u672C\u8282\u70B9\u5C06\u8981\u63D0\u4EA4\u7684\u4EA7\u51FA\uFF08\u7528\u5B83\u63CF\u8FF0\u4EA7\u51FA\u7684\u5F62\u72B6/\u8303\u56F4/\u683C\u5F0F\uFF09\uFF1B\u7528 @ask \u95EE\u9898\uFF08\u5355\u72EC\u4E00\u884C\uFF09\u6807\u51FA\u5FC5\u987B\u5148\u95EE\u4EBA\u7684\u4E8B\u9879\u3002",
+      "props.agent.selfRef": "\u672C\u8282\u70B9\u7684\u4EA7\u51FA",
       "status.title": "\u8282\u70B9\u56FE\u72B6\u6001",
       "status.hint": "\u4ECE\u5DE6\u4FA7\u300C\u8282\u70B9\u300D\u9009\u4E00\u4E2A\u7C7B\u578B\uFF0C\u518D\u70B9\u753B\u5E03\u653E\u7F6E \xB7 \u70B9\u8FDE\u7EBF\u53EF\u9009\u4E2D \xB7 Delete \u5220\u9664 \xB7 \u53CC\u51FB\u8282\u70B9\u6253\u5F00\u5B83\u7684\u5BF9\u8BDD",
       "status.ready": "\u53EF\u8FD0\u884C",
@@ -570,7 +571,8 @@ window.__ModuleLoader__.load({
       "issue.BAD_BUDGET": "has an invalid budget (per-request output cap must not exceed 65536)",
       "issue.BAD_ASK": "@ask must be followed by the question to ask the human",
       "run.warning.bypassedAsk": "the task has @ask items but this node finished without asking \u2014 check its output",
-      "props.agent.taskHint": "Reference upstream output with {{nX}}; mark what the human must decide with @ask <question> on its own line, e.g. @ask Should I add a test case?",
+      "props.agent.taskHint": "Reference upstream output with {{ref}}; use {{me}} for the output this node will submit (describe its shape / scope / format); mark what the human must decide with @ask <question> on its own line.",
+      "props.agent.selfRef": "this node's output",
       "status.title": "Node graph status",
       "status.hint": "Pick a node type on the left, then click the canvas to place it \xB7 click a wire to select it \xB7 Delete removes \xB7 double-click a node to open its conversation",
       "status.ready": "Ready to run",
@@ -888,9 +890,18 @@ window.__ModuleLoader__.load({
     // ../graph-model/src/compile.ts
     var TEMPLATE_REF_SOURCE = "\\{\\{\\s*(n\\d+)\\s*(?:\\.output)?\\s*\\}\\}";
     var TEMPLATE_REF_RE = new RegExp(TEMPLATE_REF_SOURCE, "g");
+    var SELF_REF_RE = /\{\{\s*(me|产出|output)\s*\}\}/g;
+    var SELF_OUTPUT_PHRASE = "\u4F60\u672C\u8F6E\u901A\u8FC7 structured_output \u63D0\u4EA4\u7684\u6B63\u5F0F\u4EA7\u51FA\uFF08text \u5B57\u6BB5\uFF09";
+    function usesSelfRef(text) {
+      SELF_REF_RE.lastIndex = 0;
+      return SELF_REF_RE.test(text);
+    }
+    function resolveSelfRef(text) {
+      return text.replace(SELF_REF_RE, SELF_OUTPUT_PHRASE);
+    }
     function collectRefs(text) {
       const refs = /* @__PURE__ */ new Set();
-      for (const match of text.matchAll(TEMPLATE_REF_RE)) refs.add(match[1]);
+      for (const match of resolveSelfRef(text).matchAll(TEMPLATE_REF_RE)) refs.add(match[1]);
       return [...refs];
     }
     function executable(graph) {
@@ -927,6 +938,7 @@ window.__ModuleLoader__.load({
     var OUTPUT_REQUIREMENT = [
       "# \u4EA7\u51FA\u8981\u6C42",
       "\u5B8C\u6210\u540E\u901A\u8FC7\u7ED3\u6784\u5316\u4EA7\u51FA\u63D0\u4EA4\u7ED3\u679C\uFF1Aoutcome \u4E3A done \u5E76\u5728 text \u5199\u5165\u4F60\u7684\u4EA7\u51FA\u3002",
+      `\u82E5\u4EFB\u52A1\u91CC\u51FA\u73B0\u300C${SELF_OUTPUT_PHRASE}\u300D\u6216 {{me}}\uFF0C\u5B83\u6307\u7684\u5C31\u662F\u8FD9\u4E2A text\uFF1A\u6309\u4EFB\u52A1\u5BF9\u5B83\u63CF\u8FF0\u7684\u5F62\u72B6\u3001\u8303\u56F4\u3001\u683C\u5F0F\u6765\u5199\uFF0C\u4E0D\u8981\u989D\u5916\u8F93\u51FA\u63A2\u7D22\u8FC7\u7A0B\u3002`,
       "\u82E5\u786E\u5B9E\u65E0\u6CD5\u5B8C\u6210\uFF08\u7F3A\u4FE1\u606F\u3001\u7F3A\u6743\u9650\u3001\u53CD\u590D\u5931\u8D25\u3001\u8D85\u51FA\u80FD\u529B\u8303\u56F4\uFF09\uFF0Coutcome \u4E3A escalate \u5E76\u5982\u5B9E\u586B\u5199 reason / attempted / partial\uFF0C\u4E0D\u8981\u7F16\u9020\u7ED3\u679C\u3002",
       "\u82E5\u4EFB\u52A1\u8981\u6C42\u5148\u4E0E\u4EBA\u786E\u8BA4\uFF08\u9700\u6C42\u786E\u8BA4\u3001\u65B9\u6848\u9009\u62E9\u3001\u9700\u8981\u5BF9\u65B9\u62CD\u677F\uFF0C\u6216\u4EFB\u52A1\u91CC\u6709 @ask \u6807\u8BB0\u7684\u4E8B\u9879\uFF09\uFF0Coutcome \u4E3A escalate\uFF0C\u5728 question \u91CC\u5199\u6E05\u8981\u8BF7\u5BF9\u65B9\u786E\u8BA4\u7684\u5185\u5BB9\u4E0E\u53EF\u9009\u9879\uFF0C\u7136\u540E\u7ED3\u675F\u672C\u8F6E\uFF1B\u5BF9\u65B9\u7684\u7B54\u590D\u4F1A\u4F5C\u4E3A\u65B0\u6D88\u606F\u53D1\u7ED9\u4F60\uFF0C\u5C4A\u65F6\u518D\u7EE7\u7EED\u3002",
       "\u4E0D\u8981\u7528 ask_user_question\u3001send_message \u6216 wait_agent \u53BB\u7B49\u4EBA\uFF1A\u5B50\u4F1A\u8BDD\u91CC\u4EBA\u5DE5\u4EA4\u4E92\u4E0D\u53EF\u7528\uFF0C\u7B49\u5F85\u4E0D\u4F1A\u5F97\u5230\u56DE\u5E94\u3002"
@@ -1004,6 +1016,7 @@ window.__ModuleLoader__.load({
         }
         if (node.op === "output") {
           checkRefs(node.id, node.title, node.args.template, upstream, issues);
+          if (usesSelfRef(node.args.template)) issues.push({ code: "BAD_REF", nodeId: node.id, message: `\u300C${node.title}\u300D\u662F\u8F93\u51FA\u8282\u70B9\uFF0C\u6CA1\u6709\u81EA\u5DF1\u7684\u4EA7\u51FA\uFF0C\u4E0D\u80FD\u7528 {{me}}\uFF1B\u7528 {{nX}} \u5F15\u7528\u4E0A\u6E38` });
           if (upstream.length === 0) {
             issues.push({ code: "UNREACHABLE_OUTPUT", nodeId: node.id, message: `\u300C${node.title}\u300D\u6CA1\u6709\u4E0A\u6E38` });
           } else if (hasInput) {
@@ -2827,7 +2840,8 @@ window.__ModuleLoader__.load({
     
     // src/client/panels/RefMenu.tsx
     var React18 = __toESM(require("react"), 1);
-    function RefMenu({ upstream, onPick, t }) {
+    var SELF_REF_ID = "me";
+    function RefMenu({ upstream, onPick, self = false, t }) {
       const [open, setOpen] = React18.useState(false);
       const rootRef = React18.useRef(null);
       React18.useEffect(() => {
@@ -2846,7 +2860,7 @@ window.__ModuleLoader__.load({
           window.removeEventListener("keydown", onKey);
         };
       }, [open]);
-      if (upstream.length === 0) return /* @__PURE__ */ React18.createElement("span", { className: "an-field-hint" }, t("props.agent.noUpstream"));
+      if (upstream.length === 0 && !self) return /* @__PURE__ */ React18.createElement("span", { className: "an-field-hint" }, t("props.agent.noUpstream"));
       return /* @__PURE__ */ React18.createElement("span", { ref: rootRef, style: { position: "relative", display: "inline-flex" } }, /* @__PURE__ */ React18.createElement(
         "button",
         {
@@ -2855,11 +2869,27 @@ window.__ModuleLoader__.load({
           "aria-haspopup": "menu",
           "aria-expanded": open,
           "aria-label": t("props.agent.insertRef"),
+          "data-ai-node-ref-menu": open ? "open" : "closed",
           onClick: () => setOpen((current) => !current)
         },
         t("props.agent.insertRef"),
         " \u25BE"
-      ), open ? /* @__PURE__ */ React18.createElement("ul", { className: "an-pop", role: "menu" }, upstream.map((node) => /* @__PURE__ */ React18.createElement("li", { key: node.id, role: "none" }, /* @__PURE__ */ React18.createElement(
+      ), open ? /* @__PURE__ */ React18.createElement("ul", { className: "an-pop", role: "menu" }, self ? /* @__PURE__ */ React18.createElement("li", { role: "none" }, /* @__PURE__ */ React18.createElement(
+        "button",
+        {
+          type: "button",
+          role: "menuitem",
+          className: "an-pop-item an-pop-item--self",
+          "data-ai-node-ref-self": "",
+          onClick: () => {
+            setOpen(false);
+            onPick(SELF_REF_ID);
+          }
+        },
+        /* @__PURE__ */ React18.createElement("code", null, `{{me}}`),
+        " ",
+        t("props.agent.selfRef")
+      )) : null, upstream.map((node) => /* @__PURE__ */ React18.createElement("li", { key: node.id, role: "none" }, /* @__PURE__ */ React18.createElement(
         "button",
         {
           type: "button",
@@ -2902,8 +2932,8 @@ window.__ModuleLoader__.load({
         Field,
         {
           label: t("props.agent.task"),
-          trailing: /* @__PURE__ */ React19.createElement(RefMenu, { upstream, onPick: insertRef, t }),
-          hint: t("props.agent.taskHint", { ref: "{{nX}}" })
+          trailing: /* @__PURE__ */ React19.createElement(RefMenu, { upstream, self: true, onPick: insertRef, t }),
+          hint: t("props.agent.taskHint", { ref: "{{nX}}", me: "{{me}}" })
         },
         /* @__PURE__ */ React19.createElement(
           Textarea,

@@ -9,14 +9,38 @@ import { compareIds, upstreamNodes } from './graph.ts';
 
 export type ExecutableOp = 'input' | 'agent' | 'output';
 
-/** `{{nX}}` or `{{nX.output}}`, whitespace inside the braces allowed. */
+/**
+ * `{{nX}}` or `{{nX.output}}`, whitespace inside the braces allowed.
+ */
 const TEMPLATE_REF_SOURCE = '\\{\\{\\s*(n\\d+)\\s*(?:\\.output)?\\s*\\}\\}';
 const TEMPLATE_REF_RE = new RegExp(TEMPLATE_REF_SOURCE, 'g');
+
+/**
+ * `{{me}}` (aliases: `{{产出}}`, `{{output}}`) — the node's OWN final output as a named object
+ * (2026-12-27 user request). A schema child's turn ends when it submits, so this is not a
+ * runtime value: it is a word for "what you submit through structured_output this turn", so the
+ * task can describe the shape of the output instead of saying "你的产出" and hoping. Replaced
+ * with `SELF_OUTPUT_PHRASE` before `{{nX}}` resolution; never counts as a node reference.
+ */
+const SELF_REF_RE = /\{\{\s*(me|产出|output)\s*\}\}/g;
+export const SELF_OUTPUT_PHRASE = '你本轮通过 structured_output 提交的正式产出（text 字段）';
+export const SELF_REF_NAMES = ['{{me}}', '{{产出}}', '{{output}}'] as const;
+
+/** Does the text use the self-reference anywhere? */
+export function usesSelfRef(text: string): boolean {
+  SELF_REF_RE.lastIndex = 0;
+  return SELF_REF_RE.test(text);
+}
+
+/** Replace `{{me}}`-style references with the named phrase. */
+export function resolveSelfRef(text: string): string {
+  return text.replace(SELF_REF_RE, SELF_OUTPUT_PHRASE);
+}
 
 /** Every node id a template references, in order of appearance, deduplicated. */
 export function collectRefs(text: string): NodeId[] {
   const refs = new Set<NodeId>();
-  for (const match of text.matchAll(TEMPLATE_REF_RE)) refs.add(match[1] as NodeId);
+  for (const match of resolveSelfRef(text).matchAll(TEMPLATE_REF_RE)) refs.add(match[1] as NodeId);
   return [...refs];
 }
 
@@ -63,7 +87,7 @@ export function topoOrder(graph: Graph): Result<NodeId[]> {
  */
 export function resolveTemplate(text: string, outputs: Readonly<Record<NodeId, string>>): { text: string; missing: NodeId[] } {
   const missing = new Set<NodeId>();
-  const resolved = text.replace(TEMPLATE_REF_RE, (_match, id: NodeId) => {
+  const resolved = resolveSelfRef(text).replace(TEMPLATE_REF_RE, (_match, id: NodeId) => {
     const value = outputs[id];
     if (value === undefined) {
       missing.add(id);
@@ -108,6 +132,7 @@ export const DEFAULT_ROLE = '你是一个专注于完成所指派任务的 AI �
 export const OUTPUT_REQUIREMENT = [
   '# 产出要求',
   '完成后通过结构化产出提交结果：outcome 为 done 并在 text 写入你的产出。',
+  `若任务里出现「${SELF_OUTPUT_PHRASE}」或 {{me}}，它指的就是这个 text：按任务对它描述的形状、范围、格式来写，不要额外输出探索过程。`,
   '若确实无法完成（缺信息、缺权限、反复失败、超出能力范围），outcome 为 escalate 并如实填写 reason / attempted / partial，不要编造结果。',
   '若任务要求先与人确认（需求确认、方案选择、需要对方拍板，或任务里有 @ask 标记的事项），outcome 为 escalate，在 question 里写清要请对方确认的内容与可选项，然后结束本轮；对方的答复会作为新消息发给你，届时再继续。',
   '不要用 ask_user_question、send_message 或 wait_agent 去等人：子会话里人工交互不可用，等待不会得到回应。',
@@ -154,7 +179,7 @@ export function buildPrompt(node: GraphNodeOf<'agent'>, ctx: PromptContext): Pro
   if (asks !== '') sections.push(asks);
   if (node.args.parallelSafe) sections.push(PARALLEL_SAFE_REQUIREMENT);
   if (ctx.chainHint && ctx.chainHint.trim()) sections.push(ctx.chainHint.trim());
-  return { system: node.args.role.trim() || DEFAULT_ROLE, user: sections.join('\n\n') };
+  return { system: resolveSelfRef(node.args.role.trim()) || DEFAULT_ROLE, user: sections.join('\n\n') };
 }
 
 export interface PlanNode {

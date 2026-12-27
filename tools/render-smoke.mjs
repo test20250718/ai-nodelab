@@ -341,6 +341,18 @@ smoke('agent selected', agentSeeds);
     if (!del) throw new Error('toolbar lacks the delete-graph button while a saved graph is open');
     if (!text.includes('删除此图')) throw new Error('delete-graph button text missing');
     console.log('  delete-graph button: present (saved graph open)');
+  // The agent form's reference menu offers {{me}} first (2026-12-27) and the upstream after it.
+  {
+    seeds.clear();
+    seeds.set('NodeGraphView', agentSeeds);
+    instances.length = 0;
+    const probe = { tags: {}, text: [], data: [] };
+    renderComponent(registered.component, { ...viewProps, t }, 'NodeGraphView', probe);
+    // The menu is closed by default; the button exists and its hint mentions {{me}}.
+    if (!probe.data.some((d) => /^button\[data-ai-node-ref-menu="closed"\]/.test(d))) throw new Error('agent form lacks the reference menu button');
+    if (!probe.text.join(' ').includes('{{me}}')) throw new Error('agent task hint does not mention {{me}}');
+    console.log('  reference menu: button present, hint mentions {{me}}');
+  }
   }
   // S6-5: the toolbar offers 「整理布局」.
   if (!out.data.some((d) => /^button\[data-ai-node-tidy=""\]/.test(d))) throw new Error('toolbar lacks the tidy-layout button');

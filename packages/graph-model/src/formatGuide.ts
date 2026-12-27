@@ -15,7 +15,7 @@ const FIELD_DOCS: Record<NodeOp, readonly { name: string; type: string; doc: str
   ],
   agent: [
     { name: 'role', type: 'string', doc: '系统提示前导（人设）', required: true },
-    { name: 'task', type: 'string', doc: '任务提示词模板；用 {{nX}} 引用上游节点的产出（只能引用直接上游）。要让人拍板的事项写成单独一行 `@ask 问题`，AI 到那一步会上报问人，而不是自行决定', required: true },
+    { name: 'task', type: 'string', doc: '任务提示词模板；用 {{nX}} 引用上游节点的产出（只能引用直接上游）；用 {{me}} 指代本节点将要提交的产出，用它描述产出的形状/范围/格式（例如「{{me}} = 不超过 500 字的 markdown，含结论和证据」）。要让人拍板的事项写成单独一行 `@ask 问题`，AI 到那一步会上报问人，而不是自行决定', required: true },
     { name: 'model', type: 'string', doc: '模型 id；"" = 继承编排会话的模型' },
     { name: 'preset', type: 'string', doc: '工具集（agent preset）id；"" = 继承' },
     { name: 'parallelSafe', type: 'boolean', doc: 'true 时可与同层其它 parallelSafe 节点并行运行（只读任务才设 true）' },

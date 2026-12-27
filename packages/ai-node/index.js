@@ -270,9 +270,18 @@ function normalizeIds(graph) {
 // ../graph-model/src/compile.ts
 var TEMPLATE_REF_SOURCE = "\\{\\{\\s*(n\\d+)\\s*(?:\\.output)?\\s*\\}\\}";
 var TEMPLATE_REF_RE = new RegExp(TEMPLATE_REF_SOURCE, "g");
+var SELF_REF_RE = /\{\{\s*(me|产出|output)\s*\}\}/g;
+var SELF_OUTPUT_PHRASE = "\u4F60\u672C\u8F6E\u901A\u8FC7 structured_output \u63D0\u4EA4\u7684\u6B63\u5F0F\u4EA7\u51FA\uFF08text \u5B57\u6BB5\uFF09";
+function usesSelfRef(text) {
+  SELF_REF_RE.lastIndex = 0;
+  return SELF_REF_RE.test(text);
+}
+function resolveSelfRef(text) {
+  return text.replace(SELF_REF_RE, SELF_OUTPUT_PHRASE);
+}
 function collectRefs(text) {
   const refs = /* @__PURE__ */ new Set();
-  for (const match of text.matchAll(TEMPLATE_REF_RE)) refs.add(match[1]);
+  for (const match of resolveSelfRef(text).matchAll(TEMPLATE_REF_RE)) refs.add(match[1]);
   return [...refs];
 }
 function executable(graph) {
@@ -308,7 +317,7 @@ function topoOrder(graph) {
 }
 function resolveTemplate(text, outputs) {
   const missing = /* @__PURE__ */ new Set();
-  const resolved = text.replace(TEMPLATE_REF_RE, (_match, id) => {
+  const resolved = resolveSelfRef(text).replace(TEMPLATE_REF_RE, (_match, id) => {
     const value = outputs[id];
     if (value === void 0) {
       missing.add(id);
@@ -332,6 +341,7 @@ var DEFAULT_ROLE = "\u4F60\u662F\u4E00\u4E2A\u4E13\u6CE8\u4E8E\u5B8C\u6210\u6240
 var OUTPUT_REQUIREMENT = [
   "# \u4EA7\u51FA\u8981\u6C42",
   "\u5B8C\u6210\u540E\u901A\u8FC7\u7ED3\u6784\u5316\u4EA7\u51FA\u63D0\u4EA4\u7ED3\u679C\uFF1Aoutcome \u4E3A done \u5E76\u5728 text \u5199\u5165\u4F60\u7684\u4EA7\u51FA\u3002",
+  `\u82E5\u4EFB\u52A1\u91CC\u51FA\u73B0\u300C${SELF_OUTPUT_PHRASE}\u300D\u6216 {{me}}\uFF0C\u5B83\u6307\u7684\u5C31\u662F\u8FD9\u4E2A text\uFF1A\u6309\u4EFB\u52A1\u5BF9\u5B83\u63CF\u8FF0\u7684\u5F62\u72B6\u3001\u8303\u56F4\u3001\u683C\u5F0F\u6765\u5199\uFF0C\u4E0D\u8981\u989D\u5916\u8F93\u51FA\u63A2\u7D22\u8FC7\u7A0B\u3002`,
   "\u82E5\u786E\u5B9E\u65E0\u6CD5\u5B8C\u6210\uFF08\u7F3A\u4FE1\u606F\u3001\u7F3A\u6743\u9650\u3001\u53CD\u590D\u5931\u8D25\u3001\u8D85\u51FA\u80FD\u529B\u8303\u56F4\uFF09\uFF0Coutcome \u4E3A escalate \u5E76\u5982\u5B9E\u586B\u5199 reason / attempted / partial\uFF0C\u4E0D\u8981\u7F16\u9020\u7ED3\u679C\u3002",
   "\u82E5\u4EFB\u52A1\u8981\u6C42\u5148\u4E0E\u4EBA\u786E\u8BA4\uFF08\u9700\u6C42\u786E\u8BA4\u3001\u65B9\u6848\u9009\u62E9\u3001\u9700\u8981\u5BF9\u65B9\u62CD\u677F\uFF0C\u6216\u4EFB\u52A1\u91CC\u6709 @ask \u6807\u8BB0\u7684\u4E8B\u9879\uFF09\uFF0Coutcome \u4E3A escalate\uFF0C\u5728 question \u91CC\u5199\u6E05\u8981\u8BF7\u5BF9\u65B9\u786E\u8BA4\u7684\u5185\u5BB9\u4E0E\u53EF\u9009\u9879\uFF0C\u7136\u540E\u7ED3\u675F\u672C\u8F6E\uFF1B\u5BF9\u65B9\u7684\u7B54\u590D\u4F1A\u4F5C\u4E3A\u65B0\u6D88\u606F\u53D1\u7ED9\u4F60\uFF0C\u5C4A\u65F6\u518D\u7EE7\u7EED\u3002",
   "\u4E0D\u8981\u7528 ask_user_question\u3001send_message \u6216 wait_agent \u53BB\u7B49\u4EBA\uFF1A\u5B50\u4F1A\u8BDD\u91CC\u4EBA\u5DE5\u4EA4\u4E92\u4E0D\u53EF\u7528\uFF0C\u7B49\u5F85\u4E0D\u4F1A\u5F97\u5230\u56DE\u5E94\u3002"
@@ -365,7 +375,7 @@ ${task}`];
   if (asks !== "") sections.push(asks);
   if (node.args.parallelSafe) sections.push(PARALLEL_SAFE_REQUIREMENT);
   if (ctx.chainHint && ctx.chainHint.trim()) sections.push(ctx.chainHint.trim());
-  return { system: node.args.role.trim() || DEFAULT_ROLE, user: sections.join("\n\n") };
+  return { system: resolveSelfRef(node.args.role.trim()) || DEFAULT_ROLE, user: sections.join("\n\n") };
 }
 function buildPlan(graph) {
   const sorted = topoOrder(graph);
@@ -503,6 +513,7 @@ function validateGraph(graph) {
     }
     if (node.op === "output") {
       checkRefs(node.id, node.title, node.args.template, upstream, issues);
+      if (usesSelfRef(node.args.template)) issues.push({ code: "BAD_REF", nodeId: node.id, message: `\u300C${node.title}\u300D\u662F\u8F93\u51FA\u8282\u70B9\uFF0C\u6CA1\u6709\u81EA\u5DF1\u7684\u4EA7\u51FA\uFF0C\u4E0D\u80FD\u7528 {{me}}\uFF1B\u7528 {{nX}} \u5F15\u7528\u4E0A\u6E38` });
       if (upstream.length === 0) {
         issues.push({ code: "UNREACHABLE_OUTPUT", nodeId: node.id, message: `\u300C${node.title}\u300D\u6CA1\u6709\u4E0A\u6E38` });
       } else if (hasInput) {
@@ -638,7 +649,7 @@ var FIELD_DOCS = {
   ],
   agent: [
     { name: "role", type: "string", doc: "\u7CFB\u7EDF\u63D0\u793A\u524D\u5BFC\uFF08\u4EBA\u8BBE\uFF09", required: true },
-    { name: "task", type: "string", doc: "\u4EFB\u52A1\u63D0\u793A\u8BCD\u6A21\u677F\uFF1B\u7528 {{nX}} \u5F15\u7528\u4E0A\u6E38\u8282\u70B9\u7684\u4EA7\u51FA\uFF08\u53EA\u80FD\u5F15\u7528\u76F4\u63A5\u4E0A\u6E38\uFF09\u3002\u8981\u8BA9\u4EBA\u62CD\u677F\u7684\u4E8B\u9879\u5199\u6210\u5355\u72EC\u4E00\u884C `@ask \u95EE\u9898`\uFF0CAI \u5230\u90A3\u4E00\u6B65\u4F1A\u4E0A\u62A5\u95EE\u4EBA\uFF0C\u800C\u4E0D\u662F\u81EA\u884C\u51B3\u5B9A", required: true },
+    { name: "task", type: "string", doc: "\u4EFB\u52A1\u63D0\u793A\u8BCD\u6A21\u677F\uFF1B\u7528 {{nX}} \u5F15\u7528\u4E0A\u6E38\u8282\u70B9\u7684\u4EA7\u51FA\uFF08\u53EA\u80FD\u5F15\u7528\u76F4\u63A5\u4E0A\u6E38\uFF09\uFF1B\u7528 {{me}} \u6307\u4EE3\u672C\u8282\u70B9\u5C06\u8981\u63D0\u4EA4\u7684\u4EA7\u51FA\uFF0C\u7528\u5B83\u63CF\u8FF0\u4EA7\u51FA\u7684\u5F62\u72B6/\u8303\u56F4/\u683C\u5F0F\uFF08\u4F8B\u5982\u300C{{me}} = \u4E0D\u8D85\u8FC7 500 \u5B57\u7684 markdown\uFF0C\u542B\u7ED3\u8BBA\u548C\u8BC1\u636E\u300D\uFF09\u3002\u8981\u8BA9\u4EBA\u62CD\u677F\u7684\u4E8B\u9879\u5199\u6210\u5355\u72EC\u4E00\u884C `@ask \u95EE\u9898`\uFF0CAI \u5230\u90A3\u4E00\u6B65\u4F1A\u4E0A\u62A5\u95EE\u4EBA\uFF0C\u800C\u4E0D\u662F\u81EA\u884C\u51B3\u5B9A", required: true },
     { name: "model", type: "string", doc: '\u6A21\u578B id\uFF1B"" = \u7EE7\u627F\u7F16\u6392\u4F1A\u8BDD\u7684\u6A21\u578B' },
     { name: "preset", type: "string", doc: '\u5DE5\u5177\u96C6\uFF08agent preset\uFF09id\uFF1B"" = \u7EE7\u627F' },
     { name: "parallelSafe", type: "boolean", doc: "true \u65F6\u53EF\u4E0E\u540C\u5C42\u5176\u5B83 parallelSafe \u8282\u70B9\u5E76\u884C\u8FD0\u884C\uFF08\u53EA\u8BFB\u4EFB\u52A1\u624D\u8BBE true\uFF09" },
