@@ -505,8 +505,12 @@ export class Runner {
       }, timeoutMs));
       let handle: ChildHandle;
       try {
-        // A re-run takes a fresh name: the earlier child of this node stays in the parent's catalog.
-        const name = childName(node.id, suffix, takenNames);
+        // A re-run takes a fresh name: every child of this node stays in the parent's catalog, and
+        // DSH rejects a duplicate sibling name. The attempt counter lives on the run record so it
+        // survives a reload (2026-12-27: a resumed node collided with its pre-reload child).
+        const attempt = (this.runs.get(runId)?.nodes[node.id]?.attempts ?? 0) + 1;
+        this.runs.patchNode(runId, node.id, { attempts: attempt }, { immediate: true });
+        const name = attempt === 1 ? childName(node.id, suffix, takenNames) : childName(`${node.id}-${attempt}`, suffix, takenNames);
         takenNames.add(name);
         handle = await spawner.spawn({
           sessionId: this.runs.get(runId)?.sessionId ?? '',
@@ -639,11 +643,14 @@ export class Runner {
       // supervisor.model > the chain layer's model > the session route (S5-2, per node).
       this.recordEscalation(runId, node.id, { layer, at: this.now(), reason, packet: { ...packet, layer, reason } }, 'escalated');
       const sessionId = this.runs.get(runId)?.sessionId ?? '';
+      // One supervisor per escalation record: the record count (just appended) is a stable, persisted
+      // serial, so a node that escalates again never collides with its earlier supervisor.
+      const serial = this.runs.get(runId)?.nodes[node.id]?.escalations.length ?? 1;
       const decided = await supervisorDecide(spawner, {
         sessionId,
         // The label is what the user sees in the subagent menu: make the supervisor unmistakable.
         title: `🔍 监督者 · ${node.title.trim() || node.id}`,
-        name: childName(`supervisor-${node.id}`, suffix, takenNames),
+        name: childName(`supervisor-${node.id}-${serial}`, suffix, takenNames),
         model: node.args.supervisor.model !== '' ? node.args.supervisor.model : spec.model,
         maxTokens: SUPERVISOR_MAX_TOKENS,
         maxSteps: SUPERVISOR_MAX_STEPS,

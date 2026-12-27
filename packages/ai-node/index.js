@@ -2043,7 +2043,9 @@ var Runner = class {
       }, timeoutMs));
       let handle;
       try {
-        const name = childName(node.id, suffix, takenNames);
+        const attempt2 = (this.runs.get(runId)?.nodes[node.id]?.attempts ?? 0) + 1;
+        this.runs.patchNode(runId, node.id, { attempts: attempt2 }, { immediate: true });
+        const name = attempt2 === 1 ? childName(node.id, suffix, takenNames) : childName(`${node.id}-${attempt2}`, suffix, takenNames);
         takenNames.add(name);
         handle = await spawner.spawn({
           sessionId: this.runs.get(runId)?.sessionId ?? "",
@@ -2151,11 +2153,12 @@ var Runner = class {
       }
       this.recordEscalation(runId, node.id, { layer, at: this.now(), reason, packet: { ...packet, layer, reason } }, "escalated");
       const sessionId = this.runs.get(runId)?.sessionId ?? "";
+      const serial = this.runs.get(runId)?.nodes[node.id]?.escalations.length ?? 1;
       const decided = await supervisorDecide(spawner, {
         sessionId,
         // The label is what the user sees in the subagent menu: make the supervisor unmistakable.
         title: `\u{1F50D} \u76D1\u7763\u8005 \xB7 ${node.title.trim() || node.id}`,
-        name: childName(`supervisor-${node.id}`, suffix, takenNames),
+        name: childName(`supervisor-${node.id}-${serial}`, suffix, takenNames),
         model: node.args.supervisor.model !== "" ? node.args.supervisor.model : spec.model,
         maxTokens: SUPERVISOR_MAX_TOKENS,
         maxSteps: SUPERVISOR_MAX_STEPS

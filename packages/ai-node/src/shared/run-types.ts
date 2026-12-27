@@ -64,6 +64,12 @@ export interface NodeRun {
   startedAt?: number;
   endedAt?: number;
   steps: number;
+  /**
+   * How many children this node has been given so far (persisted). Part of the child name so a
+   * re-run after a resume, an answer, or a retry never collides with the earlier child still in the
+   * parent's catalog (`DUPLICATE_AGENT_NAME`, 2026-12-27 incident).
+   */
+  attempts?: number;
   /** Last tool the child called (card summary). */
   lastTool?: string;
   tokenUsage?: number;

@@ -65,7 +65,13 @@ interface Scripted {
   cancelled: () => boolean;
 }
 
-/** A spawner whose children settle only when the test says so (or when cancelled → aborted). */
+/**
+ * A spawner whose children settle only when the test says so (or when cancelled → aborted).
+ * Like DSH (`DUPLICATE_AGENT_NAME`), it refuses a name already used by a sibling of the same
+ * parent — the fake is process-wide so a resume across "processes" (a re-entered loop) collides
+ * like the real thing did on 2026-12-27.
+ */
+const usedNames = new Map<string, string>();
 function fakeSpawner(): Spawner & { calls: Scripted[]; decisions: DecisionSpec[]; scriptedDecision?: (spec: DecisionSpec) => DecisionOutcome | Promise<DecisionOutcome>; auto?: (spec: ChildSpec) => ChildOutcome | Promise<ChildOutcome> } {
   const calls: Scripted[] = [];
   const decisions: DecisionSpec[] = [];
@@ -73,13 +79,17 @@ function fakeSpawner(): Spawner & { calls: Scripted[]; decisions: DecisionSpec[]
     calls,
     decisions,
     async spawn(spec, observers) {
+      const parent = spec.sessionId || '(none)';
+      const owner = usedNames.get(spec.name);
+      if (owner !== undefined && owner === parent) throw new Error(`DUPLICATE_AGENT_NAME: agent name "${spec.name}" is already used by another subagent you created; choose another name`);
+      usedNames.set(spec.name, parent);
       let resolveResult!: (outcome: ChildOutcome) => void;
       let cancelled = false;
       const result = new Promise<ChildOutcome>((resolve) => {
         resolveResult = (outcome) => resolve(outcome);
       });
       const handle: ChildHandle = {
-        childId: `child-${spec.nodeId}`,
+        childId: `child-${spec.name}`,
         result,
         cancel: () => {
           cancelled = true;
@@ -181,6 +191,27 @@ async function* collectFrames(h: { runs: RunStore; graphs: GraphStore; runner: R
 }
 
 describe('Runner (serial subagent loop)', () => {
+  test('a re-run after pause/resume gets a fresh child name (DUPLICATE_AGENT_NAME incident, 2026-12-27)', async () => {
+    const spawner = fakeSpawner();
+    const h = harness(spawner);
+    const graph = await h.graphs.save(seedLikeGraph());
+    const started = await h.runner.start('sess-dup', graph.id, { n1: 'x' });
+    assert.ok(started.ok);
+    await settle();
+    const firstName = spawner.calls[0]!.spec.name;
+    assert.match(firstName, /^node-n2-[0-9a-z]{1,4}$/, 'first attempt: plain name');
+    assert.ok(h.runner.pause(started.run.id).ok);
+    spawner.auto = (spec) => ({ stopReason: 'completed', structured: { outcome: 'done', text: `o:${spec.nodeId}`, reason: '', attempted: '', partial: '', question: '' } });
+    assert.ok(h.runner.resume(started.run.id).ok);
+    await settle();
+    assert.equal(h.runs.get(started.run.id)?.status, 'done', `no DUPLICATE_AGENT_NAME from the fake spawner: ${h.runs.get(started.run.id)?.error}`);
+    const names = spawner.calls.map((c) => c.spec.name);
+    assert.equal(names.length, 3);
+    assert.notEqual(names[1], names[0], 'the resumed child is a new sibling');
+    assert.match(names[1]!, /^node-n2-2-[0-9a-z]{1,4}$/, 'attempt 2 is part of the name');
+    assert.equal(h.runs.get(started.run.id)?.nodes.n2?.attempts, 2, 'the attempt counter is persisted on the record');
+  });
+
   test('seed-shaped graph runs node by node: outputs flow down the edges, child ids are recorded, run is done', async () => {
     const spawner = fakeSpawner();
     spawner.auto = (spec) => ({ stopReason: 'completed', structured: { outcome: 'done', text: `out:${spec.nodeId}`, reason: '', attempted: '', partial: '', question: '' } });
@@ -204,8 +235,10 @@ describe('Runner (serial subagent loop)', () => {
     assert.equal(b.spec.preset, 'standard');
     assert.equal(run.nodes.n1?.output, 'the input');
     assert.equal(run.nodes.n2?.output, 'out:n2');
-    assert.equal(run.nodes.n2?.childSessionId, 'child-n2');
-    assert.equal(run.nodes.n3?.childSessionId, 'child-n3');
+    assert.equal(run.nodes.n3?.output, 'out:n3');
+    assert.equal(run.nodes.n2?.childSessionId, `child-${a.spec.name}`, 'the child id is the unique name');
+    assert.equal(run.nodes.n3?.childSessionId, `child-${b.spec.name}`);
+    assert.equal(run.nodes.n2?.attempts, 1, 'first attempt');
     assert.match(run.nodes.n4?.output ?? '', /out:n3/, 'output node renders its upstream');
     assert.ok(Object.values(run.nodes).every((n) => n.status === 'done'));
     assert.equal(h.runs.isSessionBusy('sess-1'), false);
