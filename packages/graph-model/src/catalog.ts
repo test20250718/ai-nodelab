@@ -43,7 +43,12 @@ export const MAX_STEPS_LIMIT = 10_000;
  */
 export const SAFE_MAX_TOKENS = 65_536;
 const DEFAULT_MAX_TOKENS = SAFE_MAX_TOKENS;
-const DEFAULT_TIMEOUT_MS = 20 * 60 * 1000;
+/**
+ * Default wall-clock budget of an agent node (2026-12-27 user request: 20 min was too short for a
+ * hard bug, which wants ~2 h). The user can lower or raise a node's own budget in the property
+ * panel (0 = no timeout).
+ */
+export const DEFAULT_TIMEOUT_MS = 120 * 60 * 1000;
 
 export const DEFAULT_AGENT_BUDGET = {
   maxSteps: DEFAULT_MAX_STEPS,

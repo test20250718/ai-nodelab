@@ -95,7 +95,7 @@ export function AgentNodeForm({ node, graph, onArgs, models, presets, t }: Agent
         <Field label={t('props.agent.maxTokens')} hint={t('props.agent.maxTokensHint')}>
           <NumberInput ariaLabel={t('props.agent.maxTokens')} value={args.budget.maxTokens} onCommit={(maxTokens) => onArgs((current) => ({ ...current, budget: { ...current.budget, maxTokens } }))} />
         </Field>
-        <Field label={t('props.agent.timeoutMinutes')}>
+        <Field label={t('props.agent.timeoutMinutes')} hint={t('props.agent.timeoutHint')}>
           <NumberInput ariaLabel={t('props.agent.timeoutMinutes')} value={msToMinutes(args.budget.timeoutMs)} onCommit={(minutes) => onArgs((current) => ({ ...current, budget: { ...current.budget, timeoutMs: minutesToMs(minutes) } }))} />
         </Field>
       </div>

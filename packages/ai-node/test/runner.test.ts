@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
 
-import { addNode, connect, createGraph, parseDecision, setChain, updateNode } from '../../graph-model/src/index.ts';
+import { addNode, connect, createGraph, DEFAULT_AGENT_BUDGET, parseDecision, setChain, updateNode } from '../../graph-model/src/index.ts';
 import type { EscalationChain, EscalationDecision } from '../../graph-model/src/index.ts';
 import type { Graph, Result } from '../../graph-model/src/index.ts';
 import { GraphStore } from '../src/host/graph-store.ts';
@@ -427,14 +427,14 @@ describe('Runner (serial subagent loop)', () => {
     const started = await h.runner.start('s', graph.id, { n1: 'x' });
     assert.ok(started.ok);
     await settle();
-    assert.equal(h.timers[0]?.ms, 20 * 60 * 1000, 'the deadline is the node budget’s timeout');
+    assert.equal(h.timers[0]?.ms, DEFAULT_AGENT_BUDGET.timeoutMs, 'the deadline is the node budget’s timeout (120 min default since 2026-12-27)');
     h.fire(); // drains the pending timers
     await settle();
     const run = h.runs.get(started.run.id)!;
     assert.equal(spawner.calls[0]?.cancelled(), true);
     assert.equal(run.status, 'running', 'the chain parks the node on the human layer');
     assert.equal(run.nodes.n2?.status, 'waiting_human');
-    assert.match(run.nodes.n2?.escalations[0]?.reason ?? '', /^\[预算\] 超过时长上限 1200 秒$/);
+    assert.equal(run.nodes.n2?.escalations[0]?.reason, `[预算] 超过时长上限 ${DEFAULT_AGENT_BUDGET.timeoutMs / 1000} 秒`);
     assert.equal(h.timers.length, 0, 'no deadline timer is armed while the node is parked');
   });
   test('S5-4 parallel waves: parallelSafe siblings of one wave run together; non-safe ones stay sequential; the join waits for both', async () => {
