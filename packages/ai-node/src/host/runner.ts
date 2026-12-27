@@ -83,6 +83,9 @@ export const TRANSIENT_RETRIES = 1;
 /** Provider failure texts that are worth one retry: server errors, rate limits, transport hiccups. */
 const TRANSIENT_PATTERN = /\b(5\d\d)\b|\b(429)\b|rate.?limit|SERVER\b|overloaded|ECONNRESET|ETIMEDOUT|EAI_AGAIN|fetch failed|service unavailable|temporarily/i;
 
+/** Node error texts that mean "the system cut this node off", not "the node failed" (recovery re-runs them). */
+const SYSTEM_INTERRUPT = new Set([NODE_ERROR.stopped, NODE_ERROR.paused, 'UNAVAILABLE']);
+
 /** Whether a child's error outcome looks like the provider's fault rather than the node's. */
 export function isTransientFailure(outcome: ChildOutcome): boolean {
   if (outcome.stopReason !== 'error' || outcome.budget !== undefined) return false;
@@ -214,6 +217,15 @@ export class Runner {
       for (const [id, state] of Object.entries(run.nodes)) {
         if (state.status === 'running' || state.status === 'escalated' || state.status === 'waiting_human') {
           nodes[id as NodeId] = { ...state, status: 'paused' };
+          changed = true;
+          continue;
+        }
+        // A node the PREVIOUS process cut off mid-work (older builds marked it failed with the
+        // system's own reason instead of pausing it — 2026-12-27 reload incident) is not the
+        // node's fault: bring it back as `paused` so `resume()` re-runs it. Real child errors
+        // (`CHILD_*`, budget, NO_SUBMIT…) stay failed.
+        if (state.status === 'failed' && state.error !== undefined && SYSTEM_INTERRUPT.has(state.error)) {
+          nodes[id as NodeId] = { ...state, status: 'paused', error: undefined };
           changed = true;
         }
       }

@@ -764,6 +764,38 @@ describe('Runner (serial subagent loop)', () => {
     assert.equal(h.runs.get(started.run.id)?.nodes.n3?.status, 'done');
   });
 
+  test('recoverInterrupted also brings back nodes an OLDER build marked failed with a system reason (UNAVAILABLE/STOPPED/PAUSED); real child errors stay failed', async () => {
+    const spawner = fakeSpawner();
+    const h = harness(spawner);
+    const graph = await h.graphs.save(seedLikeGraph());
+    const started = await h.runner.start('s', graph.id, { n1: 'x' });
+    assert.ok(started.ok);
+    await settle();
+    // Simulate the 2026-12-27 incident: the previous process cut n2 off and marked it failed/UNAVAILABLE,
+    // left the run `running`; loadAll then flips the run to paused.
+    h.runs.patchNode(started.run.id, 'n2', { status: 'failed', error: 'UNAVAILABLE', endedAt: 5 }, { immediate: true });
+    h.runs.patch(started.run.id, { status: 'running' }, { immediate: true });
+    const table = (h.runs as unknown as { deps: { table: MemoryTable } }).deps.table;
+    const reopened = RunStore.fromTable({ table, close: async () => {}, now: () => 5, setTimer: () => 0, clearTimer: () => undefined });
+    const runner2 = new Runner({ runs: reopened, graphs: h.graphs, spawner });
+    assert.deepEqual(runner2.recoverInterrupted(), [started.run.id]);
+    const n2 = reopened.get(started.run.id)?.nodes.n2;
+    assert.equal(n2?.status, 'paused', 'the system-interrupted node is parked, not failed');
+    assert.equal(n2?.error, undefined);
+    // A node that failed on its own (CHILD_*) is NOT resurrected.
+    h.runs.patchNode(started.run.id, 'n2', { status: 'failed', error: 'CHILD_error: bad tool' }, { immediate: true });
+    const reopened2 = RunStore.fromTable({ table, close: async () => {}, now: () => 6, setTimer: () => 0, clearTimer: () => undefined });
+    const runner3 = new Runner({ runs: reopened2, graphs: h.graphs, spawner });
+    assert.deepEqual(runner3.recoverInterrupted(), [], 'a genuine failure stays failed');
+    assert.equal(reopened2.get(started.run.id)?.nodes.n2?.status, 'failed');
+    // And the recovered one can be resumed on the fresh runner: n2 re-runs, then n3.
+    spawner.auto = (spec) => ({ stopReason: 'completed', structured: { outcome: 'done', text: `o:${spec.nodeId}`, reason: '', attempted: '', partial: '', question: '' } });
+    assert.ok(runner2.resume(started.run.id).ok, 'resume on the runner that recovered it');
+    await settle();
+    assert.equal(reopened.get(started.run.id)?.status, 'done');
+    assert.equal(reopened.get(started.run.id)?.nodes.n3?.status, 'done');
+  });
+
   test('S6-3 transient failure: a 5xx/429 error re-runs the node once with a system note; a second failure is final; non-transient errors never retry', async () => {
     const done = (text: string): ChildOutcome => ({ stopReason: 'completed', structured: { outcome: 'done', text, reason: '', attempted: '', partial: '', question: '' } });
     // (1) 503 then success

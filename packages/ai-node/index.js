@@ -1690,6 +1690,7 @@ var NODE_ERROR = {
 var DEFAULT_PARALLEL_CAP = 3;
 var TRANSIENT_RETRIES = 1;
 var TRANSIENT_PATTERN = /\b(5\d\d)\b|\b(429)\b|rate.?limit|SERVER\b|overloaded|ECONNRESET|ETIMEDOUT|EAI_AGAIN|fetch failed|service unavailable|temporarily/i;
+var SYSTEM_INTERRUPT = /* @__PURE__ */ new Set([NODE_ERROR.stopped, NODE_ERROR.paused, "UNAVAILABLE"]);
 function isTransientFailure(outcome) {
   if (outcome.stopReason !== "error" || outcome.budget !== void 0) return false;
   return TRANSIENT_PATTERN.test(outcome.diagnostic ?? "");
@@ -1802,6 +1803,11 @@ var Runner = class {
       for (const [id, state] of Object.entries(run.nodes)) {
         if (state.status === "running" || state.status === "escalated" || state.status === "waiting_human") {
           nodes[id] = { ...state, status: "paused" };
+          changed = true;
+          continue;
+        }
+        if (state.status === "failed" && state.error !== void 0 && SYSTEM_INTERRUPT.has(state.error)) {
+          nodes[id] = { ...state, status: "paused", error: void 0 };
           changed = true;
         }
       }
