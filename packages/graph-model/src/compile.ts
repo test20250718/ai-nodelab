@@ -131,7 +131,7 @@ export const DEFAULT_ROLE = '你是一个专注于完成所指派任务的 AI �
 
 export const OUTPUT_REQUIREMENT = [
   '# 产出要求',
-  '完成后通过结构化产出提交结果：outcome 为 done 并在 text 写入你的产出。',
+  '完成后通过结构化产出提交结果：outcome 为 done 并在 text 写入你的产出。**structured_output 是你本轮的最后一步，必须调用**——用 worklog 记录不替代它，不调用则本轮没有正式结果。',
   `若任务里出现「${SELF_OUTPUT_PHRASE}」或 {{me}}，它指的就是这个 text：按任务对它描述的形状、范围、格式来写，不要额外输出探索过程。`,
   '若确实无法完成（缺信息、缺权限、反复失败、超出能力范围），outcome 为 escalate 并如实填写 reason / attempted / partial，不要编造结果。',
   '若任务要求先与人确认（需求确认、方案选择、需要对方拍板，或任务里有 @ask 标记的事项），outcome 为 escalate，在 question 里写清要请对方确认的内容与可选项，然后结束本轮；对方的答复会作为新消息发给你，届时再继续。',

@@ -34,7 +34,7 @@ const PARAMETERS = {
 const DESCRIPTION = [
   'Record one thing you did in this run\'s shared work log, so later nodes do not redo it.',
   'Use it for: tests/builds you ran (with the result), branches you created, files you changed, decisions you made.',
-  'Call it when the thing is done, and BEFORE your final structured_output (tools are blocked after it).',
+  'This does NOT finish your turn: when everything is done you must still call structured_output (outcome done/escalate) as your last step — logging is not submitting.',
 ].join(' ');
 
 /** Defensive read of the tool arguments; anything malformed is an argument error the model retries. */
@@ -70,17 +70,21 @@ export interface WorklogToolDeps {
  */
 export function makeWorklogTool(ctx: AgentCtxLike & { tools?: { register(definition: unknown): () => void } }, deps: WorklogToolDeps): Disposer | null {
   if (ctx.tools === undefined || typeof ctx.tools.register !== 'function') return null;
+  let count = 0;
   const off = ctx.tools.register({
     name: WORKLOG_TOOL,
     description: DESCRIPTION,
     parameters: PARAMETERS,
     output: {
-      schema: { type: 'object', properties: { ok: { type: 'boolean', const: true } }, required: ['ok'], additionalProperties: false },
-      render: () => [{ type: 'text', text: 'Recorded in the work log.' }],
+      schema: { type: 'object', properties: { ok: { type: 'boolean', const: true }, count: { type: 'number' } }, required: ['ok', 'count'], additionalProperties: false },
+      // The tool result nudges the model back to the submission: 2026-12-28 — six of six nodes
+      // logged diligently and then ended their turn without calling structured_output (NO_SUBMIT).
+      render: (_args: unknown, value: unknown) => [{ type: 'text', text: `Recorded in the work log (entry #${String((value as { count?: number }).count ?? '')}). Remember: logging does not end your turn — call structured_output when your work is done.` }],
     },
-    execute(args: unknown): Promise<{ ok: true }> {
+    execute(args: unknown): Promise<{ ok: true; count: number }> {
       deps.onEntry(parseEntryArgs(args, deps.nodeId, deps.nodeTitle));
-      return Promise.resolve({ ok: true });
+      count += 1;
+      return Promise.resolve({ ok: true, count });
     },
   });
   return off;

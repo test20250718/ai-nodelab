@@ -15,7 +15,9 @@ describe('worklog tool (S8-2)', () => {
     assert.ok(off !== null && typeof off === 'function');
     assert.equal(registered?.name, 'worklog');
     return (registered as unknown as { execute(args: unknown): Promise<{ ok: true }> }).execute({ kind: 'test', summary: 'cargo test — 42 passed', detail: '  full output  ' }).then((result) => {
-      assert.deepEqual(result, { ok: true });
+      assert.deepEqual(result, { ok: true, count: 1 });
+      const rendered = (registered as unknown as { output: { render(args: unknown, value: unknown): unknown[] } }).output.render({}, result);
+      assert.match(JSON.stringify(rendered), /structured_output/, 'the tool result reminds the model to submit');
       assert.equal(got.length, 1);
       assert.equal(got[0]!.by, 'n5');
       assert.equal(got[0]!.byTitle, '执行');
