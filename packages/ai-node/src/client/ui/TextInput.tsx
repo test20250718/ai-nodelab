@@ -104,18 +104,21 @@ export interface TextareaProps {
   disabled?: boolean;
   /** Monospace (code / JSON). */
   mono?: boolean;
+  /** Extra class for size variants (e.g. `an-core-task`). */
+  className?: string;
   /** Exposes the element so a parent can insert text at the caret. */
   textareaRef?: React.RefObject<HTMLTextAreaElement>;
   /** The enclosing Modal focuses this field on open (its `data-autofocus` hook). */
   autoFocusTarget?: boolean;
 }
 
-export function Textarea({ value, onChange, rows = 4, placeholder, ariaLabel, id, disabled, mono = false, textareaRef, autoFocusTarget = false }: TextareaProps): React.ReactElement {
+export function Textarea({ value, onChange, rows = 4, placeholder, ariaLabel, id, disabled, mono = false, className, textareaRef, autoFocusTarget = false }: TextareaProps): React.ReactElement {
+  const classes = ['an-textarea', mono ? 'an-textarea--mono' : '', className ?? ''].filter(Boolean).join(' ');
   return (
     <textarea
       ref={textareaRef}
       id={id}
-      className={mono ? 'an-textarea an-textarea--mono' : 'an-textarea'}
+      className={classes}
       rows={rows}
       value={value}
       placeholder={placeholder}

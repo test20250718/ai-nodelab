@@ -299,21 +299,46 @@ const baseSeeds = {
 const agentSeeds = { ...baseSeeds, 12: { graphId: graph.id, sel: selectNode('n2') } };
 smoke('seed graph loaded', baseSeeds);
 smoke('agent selected', agentSeeds);
-// S5-2: the agent form carries the per-node supervisor section (collapsed by default) with both fields.
+// S8-3b (design §4.8): the agent form leads with role + task (core), everything else under a collapsed
+// 「高级设置」 card whose title row carries a summary; the supervisor switch lives inside it.
 {
   seeds.clear();
   seeds.set('NodeGraphView', agentSeeds);
   instances.length = 0;
   const out = { tags: {}, text: [], data: [] };
   renderComponent(registered.component, { ...viewProps, t }, 'NodeGraphView', out);
-  if (!out.data.some((d) => /^details\[data-ai-node-supervisor-config="n2"/.test(d))) throw new Error('agent form lacks the supervisor section');
+  const txt = out.text.join(" ");
+  if (!out.data.some((d) => /^div\[data-ai-node-props-head="agent"/.test(d))) throw new Error('node panel lacks the icon/eyebrow/title head');
+  if (!out.data.some((d) => /^div\[data-ai-node-props-core=""/.test(d))) throw new Error('agent form lacks the core (role/task) block');
+  if (!out.data.some((d) => /^section\[data-ai-node-props-advanced="closed"/.test(d))) throw new Error('advanced card must start collapsed (default)');
+  if (!out.data.some((d) => /^button\[data-ai-node-props-advanced-toggle=""/.test(d))) throw new Error('advanced card lacks its toggle');
+  for (const needle of ['高级设置', '角色', '任务', '继承模型', '400 步']) if (!txt.includes(needle)) throw new Error(`agent form text lacks "${needle}"`);
+  if (txt.includes('监督者模型')) throw new Error('supervisor model/notes must be hidden while the supervisor is off');
+  console.log('  agent form: head + core (role/task) + collapsed advanced card (summary on the title row)');
+  // Advanced card OPEN: the supervisor switch and the three budget fields are inside.
+  seeds.set('AgentNodeForm', { 0: true });
+  instances.length = 0;
+  const adv = { tags: {}, text: [], data: [] };
+  renderComponent(registered.component, { ...viewProps, t }, 'NodeGraphView', adv);
+  seeds.delete('AgentNodeForm');
+  if (!adv.data.some((d) => /^section\[data-ai-node-props-advanced="open"/.test(d))) throw new Error('advanced card did not open when seeded');
+  const advText = adv.text.join(' ');
+  for (const needle of ['模型', '步数上限', '启用监督者', '未启用——这个节点上报时直接冒泡给你']) if (!advText.includes(needle)) throw new Error(`advanced card text lacks "${needle}"`);
+  if (!adv.data.some((d) => /^section\[data-ai-node-props-advanced="open"/.test(d))) throw new Error('advanced card not open');
+  if (!adv.data.some((d) => /data-ai-node-supervisor-config="n2"/.test(d))) throw new Error('supervisor block missing inside the advanced card');
+  if (adv.text.join(' ').includes('监督者模型')) throw new Error('supervisor model/notes must be hidden while the supervisor is off');
+  console.log('  advanced card open: model / toolset / budget / parallel / supervisor switch (off)');
+}
+// S8-3 toolbar (design §4.2–4.4): title input + library chevron + New | unsaved chip + Save + Run (the one
+// filled button) + ⋯. Import / export / chain / tidy / delete live in the ⋯ menu, not on the bar.
+{
+  seeds.clear();
+  seeds.set('NodeGraphView', { ...baseSeeds, 1: { ...graph, name: '示例：需求分析 → 方案 (改)' }, 3: false });
+  instances.length = 0;
+  const out = { tags: {}, text: [], data: [] };
+  renderComponent(registered.component, { ...viewProps, t }, 'NodeGraphView', out);
   const text = out.text.join(' ');
-  // Off by default (2026-12-25): the switch and the "off" hint show; model/notes only when enabled.
-  for (const needle of ['监督者（这个节点上报时先由 AI 裁决）', '启用监督者', '未启用——这个节点上报时直接冒泡给你']) if (!text.includes(needle)) throw new Error(`supervisor section text lacks "${needle}"`);
-  if (text.includes('监督者模型')) throw new Error('supervisor model/notes must be hidden while the supervisor is off');
-  console.log('  supervisor section: present, off by default (switch + hint)');
-  // S8-3 toolbar (design §4.2–4.4): title input + library chevron + New | unsaved chip + Save + Run (the one
-  // filled button) + ⋯. Import / export / chain / tidy / delete live in the ⋯ menu, not on the bar.
+  const count = (re) => out.data.filter((d) => re.test(d)).length;
   {
     const btn = (re) => out.data.find((d) => re.test(d));
     if (!btn(/^button\[data-ai-node-library-toggle=""/)) throw new Error('toolbar lacks the library chevron');
@@ -334,8 +359,9 @@ smoke('agent selected', agentSeeds);
     // component's useState reliably, so their contents are covered by the Menu unit test and the visual check.
     console.log('  toolbar popovers: trigger buttons present (contents: unit test + visual)');
   }
-  // S6-4: the import preview's pure logic (the dialog component itself is rendered through the
-  // view when `importDialog` is true; here we check what it will show for each kind of input).
+  // The import preview's pure logic (the dialog itself is rendered through the view when
+  // `importDialog` is true; here we check what it will show for each kind of input).
+  {
   const { parse: parseGraph, validateGraph } = await import(pathToFileURL(resolve(root, 'packages/graph-model/src/index.ts')).href);
   const sample = { schema: 'ai-node.graph/1', name: 'AI 写的图', nodes: [{ id: 'n1', op: 'input', pos: [0, 0], args: {} }, { id: 'n2', op: 'agent', pos: [0, 0], args: { role: 'r', task: 't {{n1}}' } }, { id: 'n3', op: 'output', pos: [0, 0], args: {} }], edges: [{ id: 'e1', from: 'n1', to: 'n2' }, { id: 'e2', from: 'n2', to: 'n3' }] };
   const valid = parseGraph(JSON.stringify(sample));
@@ -346,6 +372,7 @@ smoke('agent selected', agentSeeds);
   try { parseGraph('{not json'); } catch { threw = true; }
   if (!threw) throw new Error('bad JSON must throw from parse()');
   console.log('  import preview: parse ok / issues detected / bad JSON rejected');
+  }
 }
 // State 4: a live run of the seed graph (n1 done → n2 running with a child → n3/n4 pending), the
 // run dialog closed, a child live fact for n2. NodeGraphView hook seeds (in call order):
@@ -572,7 +599,10 @@ const waitingRun = {
   console.log('  run tab timeline: toggles', toggles.join(','), '· output row expanded');
     if (count(out, dialogRe) !== 1) throw new Error(`result dialog should appear once the watched run finishes, got ${count(out, dialogRe)}`);
     const text = out.text.join(' ').replace(/\s+/g, ' ');
-    for (const needle of ['运行完毕', '## 最终输出', '关闭']) if (!text.includes(needle)) throw new Error(`result dialog text lacks "${needle}"`);
+    for (const needle of ['运行完毕', '最终输出', '关闭']) if (!text.includes(needle)) throw new Error(`result dialog text lacks "${needle}"`);
+  // S8-3b (design §8.2): centred 920 box, output rendered as markdown (not a raw <pre>).
+  if (!out.data.some((d) => /\[data-ai-node-modal="center"\]/.test(d))) throw new Error('result dialog must be the centred box');
+  if (!out.data.some((d) => /^div\[data-ai-node-rr-outputs=1/.test(d))) throw new Error('result dialog lacks the outputs block');
     // Closing it and re-rendering must not pop it again for the same run.
     const root = mounted.get('0:NodeGraphView');
     // Close it: the `resultRun` slot holds a Run object (id `r_smoke`); set it to null by identity,

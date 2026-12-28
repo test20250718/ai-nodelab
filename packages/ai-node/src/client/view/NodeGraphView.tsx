@@ -755,7 +755,7 @@ export function NodeGraphView({ sessionId, rpc, remote, sessionsList, sidebarRig
           <RunDialog graph={state.graph} error={runDialogError} busy={starting} onStart={(inputs) => void startRun(inputs)} onCancel={() => setRunDialog(false)} t={t} />
         ) : null}
         {resultRun !== null && state.graph !== null ? (
-          <RunResultDialog key={resultRun.id} graph={state.graph} run={resultRun} onClose={() => setResultRun(null)} t={t} />
+          <RunResultDialog key={resultRun.id} graph={state.graph} run={resultRun} onOpenChild={openNode} onClose={() => setResultRun(null)} t={t} />
         ) : null}
         {effectiveDecisionTarget !== null && decisionItems.length > 0 && !runDialog ? (
           <DecisionDialog

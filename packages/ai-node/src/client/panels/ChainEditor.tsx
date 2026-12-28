@@ -1,8 +1,11 @@
 /**
- * ChainEditor — edit a graph's escalation chain (docs/01 D4, docs/02 §6; S6-2). Layers in order:
- * AI layers pick a model (or inherit) and carry a role; the last layer must be the human. A graph
- * without an override uses the deployment default, shown here greyed with a 「恢复全局默认」 action.
- * Validation is live (`validateChain`): the save button stays disabled and the problems are listed.
+ * ChainEditor — edit a graph's escalation chain (docs/01 D4, docs/02 §6; S6-2; S8-3b, design §8.3).
+ * A vertical stepper: one card per layer (a 22px numbered dot + its fields), joined by a downward
+ * connector, so the order 「AI → AI → 人」 reads top to bottom. The human layer is pinned last and
+ * drawn differently (a person icon + 「最后：由你决定」); it cannot be removed or moved. 「添加 AI
+ * 层」 inserts before the human; ↑/↓ reorder AI layers only. The intro line says AI layers apply only
+ * to nodes that enabled a supervisor (D11). Validation is live (`validateChain`): the save button
+ * stays disabled and the problems are listed at the bottom in the error colour.
  */
 import * as React from 'react';
 
@@ -32,53 +35,62 @@ function newAiLayer(defaultChain: EscalationChain): EscalationLayer {
   return { kind: 'ai', model: '', role: template !== undefined && template.kind === 'ai' ? template.role : '' };
 }
 
-function LayerRow({ layer, index, total, models, onChange, onMove, onRemove, t }: {
+function StepCard({ layer, index, isLast, models, onChange, onMove, onRemove, t }: {
   layer: EscalationLayer;
   index: number;
-  total: number;
+  isLast: boolean;
   models: ModelOptionsState;
   onChange(layer: EscalationLayer): void;
   onMove(delta: -1 | 1): void;
   onRemove(): void;
   t: Translate;
 }): React.ReactElement {
+  const human = layer.kind === 'human';
   return (
-    <div className="an-chain-row" data-ai-node-chain-layer={index} data-ai-node-chain-kind={layer.kind}>
-      <span className="an-chain-index">{index + 1}</span>
-      <div className="an-chain-fields">
-        {layer.kind === 'human' ? (
-          <span className="an-chain-human">{t('chain.humanLayer')}</span>
+    <li className={human ? 'an-step an-step--human' : 'an-step'} data-ai-node-chain-layer={index} data-ai-node-chain-kind={layer.kind}>
+      <div className="an-step-rail">
+        <span className="an-step-dot" aria-hidden="true">{human ? (
+          <svg width="12" height="12" viewBox="0 0 12 12"><circle cx="6" cy="4" r="2.2" fill="currentColor" /><path d="M2 10.5c.5-2.4 2-3.5 4-3.5s3.5 1.1 4 3.5" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" /></svg>
+        ) : index + 1}</span>
+        {isLast ? null : <span className="an-step-connector" aria-hidden="true" />}
+      </div>
+      <div className="an-step-card">
+        {human ? (
+          <div className="an-step-human">
+            <span className="an-step-human-title">{t('chain.humanLayer')}</span>
+            <span className="an-step-human-tag">{t('chain.humanLast')}</span>
+          </div>
         ) : (
           <>
-            <div className="an-field">
-              <span className="an-field-label">{t('chain.model')}</span>
-              {models.status === 'ready' && models.options.length > 0 ? (
-                <select
-                  className="an-input an-select"
-                  aria-label={t('chain.model')}
-                  value={layer.model}
-                  onChange={(event) => onChange({ ...layer, model: event.target.value })}
-                >
-                  <option value="">{t('chain.modelInherit')}</option>
-                  {models.options.map((option) => <option key={option.id} value={option.id}>{option.label}</option>)}
-                </select>
-              ) : (
-                <TextInput ariaLabel={t('chain.model')} value={layer.model} placeholder={t('chain.modelInherit')} mono onChange={(model) => onChange({ ...layer, model })} />
-              )}
+            <div className="an-step-head">
+              <span className="an-step-title">{t('chain.aiLayer', { index: index + 1 })}</span>
+              <span className="an-step-actions">
+                <button type="button" className="an-btn an-btn--ghost an-btn--sm an-btn--icon" disabled={index === 0} onClick={() => onMove(-1)} title={t('chain.moveUp')} aria-label={t('chain.moveUp')}>↑</button>
+                <button type="button" className="an-btn an-btn--ghost an-btn--sm an-btn--icon" onClick={() => onMove(1)} title={t('chain.moveDown')} aria-label={t('chain.moveDown')}>↓</button>
+                <button type="button" className="an-btn an-btn--ghost an-btn--sm an-btn--icon" onClick={onRemove} title={t('chain.remove')} aria-label={t('chain.remove')}>✕</button>
+              </span>
             </div>
-            <div className="an-field">
-              <span className="an-field-label">{t('chain.role')}</span>
-              <Textarea ariaLabel={t('chain.role')} rows={3} value={layer.role} placeholder={t('chain.rolePlaceholder')} onChange={(role) => onChange({ ...layer, role })} />
+            <div className="an-step-grid">
+              <label className="an-field">
+                <span className="an-field-label">{t('chain.model')}</span>
+                {models.status === 'ready' && models.options.length > 0 ? (
+                  <select className="an-input an-select" aria-label={t('chain.model')} value={layer.model} onChange={(event) => onChange({ ...layer, model: event.target.value })}>
+                    <option value="">{t('chain.modelInherit')}</option>
+                    {models.options.map((option) => <option key={option.id} value={option.id}>{option.label}</option>)}
+                  </select>
+                ) : (
+                  <TextInput ariaLabel={t('chain.model')} value={layer.model} placeholder={t('chain.modelInherit')} mono onChange={(model) => onChange({ ...layer, model })} />
+                )}
+              </label>
+              <label className="an-field">
+                <span className="an-field-label">{t('chain.role')}</span>
+                <Textarea ariaLabel={t('chain.role')} rows={2} value={layer.role} placeholder={t('chain.rolePlaceholder')} onChange={(role) => onChange({ ...layer, role })} />
+              </label>
             </div>
           </>
         )}
       </div>
-      <div className="an-chain-actions">
-        <Button disabled={index === 0} onClick={() => onMove(-1)} title={t('chain.moveUp')}>↑</Button>
-        <Button disabled={index === total - 1} onClick={() => onMove(1)} title={t('chain.moveDown')}>↓</Button>
-        <Button disabled={total <= 1} onClick={onRemove} title={t('chain.remove')}>✕</Button>
-      </div>
-    </div>
+    </li>
   );
 }
 
@@ -88,34 +100,43 @@ export function ChainEditor({ chain, defaultChain, models, onSave, onReset, onCl
   const update = (layers: EscalationLayer[]): void => setDraft((current) => ({ ...current, layers }));
   const problems = validateChain(draft);
   const humanLast = draft.layers[draft.layers.length - 1]?.kind === 'human';
+  // Only AI layers can move: the human layer stays at the end; moving down past the last AI swaps with it.
+  const moveAi = (index: number, delta: -1 | 1): void => {
+    const target = index + delta;
+    const layers = [...draft.layers];
+    if (layers[index]?.kind !== 'human' && target >= 0 && target < layers.length - 1) {
+      [layers[index], layers[target]] = [layers[target] as EscalationLayer, layers[index] as EscalationLayer];
+      update(layers);
+    }
+  };
   const body = (
     <div className="an-chain" data-ai-node-chain-editor="">
+      <p className="an-chain-intro" data-ai-node-chain-note="">{t('chain.intro')}</p>
       {isDefault ? <p className="an-field-hint">{t('chain.usingDefault')}</p> : null}
-      <p className="an-field-hint" data-ai-node-chain-note="">{t('chain.aiLayersOptIn')}</p>
-      <div className="an-chain-list">
+      <ol className="an-steps">
         {draft.layers.map((layer, index) => (
-          <LayerRow
+          <StepCard
             key={index}
             layer={layer}
             index={index}
-            total={draft.layers.length}
+            isLast={index === draft.layers.length - 1}
             models={models}
             onChange={(next) => update(draft.layers.map((item, i) => (i === index ? next : item)))}
-            onMove={(delta) => update(draft.layers.flatMap((item, i) => (i === index ? [] : i === index + delta ? [draft.layers[index] as EscalationLayer, item] : [item])))}
+            onMove={(delta) => moveAi(index, delta)}
             onRemove={() => update(draft.layers.filter((_, i) => i !== index))}
             t={t}
           />
         ))}
-      </div>
+      </ol>
       <div className="an-chain-footer">
-        <Button onClick={() => update(humanLast ? [...draft.layers.slice(0, -1), newAiLayer(defaultChain), { kind: 'human' }] : [...draft.layers, newAiLayer(defaultChain)])}>{t('chain.addAi')}</Button>
-        <div className="an-chain-max">
+        <Button className="an-btn--ghost" onClick={() => update(humanLast ? [...draft.layers.slice(0, -1), newAiLayer(defaultChain), { kind: 'human' }] : [...draft.layers, newAiLayer(defaultChain)])} data-ai-node-chain-add="">{t('chain.addAi')}</Button>
+        <label className="an-chain-max">
           <span className="an-field-label">{t('chain.maxEscalations')}</span>
           <NumberInput ariaLabel={t('chain.maxEscalations')} value={draft.maxEscalations} onCommit={(maxEscalations) => setDraft((current) => ({ ...current, maxEscalations }))} />
-        </div>
+        </label>
       </div>
       {problems.length > 0 ? (
-        <ul className="an-chain-problems" role="alert">
+        <ul className="an-chain-problems" role="alert" data-ai-node-chain-problems={problems.length}>
           {problems.map((problem) => <li key={problem}>{problem}</li>)}
         </ul>
       ) : null}
@@ -126,7 +147,7 @@ export function ChainEditor({ chain, defaultChain, models, onSave, onReset, onCl
       <Style css={CHAIN_CSS} />
       <Style css={AN_CSS} />
       <Modal
-        wide
+        size="center"
         submitOnEnter={false}
         title={t('chain.title')}
         body={body}
@@ -142,15 +163,25 @@ export function ChainEditor({ chain, defaultChain, models, onSave, onReset, onCl
 }
 
 const CHAIN_CSS = `
-.an-chain { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
-.an-chain-list { display: flex; flex-direction: column; gap: 6px; }
-.an-chain-row { display: grid; grid-template-columns: 22px 1fr auto; gap: 8px; align-items: start; padding: 8px; border: 1px solid var(--dsw-alias-border-l1); border-radius: var(--dsw-radius-xs); background: var(--dsw-alias-bg-layer-1); }
-.an-chain-index { display: inline-flex; align-items: center; justify-content: center; width: 20px; height: 20px; margin-top: 2px; border-radius: 50%; corner-shape: round; background: var(--dsw-alias-bg-layer-3); color: var(--dsw-alias-label-secondary); font: var(--dsw-font-xxs-12); }
-.an-chain-fields { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
-.an-chain-human { padding: 6px 0; color: var(--dsw-alias-state-warn-primary); font: var(--dsw-font-xs-13); }
-.an-chain-actions { display: flex; flex-direction: column; gap: 2px; }
-.an-chain-actions .an-btn { padding: 0 6px; min-width: 24px; }
-.an-chain-footer { display: flex; align-items: flex-end; gap: 12px; }
+.an-chain { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+.an-chain-intro { margin: 0; padding: 8px 10px; border-radius: var(--dsw-radius-sm); background: var(--dsw-alias-bg-layer-2); color: var(--dsw-alias-label-secondary); font: var(--dsw-font-xxs-12); line-height: 18px; }
+/* Stepper (design §8.3): a 22px numbered dot per layer, a connector down to the next, cards to the right. */
+.an-steps { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; }
+.an-step { display: grid; grid-template-columns: 22px 1fr; gap: 10px; }
+.an-step-rail { display: flex; flex-direction: column; align-items: center; }
+.an-step-dot { display: inline-flex; flex: none; align-items: center; justify-content: center; width: 22px; height: 22px; border-radius: 50%; background: var(--dsw-alias-bg-layer-3); color: var(--dsw-alias-label-secondary); font: var(--dsw-font-xxs-strong-12); }
+.an-step--human .an-step-dot { background: var(--dsw-alias-state-warn-tertiary); color: var(--dsw-alias-state-warn-primary); }
+.an-step-connector { flex: 1 1 auto; width: 2px; min-height: 14px; margin: 2px 0; border-radius: 1px; background: var(--dsw-alias-border-l2); }
+.an-step-card { margin-bottom: 10px; padding: 8px 10px; border: 1px solid var(--dsw-alias-border-l1); border-radius: var(--dsw-radius-sm); background: var(--dsw-alias-bg-layer-1); min-width: 0; }
+.an-step--human .an-step-card { border-color: var(--dsw-alias-border-l2); background: var(--dsw-alias-bg-layer-2); }
+.an-step-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 6px; }
+.an-step-title { font: var(--dsw-font-xxs-strong-12); color: var(--dsw-alias-label-secondary); }
+.an-step-actions { display: inline-flex; gap: 2px; }
+.an-step-grid { display: grid; grid-template-columns: 1fr 1.4fr; gap: 8px; }
+.an-step-human { display: flex; align-items: center; gap: 10px; min-height: 40px; }
+.an-step-human-title { font: var(--dsw-font-xs-strong-13); color: var(--dsw-alias-label-primary); }
+.an-step-human-tag { padding: 1px 8px; border-radius: var(--dsw-radius-xs); background: var(--dsw-alias-state-warn-tertiary); color: var(--dsw-alias-label-primary); font: var(--dsw-font-xxxs-11); }
+.an-chain-footer { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; }
 .an-chain-max { display: flex; flex-direction: column; gap: 2px; }
 .an-chain-max .an-input { width: 80px; }
 .an-chain-problems { margin: 0; padding-left: 18px; color: var(--dsw-alias-state-error-primary); font: var(--dsw-font-xxs-12); line-height: 16px; }

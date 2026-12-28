@@ -1,7 +1,8 @@
 /**
- * NodePanel — the primary selected node: title field on top, the per-op form underneath, and this
- * node's validation problems at the bottom (docs/01 §4.1, S3-5 item 8). Keyed by node id by the
- * hosting panel so drafts reset on every switch.
+ * NodePanel — the primary selected node (S8-3b, design §4.8): a 32px icon block + the op eyebrow
+ * + the editable node title (a 36px bordered input — the title is the panel's heading, not a form
+ * field), the per-op form underneath, and this node's validation problems at the bottom. Keyed by
+ * node id by the hosting panel so drafts reset on every switch.
  */
 import * as React from 'react';
 
@@ -9,7 +10,7 @@ import type { Graph, GraphNode, NodeArgs } from '../../../../graph-model/src/typ
 import type { NodePatch } from '../../../../graph-model/src/graph.ts';
 import { NodeIcon } from '../canvas/icons.tsx';
 import { AN_CSS } from '../ui/an.css.ts';
-import { Field, Style, TextInput } from '../ui/index.ts';
+import { Style, TextInput } from '../ui/index.ts';
 import type { Translate } from '../locale.ts';
 import { AgentNodeForm } from './AgentNodeForm.tsx';
 import { InputNodeForm, NoteNodeForm, OutputNodeForm } from './NodeForms.tsx';
@@ -44,13 +45,13 @@ export function NodePanel({ graph, node, models, presets, onPatchNode, onPatchAr
   return (
     <>
       <Style css={AN_CSS} />
-      <div className="an-props-head">
-        <span className="an-props-icon">
-          <NodeIcon op={node.op} />
-        </span>
-        <Field label={t('props.name')}>
-          <TextInput ariaLabel={t('props.name')} value={node.title} placeholder={t(`op.${node.op}`)} inputRef={titleInputRef} onChange={(title) => onPatchNode(node.id, { title })} />
-        </Field>
+      <Style css={PANEL_CSS} />
+      <div className="an-props-head" data-ai-node-props-head={node.op}>
+        <span className="an-props-icon" aria-hidden="true"><NodeIcon op={node.op} /></span>
+        <div className="an-props-head-text">
+          <span className="an-props-eyebrow">{t(`op.${node.op}`)}</span>
+          <TextInput className="an-props-title" ariaLabel={t('props.name')} value={node.title} placeholder={t(`op.${node.op}`)} inputRef={titleInputRef} onChange={(title) => onPatchNode(node.id, { title })} />
+        </div>
       </div>
       {node.op === 'agent' ? <AgentNodeForm node={node} graph={graph} onArgs={onArgs} models={models} presets={presets} t={t} /> : null}
       {node.op === 'input' ? <InputNodeForm node={node} graph={graph} onArgs={onArgs} t={t} /> : null}
@@ -59,7 +60,7 @@ export function NodePanel({ graph, node, models, presets, onPatchNode, onPatchAr
       {issues.length === 0 ? null : (
         <>
           <div className="an-props-section">{t('props.issues', { count: issues.length })}</div>
-          <ul className="an-issues">
+          <ul className="an-issues" data-ai-node-props-issues={issues.length}>
             {issues.map((issue, index) => (
               <li key={index}>{ISSUE_CODES.includes(issue.code) ? t(`issue.${issue.code}`) : issue.message}</li>
             ))}
@@ -69,3 +70,13 @@ export function NodePanel({ graph, node, models, presets, onPatchNode, onPatchAr
     </>
   );
 }
+
+const PANEL_CSS = `
+.an-props-head { display: flex; align-items: flex-start; gap: 10px; margin: 0 0 12px; }
+.an-props-icon { display: inline-flex; flex: none; width: 32px; height: 32px; align-items: center; justify-content: center; border-radius: var(--dsw-radius-sm); background: var(--dsw-alias-bg-layer-2); color: var(--dsw-alias-label-secondary); }
+.an-props-icon svg { width: 16px; height: 16px; }
+.an-props-head-text { display: flex; flex-direction: column; gap: 2px; flex: 1 1 auto; min-width: 0; }
+.an-props-eyebrow { font: var(--dsw-font-xxxs-11); line-height: 14px; color: var(--dsw-alias-label-tertiary); }
+/* The title is the panel heading: 14/22 500 in a 36px bordered input (design §4.8). */
+.an-input.an-props-title { height: 36px; font: var(--dsw-font-s-strong-14); line-height: 22px; padding: 0 10px; border-color: var(--dsw-alias-border-l2); }
+`;
