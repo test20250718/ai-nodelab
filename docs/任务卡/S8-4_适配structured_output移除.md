@@ -3,7 +3,7 @@
 - **层**：Host + graph-model
 - **阶段**：S8（v0.2 迭代）
 - **依赖**：S4-1（子代理观察器）、S5-1（escalate）、S8-2（worklog）
-- **状态**：🔧 12-28 代码 / 单测 / build / smoke 全部完成，**待重载**（用户在跑图，按规矩不重载）；重载后真实运行验证 → ✅
+- **状态**：✅ 12-28——18:03 重载完成（`apply pid=64520`，`graphs=3 runs=26`，`remote mounted`）；真实运行的冒泡效果待用户跑图验证
 
 > **来源**：用户 2026-12-28 16:33「中间有问题问我，但没有冒泡给我确认」。查实：DSH 升级到 v0.3.0-rc.4 后 `@deepseek-ai/dsh-subagent` **移除了** `outputSchema` / `structured_output` / `SubagentResult.structured`（`docs/upgrade-guide/v0.3.0-rc.4/subagent-results/guide.zh.md`）。我们传的 `outputSchema` 被静默丢弃；子会话 descriptor 为 `mode: continuable`，工具表里没有 `structured_output`。后果：所有节点 `NO_SUBMIT`（靠最终文本兜底），**`escalate` 永远不会发生**——12-28 14:55 重载后的 3 个 run 全部 `escalations: []`。
 
@@ -38,7 +38,7 @@ packages/ai-node/src/host/node-tools.ts 去掉 STRUCTURED_OUTPUT_TOOL 相关（o
 ## 验收
 
 - [x] 单测：parseFinalText 认尾块（含代码围栏/大小写/多个取最后/残缺/非 JSON）、parseDecisionText、无尾块 → done（`finalText.test.ts` 7 条）；真实 `DshSpawner` 映射 1 条。
-- [ ] 真实运行：节点 `@ask` → 弹窗出现；监督者层 → 决策；正常完成 → `done` 且产出 = 最终文本、无 `NO_SUBMIT`。（**待重载后验证**）
+- [ ] 真实运行：节点 `@ask` → 弹窗出现；监督者层 → 决策；正常完成 → `done` 且产出 = 最终文本、无 `NO_SUBMIT`。（18:03 已重载，**待用户跑图验证**）
 - [x] render-smoke（含 `--presets`）/ apply-smoke 过；audit 13/13。
 
 ## 风险
@@ -72,7 +72,7 @@ packages/ai-node/src/host/node-tools.ts 去掉 STRUCTURED_OUTPUT_TOOL 相关（o
 
 **未验证 / 待办**：
 
-- [ ] **真实运行**（需重载；用户 16:29 起在跑 `r_my70n7i08vy3 "work-dev"`，按规矩未重载）：`@ask` 节点 → 弹窗；监督者层 DECISION 块 → 决策；正常 done 无 warning。
+- [ ] **真实运行**：18:03 按用户指令重载（work-dev 已于 17:57 跑完，无中断）。待验证：`@ask` 节点 → 弹窗；监督者层 DECISION 块 → 决策；正常 done 无 warning。
 - 文本协议的可靠性（模型会不会忘尾块）只能靠真实运行观察；若出现，再加决定 2 的 warning。
 - 决定 2（`ASK_NOT_ESCALATED`）未实现（见上）。
 
