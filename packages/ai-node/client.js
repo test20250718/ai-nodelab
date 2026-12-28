@@ -2329,12 +2329,11 @@ window.__ModuleLoader__.load({
     .an-modal-body { margin: 0 0 14px; color: var(--dsw-alias-label-secondary); line-height: 18px; }
     .an-modal--wide { width: min(560px, calc(100vw - 32px)); max-height: calc(100vh - 64px); overflow: auto; }
     .an-modal--wide .an-modal-body { color: inherit; }
-    /* Centered 920 wide (design \xA75.1): header / scrolling body / fixed footer inside the box.
-       Sized by its content up to the design's 812 (user feedback 2026-12-28: a fixed 812 left a large
-       blank stretch under a short question before the answer box); past the cap the body scrolls. */
+    /* Centered 920\xD7812 (design \xA75.1): header / scrolling body / fixed footer inside the box. */
     .an-modal--center {
       width: min(920px, calc(100vw - 48px));
-      max-height: min(812px, calc(100vh - 48px));
+      height: min(812px, calc(100vh - 48px));
+      max-height: calc(100vh - 48px);
       display: flex;
       flex-direction: column;
       padding: 0;
