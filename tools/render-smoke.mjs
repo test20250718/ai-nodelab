@@ -337,8 +337,7 @@ smoke('agent selected', agentSeeds);
   console.log('  import button: present');
   // Export buttons (2026-12-28): the open graph, and the whole library as a bundle.
   if (!out.data.some((d) => /^button\[[^\]]*data-ai-node-export=""/.test(d))) throw new Error('toolbar lacks the export button');
-  if (!out.data.some((d) => /^button\[[^\]]*data-ai-node-export-all=""/.test(d))) throw new Error('toolbar lacks the export-all button');
-  console.log('  export buttons: present');
+  console.log('  export button: present');
   // Delete the open graph (2026-12-27): a ghost danger button while a saved graph is open; blocked while live.
   {
     const del = out.data.find((d) => /^button\[data-ai-node-delete-graph="ready"\]/.test(d));

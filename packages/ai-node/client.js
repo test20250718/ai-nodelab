@@ -58,11 +58,8 @@ window.__ModuleLoader__.load({
       "picker.import": "\u5BFC\u5165 JSON\u2026",
       "picker.delete": "\u5220\u9664\u6B64\u56FE",
       "picker.export": "\u5BFC\u51FA",
-      "picker.exportAll": "\u5168\u90E8\u5BFC\u51FA",
       "export.hint": "\u628A\u5F53\u524D\u8FD9\u5F20\u56FE\u4FDD\u5B58\u4E3A\u672C\u5730 JSON \u6587\u4EF6",
-      "export.allHint": "\u628A\u56FE\u5E93\u91CC\u6240\u6709\u56FE\u6253\u5305\u6210\u4E00\u4E2A JSON \u6587\u4EF6",
       "export.done": "\u5DF2\u5BFC\u51FA\u300C{name}\u300D",
-      "export.doneBundle": "\u5DF2\u5BFC\u51FA {count} \u5F20\u56FE",
       "import.openFile": "\u6253\u5F00\u6587\u4EF6\u2026",
       "import.fileHint": "\u4E5F\u53EF\u4EE5\u76F4\u63A5\u628A .json \u6587\u4EF6\u7684\u5185\u5BB9\u7C98\u8D34\u5230\u4E0B\u9762",
       "import.previewBundle": "\u6587\u4EF6\u91CC\u6709 {count} \u5F20\u56FE\uFF0C\u5C06\u5168\u90E8\u5BFC\u5165\uFF1A",
@@ -345,11 +342,8 @@ window.__ModuleLoader__.load({
       "picker.import": "Import JSON\u2026",
       "picker.delete": "Delete this graph",
       "picker.export": "Export",
-      "picker.exportAll": "Export all",
       "export.hint": "Save the open graph as a local JSON file",
-      "export.allHint": "Pack every saved graph into one JSON file",
       "export.done": 'Exported "{name}"',
-      "export.doneBundle": "Exported {count} graphs",
       "import.openFile": "Open file\u2026",
       "import.fileHint": "You can also paste the contents of a .json file below",
       "import.previewBundle": "The file holds {count} graphs; all will be imported:",
@@ -1185,9 +1179,6 @@ window.__ModuleLoader__.load({
       return validateChain(chain).length === 0 ? chain : void 0;
     }
     var BUNDLE_SCHEMA = "ai-node.graphs/1";
-    function toBundle(graphs, now = Date.now()) {
-      return { schema: BUNDLE_SCHEMA, exportedAt: now, graphs: graphs.map((graph) => toJSON(graph)) };
-    }
     function parseBundle(text) {
       let value;
       try {
@@ -2399,7 +2390,7 @@ window.__ModuleLoader__.load({
     .an-picker-status { color: var(--dsw-alias-label-secondary); }
     .an-picker-error { color: var(--dsw-alias-state-error-primary); }
     `;
-    function GraphPicker({ summaries, graph, openingId, loading, dirty, error, onOpen, onCreate, onImport, onExport, onExportAll, onDelete, deleteBlockedReason, onRetry, t }) {
+    function GraphPicker({ summaries, graph, openingId, loading, dirty, error, onOpen, onCreate, onImport, onExport, onDelete, deleteBlockedReason, onRetry, t }) {
       const currentId = openingId ?? graph?.id ?? "";
       const currentSaved = graph !== null && summaries.some((item) => item.id === graph.id);
       const blocked = loading && summaries.length === 0 || error !== null && graph === null && summaries.length === 0;
@@ -2409,7 +2400,7 @@ window.__ModuleLoader__.load({
         if (id !== "" && id !== currentId) onOpen(id);
       };
       const placeholder = loading ? t("picker.loading") : failedEmpty ? t("error.load", { message: error.message }) : summaries.length === 0 ? t("picker.empty") : t("picker.choose");
-      return /* @__PURE__ */ React13.createElement(React13.Fragment, null, /* @__PURE__ */ React13.createElement(Style, { css: PICKER_CSS }), /* @__PURE__ */ React13.createElement("div", { className: "an-picker" }, /* @__PURE__ */ React13.createElement("select", { className: "an-picker-select", "aria-label": t("picker.label"), value: currentId, onChange, disabled: blocked }, currentId === "" ? /* @__PURE__ */ React13.createElement("option", { value: "" }, placeholder) : null, graph !== null && !currentSaved && openingId === null ? /* @__PURE__ */ React13.createElement("option", { value: graph.id }, dirty ? t("picker.unsavedOption", { name: graph.name }) : graph.name) : null, summaries.map((item) => /* @__PURE__ */ React13.createElement("option", { key: item.id, value: item.id }, item.name))), failedEmpty ? /* @__PURE__ */ React13.createElement(Button, { onClick: onRetry, title: error.message }, t("picker.retry")) : null, /* @__PURE__ */ React13.createElement(Button, { onClick: onCreate }, t("picker.new")), onImport !== void 0 ? /* @__PURE__ */ React13.createElement(Button, { className: "an-btn--ghost", onClick: onImport, title: t("import.title"), data: { "data-ai-node-import": "" } }, t("picker.import")) : null, onExport !== void 0 ? /* @__PURE__ */ React13.createElement(Button, { className: "an-btn--ghost", onClick: onExport, disabled: graph === null, title: t("export.hint"), data: { "data-ai-node-export": "" } }, t("picker.export")) : null, onExportAll !== void 0 ? /* @__PURE__ */ React13.createElement(Button, { className: "an-btn--ghost", onClick: onExportAll, disabled: summaries.length === 0, title: t("export.allHint"), data: { "data-ai-node-export-all": "" } }, t("picker.exportAll")) : null, onDelete !== void 0 && currentSaved ? /* @__PURE__ */ React13.createElement(Button, { className: "an-btn--ghost an-btn--danger", onClick: onDelete, disabled: deleteBlockedReason !== void 0, title: deleteBlockedReason ?? t("picker.deleteHint"), data: { "data-ai-node-delete-graph": deleteBlockedReason === void 0 ? "ready" : "blocked" } }, t("picker.delete")) : null, error !== null && !failedEmpty ? /* @__PURE__ */ React13.createElement("span", { className: "an-picker-error", role: "alert" }, t("error.load", { message: error.message })) : null));
+      return /* @__PURE__ */ React13.createElement(React13.Fragment, null, /* @__PURE__ */ React13.createElement(Style, { css: PICKER_CSS }), /* @__PURE__ */ React13.createElement("div", { className: "an-picker" }, /* @__PURE__ */ React13.createElement("select", { className: "an-picker-select", "aria-label": t("picker.label"), value: currentId, onChange, disabled: blocked }, currentId === "" ? /* @__PURE__ */ React13.createElement("option", { value: "" }, placeholder) : null, graph !== null && !currentSaved && openingId === null ? /* @__PURE__ */ React13.createElement("option", { value: graph.id }, dirty ? t("picker.unsavedOption", { name: graph.name }) : graph.name) : null, summaries.map((item) => /* @__PURE__ */ React13.createElement("option", { key: item.id, value: item.id }, item.name))), failedEmpty ? /* @__PURE__ */ React13.createElement(Button, { onClick: onRetry, title: error.message }, t("picker.retry")) : null, /* @__PURE__ */ React13.createElement(Button, { onClick: onCreate }, t("picker.new")), onImport !== void 0 ? /* @__PURE__ */ React13.createElement(Button, { className: "an-btn--ghost", onClick: onImport, title: t("import.title"), data: { "data-ai-node-import": "" } }, t("picker.import")) : null, onExport !== void 0 ? /* @__PURE__ */ React13.createElement(Button, { className: "an-btn--ghost", onClick: onExport, disabled: graph === null, title: t("export.hint"), data: { "data-ai-node-export": "" } }, t("picker.export")) : null, onDelete !== void 0 && currentSaved ? /* @__PURE__ */ React13.createElement(Button, { className: "an-btn--ghost an-btn--danger", onClick: onDelete, disabled: deleteBlockedReason !== void 0, title: deleteBlockedReason ?? t("picker.deleteHint"), data: { "data-ai-node-delete-graph": deleteBlockedReason === void 0 ? "ready" : "blocked" } }, t("picker.delete")) : null, error !== null && !failedEmpty ? /* @__PURE__ */ React13.createElement("span", { className: "an-picker-error", role: "alert" }, t("error.load", { message: error.message })) : null));
     }
     
     // src/client/panels/Palette.tsx
@@ -5075,19 +5066,6 @@ window.__ModuleLoader__.load({
         downloadJson(`${safeName(current2.name)}.ai-node.json`, toJSON(current2));
         notify(t("export.done", { name: current2.name }), "ok");
       };
-      const exportAll = async () => {
-        if (rpc === void 0) return;
-        const full = [];
-        for (const summary of state.summaries) {
-          const got = await graphApi.get(rpc, summary.id);
-          if (got.ok) full.push(got.value.graph);
-        }
-        const open = state.current();
-        if (open !== null && !full.some((g) => g.id === open.id)) full.push(open);
-        const stamp = (/* @__PURE__ */ new Date()).toISOString().slice(0, 10);
-        downloadJson(`ai-node-graphs-${stamp}.json`, toBundle(full));
-        notify(t("export.doneBundle", { count: full.length }), "ok");
-      };
       const [fitRequest, setFitRequest] = React42.useState(0);
       const tidyLayout = () => {
         if (state.graph === null) return;
@@ -5307,7 +5285,6 @@ window.__ModuleLoader__.load({
           onCreate: () => void newGraph(),
           onImport: () => setImportDialog(true),
           onExport: exportGraph,
-          onExportAll: () => void exportAll(),
           onDelete: () => void deleteGraph(),
           deleteBlockedReason: liveRun !== null && (liveRun.status === "running" || liveRun.status === "paused") ? t("picker.deleteBlockedLive") : void 0,
           onRetry: () => void state.reload(),

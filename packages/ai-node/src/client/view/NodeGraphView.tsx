@@ -15,7 +15,7 @@
 import * as React from 'react';
 
 import type { EscalationChain, Graph, GraphNode, NodeId, NodeOp } from '../../../../graph-model/src/index.ts';
-import { setChain, layoutGraph, toBundle, toJSON } from '../../../../graph-model/src/index.ts';
+import { setChain, layoutGraph, toJSON } from '../../../../graph-model/src/index.ts';
 import type { Run } from '../../shared/run-types.ts';
 import { specOf } from '../../../../graph-model/src/catalog.ts';
 import { updateNode } from '../../../../graph-model/src/graph.ts';
@@ -375,20 +375,7 @@ export function NodeGraphView({ sessionId, rpc, remote, sessionsList, sidebarRig
     downloadJson(`${safeName(current.name)}.ai-node.json`, toJSON(current));
     notify(t('export.done', { name: current.name }), 'ok');
   };
-  const exportAll = async (): Promise<void> => {
-    if (rpc === undefined) return;
-    // Fetch every saved graph in full (the list only carries summaries).
-    const full: Graph[] = [];
-    for (const summary of state.summaries) {
-      const got = await graphApi.get(rpc, summary.id);
-      if (got.ok) full.push(got.value.graph);
-    }
-    const open = state.current();
-    if (open !== null && !full.some((g) => g.id === open.id)) full.push(open);
-    const stamp = new Date().toISOString().slice(0, 10);
-    downloadJson(`ai-node-graphs-${stamp}.json`, toBundle(full));
-    notify(t('export.doneBundle', { count: full.length }), 'ok');
-  };
+
 
   // 「整理布局」(S6-5): re-lay the graph in place (undoable like any edit) and frame it.
   const [fitRequest, setFitRequest] = React.useState(0);
@@ -680,7 +667,6 @@ export function NodeGraphView({ sessionId, rpc, remote, sessionsList, sidebarRig
             onCreate={() => void newGraph()}
             onImport={() => setImportDialog(true)}
             onExport={exportGraph}
-            onExportAll={() => void exportAll()}
             onDelete={() => void deleteGraph()}
             deleteBlockedReason={liveRun !== null && (liveRun.status === 'running' || liveRun.status === 'paused') ? t('picker.deleteBlockedLive') : undefined}
             onRetry={() => void state.reload()}
