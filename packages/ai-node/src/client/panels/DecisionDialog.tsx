@@ -154,7 +154,9 @@ export function DecisionDialog({ items, onAnswer, busy, error, onOpenSession, on
 }
 
 const DECISION_CSS = `
-.an-decision { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-areas: "pager pager" "head head" "supervisors supervisors" "question side" "answer answer"; gap: 10px 14px; min-width: 0; height: 100%; }
+.an-decision { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-rows: auto auto auto minmax(0, 1fr) auto; grid-template-areas: "pager pager" "head head" "supervisors supervisors" "question side" "answer answer"; gap: 10px 14px; min-width: 0; height: 100%; }
+/* The material row takes the leftover height and each column scrolls inside; the answer row stays in view. */
+.an-decision-question, .an-decision-side { min-height: 0; overflow: auto; }
 .an-decision-pager { grid-area: pager; display: flex; align-items: center; gap: 8px; justify-self: end; color: var(--dsw-alias-label-secondary); font: var(--dsw-font-xxs-12); }
 .an-decision-head { grid-area: head; display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
 .an-decision-title { font: var(--dsw-font-s-strong-14); color: var(--dsw-alias-label-primary); }
@@ -167,8 +169,13 @@ const DECISION_CSS = `
 .an-decision-question { border: 1px solid var(--dsw-alias-border-l1); border-left: 3px solid var(--dsw-alias-state-warn-primary); border-radius: var(--dsw-radius-xs); padding: 8px 10px; background: var(--dsw-alias-bg-layer-1); }
 .an-decision-label { margin: 0 0 4px; color: var(--dsw-alias-label-secondary); font: var(--dsw-font-xxs-strong-12); cursor: pointer; }
 .an-decision-text { color: var(--dsw-alias-label-primary); font: var(--dsw-font-xs-13); line-height: 18px; white-space: pre-wrap; word-break: break-word; }
-.an-decision-question .an-decision-text { max-height: 40vh; overflow: auto; }
-.an-decision-output { margin: 0; padding: 6px; max-height: 48vh; overflow: auto; border-radius: var(--dsw-radius-xs); background: var(--dsw-alias-bg-layer-2); color: var(--dsw-alias-label-primary); font: var(--dsw-font-xxs-12); line-height: 16px; white-space: pre-wrap; word-break: break-word; }
+/* Host global styles may paint pre/code with their own (dark) colours; inside the dialog the
+   token colours win (2026-12-28 user report: a black block covered the text at the bottom). */
+.an-decision-text pre, .an-decision-text code, .an-decision-output, .an-decision-output * { color: var(--dsw-alias-label-primary); background: var(--dsw-alias-bg-layer-2); }
+.an-decision-text pre { margin: 4px 0; padding: 6px; border-radius: var(--dsw-radius-xs); white-space: pre-wrap; }
+.an-decision-text code { padding: 0 3px; border-radius: var(--dsw-radius-xs); font-family: var(--ds-font-family-code, monospace); font-size: 12px; }
+.an-decision-question .an-decision-text { max-height: none; overflow: visible; }
+.an-decision-output { margin: 0; padding: 6px; max-height: none; overflow: visible; border-radius: var(--dsw-radius-xs); background: var(--dsw-alias-bg-layer-2); color: var(--dsw-alias-label-primary); font: var(--dsw-font-xxs-12); line-height: 16px; white-space: pre-wrap; word-break: break-word; }
 .an-decision-answer { grid-area: answer; }
 .an-decision-answer .an-input, .an-decision-answer textarea { width: 100%; }
 .an-decision-error { grid-area: answer; margin: 0; color: var(--dsw-alias-state-error-primary); font: var(--dsw-font-xxs-12); }

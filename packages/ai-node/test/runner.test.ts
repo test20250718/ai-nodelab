@@ -844,7 +844,7 @@ describe('Runner (serial subagent loop)', () => {
     assert.deepEqual(n2.spec.worklog!.soFar, [], 'first node: empty log');
     assert.deepEqual(n2.spec.worklog!.by, { nodeId: 'n2', nodeTitle: 'A' });
     assert.match(n2.spec.user, /# 工作记录/, 'the prompt carries the rules');
-    assert.ok(!n2.spec.user.includes('\n- [', 'no list for the first node'), 'no entries yet');
+    assert.ok(!n2.spec.user.includes('\n- ['), 'no entries yet');
     n2.observers.onWorklog?.({ at: 1, by: 'n2', byTitle: 'A', kind: 'test', summary: 'cargo test — 42 passed', detail: 'FULL OUTPUT' });
     n2.observers.onWorklog?.({ at: 2, by: 'n2', byTitle: 'A', kind: 'branch', summary: 'feat/x @ abc' });
     assert.deepEqual(h.runs.get(started.run.id)?.worklog?.map((e) => e.summary), ['cargo test — 42 passed', 'feat/x @ abc'], 'persisted at once');
