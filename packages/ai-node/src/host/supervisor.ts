@@ -54,6 +54,7 @@ export function supervisorPrompt(layer: EscalationLayer, packet: EscalationPacke
     '<<<DECISION',
     '{"action": "guide | reassign | give_up", "guidance": "…", "model": "…", "role": "…", "task": "…", "reason": "…"}',
     'DECISION>>>',
+    '三行缺一不可（开头 <<<DECISION、一行 JSON、最后一行 DECISION>>>）；闭合标记之后不要再写任何内容。',
     'action 三选一，只带用到的字段：',
     '- guide：给它一条能立刻执行的指导（guidance，具体、可操作，≤ 2000 字）。适合缺信息但你能补、方向偏离、方法不对。',
     '- reassign：换配置重跑——可改 model / role / task（留空 = 不变）。适合它能力或角色不适合这个任务。',

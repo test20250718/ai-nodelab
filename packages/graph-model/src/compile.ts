@@ -137,7 +137,8 @@ export const OUTPUT_REQUIREMENT = [
   '<<<ESCALATE',
   '{"question": "要请对方确认的内容与可选项（无法完成时留空）", "attempted": "已经尝试了什么", "partial": "目前已有的产出（可留空）", "reason": "为什么停下来"}',
   'ESCALATE>>>',
-  '块之前可以写你已经完成的部分。上报后本轮结束；对方的答复会作为新消息发给你，届时再继续。**不要**用上报块以外的任何方式提问——写在正文里的「请拍板」不会被人看到。',
+  '三行缺一不可：第一行 `<<<ESCALATE`、中间一行 JSON、最后一行 `ESCALATE>>>`；JSON 必须完整闭合，闭合标记之后不要再写任何内容。',
+  '块之前可以写你已经完成的部分（与拍板无关的探索过程不要写）。上报后本轮结束；对方的答复会作为新消息发给你，届时再继续。**不要**用上报块以外的任何方式提问——写在正文里的「请拍板」不会被人看到。',
   '不要用 ask_user_question、send_message 或 wait_agent 去等人：子会话里人工交互不可用，等待不会得到回应。',
 ].join('\n');
 
@@ -281,8 +282,9 @@ export function parseDecision(structured: unknown): EscalationDecision | undefin
  *   <<<ESCALATE\n{ "question": "…", "attempted": "…", "partial": "…", "reason": "…" }\nESCALATE>>>
  *   <<<DECISION\n{ "action": "give_up", "reason": "…" }\nDECISION>>>
  *
- * The parser is lenient about case, surrounding whitespace and a markdown code fence, takes the
- * LAST well-formed block, and everything before the block is kept as the partial output.
+ * The parser is lenient about case, surrounding whitespace, a markdown code fence and a MISSING
+ * closing marker (seen 2026-12-28: the model wrote the opener and the whole JSON but forgot the
+ * `ESCALATE>>>` line), takes the LAST block, and everything before it is the partial output.
  * ---------------------------------------------------------------------------------------------- */
 
 export const ESCALATE_OPEN = '<<<ESCALATE';
@@ -302,14 +304,27 @@ export interface FinalTextResult {
   malformed?: string;
 }
 
-/** Find the last `<<<TAG … TAG>>>` block; returns the body (trimmed) and the text before it. */
+/**
+ * Find the last `<<<TAG … TAG>>>` block; returns the body (trimmed) and the text before it.
+ * A complete block (opener + closer) always counts, even when its body is not JSON. An UNCLOSED
+ * block counts too when what follows the last opener looks like the body — it starts with `{` or
+ * a code fence after stripping a mangled closer (`ESCALATE>>>`, `>>>`, `ESCALATE`) — so a
+ * forgotten closing line never turns a real escalation into a plain "done". An opener followed by
+ * ordinary prose is ignored (the text is the output).
+ */
 function findTrailingBlock(text: string, open: string, close: string): { body: string; before: string } | null {
   const esc = (s: string): string => s.replace(/[<>]/g, (ch) => `\\${ch}`);
   const re = new RegExp(esc(open) + '\\s*\\n?([\\s\\S]*?)\\n?\\s*' + esc(close), 'gi');
   let last: RegExpExecArray | null = null;
   for (const m of text.matchAll(re)) last = m;
-  if (last === null) return null;
-  return { body: (last[1] ?? '').trim(), before: text.slice(0, last.index).trimEnd() };
+  if (last !== null) return { body: (last[1] ?? '').trim(), before: text.slice(0, last.index).trimEnd() };
+  const openRe = new RegExp(esc(open), 'gi');
+  let opener: RegExpExecArray | null = null;
+  for (const m of text.matchAll(openRe)) opener = m;
+  if (opener === null) return null;
+  const rest = text.slice(opener.index + opener[0].length).replace(/^[>]+\s*/, '').replace(/\s*\n?\s*[a-z]*\s*>*\s*$/i, '').trim();
+  if (!rest.startsWith('{') && !/^```[a-zA-Z]*\s*\n/.test(rest)) return null;
+  return { body: rest, before: text.slice(0, opener.index).trimEnd() };
 }
 
 /** Strip a markdown code fence a model may have wrapped the JSON in. */

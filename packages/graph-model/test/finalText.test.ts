@@ -49,6 +49,42 @@ describe('final-text protocol (S8-4: structured_output is gone)', () => {
     assert.equal(r.attempted, 'x');
   });
 
+  test('an UNCLOSED block (opener + JSON, no ESCALATE>>> — seen 2026-12-28 20:36) still escalates; mangled closers too', () => {
+    const text = '已完成读码。\n\n<<<ESCALATE\n' + JSON.stringify({ question: 'D1=A 还是 B？', attempted: '已同步 main', partial: '', reason: '@ask' });
+    const r = parseFinalText(text);
+    assert.equal(r.outcome, 'escalate');
+    assert.equal(r.question, 'D1=A 还是 B？');
+    assert.equal(r.attempted, '已同步 main');
+    assert.equal(r.text, '已完成读码。', 'the output ends where the opener starts');
+    assert.equal(r.malformed, undefined);
+    for (const tail of ['\nESCALATE', '\n>>>', '\n escalate >>>', '\nESCALATE>>>\n', '\n\n']) {
+      const v = parseFinalText(text + tail);
+      assert.equal(v.outcome, 'escalate', `closer variant ${JSON.stringify(tail)}`);
+      assert.equal(v.question, 'D1=A 还是 B？', `fields survive ${JSON.stringify(tail)}`);
+    }
+    // The closer written BEFORE the JSON, or a fenced body without a closer.
+    assert.equal(parseFinalText('x\n<<<ESCALATE>>>\n{"question": "Q1"}').question, 'Q1');
+    const fenced = parseFinalText('x\n<<<ESCALATE\n```json\n{"question": "Q2"}\n```');
+    assert.equal(fenced.outcome, 'escalate');
+    assert.equal(fenced.question, 'Q2');
+  });
+
+  test('an opener followed by ordinary prose is ignored — done with the whole text', () => {
+    const text = '协议文档：上报块以 <<<ESCALATE 单独一行开头，然后是 JSON。';
+    const r = parseFinalText(text);
+    assert.equal(r.outcome, 'done');
+    assert.equal(r.text, text);
+    assert.equal(parseFinalText('写完 <<<ESCALATE 这几个字就结束了').outcome, 'done');
+  });
+
+  test('an unclosed block whose body is not JSON → escalate + malformed (the model clearly meant to escalate)', () => {
+    const r = parseFinalText('x\n<<<ESCALATE\n{"question": "Q?", ');
+    assert.equal(r.outcome, 'escalate');
+    assert.match(r.reason, /无法解析/);
+    assert.ok((r.malformed ?? '').includes('Q?'));
+    assert.equal(r.text, 'x');
+  });
+
   test('the output requirement names the block and never mentions structured_output', () => {
     assert.match(OUTPUT_REQUIREMENT, /<<<ESCALATE/);
     assert.match(OUTPUT_REQUIREMENT, /ESCALATE>>>/);
@@ -64,5 +100,6 @@ describe('final-text protocol (S8-4: structured_output is gone)', () => {
     assert.equal(parseDecisionText('我决定直接放行。'), undefined, 'no block → undefined (runner gives up)');
     assert.equal(parseDecisionText([DECISION_OPEN, 'not json', DECISION_CLOSE].join('\n')), undefined);
     assert.equal(parseDecisionText(mk({ action: 'guide' })), undefined, 'guide without guidance is unusable');
+    assert.deepEqual(parseDecisionText('思考…\n' + DECISION_OPEN + '\n{"action": "give_up", "reason": "R"}'), { action: 'give_up', reason: 'R' }, 'an unclosed DECISION block still parses');
   });
 });

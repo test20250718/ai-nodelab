@@ -77,3 +77,15 @@ packages/ai-node/src/host/node-tools.ts 去掉 STRUCTURED_OUTPUT_TOOL 相关（o
 - 决定 2（`ASK_NOT_ESCALATED`）未实现（见上）。
 
 **给下游的提醒**：12-28 14:55–16:32 的 run 记录里 `escalations: []` 与 `NO_SUBMIT` 是升级导致，不是图的问题。`formatGuide.ts` 不涉及。
+
+## 复盘（2026-12-28 20:36，重载后第一次真实运行仍不冒泡）
+
+**现象**：`r_my79ealdh3uv "develop"` 的 n2 需求确认 `done`、`warn=HUMAN_BYPASSED`、`esc=[]`，但产出里有 `<<<ESCALATE`。子会话日志证实新提示词已生效（含尾块说明、无 `structured_output`）。
+
+**根因**：模型写了开头 `<<<ESCALATE` 和**完整的 JSON**（question/attempted/partial/reason 齐全、以 `}` 收尾、turn 正常 completed），但**漏写了最后一行闭合标记 `ESCALATE>>>`**。解析器要求闭合 → 当成普通产出。
+
+**修法**（`compile.ts` `findTrailingBlock`）：完整块照旧；找不到完整块时回退到**最后一个开头标记**，剥掉残缺闭合（`ESCALATE>>>` / `>>>` / `ESCALATE`，大小写不敏感）和开头前多出的 `>`，剩余内容以 `{` 或代码围栏开头才算块：能解析 → escalate（字段照读）；不能解析 → escalate + `malformed`；不以 `{` 开头 → 忽略（正文里顺口提到标记不算）。DECISION 块同理。提示词加「三行缺一不可……闭合标记之后不要再写任何内容」（节点 + 监督者）。
+
+**验证**：用 run 里 n2 的真实 9403 字产出喂新解析器 → `escalate`，question 691 字 / attempted 484 / partial 125 / reason 齐全；新增单测 3 条（未闭合 + 5 种残缺闭合 + 闭合写在 JSON 前 + 围栏未闭合；开头后接正文 → done；未闭合且非 JSON → malformed），**193/193**；build / render-smoke / apply-smoke / audit 过；20:41 重载（`apply pid=64520`，`runs=27`）。
+
+**仍待观察**：模型完全没写开头标记、只在正文里提问（决定 2 的 `ASK_NOT_ESCALATED` 场景）——目前只有 `HUMAN_BYPASSED` 审计兜底。
