@@ -6,12 +6,20 @@
  * S8-3 (design §5): `size` picks the box — `default` (380), `wide` (560), `center` (920, the
  * decision dialog), `fullscreen` (viewport minus 48). `chrome="bare"` renders only the mask, the
  * box and the focus trap so a screen can compose its own header / body / footer.
+ *
+ * S8-3 feedback (2026-12-29): the big boxes (`center`, `fullscreen`) can be DRAGGED by their
+ * header and RESIZED from the bottom-right grip. The offset / size is remembered per `persistKey`
+ * (default: the size) across mounts and reloads, and reset by double-clicking the header. The
+ * math lives in `dialogGeometry.ts`; the masks render outside the view's stacking context (the
+ * caller places them as siblings of `.an-view`), so the composer never covers them.
  */
 import * as React from 'react';
 
 import { Button } from './Button.tsx';
 import { AN_CSS } from './an.css.ts';
 import { Style } from './Style.tsx';
+import { clampOffset, resizeAnchored, type DialogBox, type Rect } from './dialogGeometry.ts';
+import { forgetDialogPrefs, loadDialogPrefs, saveDialogPrefs } from './dialogPrefs.ts';
 
 export type ModalSize = 'default' | 'wide' | 'center' | 'fullscreen';
 
@@ -46,19 +54,39 @@ export interface ModalProps {
   maskInert?: boolean;
   /** Enter in a single-line field confirms (default). Off for multi-field forms where Enter commits a field. */
   submitOnEnter?: boolean;
+  /** Drag by the header (default: the `center` and `fullscreen` boxes). */
+  draggable?: boolean;
+  /** Resize from the bottom-right grip (default: same as `draggable`). */
+  resizable?: boolean;
+  /** Tooltip on the resize grip ("drag the title to move, the corner to resize…"). */
+  dragHint?: string;
+  /** What the offset / size is remembered as across opens (default: the box size). */
+  persistKey?: string;
   onConfirm(): void;
   onCancel(): void;
 }
 
 const FOCUSABLE = 'button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
+const CONTROL = 'button, a, input, textarea, select, [data-no-drag]';
+const HEADER = '.an-modal-head, .an-dialog-header';
+const MIN_SIZE = { w: 360, h: 220 };
+const VIEWPORT_MARGIN = 16;
 
 const SIZE_CLASS: Record<ModalSize, string> = { default: '', wide: 'an-modal--wide', center: 'an-modal--center', fullscreen: 'an-modal--fullscreen' };
 
-export function Modal({ title, body, confirmLabel, cancelLabel, danger = false, cancelDanger = false, single = false, size, wide = false, fullscreen = false, bare = false, closeButton = true, headerExtra, extraActions, confirmDisabled = false, maskInert = false, submitOnEnter = true, onConfirm, onCancel }: ModalProps): React.ReactElement {
+export function Modal({ title, body, confirmLabel, cancelLabel, danger = false, cancelDanger = false, single = false, size, wide = false, fullscreen = false, bare = false, closeButton = true, headerExtra, extraActions, confirmDisabled = false, maskInert = false, submitOnEnter = true, draggable, resizable, dragHint, persistKey, onConfirm, onCancel }: ModalProps): React.ReactElement {
   const dialogRef = React.useRef<HTMLDivElement>(null);
   const confirmRef = React.useRef<HTMLButtonElement>(null);
   const titleId = React.useId();
   const resolved: ModalSize = size ?? (fullscreen ? 'fullscreen' : wide ? 'wide' : 'default');
+  const canDrag = draggable ?? (resolved === 'center' || resolved === 'fullscreen');
+  const canResize = resizable ?? canDrag;
+  const prefsKey = persistKey ?? resolved;
+  /** The user's box (offset + explicit size), or null for the size's own centred default. */
+  const [box, setBox] = React.useState<DialogBox | null>(() => (canDrag ? loadDialogPrefs(prefsKey) : null));
+  const boxRef = React.useRef(box);
+  boxRef.current = box;
+  const [gesture, setGesture] = React.useState<'drag' | 'resize' | null>(null);
 
   React.useEffect((): (() => void) => {
     const previous = document.activeElement instanceof HTMLElement ? document.activeElement : null;
@@ -98,6 +126,71 @@ export function Modal({ title, body, confirmLabel, cancelLabel, danger = false, 
     }
   };
 
+  /**
+   * Drag (header) or resize (grip): the box is centred by the mask, so a drag is a translate on
+   * top of that; a resize grows from the bottom-right with the top-left held in place (the
+   * translate absorbs half the size change). The box persists when the gesture ends.
+   */
+  const onPointerDown = (event: React.PointerEvent<HTMLDivElement>): void => {
+    const el = dialogRef.current;
+    if (event.button !== 0 || el === null) return;
+    const target = event.target as HTMLElement;
+    const onGrip = target.closest('[data-ai-node-resize]') !== null;
+    const onHeader = target.closest(HEADER) !== null && target.closest(CONTROL) === null;
+    const mode: 'drag' | 'resize' | null = onGrip ? (canResize ? 'resize' : null) : onHeader ? (canDrag ? 'drag' : null) : null;
+    if (mode === null) return;
+    event.preventDefault();
+    const rect = el.getBoundingClientRect();
+    const current = boxRef.current;
+    const centred: Rect = { left: rect.left - (current?.dx ?? 0), top: rect.top - (current?.dy ?? 0), width: rect.width, height: rect.height };
+    const start = { x: event.clientX, y: event.clientY, dx: current?.dx ?? 0, dy: current?.dy ?? 0, w: current?.w ?? rect.width, h: current?.h ?? rect.height };
+    const viewport = (): { w: number; h: number } => ({ w: window.innerWidth, h: window.innerHeight });
+    let latest: DialogBox = current ?? { dx: 0, dy: 0, w: null, h: null };
+    const move = (e: PointerEvent): void => {
+      const delta = { x: e.clientX - start.x, y: e.clientY - start.y };
+      if (mode === 'drag') {
+        const clamped = clampOffset(start.dx + delta.x, start.dy + delta.y, centred, viewport(), canResize ? 48 : 80);
+        latest = { dx: clamped.dx, dy: clamped.dy, w: boxRef.current?.w ?? null, h: boxRef.current?.h ?? null };
+      } else {
+        const vp = viewport();
+        latest = resizeAnchored({ dx: start.dx, dy: start.dy, w: start.w, h: start.h }, delta, MIN_SIZE, { w: vp.w - VIEWPORT_MARGIN, h: vp.h - VIEWPORT_MARGIN });
+      }
+      setBox(latest);
+    };
+    const end = (): void => {
+      el.removeEventListener('pointermove', move);
+      el.removeEventListener('pointerup', end);
+      el.removeEventListener('pointercancel', end);
+      setGesture(null);
+      saveDialogPrefs(prefsKey, latest);
+    };
+    el.addEventListener('pointermove', move);
+    el.addEventListener('pointerup', end);
+    el.addEventListener('pointercancel', end);
+    el.setPointerCapture?.(event.pointerId);
+    setGesture(mode);
+  };
+
+  /** Double-click the header: back to the centred default, and forget the remembered box. */
+  const onDoubleClick = (event: React.MouseEvent<HTMLDivElement>): void => {
+    const target = event.target as HTMLElement;
+    if (canDrag && target.closest(HEADER) !== null && target.closest(CONTROL) === null) {
+      setBox(null);
+      forgetDialogPrefs(prefsKey);
+    }
+  };
+
+  const boxStyle = box === null ? undefined : {
+    transform: `translate(${box.dx}px, ${box.dy}px)`,
+    ...(box.w !== null ? { width: `${box.w}px`, maxWidth: `calc(100vw - ${VIEWPORT_MARGIN}px)` } : {}),
+    ...(box.h !== null ? { height: `${box.h}px`, maxHeight: `calc(100vh - ${VIEWPORT_MARGIN}px)` } : {}),
+  };
+  const grip = canResize ? (
+    <div className="an-modal-grip" data-ai-node-resize="" aria-hidden="true" title={dragHint}>
+      <svg width="10" height="10" viewBox="0 0 10 10"><path d="M9 1 1 9M9 5 5 9" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" fill="none" /></svg>
+    </div>
+  ) : null;
+
   return (
     <>
       <Style css={AN_CSS} />
@@ -107,7 +200,18 @@ export function Modal({ title, body, confirmLabel, cancelLabel, danger = false, 
           if (event.target === event.currentTarget && !single && !maskInert) onCancel();
         }}
       >
-        <div ref={dialogRef} className={['an-modal', SIZE_CLASS[resolved], bare ? 'an-modal--bare' : ''].filter(Boolean).join(' ')} role="dialog" aria-modal="true" aria-labelledby={titleId} onKeyDown={onKeyDown} data-ai-node-modal={resolved}>
+        <div
+          ref={dialogRef}
+          className={['an-modal', SIZE_CLASS[resolved], bare ? 'an-modal--bare' : '', canDrag ? 'an-modal--draggable' : '', gesture === 'drag' ? 'an-modal--dragging' : '', gesture === 'resize' ? 'an-modal--resizing' : ''].filter(Boolean).join(' ')}
+          style={boxStyle}
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby={titleId}
+          onKeyDown={onKeyDown}
+          onPointerDown={canDrag ? onPointerDown : undefined}
+          onDoubleClick={onDoubleClick}
+          data-ai-node-modal={resolved}
+        >
           {bare ? (
             body
           ) : (
@@ -131,6 +235,7 @@ export function Modal({ title, body, confirmLabel, cancelLabel, danger = false, 
               </div>
             </>
           )}
+          {grip}
         </div>
       </div>
     </>

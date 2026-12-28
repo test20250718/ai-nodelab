@@ -185,6 +185,8 @@ export function DecisionDialog({ items, onAnswer, busy, error, onOpenSession, on
         bare
         size="center"
         maskInert
+        dragHint={t('decision.dragHint')}
+        persistKey="decision"
         title={t('decision.dialogTitle')}
         confirmLabel={busy ? t('decision.sending') : t('decision.send')}
         cancelLabel={t('decision.later')}
@@ -193,7 +195,7 @@ export function DecisionDialog({ items, onAnswer, busy, error, onOpenSession, on
         onCancel={onClose}
         body={
           <>
-            <div className="an-dialog-header an-decision-header">
+            <div className="an-dialog-header an-decision-header" title={t('decision.dragHint')}>
               <span className="an-decision-title-icon" aria-hidden="true">
                 <svg width="16" height="16" viewBox="0 0 16 16"><path d="M8 2.5 14 13H2z" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinejoin="round" /><path d="M8 6.5v3.2M8 11.3v.2" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" /></svg>
               </span>

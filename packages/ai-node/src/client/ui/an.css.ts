@@ -183,6 +183,7 @@ details.an-props-supervisor[open] > summary { color: var(--dsw-alias-label-prima
   background: var(--dsw-alias-bg-mask-1);
 }
 .an-modal {
+  position: relative; /* anchors the resize grip */
   box-sizing: border-box;
   width: min(380px, calc(100vw - 32px));
   padding: 16px;
@@ -221,6 +222,14 @@ details.an-props-supervisor[open] > summary { color: var(--dsw-alias-label-prima
 .an-modal--center .an-modal-head { padding: 16px 22px 0; }
 .an-modal--center .an-modal-body { flex: 1 1 auto; min-height: 0; margin: 0; padding: 12px 22px; overflow: auto; color: inherit; line-height: 20px; }
 .an-modal--center .an-modal-actions { padding: 12px 22px 16px; border-top: 1px solid var(--dsw-alias-border-l1); }
+/* Draggable / resizable boxes (S8-3 feedback 2026-12-29): the header moves, the corner grip resizes,
+   a double-click on the header resets. Only the big boxes carry the --draggable modifier. */
+.an-modal--draggable .an-modal-head, .an-modal--draggable .an-dialog-header { cursor: move; touch-action: none; }
+.an-modal--draggable .an-modal-head button, .an-modal--draggable .an-dialog-header button { cursor: pointer; }
+.an-modal--dragging, .an-modal--resizing { user-select: none; }
+.an-modal--resizing .an-dialog-body, .an-modal--resizing .an-modal-body { pointer-events: none; }
+.an-modal-grip { position: absolute; right: 0; bottom: 0; display: flex; align-items: center; justify-content: center; width: 20px; height: 20px; border-radius: 0 0 var(--dsw-radius-md) 0; color: var(--dsw-alias-label-tertiary); cursor: nwse-resize; touch-action: none; }
+.an-modal-grip:hover { color: var(--dsw-alias-label-primary); background: var(--dsw-alias-interactive-bg-hover); }
 /* Bare: the caller composes everything; the box only sizes and traps focus. */
 .an-modal--bare { padding: 0; }
 /* Near-full viewport: a column box whose body scrolls and whose actions stay in reach. */

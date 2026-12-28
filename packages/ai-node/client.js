@@ -402,6 +402,7 @@ window.__ModuleLoader__.load({
       "run.warning.bypassedAsk": "\u4EFB\u52A1\u91CC\u6709 @ask \u8981\u6C42\u5148\u95EE\u4EBA\uFF0C\u4F46\u8FD9\u4E2A\u8282\u70B9\u6CA1\u6709\u95EE\u5C31\u505A\u5B8C\u4E86\u2014\u2014\u8BF7\u68C0\u67E5\u5B83\u7684\u4EA7\u51FA",
       "run.warning.editIgnored": "\u8FD0\u884C\u4E2D\u6539\u8FC7\u8FD9\u4E2A\u8282\u70B9\uFF0C\u4F46\u4FDD\u5B58\u7684\u56FE\u6821\u9A8C\u672A\u901A\u8FC7\u6216\u8282\u70B9\u7ED3\u6784\u5DF2\u53D8\uFF0C\u672C\u6B21\u6309\u5F00\u8DD1\u65F6\u7684\u5185\u5BB9\u6267\u884C",
       "run.edited": "\u6309\u4FEE\u6539\u540E\u5185\u5BB9\u8FD0\u884C",
+      "decision.dragHint": "\u62D6\u52A8\u6807\u9898\u680F\u53EF\u79FB\u52A8\uFF0C\u62D6\u53F3\u4E0B\u89D2\u53EF\u7F29\u653E\uFF1B\u53CC\u51FB\u6807\u9898\u680F\u590D\u4F4D",
       "props.agent.taskHint": "\u7528 {{ref}} \u5F15\u7528\u4E0A\u6E38\u4EA7\u51FA\uFF1B\u7528 {{me}} \u6307\u4EE3\u672C\u8282\u70B9\u5C06\u8981\u63D0\u4EA4\u7684\u4EA7\u51FA\uFF08\u7528\u5B83\u63CF\u8FF0\u4EA7\u51FA\u7684\u5F62\u72B6/\u8303\u56F4/\u683C\u5F0F\uFF09\uFF1B\u7528 @ask \u95EE\u9898\uFF08\u5355\u72EC\u4E00\u884C\uFF09\u6807\u51FA\u5FC5\u987B\u5148\u95EE\u4EBA\u7684\u4E8B\u9879\u3002",
       "props.agent.selfRef": "\u672C\u8282\u70B9\u7684\u4EA7\u51FA",
       "status.title": "\u8282\u70B9\u56FE\u72B6\u6001",
@@ -783,6 +784,7 @@ window.__ModuleLoader__.load({
       "run.warning.bypassedAsk": "the task has @ask items but this node finished without asking \u2014 check its output",
       "run.warning.editIgnored": "edited during the run, but the saved graph did not validate or the node changed shape \u2014 ran with the start-of-run definition",
       "run.edited": "ran with edited content",
+      "decision.dragHint": "Drag the title bar to move, the bottom-right corner to resize; double-click the title bar to reset",
       "props.agent.taskHint": "Reference upstream output with {{ref}}; use {{me}} for the output this node will submit (describe its shape / scope / format); mark what the human must decide with @ask <question> on its own line.",
       "props.agent.selfRef": "this node's output",
       "status.title": "Node graph status",
@@ -2354,6 +2356,7 @@ window.__ModuleLoader__.load({
       background: var(--dsw-alias-bg-mask-1);
     }
     .an-modal {
+      position: relative; /* anchors the resize grip */
       box-sizing: border-box;
       width: min(380px, calc(100vw - 32px));
       padding: 16px;
@@ -2392,6 +2395,14 @@ window.__ModuleLoader__.load({
     .an-modal--center .an-modal-head { padding: 16px 22px 0; }
     .an-modal--center .an-modal-body { flex: 1 1 auto; min-height: 0; margin: 0; padding: 12px 22px; overflow: auto; color: inherit; line-height: 20px; }
     .an-modal--center .an-modal-actions { padding: 12px 22px 16px; border-top: 1px solid var(--dsw-alias-border-l1); }
+    /* Draggable / resizable boxes (S8-3 feedback 2026-12-29): the header moves, the corner grip resizes,
+       a double-click on the header resets. Only the big boxes carry the --draggable modifier. */
+    .an-modal--draggable .an-modal-head, .an-modal--draggable .an-dialog-header { cursor: move; touch-action: none; }
+    .an-modal--draggable .an-modal-head button, .an-modal--draggable .an-dialog-header button { cursor: pointer; }
+    .an-modal--dragging, .an-modal--resizing { user-select: none; }
+    .an-modal--resizing .an-dialog-body, .an-modal--resizing .an-modal-body { pointer-events: none; }
+    .an-modal-grip { position: absolute; right: 0; bottom: 0; display: flex; align-items: center; justify-content: center; width: 20px; height: 20px; border-radius: 0 0 var(--dsw-radius-md) 0; color: var(--dsw-alias-label-tertiary); cursor: nwse-resize; touch-action: none; }
+    .an-modal-grip:hover { color: var(--dsw-alias-label-primary); background: var(--dsw-alias-interactive-bg-hover); }
     /* Bare: the caller composes everything; the box only sizes and traps focus. */
     .an-modal--bare { padding: 0; }
     /* Near-full viewport: a column box whose body scrolls and whose actions stay in reach. */
@@ -2607,13 +2618,82 @@ window.__ModuleLoader__.load({
     
     // src/client/ui/Modal.tsx
     var React12 = __toESM(require("react"), 1);
+    
+    // src/client/ui/dialogGeometry.ts
+    function clampOffset(dx, dy, rect, viewport, keep = 80) {
+      const minX = keep - rect.width - rect.left;
+      const maxX = Math.max(minX, viewport.w - keep - rect.left);
+      const minY = -rect.top;
+      const maxY = Math.max(minY, viewport.h - keep - rect.top);
+      return { dx: Math.min(Math.max(dx, minX), maxX), dy: Math.min(Math.max(dy, minY), maxY) };
+    }
+    function resizeAnchored(start, delta, min, max) {
+      const w = Math.min(Math.max(start.w + delta.x, min.w), Math.max(min.w, max.w));
+      const h = Math.min(Math.max(start.h + delta.y, min.h), Math.max(min.h, max.h));
+      return { dx: start.dx + (w - start.w) / 2, dy: start.dy + (h - start.h) / 2, w, h };
+    }
+    
+    // src/client/ui/dialogPrefs.ts
+    var STORAGE_KEY2 = "ai-node.dialog.v1";
+    var memory2 = /* @__PURE__ */ new Map();
+    var isBox = (value) => {
+      if (typeof value !== "object" || value === null) return false;
+      const v = value;
+      const num = (x) => typeof x === "number" && Number.isFinite(x);
+      return num(v.dx) && num(v.dy) && (v.w === null || num(v.w)) && (v.h === null || num(v.h));
+    };
+    function readAll2() {
+      try {
+        const raw = globalThis.localStorage?.getItem(STORAGE_KEY2);
+        if (raw === void 0 || raw === null) return {};
+        const parsed = JSON.parse(raw);
+        return typeof parsed === "object" && parsed !== null ? parsed : {};
+      } catch {
+        return {};
+      }
+    }
+    function writeAll2(all) {
+      try {
+        globalThis.localStorage?.setItem(STORAGE_KEY2, JSON.stringify(all));
+      } catch {
+      }
+    }
+    function loadDialogPrefs(key) {
+      const hit = memory2.get(key) ?? readAll2()[key];
+      return isBox(hit) ? { dx: hit.dx, dy: hit.dy, w: hit.w, h: hit.h } : null;
+    }
+    function saveDialogPrefs(key, box) {
+      memory2.set(key, { ...box });
+      const all = readAll2();
+      all[key] = { ...box };
+      writeAll2(all);
+    }
+    function forgetDialogPrefs(key) {
+      memory2.delete(key);
+      const all = readAll2();
+      delete all[key];
+      writeAll2(all);
+    }
+    
+    // src/client/ui/Modal.tsx
     var FOCUSABLE = 'button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
+    var CONTROL = "button, a, input, textarea, select, [data-no-drag]";
+    var HEADER = ".an-modal-head, .an-dialog-header";
+    var MIN_SIZE = { w: 360, h: 220 };
+    var VIEWPORT_MARGIN = 16;
     var SIZE_CLASS = { default: "", wide: "an-modal--wide", center: "an-modal--center", fullscreen: "an-modal--fullscreen" };
-    function Modal({ title, body, confirmLabel, cancelLabel, danger = false, cancelDanger = false, single = false, size, wide = false, fullscreen = false, bare = false, closeButton = true, headerExtra, extraActions, confirmDisabled = false, maskInert = false, submitOnEnter = true, onConfirm, onCancel }) {
+    function Modal({ title, body, confirmLabel, cancelLabel, danger = false, cancelDanger = false, single = false, size, wide = false, fullscreen = false, bare = false, closeButton = true, headerExtra, extraActions, confirmDisabled = false, maskInert = false, submitOnEnter = true, draggable, resizable, dragHint, persistKey, onConfirm, onCancel }) {
       const dialogRef = React12.useRef(null);
       const confirmRef = React12.useRef(null);
       const titleId = React12.useId();
       const resolved = size ?? (fullscreen ? "fullscreen" : wide ? "wide" : "default");
+      const canDrag = draggable ?? (resolved === "center" || resolved === "fullscreen");
+      const canResize = resizable ?? canDrag;
+      const prefsKey = persistKey ?? resolved;
+      const [box, setBox] = React12.useState(() => canDrag ? loadDialogPrefs(prefsKey) : null);
+      const boxRef = React12.useRef(box);
+      boxRef.current = box;
+      const [gesture, setGesture] = React12.useState(null);
       React12.useEffect(() => {
         const previous = document.activeElement instanceof HTMLElement ? document.activeElement : null;
         const field = dialogRef.current?.querySelector("[data-autofocus]");
@@ -2646,6 +2726,58 @@ window.__ModuleLoader__.load({
           first.focus();
         }
       };
+      const onPointerDown = (event) => {
+        const el = dialogRef.current;
+        if (event.button !== 0 || el === null) return;
+        const target = event.target;
+        const onGrip = target.closest("[data-ai-node-resize]") !== null;
+        const onHeader = target.closest(HEADER) !== null && target.closest(CONTROL) === null;
+        const mode = onGrip ? canResize ? "resize" : null : onHeader ? canDrag ? "drag" : null : null;
+        if (mode === null) return;
+        event.preventDefault();
+        const rect = el.getBoundingClientRect();
+        const current = boxRef.current;
+        const centred = { left: rect.left - (current?.dx ?? 0), top: rect.top - (current?.dy ?? 0), width: rect.width, height: rect.height };
+        const start = { x: event.clientX, y: event.clientY, dx: current?.dx ?? 0, dy: current?.dy ?? 0, w: current?.w ?? rect.width, h: current?.h ?? rect.height };
+        const viewport = () => ({ w: window.innerWidth, h: window.innerHeight });
+        let latest = current ?? { dx: 0, dy: 0, w: null, h: null };
+        const move = (e) => {
+          const delta = { x: e.clientX - start.x, y: e.clientY - start.y };
+          if (mode === "drag") {
+            const clamped = clampOffset(start.dx + delta.x, start.dy + delta.y, centred, viewport(), canResize ? 48 : 80);
+            latest = { dx: clamped.dx, dy: clamped.dy, w: boxRef.current?.w ?? null, h: boxRef.current?.h ?? null };
+          } else {
+            const vp = viewport();
+            latest = resizeAnchored({ dx: start.dx, dy: start.dy, w: start.w, h: start.h }, delta, MIN_SIZE, { w: vp.w - VIEWPORT_MARGIN, h: vp.h - VIEWPORT_MARGIN });
+          }
+          setBox(latest);
+        };
+        const end = () => {
+          el.removeEventListener("pointermove", move);
+          el.removeEventListener("pointerup", end);
+          el.removeEventListener("pointercancel", end);
+          setGesture(null);
+          saveDialogPrefs(prefsKey, latest);
+        };
+        el.addEventListener("pointermove", move);
+        el.addEventListener("pointerup", end);
+        el.addEventListener("pointercancel", end);
+        el.setPointerCapture?.(event.pointerId);
+        setGesture(mode);
+      };
+      const onDoubleClick = (event) => {
+        const target = event.target;
+        if (canDrag && target.closest(HEADER) !== null && target.closest(CONTROL) === null) {
+          setBox(null);
+          forgetDialogPrefs(prefsKey);
+        }
+      };
+      const boxStyle = box === null ? void 0 : {
+        transform: `translate(${box.dx}px, ${box.dy}px)`,
+        ...box.w !== null ? { width: `${box.w}px`, maxWidth: `calc(100vw - ${VIEWPORT_MARGIN}px)` } : {},
+        ...box.h !== null ? { height: `${box.h}px`, maxHeight: `calc(100vh - ${VIEWPORT_MARGIN}px)` } : {}
+      };
+      const grip = canResize ? /* @__PURE__ */ React12.createElement("div", { className: "an-modal-grip", "data-ai-node-resize": "", "aria-hidden": "true", title: dragHint }, /* @__PURE__ */ React12.createElement("svg", { width: "10", height: "10", viewBox: "0 0 10 10" }, /* @__PURE__ */ React12.createElement("path", { d: "M9 1 1 9M9 5 5 9", stroke: "currentColor", strokeWidth: "1.2", strokeLinecap: "round", fill: "none" }))) : null;
       return /* @__PURE__ */ React12.createElement(React12.Fragment, null, /* @__PURE__ */ React12.createElement(Style, { css: AN_CSS }), /* @__PURE__ */ React12.createElement(
         "div",
         {
@@ -2654,7 +2786,23 @@ window.__ModuleLoader__.load({
             if (event.target === event.currentTarget && !single && !maskInert) onCancel();
           }
         },
-        /* @__PURE__ */ React12.createElement("div", { ref: dialogRef, className: ["an-modal", SIZE_CLASS[resolved], bare ? "an-modal--bare" : ""].filter(Boolean).join(" "), role: "dialog", "aria-modal": "true", "aria-labelledby": titleId, onKeyDown, "data-ai-node-modal": resolved }, bare ? body : /* @__PURE__ */ React12.createElement(React12.Fragment, null, /* @__PURE__ */ React12.createElement("div", { className: "an-modal-head" }, /* @__PURE__ */ React12.createElement("h2", { id: titleId, className: "an-modal-title" }, title), headerExtra, closeButton ? /* @__PURE__ */ React12.createElement("button", { type: "button", className: "an-modal-x", onClick: onCancel, "aria-label": cancelLabel, title: cancelLabel, "data-ai-node-modal-close": "" }, /* @__PURE__ */ React12.createElement("svg", { width: "14", height: "14", viewBox: "0 0 14 14", "aria-hidden": "true" }, /* @__PURE__ */ React12.createElement("path", { d: "M2 2l10 10M12 2L2 12", stroke: "currentColor", strokeWidth: "1.6", strokeLinecap: "round", fill: "none" }))) : null), body === void 0 ? null : /* @__PURE__ */ React12.createElement("div", { className: "an-modal-body" }, body), /* @__PURE__ */ React12.createElement("div", { className: "an-modal-actions" }, single ? null : /* @__PURE__ */ React12.createElement(Button, { className: cancelDanger ? "an-btn--danger" : void 0, onClick: onCancel }, cancelLabel), extraActions, /* @__PURE__ */ React12.createElement(Button, { buttonRef: confirmRef, className: danger ? "an-btn--danger" : void 0, disabled: confirmDisabled, onClick: onConfirm }, confirmLabel))))
+        /* @__PURE__ */ React12.createElement(
+          "div",
+          {
+            ref: dialogRef,
+            className: ["an-modal", SIZE_CLASS[resolved], bare ? "an-modal--bare" : "", canDrag ? "an-modal--draggable" : "", gesture === "drag" ? "an-modal--dragging" : "", gesture === "resize" ? "an-modal--resizing" : ""].filter(Boolean).join(" "),
+            style: boxStyle,
+            role: "dialog",
+            "aria-modal": "true",
+            "aria-labelledby": titleId,
+            onKeyDown,
+            onPointerDown: canDrag ? onPointerDown : void 0,
+            onDoubleClick,
+            "data-ai-node-modal": resolved
+          },
+          bare ? body : /* @__PURE__ */ React12.createElement(React12.Fragment, null, /* @__PURE__ */ React12.createElement("div", { className: "an-modal-head" }, /* @__PURE__ */ React12.createElement("h2", { id: titleId, className: "an-modal-title" }, title), headerExtra, closeButton ? /* @__PURE__ */ React12.createElement("button", { type: "button", className: "an-modal-x", onClick: onCancel, "aria-label": cancelLabel, title: cancelLabel, "data-ai-node-modal-close": "" }, /* @__PURE__ */ React12.createElement("svg", { width: "14", height: "14", viewBox: "0 0 14 14", "aria-hidden": "true" }, /* @__PURE__ */ React12.createElement("path", { d: "M2 2l10 10M12 2L2 12", stroke: "currentColor", strokeWidth: "1.6", strokeLinecap: "round", fill: "none" }))) : null), body === void 0 ? null : /* @__PURE__ */ React12.createElement("div", { className: "an-modal-body" }, body), /* @__PURE__ */ React12.createElement("div", { className: "an-modal-actions" }, single ? null : /* @__PURE__ */ React12.createElement(Button, { className: cancelDanger ? "an-btn--danger" : void 0, onClick: onCancel }, cancelLabel), extraActions, /* @__PURE__ */ React12.createElement(Button, { buttonRef: confirmRef, className: danger ? "an-btn--danger" : void 0, disabled: confirmDisabled, onClick: onConfirm }, confirmLabel))),
+          grip
+        )
       ));
     }
     
@@ -4414,13 +4562,15 @@ window.__ModuleLoader__.load({
           bare: true,
           size: "center",
           maskInert: true,
+          dragHint: t("decision.dragHint"),
+          persistKey: "decision",
           title: t("decision.dialogTitle"),
           confirmLabel: busy ? t("decision.sending") : t("decision.send"),
           cancelLabel: t("decision.later"),
           confirmDisabled: !canSend,
           onConfirm: submit,
           onCancel: onClose,
-          body: /* @__PURE__ */ React31.createElement(React31.Fragment, null, /* @__PURE__ */ React31.createElement("div", { className: "an-dialog-header an-decision-header" }, /* @__PURE__ */ React31.createElement("span", { className: "an-decision-title-icon", "aria-hidden": "true" }, /* @__PURE__ */ React31.createElement("svg", { width: "16", height: "16", viewBox: "0 0 16 16" }, /* @__PURE__ */ React31.createElement("path", { d: "M8 2.5 14 13H2z", fill: "none", stroke: "currentColor", strokeWidth: "1.4", strokeLinejoin: "round" }), /* @__PURE__ */ React31.createElement("path", { d: "M8 6.5v3.2M8 11.3v.2", stroke: "currentColor", strokeWidth: "1.4", strokeLinecap: "round" }))), /* @__PURE__ */ React31.createElement("h2", { id: titleId, className: "an-decision-title" }, t("decision.dialogTitle")), items.length > 1 ? /* @__PURE__ */ React31.createElement("div", { className: "an-decision-pager", role: "group", "aria-label": t("decision.pager", { index: page + 1, total: items.length }) }, /* @__PURE__ */ React31.createElement("button", { type: "button", className: "an-decision-pager-btn", disabled: page <= 0, onClick: () => setPage((p) => Math.max(0, p - 1)), "aria-label": t("decision.prev") }, "\u2039"), /* @__PURE__ */ React31.createElement("span", { className: "an-decision-pager-count" }, t("decision.pager", { index: page + 1, total: items.length })), /* @__PURE__ */ React31.createElement("span", { className: "an-decision-dots", "aria-hidden": "true" }, items.map((item, index) => /* @__PURE__ */ React31.createElement("span", { key: item.nodeId, className: index === page ? "an-decision-dot an-decision-dot--on" : "an-decision-dot" }))), /* @__PURE__ */ React31.createElement("button", { type: "button", className: "an-decision-pager-btn", disabled: page >= items.length - 1, onClick: () => setPage((p) => Math.min(items.length - 1, p + 1)), "aria-label": t("decision.next") }, "\u203A")) : null, /* @__PURE__ */ React31.createElement("button", { type: "button", className: "an-modal-x", onClick: onClose, "aria-label": t("decision.later"), title: t("decision.later"), "data-ai-node-modal-close": "" }, /* @__PURE__ */ React31.createElement("svg", { width: "14", height: "14", viewBox: "0 0 14 14", "aria-hidden": "true" }, /* @__PURE__ */ React31.createElement("path", { d: "M2 2l10 10M12 2L2 12", stroke: "currentColor", strokeWidth: "1.6", strokeLinecap: "round", fill: "none" })))), /* @__PURE__ */ React31.createElement("div", { className: "an-dialog-body" }, body), /* @__PURE__ */ React31.createElement("div", { className: "an-dialog-footer an-decision-footer" }, /* @__PURE__ */ React31.createElement("div", { className: "an-decision-answer-row" }, /* @__PURE__ */ React31.createElement("label", { className: "an-decision-answer-label", htmlFor: `${titleId}-answer` }, t("decision.answer")), /* @__PURE__ */ React31.createElement("span", { className: "an-decision-answer-target" }, t("decision.answerTarget", { name: current.nodeTitle }))), /* @__PURE__ */ React31.createElement(
+          body: /* @__PURE__ */ React31.createElement(React31.Fragment, null, /* @__PURE__ */ React31.createElement("div", { className: "an-dialog-header an-decision-header", title: t("decision.dragHint") }, /* @__PURE__ */ React31.createElement("span", { className: "an-decision-title-icon", "aria-hidden": "true" }, /* @__PURE__ */ React31.createElement("svg", { width: "16", height: "16", viewBox: "0 0 16 16" }, /* @__PURE__ */ React31.createElement("path", { d: "M8 2.5 14 13H2z", fill: "none", stroke: "currentColor", strokeWidth: "1.4", strokeLinejoin: "round" }), /* @__PURE__ */ React31.createElement("path", { d: "M8 6.5v3.2M8 11.3v.2", stroke: "currentColor", strokeWidth: "1.4", strokeLinecap: "round" }))), /* @__PURE__ */ React31.createElement("h2", { id: titleId, className: "an-decision-title" }, t("decision.dialogTitle")), items.length > 1 ? /* @__PURE__ */ React31.createElement("div", { className: "an-decision-pager", role: "group", "aria-label": t("decision.pager", { index: page + 1, total: items.length }) }, /* @__PURE__ */ React31.createElement("button", { type: "button", className: "an-decision-pager-btn", disabled: page <= 0, onClick: () => setPage((p) => Math.max(0, p - 1)), "aria-label": t("decision.prev") }, "\u2039"), /* @__PURE__ */ React31.createElement("span", { className: "an-decision-pager-count" }, t("decision.pager", { index: page + 1, total: items.length })), /* @__PURE__ */ React31.createElement("span", { className: "an-decision-dots", "aria-hidden": "true" }, items.map((item, index) => /* @__PURE__ */ React31.createElement("span", { key: item.nodeId, className: index === page ? "an-decision-dot an-decision-dot--on" : "an-decision-dot" }))), /* @__PURE__ */ React31.createElement("button", { type: "button", className: "an-decision-pager-btn", disabled: page >= items.length - 1, onClick: () => setPage((p) => Math.min(items.length - 1, p + 1)), "aria-label": t("decision.next") }, "\u203A")) : null, /* @__PURE__ */ React31.createElement("button", { type: "button", className: "an-modal-x", onClick: onClose, "aria-label": t("decision.later"), title: t("decision.later"), "data-ai-node-modal-close": "" }, /* @__PURE__ */ React31.createElement("svg", { width: "14", height: "14", viewBox: "0 0 14 14", "aria-hidden": "true" }, /* @__PURE__ */ React31.createElement("path", { d: "M2 2l10 10M12 2L2 12", stroke: "currentColor", strokeWidth: "1.6", strokeLinecap: "round", fill: "none" })))), /* @__PURE__ */ React31.createElement("div", { className: "an-dialog-body" }, body), /* @__PURE__ */ React31.createElement("div", { className: "an-dialog-footer an-decision-footer" }, /* @__PURE__ */ React31.createElement("div", { className: "an-decision-answer-row" }, /* @__PURE__ */ React31.createElement("label", { className: "an-decision-answer-label", htmlFor: `${titleId}-answer` }, t("decision.answer")), /* @__PURE__ */ React31.createElement("span", { className: "an-decision-answer-target" }, t("decision.answerTarget", { name: current.nodeTitle }))), /* @__PURE__ */ React31.createElement(
             Textarea,
             {
               id: `${titleId}-answer`,
@@ -5946,7 +6096,7 @@ window.__ModuleLoader__.load({
       min-height: 0;
     }
     `;
-    var VIEW_REV = "s8-3c";
+    var VIEW_REV = "s8-3d";
     var LINK_ERROR_CODES = ["SELF_LOOP", "NODE_NOT_FOUND", "BAD_TYPE", "DUPLICATE", "CYCLE"];
     function displayTitle(node, t) {
       const custom = node.title.trim();
