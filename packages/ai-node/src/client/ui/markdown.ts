@@ -93,6 +93,20 @@ export function parseInline(text: string): InlineToken[] {
   return out;
 }
 
+/** How a newline inside a paragraph renders: a space (CommonMark) or a line break (chat style). */
+export type SoftBreaks = 'space' | 'br';
+
+/**
+ * The lines of a paragraph with the break that precedes each: a hard break is forced by two
+ * trailing spaces on the previous line (CommonMark), or by `mode === 'br'` for every newline —
+ * model-written questions ("D1 …\nD2 …\nD3 …") are chat-style text, not hard-wrapped prose
+ * (user feedback 2026-12-29: the items ran together on one line).
+ */
+export function paragraphLines(text: string, mode: SoftBreaks = 'space'): { text: string; br: boolean }[] {
+  const parts = text.split('\n');
+  return parts.map((part, index) => ({ text: part, br: index > 0 && (mode === 'br' || / {2}$/.test(parts[index - 1] as string)) }));
+}
+
 /** Plain-text form of a markdown source (what a screen reader or a 2-line preview shows). */
 export function markdownToText(source: string): string {
   return parseBlocks(source)

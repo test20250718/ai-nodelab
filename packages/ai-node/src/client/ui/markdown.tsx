@@ -6,7 +6,7 @@
  */
 import * as React from 'react';
 
-import { parseBlocks, parseInline } from './markdown.ts';
+import { parseBlocks, parseInline, paragraphLines, type SoftBreaks } from './markdown.ts';
 import { Style } from './Style.tsx';
 
 function inline(tokens: ReturnType<typeof parseInline>, prefix: string, keyBase: string): React.ReactNode[] {
@@ -27,9 +27,11 @@ export interface MarkdownProps {
   /** Class prefix (default `an-md`); pass `an-md an-md--question` via `className` for variants. */
   prefix?: string;
   className?: string;
+  /** Newlines inside a paragraph: `space` (CommonMark, default) or `br` (chat style, every line break shows). */
+  softBreaks?: SoftBreaks;
 }
 
-export function Markdown({ source, prefix = 'an-md', className }: MarkdownProps): React.ReactElement {
+export function Markdown({ source, prefix = 'an-md', className, softBreaks = 'space' }: MarkdownProps): React.ReactElement {
   const blocks = parseBlocks(source ?? '');
   return (
     <>
@@ -39,12 +41,12 @@ export function Markdown({ source, prefix = 'an-md', className }: MarkdownProps)
           const keyBase = `${prefix}-${index}`;
           switch (block.kind) {
             case 'p': {
-              // Soft breaks: a newline becomes a space unless the previous line ended with two spaces (hard break).
-              const parts = block.text.split('\n');
+              // Soft breaks: a newline becomes a space unless the previous line ended with two spaces, or
+              // the caller asked for chat-style breaks (`softBreaks="br"`).
               const nodes: React.ReactNode[] = [];
-              parts.forEach((part, pi) => {
-                if (pi > 0) nodes.push(/ {2}$/.test(parts[pi - 1] as string) ? <br key={`${keyBase}-br-${pi}`} /> : ' ');
-                nodes.push(...inline(parseInline(part), prefix, `${keyBase}-${pi}`));
+              paragraphLines(block.text, softBreaks).forEach((line, pi) => {
+                if (pi > 0) nodes.push(line.br ? <br key={`${keyBase}-br-${pi}`} /> : ' ');
+                nodes.push(...inline(parseInline(line.text), prefix, `${keyBase}-${pi}`));
               });
               return <p key={keyBase} className={`${prefix}-p`}>{nodes}</p>;
             }

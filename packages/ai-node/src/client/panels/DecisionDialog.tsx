@@ -80,7 +80,7 @@ function MaterialCard({ label, text, mono, open, onToggle, t }: { label: string;
         <span className="an-material-toggle">{open ? t('decision.collapse') : t('decision.expand')}</span>
       </button>
       {open ? (
-        <div className="an-material-full">{mono ? <pre className="an-material-pre">{text}</pre> : <Markdown source={text} />}</div>
+        <div className="an-material-full">{mono ? <pre className="an-material-pre">{text}</pre> : <Markdown source={text} softBreaks="br" />}</div>
       ) : (
         <div className={mono ? 'an-material-preview an-material-preview--mono' : 'an-material-preview'}>{preview}</div>
       )}
@@ -126,7 +126,7 @@ export function DecisionDialog({ items, onAnswer, busy, error, onOpenSession, on
         {packet === undefined ? (
           <p className="an-decision-text">{t('decision.noPacket')}</p>
         ) : (
-          <Markdown source={packet.question ?? packet.reason} className="an-md--question" />
+          <Markdown source={packet.question ?? packet.reason} className="an-md--question" softBreaks="br" />
         )}
         {packet?.reason.startsWith('[预算]') ? <div className="an-decision-note">{t('decision.budgetNote')}</div> : null}
       </section>

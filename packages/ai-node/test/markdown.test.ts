@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
 
-import { markdownToText, parseBlocks, parseInline } from '../src/client/ui/markdown.ts';
+import { markdownToText, paragraphLines, parseBlocks, parseInline } from '../src/client/ui/markdown.ts';
 
 describe('markdown blocks (S8-3)', () => {
   test('paragraphs, headings, lists, fenced code and rules', () => {
@@ -24,6 +24,15 @@ describe('markdown blocks (S8-3)', () => {
     assert.deepEqual(parseBlocks(''), []);
     assert.deepEqual(parseBlocks('\n\n\n'), []);
     assert.deepEqual(parseBlocks('inside a fence: \n```\n- not a list\n# not a heading\n'), [{ kind: 'p', text: 'inside a fence: ' }, { kind: 'code', lang: '', text: '- not a list\n# not a heading' }]);
+  });
+});
+
+describe('paragraph line breaks (S8-3 feedback 2026-12-29)', () => {
+  test("space mode: a newline is a space unless the previous line ends with two spaces; br mode: every newline breaks", () => {
+    assert.deepEqual(paragraphLines('D1 范围：A\nD2 base：A\nD3 through：A', 'space').map((l) => l.br), [false, false, false], 'CommonMark joins the items (the bug the user saw)');
+    assert.deepEqual(paragraphLines('D1 范围：A\nD2 base：A\nD3 through：A', 'br').map((l) => l.br), [false, true, true], 'chat style: one item per line');
+    assert.deepEqual(paragraphLines('a  \nb', 'space').map((l) => l.br), [false, true], 'two trailing spaces are a hard break in both modes');
+    assert.deepEqual(paragraphLines('single', 'br'), [{ text: 'single', br: false }]);
   });
 });
 

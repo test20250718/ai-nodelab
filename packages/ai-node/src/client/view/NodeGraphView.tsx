@@ -80,7 +80,7 @@ export const VIEW_CSS = `
 `;
 
 /** Build marker for the root element: confirms a reload took effect without reading the bundle. */
-export const VIEW_REV = 's8-3d';
+export const VIEW_REV = 's8-3e';
 
 /** `GraphErrorCode` values that have their own locale line (graph-model's message is Chinese data). */
 const LINK_ERROR_CODES = ['SELF_LOOP', 'NODE_NOT_FOUND', 'BAD_TYPE', 'DUPLICATE', 'CYCLE'] as const;
