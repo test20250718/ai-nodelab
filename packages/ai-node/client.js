@@ -5874,11 +5874,12 @@ window.__ModuleLoader__.load({
     var VIEW_CSS = `
     .an-view {
       box-sizing: border-box;
+      z-index: 1;
       display: flex;
-      flex: 1 1 auto;
+      flex: 1 1 0;
       flex-direction: column;
-      height: 100%;
       min-height: 0;
+      margin-block: 1px calc(-1 * var(--dsh-composer-height, 152px));
       overflow: hidden;
       padding-bottom: calc(var(--dsh-composer-height, 152px) + 8px);
       color: var(--dsw-alias-label-primary);
@@ -5891,7 +5892,7 @@ window.__ModuleLoader__.load({
       min-height: 0;
     }
     `;
-    var VIEW_REV = "s3-6";
+    var VIEW_REV = "v0.4-1";
     var LINK_ERROR_CODES = ["SELF_LOOP", "NODE_NOT_FOUND", "BAD_TYPE", "DUPLICATE", "CYCLE"];
     function displayTitle(node, t) {
       const custom = node.title.trim();
@@ -6306,7 +6307,7 @@ window.__ModuleLoader__.load({
           setResultRun(justFinished);
         }
       }, [justFinished]);
-      return /* @__PURE__ */ React47.createElement(React47.Fragment, null, /* @__PURE__ */ React47.createElement(Style, { css: VIEW_CSS }), /* @__PURE__ */ React47.createElement(Style, { css: AN_CSS }), /* @__PURE__ */ React47.createElement("div", { className: "an-view", "data-conversation-composer-overlay": "", "data-ai-node-view": VIEW_REV }, /* @__PURE__ */ React47.createElement(
+      return /* @__PURE__ */ React47.createElement(React47.Fragment, null, /* @__PURE__ */ React47.createElement(Style, { css: VIEW_CSS }), /* @__PURE__ */ React47.createElement(Style, { css: AN_CSS }), /* @__PURE__ */ React47.createElement("div", { className: "an-view", "data-ai-node-view": VIEW_REV }, /* @__PURE__ */ React47.createElement(
         Toolbar,
         {
           graph: state.graph,

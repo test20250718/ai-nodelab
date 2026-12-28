@@ -8,9 +8,11 @@
  * the pulled wire (`useLinkDrag`) and the leave confirmations (`useConfirm`) — so the columns stay
  * presentational and receive callbacks.
  *
- * `data-conversation-composer-overlay` opts into the conversation's overlay layout: the view
- * fills the column (`flex: 1 1 0; overflow: hidden`) and the composer overlays its bottom edge,
- * so the view reserves the composer height the conversation publishes (`--dsh-composer-height`).
+ * Layout (DSH 0.4, upgrade guide `v0.4.0-alpha.2/conversation-scroll-marks`): the old
+ * `data-conversation-composer-overlay` opt-in is gone. The view now extends under the composer
+ * itself — `flex: 1 1 0; min-height: 0` fills the column, a negative bottom margin of the composer
+ * height (`--dsh-composer-height`, published by the conversation) reaches under it — and reserves
+ * that height as bottom padding so the status bar stays above the composer (docs/03 F69).
  */
 import * as React from 'react';
 
@@ -57,11 +59,12 @@ import { useGraphState } from './useGraphState.ts';
 export const VIEW_CSS = `
 .an-view {
   box-sizing: border-box;
+  z-index: 1;
   display: flex;
-  flex: 1 1 auto;
+  flex: 1 1 0;
   flex-direction: column;
-  height: 100%;
   min-height: 0;
+  margin-block: 1px calc(-1 * var(--dsh-composer-height, 152px));
   overflow: hidden;
   padding-bottom: calc(var(--dsh-composer-height, 152px) + 8px);
   color: var(--dsw-alias-label-primary);
@@ -76,7 +79,7 @@ export const VIEW_CSS = `
 `;
 
 /** Build marker for the root element: confirms a reload took effect without reading the bundle. */
-export const VIEW_REV = 's3-6';
+export const VIEW_REV = 'v0.4-1';
 
 /** `GraphErrorCode` values that have their own locale line (graph-model's message is Chinese data). */
 const LINK_ERROR_CODES = ['SELF_LOOP', 'NODE_NOT_FOUND', 'BAD_TYPE', 'DUPLICATE', 'CYCLE'] as const;
@@ -644,7 +647,7 @@ export function NodeGraphView({ sessionId, rpc, remote, sessionsList, sidebarRig
     <>
       <Style css={VIEW_CSS} />
       <Style css={AN_CSS} />
-      <div className="an-view" data-conversation-composer-overlay="" data-ai-node-view={VIEW_REV}>
+      <div className="an-view" data-ai-node-view={VIEW_REV}>
         <Toolbar
           graph={state.graph}
           name={state.graph?.name ?? ''}
