@@ -114,6 +114,22 @@ export function ResultPanel({ graph, run, onOpenChild, onOpenSession, t }: Resul
           {elapsed === undefined ? null : <span className="an-result-elapsed">{elapsed}</span>}
         </div>
         {runError === '' ? null : <div className="an-result-problem an-result-problem--error an-result-run-error" role="alert">{runError}</div>}
+        {run.worklog !== undefined && run.worklog.length > 0 ? (
+          // The run's shared work log (S8-2): who did what, in order — the one place to see the whole flow.
+          <details className="an-result-worklog" data-ai-node-worklog="" data-ai-node-worklog-count={run.worklog.length}>
+            <summary className="an-result-toggle">{t('worklog.title', { count: run.worklog.length })}</summary>
+            <ol className="an-worklog">
+              {run.worklog.map((entry, index) => (
+                <li key={index} className="an-worklog-entry" data-ai-node-worklog-kind={entry.kind}>
+                  <span className={`an-worklog-kind an-worklog-kind--${entry.kind}`}>{t(`worklog.kind.${entry.kind}`)}</span>
+                  <span className="an-worklog-by">{entry.byTitle || entry.by}</span>
+                  <span className="an-worklog-summary">{entry.summary}</span>
+                  {entry.detail === undefined ? null : <details className="an-worklog-detail"><summary>{t('worklog.detail')}</summary><pre>{entry.detail}</pre></details>}
+                </li>
+              ))}
+            </ol>
+          </details>
+        ) : null}
         {resultNodes(run).map((node) => {
           const state = run.nodes[node.id];
           if (state === undefined) return null;
@@ -157,6 +173,17 @@ const RESULT_CSS = `
 .an-esc-action--reassign { color: var(--dsw-alias-brand-primary); }
 .an-esc-action--pending { color: var(--dsw-alias-label-secondary); }
 .an-esc-detail { flex: 1 1 auto; min-width: 0; max-height: 48px; overflow: hidden; color: var(--dsw-alias-label-secondary); white-space: pre-wrap; word-break: break-word; }
+/* Work log (S8-2) */
+.an-result-worklog { border-top: 1px solid var(--dsw-alias-border-l1); margin-bottom: 6px; }
+.an-worklog { margin: 0 0 6px; padding: 0 0 0 0; list-style: none; display: flex; flex-direction: column; gap: 3px; }
+.an-worklog-entry { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px; font: var(--dsw-font-xxs-12); line-height: 16px; }
+.an-worklog-kind { flex: none; padding: 0 5px; border-radius: var(--dsw-radius-xs); background: var(--dsw-alias-bg-layer-3); color: var(--dsw-alias-label-secondary); }
+.an-worklog-kind--test, .an-worklog-kind--build { color: var(--dsw-alias-brand-primary); }
+.an-worklog-kind--decision { color: var(--dsw-alias-state-warn-primary); }
+.an-worklog-by { flex: none; color: var(--dsw-alias-label-primary); font-weight: 500; }
+.an-worklog-summary { flex: 1 1 240px; min-width: 0; color: var(--dsw-alias-label-primary); white-space: pre-wrap; word-break: break-word; }
+.an-worklog-detail { flex: 1 1 100%; color: var(--dsw-alias-label-secondary); }
+.an-worklog-detail pre { margin: 2px 0 0; padding: 4px 6px; max-height: 160px; overflow: auto; border-radius: var(--dsw-radius-xs); background: var(--dsw-alias-bg-layer-1); white-space: pre-wrap; word-break: break-word; }
 .an-esc-open { flex: none; padding: 0 6px; font: var(--dsw-font-xxs-12); }
 .an-budget { margin: 0 0 6px; color: var(--dsw-alias-label-secondary); font: var(--dsw-font-xxs-12); }
 `;

@@ -23,6 +23,7 @@ import type { RunStore } from './run-store.ts';
 import { SpawnError, type ChildHandle, type ChildObservers, type ChildOutcome, type Spawner } from './spawn.ts';
 import { childName, continuationPrompt, nodePrompt, overriddenPrompt, type PriorAttempt } from './prompts.ts';
 import { parseAsks } from '../../../graph-model/src/index.ts';
+import { renderWorklog } from './worklog.ts';
 import { buildPacket } from './escalation.ts';
 import { SUPERVISOR_MAX_STEPS, SUPERVISOR_MAX_TOKENS, supervisorDecide } from './supervisor.ts';
 import { runWithCap } from './parallel.ts';
@@ -514,17 +515,22 @@ export class Runner {
         this.runs.patchNode(runId, node.id, { attempts: attempt }, { immediate: true });
         const name = attempt === 1 ? childName(node.id, suffix, takenNames) : childName(`${node.id}-${attempt}`, suffix, takenNames);
         takenNames.add(name);
+        // The shared work log (S8-2): the child sees what earlier nodes recorded, and appends its own
+        // entries to the run as it goes. The snapshot is taken per attempt, so a re-run sees the latest.
+        const worklogSoFar = this.runs.get(runId)?.worklog ?? [];
+        const nodeTitle = node.title.trim() || node.id;
         handle = await spawner.spawn({
           sessionId: this.runs.get(runId)?.sessionId ?? '',
           nodeId: node.id,
           title: node.title,
           name,
           system: prompt.system,
-          user: prompt.user,
+          user: `${prompt.user}\n\n${renderWorklog(worklogSoFar)}`,
           model: override?.model ?? node.args.model,
           maxTokens: node.args.budget.maxTokens,
           preset: node.args.preset,
           maxSteps: node.args.budget.maxSteps,
+          worklog: { soFar: worklogSoFar, by: { nodeId: node.id, nodeTitle } },
         }, {
           onStep: (step: number) => this.mark(runId, node.id, { steps: step }),
           onTool: (tool: string) => this.mark(runId, node.id, { lastTool: tool }),
@@ -533,6 +539,10 @@ export class Runner {
           onStructured: () => undefined,
           // Live on the card: why the child was cut off (the escalation record carries the full story).
           onBudget: (_kind, detail) => this.mark(runId, node.id, { warning: `[预算] ${detail}` }),
+          onWorklog: (entry) => {
+            const current = this.runs.get(runId)?.worklog ?? [];
+            this.runs.patch(runId, { worklog: [...current, entry] }, { immediate: true });
+          },
         });
       } catch (error) {
         this.clearTimeoutByKey(`${runId}:${node.id}`);

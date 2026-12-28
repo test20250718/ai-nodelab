@@ -11,6 +11,7 @@ import { randomUUID } from 'node:crypto';
 
 import { DECISION_SCHEMA, parseDecision, parseNodeOutput, NODE_OUTPUT_SCHEMA } from '../../../graph-model/src/compile.ts';
 import type { NodeOutput } from '../../../graph-model/src/compile.ts';
+import type { WorkEntry } from '../shared/run-types.ts';
 import { SAFE_MAX_TOKENS } from '../../../graph-model/src/catalog.ts';
 import type { NodeId } from '../../../graph-model/src/index.ts';
 import type { EscalationDecision } from '../shared/run-types.ts';
@@ -34,6 +35,8 @@ export interface ChildSpec {
   maxTokens: number;
   preset: string;
   maxSteps: number;
+  /** The run's work log snapshot at spawn time and who is recording (S8-2); absent = no worklog tool. */
+  worklog?: { soFar: readonly WorkEntry[]; by: { nodeId: string; nodeTitle: string } };
 }
 
 export type ChildStopReason = 'completed' | 'aborted' | 'error' | 'max-tokens' | 'refusal' | 'budget' | 'start-failed';
@@ -178,7 +181,11 @@ export class DshSpawner implements Spawner {
     const prepared = this.pending.get(agent.id);
     if (prepared === undefined) return false;
     this.pending.delete(agent.id);
-    const dispose = installChildObservers(agent, { system: prepared.spec.system, maxSteps: prepared.spec.maxSteps }, prepared.observers, prepared.state);
+    const dispose = installChildObservers(agent, {
+      system: prepared.spec.system,
+      maxSteps: prepared.spec.maxSteps,
+      ...(prepared.spec.worklog !== undefined ? { worklogSoFar: prepared.spec.worklog.soFar, worklogBy: prepared.spec.worklog.by } : {}),
+    }, prepared.observers, prepared.state);
     this.disposers.set(agent.id, dispose);
     this.deps.log?.(`child ${agent.id} (node ${prepared.spec.nodeId}) observers installed`);
     return true;

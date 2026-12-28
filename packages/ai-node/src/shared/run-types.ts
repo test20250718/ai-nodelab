@@ -91,9 +91,33 @@ export interface Run {
   inputs: Record<NodeId, string>;
   nodes: Record<NodeId, NodeRun>;
   chain: EscalationChain;
+  /**
+   * Run-level shared work log (S8-2): every node appends what it did (tests run, branches, edits,
+   * decisions) through the `worklog` tool, and every later node reads it before starting, so work is
+   * not repeated. Not enforced — a node may still redo something, but it has to see it first.
+   */
+  worklog?: WorkEntry[];
   startedAt: number;
   endedAt?: number;
   error?: string;
+}
+
+export type WorkKind = 'test' | 'build' | 'branch' | 'edit' | 'decision' | 'note';
+
+export const WORK_KINDS: readonly WorkKind[] = ['test', 'build', 'branch', 'edit', 'decision', 'note'];
+
+export interface WorkEntry {
+  /** Run clock (ms) when the entry was recorded. */
+  at: number;
+  /** Node that recorded it. */
+  by: NodeId;
+  /** That node's title at run time (so the panel does not need the snapshot). */
+  byTitle: string;
+  kind: WorkKind;
+  /** One line, what was done (e.g. `cargo test — 42 passed`). */
+  summary: string;
+  /** Optional longer detail (full command output, decision rationale); kept out of prompts. */
+  detail?: string;
 }
 
 export interface RunSummary {

@@ -829,6 +829,38 @@ describe('Runner (serial subagent loop)', () => {
     assert.equal(reopened.get(started.run.id)?.nodes.n3?.status, 'done');
   });
 
+  test('S8-2 worklog: a node records entries through the tool → appended to the run → the next node sees them in its prompt', async () => {
+    const done = (text: string): ChildOutcome => ({ stopReason: 'completed', structured: { outcome: 'done', text, reason: '', attempted: '', partial: '', question: '' } });
+    // Children hang until the test resolves them, so the entries are recorded BEFORE n2 settles.
+    const spawner = fakeSpawner();
+    const h = harness(spawner, { supervise: false });
+    const graph = await h.graphs.save(seedLikeGraph());
+    const started = await h.runner.start('s', graph.id, { n1: 'x' });
+    assert.ok(started.ok);
+    await settle();
+    const n2 = spawner.calls[0]!;
+    assert.equal(n2.spec.nodeId, 'n2');
+    assert.ok(n2.spec.worklog !== undefined, 'the child spec carries the worklog seat');
+    assert.deepEqual(n2.spec.worklog!.soFar, [], 'first node: empty log');
+    assert.deepEqual(n2.spec.worklog!.by, { nodeId: 'n2', nodeTitle: 'A' });
+    assert.match(n2.spec.user, /# 工作记录/, 'the prompt carries the rules');
+    assert.ok(!n2.spec.user.includes('\n- [', 'no list for the first node'), 'no entries yet');
+    n2.observers.onWorklog?.({ at: 1, by: 'n2', byTitle: 'A', kind: 'test', summary: 'cargo test — 42 passed', detail: 'FULL OUTPUT' });
+    n2.observers.onWorklog?.({ at: 2, by: 'n2', byTitle: 'A', kind: 'branch', summary: 'feat/x @ abc' });
+    assert.deepEqual(h.runs.get(started.run.id)?.worklog?.map((e) => e.summary), ['cargo test — 42 passed', 'feat/x @ abc'], 'persisted at once');
+    n2.resolve(done('o:n2'));
+    await settle();
+    const n3 = spawner.calls.find((c) => c.spec.nodeId === 'n3');
+    assert.ok(n3 !== undefined, 'n3 started');
+    assert.match(n3.spec.user, /- \[test\] A：cargo test — 42 passed/, 'n3 sees n2\'s test');
+    assert.match(n3.spec.user, /- \[branch\] A：feat\/x @ abc/);
+    assert.ok(!n3.spec.user.includes('FULL OUTPUT'), 'detail stays out of prompts');
+    assert.ok(n3.spec.user.indexOf('# 工作记录') > n3.spec.user.indexOf('# 产出要求'), 'the log follows the output requirement');
+    n3.resolve(done('o:n3'));
+    await settle();
+    assert.equal(h.runs.get(started.run.id)?.status, 'done');
+  });
+
   test('@ask audit: a node whose task has @ask gets HUMAN_BYPASSED only if it finished without asking; asking clears it', async () => {
     const done = (text: string): ChildOutcome => ({ stopReason: 'completed', structured: { outcome: 'done', text, reason: '', attempted: '', partial: '', question: '' } });
     // (1) Never asked → warned.

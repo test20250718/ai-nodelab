@@ -426,6 +426,25 @@ function smokeRun(label, run) {
 }
 smokeRun('run live (n2 running)', liveRun);
 smokeRun('run failed (n2 failed, n3/n4 skipped)', failedRun);
+// S8-2: a finished run with a work log → the result panel lists every entry (collapsed), detail folded.
+{
+  const withLog = { ...failedRun, status: 'done', error: undefined, nodes: { ...failedRun.nodes, n2: { ...failedRun.nodes.n2, status: 'done', error: undefined } }, worklog: [
+    { at: Date.now() - 9000, by: 'n2', byTitle: '分析需求', kind: 'test', summary: 'cargo test — 42 passed', detail: 'FULL OUTPUT TEXT' },
+    { at: Date.now() - 8000, by: 'n3', byTitle: '制定方案', kind: 'decision', summary: '采用方案 B' },
+  ] };
+  seeds.clear();
+  seeds.set('NodeGraphView', { ...baseSeeds, 16: withLog, 17: false, 18: false, 19: Date.now(), 20: sessionList.getSnapshot() });
+  instances.length = 0;
+  const out = { tags: {}, text: [], data: [] };
+  renderComponent(registered.component, { ...viewProps, ...extra, t }, 'NodeGraphView', out);
+  const text = out.text.join(' ').replace(/\s+/g, ' ');
+  const panel = out.data.find((d) => /^details\[data-ai-node-worklog="/.test(d) && /data-ai-node-worklog-count=2\b/.test(d));
+  if (!panel) throw new Error('result panel lacks the work log block');
+  const kinds = out.data.filter((d) => /^li\[data-ai-node-worklog-kind=/.test(d)).map((d) => (d.match(/data-ai-node-worklog-kind="([^"]+)"/) ?? [])[1]);
+  if (kinds.join(',') !== 'test,decision') throw new Error(`work log entries in order: ${kinds.join(',')}`);
+  if (!text.includes('工作记录（2）') || !text.includes('cargo test — 42 passed') || !text.includes('采用方案 B')) throw new Error('work log text missing');
+  console.log('  work log: 2 entries listed (test, decision), detail folded');
+}
 // State 5b (S6-3): a paused run — n2 interrupted keeps `paused`, the status bar offers Resume + Stop.
 const pausedRun = { ...liveRun, status: 'paused', nodes: { ...nodes, n2: { ...nodes.n2, status: 'paused', lastTool: undefined } } };
 {
@@ -510,7 +529,15 @@ const waitingRun = {
 // State 6: the view WATCHED a run go live → done: the result dialog pops once (outputs up front,
 // other nodes collapsed under <details>). A run restored on open (no live frame seen) must NOT pop.
 {
-  const doneRun = { ...liveRun, status: 'done', endedAt: Date.now(), nodes: { ...nodes, n2: { ...nodes.n2, status: 'done', endedAt: Date.now(), output: 'n2 产出' }, n3: { ...nodes.n3, status: 'done', output: 'n3 产出' }, n4: { ...nodes.n4, status: 'done', output: '## 最终输出\nn3 产出' } } };
+  const doneRun = {
+    ...liveRun, status: 'done', endedAt: Date.now(),
+    nodes: { ...nodes, n2: { ...nodes.n2, status: 'done', endedAt: Date.now(), output: 'n2 产出' }, n3: { ...nodes.n3, status: 'done', output: 'n3 产出' }, n4: { ...nodes.n4, status: 'done', output: '## 最终输出\nn3 产出' } },
+    // S8-2: a shared work log recorded during the run (shown collapsed in the result panel).
+    worklog: [
+      { at: Date.now() - 9000, by: 'n2', byTitle: '分析需求', kind: 'test', summary: 'cargo test — 42 passed', detail: 'FULL OUTPUT' },
+      { at: Date.now() - 8000, by: 'n3', byTitle: '制定方案', kind: 'decision', summary: '采用方案 B' },
+    ],
+  };
   const liveSeeds = { ...baseSeeds, 16: liveRun, 17: false, 18: true, 19: Date.now(), 20: sessionList.getSnapshot() };
   const doneSeeds = { ...baseSeeds, 16: doneRun, 17: false, 18: false, 19: Date.now(), 20: sessionList.getSnapshot() };
   mounted.clear();

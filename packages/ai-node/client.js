@@ -57,6 +57,14 @@ window.__ModuleLoader__.load({
       "picker.new": "\u65B0\u5EFA",
       "picker.import": "\u5BFC\u5165 JSON\u2026",
       "picker.delete": "\u5220\u9664\u6B64\u56FE",
+      "worklog.title": "\u5DE5\u4F5C\u8BB0\u5F55\uFF08{count}\uFF09",
+      "worklog.detail": "\u8BE6\u60C5",
+      "worklog.kind.test": "\u6D4B\u8BD5",
+      "worklog.kind.build": "\u6784\u5EFA",
+      "worklog.kind.branch": "\u5206\u652F",
+      "worklog.kind.edit": "\u4FEE\u6539",
+      "worklog.kind.decision": "\u51B3\u5B9A",
+      "worklog.kind.note": "\u5907\u6CE8",
       "picker.export": "\u5BFC\u51FA",
       "export.hint": "\u628A\u5F53\u524D\u8FD9\u5F20\u56FE\u4FDD\u5B58\u4E3A\u672C\u5730 JSON \u6587\u4EF6",
       "export.done": "\u5DF2\u5BFC\u51FA\u300C{name}\u300D",
@@ -341,6 +349,14 @@ window.__ModuleLoader__.load({
       "picker.new": "New",
       "picker.import": "Import JSON\u2026",
       "picker.delete": "Delete this graph",
+      "worklog.title": "Work log ({count})",
+      "worklog.detail": "detail",
+      "worklog.kind.test": "test",
+      "worklog.kind.build": "build",
+      "worklog.kind.branch": "branch",
+      "worklog.kind.edit": "edit",
+      "worklog.kind.decision": "decision",
+      "worklog.kind.note": "note",
       "picker.export": "Export",
       "export.hint": "Save the open graph as a local JSON file",
       "export.done": 'Exported "{name}"',
@@ -3193,7 +3209,10 @@ window.__ModuleLoader__.load({
       const elapsed = formatDuration((run.endedAt ?? Date.now()) - run.startedAt);
       const statusLabel = t(`run.status.${run.status}`);
       const runError = run.error === void 0 ? "" : run.error.includes("@") ? describeNodeError(run.error.slice(0, run.error.indexOf("@")), t) : describeNodeError(run.error, t);
-      return /* @__PURE__ */ React22.createElement(React22.Fragment, null, /* @__PURE__ */ React22.createElement(Style, { css: RESULT_CSS }), /* @__PURE__ */ React22.createElement(Style, { css: AN_CSS }), /* @__PURE__ */ React22.createElement("section", { className: "an-result", "data-ai-node-result-panel": "", "data-ai-node-run-status": run.status, "aria-label": t("run.result.title") }, /* @__PURE__ */ React22.createElement("div", { className: "an-result-head" }, /* @__PURE__ */ React22.createElement("span", { className: `an-result-status an-result-status--${run.status}` }, statusLabel), elapsed === void 0 ? null : /* @__PURE__ */ React22.createElement("span", { className: "an-result-elapsed" }, elapsed)), runError === "" ? null : /* @__PURE__ */ React22.createElement("div", { className: "an-result-problem an-result-problem--error an-result-run-error", role: "alert" }, runError), resultNodes(run).map((node) => {
+      return /* @__PURE__ */ React22.createElement(React22.Fragment, null, /* @__PURE__ */ React22.createElement(Style, { css: RESULT_CSS }), /* @__PURE__ */ React22.createElement(Style, { css: AN_CSS }), /* @__PURE__ */ React22.createElement("section", { className: "an-result", "data-ai-node-result-panel": "", "data-ai-node-run-status": run.status, "aria-label": t("run.result.title") }, /* @__PURE__ */ React22.createElement("div", { className: "an-result-head" }, /* @__PURE__ */ React22.createElement("span", { className: `an-result-status an-result-status--${run.status}` }, statusLabel), elapsed === void 0 ? null : /* @__PURE__ */ React22.createElement("span", { className: "an-result-elapsed" }, elapsed)), runError === "" ? null : /* @__PURE__ */ React22.createElement("div", { className: "an-result-problem an-result-problem--error an-result-run-error", role: "alert" }, runError), run.worklog !== void 0 && run.worklog.length > 0 ? (
+        // The run's shared work log (S8-2): who did what, in order — the one place to see the whole flow.
+        /* @__PURE__ */ React22.createElement("details", { className: "an-result-worklog", "data-ai-node-worklog": "", "data-ai-node-worklog-count": run.worklog.length }, /* @__PURE__ */ React22.createElement("summary", { className: "an-result-toggle" }, t("worklog.title", { count: run.worklog.length })), /* @__PURE__ */ React22.createElement("ol", { className: "an-worklog" }, run.worklog.map((entry, index) => /* @__PURE__ */ React22.createElement("li", { key: index, className: "an-worklog-entry", "data-ai-node-worklog-kind": entry.kind }, /* @__PURE__ */ React22.createElement("span", { className: `an-worklog-kind an-worklog-kind--${entry.kind}` }, t(`worklog.kind.${entry.kind}`)), /* @__PURE__ */ React22.createElement("span", { className: "an-worklog-by" }, entry.byTitle || entry.by), /* @__PURE__ */ React22.createElement("span", { className: "an-worklog-summary" }, entry.summary), entry.detail === void 0 ? null : /* @__PURE__ */ React22.createElement("details", { className: "an-worklog-detail" }, /* @__PURE__ */ React22.createElement("summary", null, t("worklog.detail")), /* @__PURE__ */ React22.createElement("pre", null, entry.detail))))))
+      ) : null, resultNodes(run).map((node) => {
         const state = run.nodes[node.id];
         if (state === void 0) return null;
         return /* @__PURE__ */ React22.createElement(NodeResult, { key: node.id, node, state, onOpenChild, onOpenSession, t });
@@ -3232,6 +3251,17 @@ window.__ModuleLoader__.load({
     .an-esc-action--reassign { color: var(--dsw-alias-brand-primary); }
     .an-esc-action--pending { color: var(--dsw-alias-label-secondary); }
     .an-esc-detail { flex: 1 1 auto; min-width: 0; max-height: 48px; overflow: hidden; color: var(--dsw-alias-label-secondary); white-space: pre-wrap; word-break: break-word; }
+    /* Work log (S8-2) */
+    .an-result-worklog { border-top: 1px solid var(--dsw-alias-border-l1); margin-bottom: 6px; }
+    .an-worklog { margin: 0 0 6px; padding: 0 0 0 0; list-style: none; display: flex; flex-direction: column; gap: 3px; }
+    .an-worklog-entry { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px; font: var(--dsw-font-xxs-12); line-height: 16px; }
+    .an-worklog-kind { flex: none; padding: 0 5px; border-radius: var(--dsw-radius-xs); background: var(--dsw-alias-bg-layer-3); color: var(--dsw-alias-label-secondary); }
+    .an-worklog-kind--test, .an-worklog-kind--build { color: var(--dsw-alias-brand-primary); }
+    .an-worklog-kind--decision { color: var(--dsw-alias-state-warn-primary); }
+    .an-worklog-by { flex: none; color: var(--dsw-alias-label-primary); font-weight: 500; }
+    .an-worklog-summary { flex: 1 1 240px; min-width: 0; color: var(--dsw-alias-label-primary); white-space: pre-wrap; word-break: break-word; }
+    .an-worklog-detail { flex: 1 1 100%; color: var(--dsw-alias-label-secondary); }
+    .an-worklog-detail pre { margin: 2px 0 0; padding: 4px 6px; max-height: 160px; overflow: auto; border-radius: var(--dsw-radius-xs); background: var(--dsw-alias-bg-layer-1); white-space: pre-wrap; word-break: break-word; }
     .an-esc-open { flex: none; padding: 0 6px; font: var(--dsw-font-xxs-12); }
     .an-budget { margin: 0 0 6px; color: var(--dsw-alias-label-secondary); font: var(--dsw-font-xxs-12); }
     `;

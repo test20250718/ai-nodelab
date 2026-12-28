@@ -10,12 +10,18 @@
  * S5-1 在这里追加 `makeEscalate`。
  */
 import type { AgentCtxLike, AgentLike, Disposer } from './cordis-types.ts';
+import type { WorkEntry } from '../shared/run-types.ts';
+import { makeWorklogTool } from './worklog.ts';
 
 export interface ChildObserverSpec {
   /** System prompt section text (the node's role). */
   system: string;
   /** Step budget; the child is cancelled once it has entered more steps than this. */
   maxSteps: number;
+  /** The run's work log when this child starts (S8-2): rendered into the prompt so it sees prior work. */
+  worklogSoFar?: readonly WorkEntry[];
+  /** The node's id/title, stamped on every work-log entry this child records. */
+  worklogBy?: { nodeId: string; nodeTitle: string };
 }
 
 export interface ChildObservers {
@@ -34,6 +40,8 @@ export interface ChildObservers {
    * `repeat`. The runner turns it into an automatic escalation.
    */
   onBudget(kind: BudgetKind, detail: string): void;
+  /** The child recorded an entry in the run's shared work log through the `worklog` tool (S8-2). */
+  onWorklog?(entry: WorkEntry): void;
 }
 
 export type BudgetKind = 'steps' | 'repeat' | 'timeout';
@@ -154,6 +162,15 @@ export function installChildObservers(agent: AgentLike, spec: ChildObserverSpec,
     offError();
     for (const dispose of disposers.splice(0)) void dispose();
   };
+  // The shared work log tool (S8-2): offered when the caller says who is recording.
+  if (spec.worklogBy !== undefined && observers.onWorklog !== undefined) {
+    const offWorklog = makeWorklogTool(ctx as AgentCtxLike & { tools?: { register(definition: unknown): () => void } }, {
+      nodeId: spec.worklogBy.nodeId,
+      nodeTitle: spec.worklogBy.nodeTitle,
+      onEntry: (entry) => observers.onWorklog?.(entry),
+    });
+    if (offWorklog !== null) disposers.push(offWorklog);
+  }
   ctx.effect(() => unwind, 'ai-node: child observers');
   return unwind;
 }

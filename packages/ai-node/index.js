@@ -1085,6 +1085,7 @@ function makeGraphTool(getStore) {
 
 // src/shared/run-types.ts
 var DEFAULT_CHAIN2 = DEFAULT_CHAIN;
+var WORK_KINDS = ["test", "build", "branch", "edit", "decision", "note"];
 function newRunId(random = defaultRandom) {
   return `r_${random()}`;
 }
@@ -1284,6 +1285,73 @@ var RunStore = class _RunStore {
 // src/host/spawn.ts
 import { randomUUID } from "node:crypto";
 
+// src/host/worklog.ts
+var WORKLOG_TOOL = "worklog";
+var WORKLOG_SUMMARY_LIMIT = 200;
+var WORKLOG_PROMPT_LIMIT = 40;
+var PARAMETERS = {
+  type: "object",
+  properties: {
+    kind: { type: "string", enum: [...WORK_KINDS], description: "test | build | branch | edit | decision | note" },
+    summary: { type: "string", description: `One line, what was done (\u2264 ${WORKLOG_SUMMARY_LIMIT} chars), e.g. "cargo test \u2014 42 passed" / "created branch feat/fix-preview @ abc1234"` },
+    detail: { type: "string", description: "Optional: command output, decision rationale. Kept for the user; not shown to later nodes." }
+  },
+  required: ["kind", "summary"],
+  additionalProperties: false
+};
+var DESCRIPTION = [
+  "Record one thing you did in this run's shared work log, so later nodes do not redo it.",
+  "Use it for: tests/builds you ran (with the result), branches you created, files you changed, decisions you made.",
+  "Call it when the thing is done, and BEFORE your final structured_output (tools are blocked after it)."
+].join(" ");
+function parseEntryArgs(args, by, byTitle) {
+  const a = typeof args === "object" && args !== null ? args : {};
+  const kind = WORK_KINDS.includes(a.kind) ? a.kind : void 0;
+  const summary = typeof a.summary === "string" ? a.summary.trim() : "";
+  if (kind === void 0) throw new Error(`worklog: kind must be one of ${WORK_KINDS.join(", ")}`);
+  if (summary === "") throw new Error("worklog: summary is required");
+  const chars = Array.from(summary);
+  const detail = typeof a.detail === "string" && a.detail.trim() !== "" ? a.detail.trim() : void 0;
+  return {
+    at: Date.now(),
+    by,
+    byTitle,
+    kind,
+    summary: chars.length > WORKLOG_SUMMARY_LIMIT ? `${chars.slice(0, WORKLOG_SUMMARY_LIMIT).join("")}\u2026` : summary,
+    ...detail !== void 0 ? { detail } : {}
+  };
+}
+function makeWorklogTool(ctx, deps) {
+  if (ctx.tools === void 0 || typeof ctx.tools.register !== "function") return null;
+  const off = ctx.tools.register({
+    name: WORKLOG_TOOL,
+    description: DESCRIPTION,
+    parameters: PARAMETERS,
+    output: {
+      schema: { type: "object", properties: { ok: { type: "boolean", const: true } }, required: ["ok"], additionalProperties: false },
+      render: () => [{ type: "text", text: "Recorded in the work log." }]
+    },
+    execute(args) {
+      deps.onEntry(parseEntryArgs(args, deps.nodeId, deps.nodeTitle));
+      return Promise.resolve({ ok: true });
+    }
+  });
+  return off;
+}
+function renderWorklog(entries) {
+  const rules = [
+    "# \u5DE5\u4F5C\u8BB0\u5F55\uFF08\u672C\u6B21\u8FD0\u884C\u91CC\u524D\u9762\u8282\u70B9\u5DF2\u505A\u7684\u4E8B\uFF09",
+    `\u5F00\u5DE5\u524D\u5148\u770B\u4E0B\u9762\u7684\u8BB0\u5F55\uFF1A**\u5DF2\u5B8C\u6210\u7684\u4E8B\u4E0D\u8981\u91CD\u505A**\uFF08\u8DD1\u8FC7\u7684\u6D4B\u8BD5/\u6784\u5EFA\u3001\u5EFA\u8FC7\u7684\u5206\u652F\u3001\u6539\u8FC7\u7684\u6587\u4EF6\u3001\u505A\u8FC7\u7684\u51B3\u5B9A\uFF09\u3002\u786E\u5B9E\u6709\u7406\u7531\u91CD\u505A\u65F6\uFF0C\u5148\u8BF4\u660E\u4E3A\u4EC0\u4E48\u8981\u91CD\u505A\u3002`,
+    `\u4F60\u505A\u5B8C\u4E00\u4EF6\u503C\u5F97\u8BB0\u5F55\u7684\u4E8B\uFF08\u8DD1\u4E86\u6D4B\u8BD5\u3001\u5EFA\u4E86\u5206\u652F\u3001\u6539\u4E86\u6587\u4EF6\u3001\u505A\u4E86\u51B3\u5B9A\uFF09\uFF0C\u7ACB\u523B\u8C03\u7528 \`worklog\` \u5DE5\u5177\u8BB0\u4E00\u7B14\uFF08kind + \u4E00\u884C summary\uFF0C\u53EF\u9644 detail\uFF09\uFF1B**\u5FC5\u987B\u5728\u63D0\u4EA4 structured_output \u4E4B\u524D\u8BB0**\uFF0C\u63D0\u4EA4\u540E\u5DE5\u5177\u4E0D\u53EF\u7528\u3002`
+  ];
+  const list = entries ?? [];
+  if (list.length === 0) return rules.join("\n");
+  const shown = list.slice(-WORKLOG_PROMPT_LIMIT);
+  const skipped = list.length - shown.length;
+  const lines = shown.map((e) => `- [${e.kind}] ${e.byTitle || e.by}\uFF1A${e.summary}`);
+  return [...rules, "", skipped > 0 ? `\uFF08\u66F4\u65E9\u7684 ${skipped} \u6761\u7565\uFF09` : "", ...lines].filter((l) => l !== "").join("\n");
+}
+
 // src/host/node-tools.ts
 function newChildState() {
   return { steps: 0, budgetHit: null, error: null, submissions: 0, lastCall: null };
@@ -1366,6 +1434,14 @@ function installChildObservers(agent, spec, observers, state) {
     offError();
     for (const dispose of disposers.splice(0)) void dispose();
   };
+  if (spec.worklogBy !== void 0 && observers.onWorklog !== void 0) {
+    const offWorklog = makeWorklogTool(ctx, {
+      nodeId: spec.worklogBy.nodeId,
+      nodeTitle: spec.worklogBy.nodeTitle,
+      onEntry: (entry) => observers.onWorklog?.(entry)
+    });
+    if (offWorklog !== null) disposers.push(offWorklog);
+  }
   ctx.effect(() => unwind, "ai-node: child observers");
   return unwind;
 }
@@ -1425,7 +1501,11 @@ var DshSpawner = class {
     const prepared = this.pending.get(agent.id);
     if (prepared === void 0) return false;
     this.pending.delete(agent.id);
-    const dispose = installChildObservers(agent, { system: prepared.spec.system, maxSteps: prepared.spec.maxSteps }, prepared.observers, prepared.state);
+    const dispose = installChildObservers(agent, {
+      system: prepared.spec.system,
+      maxSteps: prepared.spec.maxSteps,
+      ...prepared.spec.worklog !== void 0 ? { worklogSoFar: prepared.spec.worklog.soFar, worklogBy: prepared.spec.worklog.by } : {}
+    }, prepared.observers, prepared.state);
     this.disposers.set(agent.id, dispose);
     this.deps.log?.(`child ${agent.id} (node ${prepared.spec.nodeId}) observers installed`);
     return true;
@@ -2088,17 +2168,22 @@ var Runner = class {
         this.runs.patchNode(runId, node.id, { attempts: attempt2 }, { immediate: true });
         const name = attempt2 === 1 ? childName(node.id, suffix, takenNames) : childName(`${node.id}-${attempt2}`, suffix, takenNames);
         takenNames.add(name);
+        const worklogSoFar = this.runs.get(runId)?.worklog ?? [];
+        const nodeTitle = node.title.trim() || node.id;
         handle = await spawner.spawn({
           sessionId: this.runs.get(runId)?.sessionId ?? "",
           nodeId: node.id,
           title: node.title,
           name,
           system: prompt.system,
-          user: prompt.user,
+          user: `${prompt.user}
+
+${renderWorklog(worklogSoFar)}`,
           model: override?.model ?? node.args.model,
           maxTokens: node.args.budget.maxTokens,
           preset: node.args.preset,
-          maxSteps: node.args.budget.maxSteps
+          maxSteps: node.args.budget.maxSteps,
+          worklog: { soFar: worklogSoFar, by: { nodeId: node.id, nodeTitle } }
         }, {
           onStep: (step) => this.mark(runId, node.id, { steps: step }),
           onTool: (tool) => this.mark(runId, node.id, { lastTool: tool }),
@@ -2106,7 +2191,11 @@ var Runner = class {
           onError: (detail) => this.mark(runId, node.id, { error: `${NODE_ERROR.child}${detail}` }),
           onStructured: () => void 0,
           // Live on the card: why the child was cut off (the escalation record carries the full story).
-          onBudget: (_kind, detail) => this.mark(runId, node.id, { warning: `[\u9884\u7B97] ${detail}` })
+          onBudget: (_kind, detail) => this.mark(runId, node.id, { warning: `[\u9884\u7B97] ${detail}` }),
+          onWorklog: (entry) => {
+            const current2 = this.runs.get(runId)?.worklog ?? [];
+            this.runs.patch(runId, { worklog: [...current2, entry] }, { immediate: true });
+          }
         });
       } catch (error) {
         this.clearTimeoutByKey(`${runId}:${node.id}`);
