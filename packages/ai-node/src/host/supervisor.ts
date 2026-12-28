@@ -1,9 +1,9 @@
 /**
  * supervisor.ts — the AI layer of the escalation chain (docs/02 §6, S5-2).
  *
- * A supervisor is a one-shot schema child started with `DECISION_SCHEMA`: it sees ONLY the
- * escalation packet (never the node child's transcript), answers through `structured_output` with a
- * `Decision`, and ends. `supervisorDecide` never throws: no decision (malformed, errored, timed
+ * A supervisor is a one-shot child (S8-4: its final text must end in a DECISION block, parsed by
+ * `parseDecisionText`): it sees ONLY the escalation packet (never the node child's transcript),
+ * answers with a `Decision`, and ends. `supervisorDecide` never throws: no decision (malformed, errored, timed
  * out, budget) becomes `give_up` with the cause as the reason, so the chain always moves.
  */
 import { DEFAULT_SUPERVISOR_ROLE, type EscalationLayer } from '../../../graph-model/src/index.ts';
@@ -49,11 +49,16 @@ export function supervisorPrompt(layer: EscalationLayer, packet: EscalationPacke
     `## 它已经尝试了什么\n${packet.attempted}`,
     ...(packet.partialOutput !== undefined && packet.partialOutput !== '' ? ['## 它目前的部分产出', packet.partialOutput] : []),
     '',
-    '# 你要做的决定（通过结构化产出提交，action 三选一）',
+    '# 你要做的决定',
+    '在最终回复的最末尾追加一个决定块，格式严格如下（一个占位符都不要少）：',
+    '<<<DECISION',
+    '{"action": "guide | reassign | give_up", "guidance": "…", "model": "…", "role": "…", "task": "…", "reason": "…"}',
+    'DECISION>>>',
+    'action 三选一，只带用到的字段：',
     '- guide：给它一条能立刻执行的指导（guidance，具体、可操作，≤ 2000 字）。适合缺信息但你能补、方向偏离、方法不对。',
     '- reassign：换配置重跑——可改 model / role / task（留空 = 不变）。适合它能力或角色不适合这个任务。',
     '- give_up：你判断这个问题只能由人（或更高层）决定，reason 写清为什么。**如果它请示的问题本质是需要人拍板（需求确认、方案选择、风险接受），选 give_up。**',
-    '只能提交一次；不要编造上游没有的事实。',
+    '块之前可以用一两句话说明你的判断；不要编造上游没有的事实。',
   ];
   return { system: role, user: sections.join('\n') };
 }

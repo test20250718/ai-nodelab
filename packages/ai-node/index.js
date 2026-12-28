@@ -271,7 +271,7 @@ function normalizeIds(graph) {
 var TEMPLATE_REF_SOURCE = "\\{\\{\\s*(n\\d+)\\s*(?:\\.output)?\\s*\\}\\}";
 var TEMPLATE_REF_RE = new RegExp(TEMPLATE_REF_SOURCE, "g");
 var SELF_REF_RE = /\{\{\s*(me|产出|output)\s*\}\}/g;
-var SELF_OUTPUT_PHRASE = "\u4F60\u672C\u8F6E\u901A\u8FC7 structured_output \u63D0\u4EA4\u7684\u6B63\u5F0F\u4EA7\u51FA\uFF08text \u5B57\u6BB5\uFF09";
+var SELF_OUTPUT_PHRASE = "\u4F60\u672C\u8F6E\u7684\u6700\u7EC8\u56DE\u590D\uFF08\u6B63\u5F0F\u4EA7\u51FA\uFF09";
 function usesSelfRef(text) {
   SELF_REF_RE.lastIndex = 0;
   return SELF_REF_RE.test(text);
@@ -340,10 +340,13 @@ ${chars.slice(chars.length - tail).join("")}`;
 var DEFAULT_ROLE = "\u4F60\u662F\u4E00\u4E2A\u4E13\u6CE8\u4E8E\u5B8C\u6210\u6240\u6307\u6D3E\u4EFB\u52A1\u7684 AI \u4EE3\u7406\u3002";
 var OUTPUT_REQUIREMENT = [
   "# \u4EA7\u51FA\u8981\u6C42",
-  "\u5B8C\u6210\u540E\u901A\u8FC7\u7ED3\u6784\u5316\u4EA7\u51FA\u63D0\u4EA4\u7ED3\u679C\uFF1Aoutcome \u4E3A done \u5E76\u5728 text \u5199\u5165\u4F60\u7684\u4EA7\u51FA\u3002**structured_output \u662F\u4F60\u672C\u8F6E\u7684\u6700\u540E\u4E00\u6B65\uFF0C\u5FC5\u987B\u8C03\u7528**\u2014\u2014\u7528 worklog \u8BB0\u5F55\u4E0D\u66FF\u4EE3\u5B83\uFF0C\u4E0D\u8C03\u7528\u5219\u672C\u8F6E\u6CA1\u6709\u6B63\u5F0F\u7ED3\u679C\u3002",
-  `\u82E5\u4EFB\u52A1\u91CC\u51FA\u73B0\u300C${SELF_OUTPUT_PHRASE}\u300D\u6216 {{me}}\uFF0C\u5B83\u6307\u7684\u5C31\u662F\u8FD9\u4E2A text\uFF1A\u6309\u4EFB\u52A1\u5BF9\u5B83\u63CF\u8FF0\u7684\u5F62\u72B6\u3001\u8303\u56F4\u3001\u683C\u5F0F\u6765\u5199\uFF0C\u4E0D\u8981\u989D\u5916\u8F93\u51FA\u63A2\u7D22\u8FC7\u7A0B\u3002`,
-  "\u82E5\u786E\u5B9E\u65E0\u6CD5\u5B8C\u6210\uFF08\u7F3A\u4FE1\u606F\u3001\u7F3A\u6743\u9650\u3001\u53CD\u590D\u5931\u8D25\u3001\u8D85\u51FA\u80FD\u529B\u8303\u56F4\uFF09\uFF0Coutcome \u4E3A escalate \u5E76\u5982\u5B9E\u586B\u5199 reason / attempted / partial\uFF0C\u4E0D\u8981\u7F16\u9020\u7ED3\u679C\u3002",
-  "\u82E5\u4EFB\u52A1\u8981\u6C42\u5148\u4E0E\u4EBA\u786E\u8BA4\uFF08\u9700\u6C42\u786E\u8BA4\u3001\u65B9\u6848\u9009\u62E9\u3001\u9700\u8981\u5BF9\u65B9\u62CD\u677F\uFF0C\u6216\u4EFB\u52A1\u91CC\u6709 @ask \u6807\u8BB0\u7684\u4E8B\u9879\uFF09\uFF0Coutcome \u4E3A escalate\uFF0C\u5728 question \u91CC\u5199\u6E05\u8981\u8BF7\u5BF9\u65B9\u786E\u8BA4\u7684\u5185\u5BB9\u4E0E\u53EF\u9009\u9879\uFF0C\u7136\u540E\u7ED3\u675F\u672C\u8F6E\uFF1B\u5BF9\u65B9\u7684\u7B54\u590D\u4F1A\u4F5C\u4E3A\u65B0\u6D88\u606F\u53D1\u7ED9\u4F60\uFF0C\u5C4A\u65F6\u518D\u7EE7\u7EED\u3002",
+  "\u4F60\u7684**\u6700\u7EC8\u56DE\u590D**\u5C31\u662F\u672C\u8282\u70B9\u7684\u6B63\u5F0F\u4EA7\u51FA\uFF1A\u76F4\u63A5\u5199\u51FA\u4EA7\u51FA\u672C\u8EAB\uFF0C\u4E0D\u8981\u8F93\u51FA\u63A2\u7D22\u8FC7\u7A0B\uFF0C\u4E0D\u8981\u5199\u300C\u4EE5\u4E0B\u662F\u4EA7\u51FA\u300D\u4E4B\u7C7B\u7684\u5F00\u573A\u3002",
+  `\u82E5\u4EFB\u52A1\u91CC\u51FA\u73B0\u300C${SELF_OUTPUT_PHRASE}\u300D\u6216 {{me}}\uFF0C\u5B83\u6307\u7684\u5C31\u662F\u8FD9\u6BB5\u6700\u7EC8\u56DE\u590D\uFF1A\u6309\u4EFB\u52A1\u5BF9\u5B83\u63CF\u8FF0\u7684\u5F62\u72B6\u3001\u8303\u56F4\u3001\u683C\u5F0F\u6765\u5199\u3002`,
+  "\u82E5\u786E\u5B9E\u65E0\u6CD5\u5B8C\u6210\uFF08\u7F3A\u4FE1\u606F\u3001\u7F3A\u6743\u9650\u3001\u53CD\u590D\u5931\u8D25\u3001\u8D85\u51FA\u80FD\u529B\u8303\u56F4\uFF09\uFF0C\u6216\u4EFB\u52A1\u8981\u6C42\u5148\u4E0E\u4EBA\u786E\u8BA4\uFF08\u9700\u6C42\u786E\u8BA4\u3001\u65B9\u6848\u9009\u62E9\u3001\u9700\u8981\u5BF9\u65B9\u62CD\u677F\uFF0C\u6216\u4EFB\u52A1\u91CC\u6709 @ask \u6807\u8BB0\u7684\u4E8B\u9879\uFF09\uFF0C**\u5728\u6700\u7EC8\u56DE\u590D\u7684\u6700\u672B\u5C3E**\u8FFD\u52A0\u4E00\u4E2A\u4E0A\u62A5\u5757\uFF0C\u683C\u5F0F\u4E25\u683C\u5982\u4E0B\uFF08\u4E00\u4E2A\u5360\u4F4D\u7B26\u90FD\u4E0D\u8981\u5C11\uFF09\uFF1A",
+  "<<<ESCALATE",
+  '{"question": "\u8981\u8BF7\u5BF9\u65B9\u786E\u8BA4\u7684\u5185\u5BB9\u4E0E\u53EF\u9009\u9879\uFF08\u65E0\u6CD5\u5B8C\u6210\u65F6\u7559\u7A7A\uFF09", "attempted": "\u5DF2\u7ECF\u5C1D\u8BD5\u4E86\u4EC0\u4E48", "partial": "\u76EE\u524D\u5DF2\u6709\u7684\u4EA7\u51FA\uFF08\u53EF\u7559\u7A7A\uFF09", "reason": "\u4E3A\u4EC0\u4E48\u505C\u4E0B\u6765"}',
+  "ESCALATE>>>",
+  "\u5757\u4E4B\u524D\u53EF\u4EE5\u5199\u4F60\u5DF2\u7ECF\u5B8C\u6210\u7684\u90E8\u5206\u3002\u4E0A\u62A5\u540E\u672C\u8F6E\u7ED3\u675F\uFF1B\u5BF9\u65B9\u7684\u7B54\u590D\u4F1A\u4F5C\u4E3A\u65B0\u6D88\u606F\u53D1\u7ED9\u4F60\uFF0C\u5C4A\u65F6\u518D\u7EE7\u7EED\u3002**\u4E0D\u8981**\u7528\u4E0A\u62A5\u5757\u4EE5\u5916\u7684\u4EFB\u4F55\u65B9\u5F0F\u63D0\u95EE\u2014\u2014\u5199\u5728\u6B63\u6587\u91CC\u7684\u300C\u8BF7\u62CD\u677F\u300D\u4E0D\u4F1A\u88AB\u4EBA\u770B\u5230\u3002",
   "\u4E0D\u8981\u7528 ask_user_question\u3001send_message \u6216 wait_agent \u53BB\u7B49\u4EBA\uFF1A\u5B50\u4F1A\u8BDD\u91CC\u4EBA\u5DE5\u4EA4\u4E92\u4E0D\u53EF\u7528\uFF0C\u7B49\u5F85\u4E0D\u4F1A\u5F97\u5230\u56DE\u5E94\u3002"
 ].join("\n");
 var PARALLEL_SAFE_REQUIREMENT = "\u4F60\u4E0E\u540C\u4E00\u6CE2\u6B21\u7684\u5176\u5B83\u8282\u70B9\u5E76\u884C\u8FD0\u884C\uFF0C\u5171\u4EAB\u540C\u4E00\u4E2A\u5DE5\u4F5C\u76EE\u5F55\uFF1A\u53EA\u8BFB\u53D6\u6587\u4EF6\uFF0C\u4E0D\u8981\u521B\u5EFA\u3001\u4FEE\u6539\u6216\u5220\u9664\u4EFB\u4F55\u6587\u4EF6\u3002";
@@ -409,30 +412,6 @@ ${value ?? ""}`);
   }
   return { text: parts.join("\n\n"), missing };
 }
-var NODE_OUTPUT_SCHEMA = {
-  type: "object",
-  properties: {
-    outcome: { type: "string", enum: ["done", "escalate"] },
-    text: { type: "string" },
-    reason: { type: "string" },
-    attempted: { type: "string" },
-    partial: { type: "string" },
-    question: { type: "string" }
-  },
-  required: ["outcome"]
-};
-var DECISION_SCHEMA = {
-  type: "object",
-  properties: {
-    action: { type: "string", enum: ["guide", "reassign", "give_up"] },
-    guidance: { type: "string" },
-    model: { type: "string" },
-    role: { type: "string" },
-    task: { type: "string" },
-    reason: { type: "string" }
-  },
-  required: ["action"]
-};
 function parseDecision(structured) {
   const s = typeof structured === "object" && structured !== null ? structured : {};
   const str = (key) => typeof s[key] === "string" ? s[key].trim() : "";
@@ -447,20 +426,56 @@ function parseDecision(structured) {
       return void 0;
   }
 }
-function parseNodeOutput(structured) {
-  const s = typeof structured === "object" && structured !== null ? structured : {};
-  const str = (key) => typeof s[key] === "string" ? s[key] : "";
-  const outcome = s.outcome === "done" ? "done" : "escalate";
-  const question = outcome === "escalate" ? str("question") : "";
+var ESCALATE_OPEN = "<<<ESCALATE";
+var ESCALATE_CLOSE = "ESCALATE>>>";
+var DECISION_OPEN = "<<<DECISION";
+var DECISION_CLOSE = "DECISION>>>";
+function findTrailingBlock(text, open, close) {
+  const esc = (s) => s.replace(/[<>]/g, (ch) => `\\${ch}`);
+  const re = new RegExp(esc(open) + "\\s*\\n?([\\s\\S]*?)\\n?\\s*" + esc(close), "gi");
+  let last = null;
+  for (const m of text.matchAll(re)) last = m;
+  if (last === null) return null;
+  return { body: (last[1] ?? "").trim(), before: text.slice(0, last.index).trimEnd() };
+}
+function unfence(body) {
+  const m = /^```[a-zA-Z]*\s*\n([\s\S]*?)\n?```\s*$/.exec(body);
+  return m !== null ? (m[1] ?? "").trim() : body;
+}
+function readObject(body) {
+  try {
+    const value = JSON.parse(unfence(body));
+    return typeof value === "object" && value !== null && !Array.isArray(value) ? value : void 0;
+  } catch {
+    return void 0;
+  }
+}
+function parseFinalText(text) {
+  const whole = (text ?? "").trim();
+  const block = findTrailingBlock(whole, ESCALATE_OPEN, ESCALATE_CLOSE);
+  if (block === null) {
+    return { outcome: "done", text: whole, reason: "", attempted: "", partial: "", question: "" };
+  }
+  const obj = readObject(block.body);
+  if (obj === void 0) {
+    return { outcome: "escalate", text: block.before, reason: "\u4E0A\u62A5\u5757\u65E0\u6CD5\u89E3\u6790\uFF08\u4E0D\u662F\u5408\u6CD5 JSON\uFF09", attempted: "", partial: block.before, question: "", malformed: block.body.slice(0, 400) };
+  }
+  const str = (key) => typeof obj[key] === "string" ? obj[key].trim() : "";
+  const question = str("question");
   return {
-    outcome,
-    text: str("text"),
-    // A question makes an escalation a request for a decision (F64) and serves as its reason.
-    reason: str("reason") || question || (outcome === "escalate" && str("text") === "" ? "\u5B50\u4EE3\u7406\u672A\u7ED9\u51FA\u539F\u56E0" : ""),
+    outcome: "escalate",
+    text: block.before,
+    reason: str("reason") || question || "\u5B50\u4EE3\u7406\u672A\u7ED9\u51FA\u539F\u56E0",
     attempted: str("attempted"),
-    partial: str("partial") || (outcome === "escalate" ? str("text") : ""),
+    partial: str("partial") || block.before,
     question
   };
+}
+function parseDecisionText(text) {
+  const block = findTrailingBlock((text ?? "").trim(), DECISION_OPEN, DECISION_CLOSE);
+  if (block === null) return void 0;
+  const obj = readObject(block.body);
+  return obj === void 0 ? void 0 : parseDecision(obj);
 }
 
 // ../graph-model/src/validate.ts
@@ -1302,7 +1317,7 @@ var PARAMETERS = {
 var DESCRIPTION = [
   "Record one thing you did in this run's shared work log, so later nodes do not redo it.",
   "Use it for: tests/builds you ran (with the result), branches you created, files you changed, decisions you made.",
-  "This does NOT finish your turn: when everything is done you must still call structured_output (outcome done/escalate) as your last step \u2014 logging is not submitting."
+  "This does NOT finish your turn: when everything is done, write your final reply \u2014 that reply is the result. If you need a human decision, end that reply with the ESCALATE block the task describes; logging is not asking."
 ].join(" ");
 function parseEntryArgs(args, by, byTitle) {
   const a = typeof args === "object" && args !== null ? args : {};
@@ -1330,9 +1345,9 @@ function makeWorklogTool(ctx, deps) {
     parameters: PARAMETERS,
     output: {
       schema: { type: "object", properties: { ok: { type: "boolean", const: true }, count: { type: "number" } }, required: ["ok", "count"], additionalProperties: false },
-      // The tool result nudges the model back to the submission: 2026-12-28 — six of six nodes
-      // logged diligently and then ended their turn without calling structured_output (NO_SUBMIT).
-      render: (_args, value) => [{ type: "text", text: `Recorded in the work log (entry #${String(value.count ?? "")}). Remember: logging does not end your turn \u2014 call structured_output when your work is done.` }]
+      // The tool result points the model back at the result: 2026-12-28 — nodes logged diligently
+      // and then wrote "outcome: escalate" in prose instead of producing a real escalation.
+      render: (_args, value) => [{ type: "text", text: `Recorded in the work log (entry #${String(value.count ?? "")}). Remember: logging does not end your turn \u2014 your final reply is the result; end it with the ESCALATE block if you need a human decision.` }]
     },
     execute(args) {
       deps.onEntry(parseEntryArgs(args, deps.nodeId, deps.nodeTitle));
@@ -1346,7 +1361,7 @@ function renderWorklog(entries) {
   const rules = [
     "# \u5DE5\u4F5C\u8BB0\u5F55\uFF08\u672C\u6B21\u8FD0\u884C\u91CC\u524D\u9762\u8282\u70B9\u5DF2\u505A\u7684\u4E8B\uFF09",
     `\u5F00\u5DE5\u524D\u5148\u770B\u4E0B\u9762\u7684\u8BB0\u5F55\uFF1A**\u5DF2\u5B8C\u6210\u7684\u4E8B\u4E0D\u8981\u91CD\u505A**\uFF08\u8DD1\u8FC7\u7684\u6D4B\u8BD5/\u6784\u5EFA\u3001\u5EFA\u8FC7\u7684\u5206\u652F\u3001\u6539\u8FC7\u7684\u6587\u4EF6\u3001\u505A\u8FC7\u7684\u51B3\u5B9A\uFF09\u3002\u786E\u5B9E\u6709\u7406\u7531\u91CD\u505A\u65F6\uFF0C\u5148\u8BF4\u660E\u4E3A\u4EC0\u4E48\u8981\u91CD\u505A\u3002`,
-    `\u4F60\u505A\u5B8C\u4E00\u4EF6\u503C\u5F97\u8BB0\u5F55\u7684\u4E8B\uFF08\u8DD1\u4E86\u6D4B\u8BD5\u3001\u5EFA\u4E86\u5206\u652F\u3001\u6539\u4E86\u6587\u4EF6\u3001\u505A\u4E86\u51B3\u5B9A\uFF09\uFF0C\u7ACB\u523B\u8C03\u7528 \`worklog\` \u5DE5\u5177\u8BB0\u4E00\u7B14\uFF08kind + \u4E00\u884C summary\uFF0C\u53EF\u9644 detail\uFF09\uFF1B**\u5FC5\u987B\u5728\u63D0\u4EA4 structured_output \u4E4B\u524D\u8BB0**\uFF0C\u63D0\u4EA4\u540E\u5DE5\u5177\u4E0D\u53EF\u7528\u3002`
+    `\u4F60\u505A\u5B8C\u4E00\u4EF6\u503C\u5F97\u8BB0\u5F55\u7684\u4E8B\uFF08\u8DD1\u4E86\u6D4B\u8BD5\u3001\u5EFA\u4E86\u5206\u652F\u3001\u6539\u4E86\u6587\u4EF6\u3001\u505A\u4E86\u51B3\u5B9A\uFF09\uFF0C\u7ACB\u523B\u8C03\u7528 \`worklog\` \u5DE5\u5177\u8BB0\u4E00\u7B14\uFF08kind + \u4E00\u884C summary\uFF0C\u53EF\u9644 detail\uFF09\uFF1B**\u8FB9\u505A\u8FB9\u8BB0\uFF0C\u4E0D\u8981\u6512\u5230\u6700\u540E**\u3002\u8BB0\u5F55\u4E0D\u7ED3\u675F\u56DE\u5408\uFF0C\u4E5F\u4E0D\u7B49\u4E8E\u4EA7\u51FA\uFF1A\u4F60\u7684\u6700\u7EC8\u56DE\u590D\u624D\u662F\u4EA7\u51FA\u3002`
   ];
   const list = entries ?? [];
   if (list.length === 0) return rules.join("\n");
@@ -1534,17 +1549,19 @@ var DshSpawner = class {
     const childId = `session-${randomUUID()}`;
     const prepared = { spec, observers, state: newChildState() };
     this.pending.set(childId, prepared);
-    const activation = await this.activate(spec, childId, NODE_OUTPUT_SCHEMA);
+    const activation = await this.activate(spec, childId);
     this.pending.delete(childId);
     const state = prepared.state;
     const startedAt = Date.now();
     const result = activation.result.then(
       (result2) => {
         try {
+          const text = textOf(result2.output);
           return {
             stopReason: state.budgetHit !== null ? "budget" : result2.stopReason,
-            structured: result2.structured === void 0 ? void 0 : parseNodeOutput(result2.structured),
-            text: textOf(result2.output),
+            // The child's last assistant text IS its result (no structured_output since DSH v0.3.0-rc.4).
+            final: result2.stopReason === "completed" && state.budgetHit === null ? parseFinalText(text) : void 0,
+            text,
             diagnostic: result2.diagnostic ?? state.error ?? void 0,
             ...state.budgetHit === null ? {} : { budget: { ...state.budgetHit, steps: state.steps, elapsedMs: Date.now() - startedAt } }
           };
@@ -1569,12 +1586,12 @@ var DshSpawner = class {
     const state = newChildState();
     const observers = { onStep: () => void 0, onTool: () => void 0, onError: () => void 0, onStructured: () => void 0, onBudget: () => void 0 };
     this.pending.set(childId, { spec: { ...spec, nodeId: `supervisor:${spec.name}`, preset: "" }, observers, state });
-    const activation = await this.activate(spec, childId, DECISION_SCHEMA);
+    const activation = await this.activate(spec, childId);
     this.pending.delete(childId);
     const decision = activation.result.then(
       (result) => {
         const stopReason = state.budgetHit ? "budget" : result.stopReason;
-        const parsed = stopReason === "completed" && result.structured !== void 0 ? parseDecision(result.structured) : void 0;
+        const parsed = stopReason === "completed" ? parseDecisionText(textOf(result.output)) : void 0;
         return { stopReason, decision: parsed, diagnostic: result.diagnostic ?? state.error ?? void 0 };
       },
       (error) => ({ stopReason: "error", diagnostic: messageOf(error) })
@@ -1595,7 +1612,7 @@ var DshSpawner = class {
    * resolved to provider+model through the registry first (docs/03 F60): `agentOptions.model` alone
    * would be looked up under the parent's provider.
    */
-  async activate(spec, childId, schema) {
+  async activate(spec, childId) {
     const parent = this.deps.agents.get(spec.sessionId);
     if (parent === void 0) {
       throw new SpawnError("PARENT_OFFLINE", `orchestrating session ${spec.sessionId} has no live agent`);
@@ -1623,8 +1640,7 @@ var DshSpawner = class {
         signal: controller.signal,
         delivery: "caller",
         ...Object.keys(agentOptions).length > 0 ? { agentOptions } : {},
-        ...spec.preset !== void 0 && spec.preset !== "" ? { agentPreset: spec.preset } : {},
-        outputSchema: schema
+        ...spec.preset !== void 0 && spec.preset !== "" ? { agentPreset: spec.preset } : {}
       });
       return Object.assign(activation, { abort: () => controller.abort() });
     } catch (error) {
@@ -1737,11 +1753,16 @@ ${packet.reason}`,
 ${packet.attempted}`,
     ...packet.partialOutput !== void 0 && packet.partialOutput !== "" ? ["## \u5B83\u76EE\u524D\u7684\u90E8\u5206\u4EA7\u51FA", packet.partialOutput] : [],
     "",
-    "# \u4F60\u8981\u505A\u7684\u51B3\u5B9A\uFF08\u901A\u8FC7\u7ED3\u6784\u5316\u4EA7\u51FA\u63D0\u4EA4\uFF0Caction \u4E09\u9009\u4E00\uFF09",
+    "# \u4F60\u8981\u505A\u7684\u51B3\u5B9A",
+    "\u5728\u6700\u7EC8\u56DE\u590D\u7684\u6700\u672B\u5C3E\u8FFD\u52A0\u4E00\u4E2A\u51B3\u5B9A\u5757\uFF0C\u683C\u5F0F\u4E25\u683C\u5982\u4E0B\uFF08\u4E00\u4E2A\u5360\u4F4D\u7B26\u90FD\u4E0D\u8981\u5C11\uFF09\uFF1A",
+    "<<<DECISION",
+    '{"action": "guide | reassign | give_up", "guidance": "\u2026", "model": "\u2026", "role": "\u2026", "task": "\u2026", "reason": "\u2026"}',
+    "DECISION>>>",
+    "action \u4E09\u9009\u4E00\uFF0C\u53EA\u5E26\u7528\u5230\u7684\u5B57\u6BB5\uFF1A",
     "- guide\uFF1A\u7ED9\u5B83\u4E00\u6761\u80FD\u7ACB\u523B\u6267\u884C\u7684\u6307\u5BFC\uFF08guidance\uFF0C\u5177\u4F53\u3001\u53EF\u64CD\u4F5C\uFF0C\u2264 2000 \u5B57\uFF09\u3002\u9002\u5408\u7F3A\u4FE1\u606F\u4F46\u4F60\u80FD\u8865\u3001\u65B9\u5411\u504F\u79BB\u3001\u65B9\u6CD5\u4E0D\u5BF9\u3002",
     "- reassign\uFF1A\u6362\u914D\u7F6E\u91CD\u8DD1\u2014\u2014\u53EF\u6539 model / role / task\uFF08\u7559\u7A7A = \u4E0D\u53D8\uFF09\u3002\u9002\u5408\u5B83\u80FD\u529B\u6216\u89D2\u8272\u4E0D\u9002\u5408\u8FD9\u4E2A\u4EFB\u52A1\u3002",
     "- give_up\uFF1A\u4F60\u5224\u65AD\u8FD9\u4E2A\u95EE\u9898\u53EA\u80FD\u7531\u4EBA\uFF08\u6216\u66F4\u9AD8\u5C42\uFF09\u51B3\u5B9A\uFF0Creason \u5199\u6E05\u4E3A\u4EC0\u4E48\u3002**\u5982\u679C\u5B83\u8BF7\u793A\u7684\u95EE\u9898\u672C\u8D28\u662F\u9700\u8981\u4EBA\u62CD\u677F\uFF08\u9700\u6C42\u786E\u8BA4\u3001\u65B9\u6848\u9009\u62E9\u3001\u98CE\u9669\u63A5\u53D7\uFF09\uFF0C\u9009 give_up\u3002**",
-    "\u53EA\u80FD\u63D0\u4EA4\u4E00\u6B21\uFF1B\u4E0D\u8981\u7F16\u9020\u4E0A\u6E38\u6CA1\u6709\u7684\u4E8B\u5B9E\u3002"
+    "\u5757\u4E4B\u524D\u53EF\u4EE5\u7528\u4E00\u4E24\u53E5\u8BDD\u8BF4\u660E\u4F60\u7684\u5224\u65AD\uFF1B\u4E0D\u8981\u7F16\u9020\u4E0A\u6E38\u6CA1\u6709\u7684\u4E8B\u5B9E\u3002"
   ];
   return { system: role, user: sections.join("\n") };
 }
@@ -1809,6 +1830,7 @@ var NODE_ERROR = {
   escalate: "ESCALATE",
   noSubmit: "NO_SUBMIT",
   bypassedAsk: "HUMAN_BYPASSED",
+  malformedEscalation: "MALFORMED_ESCALATION",
   stopped: "STOPPED",
   paused: "PAUSED"
 };
@@ -2233,7 +2255,7 @@ ${renderWorklog(worklogSoFar)}`,
       if (budget !== void 0) {
         this.mark(runId, node.id, { budgetUsage: { steps: budget.steps, elapsedMs: budget.elapsedMs } }, true);
       }
-      const escalated = budget !== void 0 ? { outcome: "escalate", text: outcome.text ?? "", reason: `[\u9884\u7B97] ${budget.detail}`, attempted: `\uFF08${budget.detail}\uFF0C\u7531\u7CFB\u7EDF\u4E0A\u62A5\uFF09`, partial: outcome.text ?? "", question: "" } : outcome.structured?.outcome === "escalate" ? outcome.structured : void 0;
+      const escalated = budget !== void 0 ? { outcome: "escalate", text: outcome.text ?? "", reason: `[\u9884\u7B97] ${budget.detail}`, attempted: `\uFF08${budget.detail}\uFF0C\u7531\u7CFB\u7EDF\u4E0A\u62A5\uFF09`, partial: outcome.text ?? "", question: "" } : outcome.final?.outcome === "escalate" ? outcome.final : void 0;
       if (escalated === void 0) {
         const settled = this.settleChild(runId, node.id, outcome);
         return settled === null ? null : settled;
@@ -2365,26 +2387,18 @@ ${decision.guidance}` : "" };
   settleChild(runId, nodeId, outcome) {
     const endedAt = this.now();
     if (outcome.stopReason !== "completed") {
-      const unsubmitted = outcome.stopReason === "error" && outcome.structured === void 0 && outcome.diagnostic === void 0 && (outcome.text ?? "") !== "";
-      if (unsubmitted) {
-        this.mark(runId, nodeId, { status: "done", output: outcome.text ?? "", warning: NODE_ERROR.noSubmit, endedAt }, true);
-        return null;
-      }
       const detail = outcome.diagnostic ? `: ${outcome.diagnostic}` : "";
       this.mark(runId, nodeId, { status: "failed", error: `${NODE_ERROR.child}${outcome.stopReason}${detail}`, endedAt, ...(outcome.text ?? "") !== "" ? { output: outcome.text } : {} }, true);
       return { nodeId, error: `${NODE_ERROR.child}${outcome.stopReason}` };
     }
-    const structured = outcome.structured;
-    if (structured !== void 0 && structured.outcome === "escalate") {
-      this.mark(runId, nodeId, { status: "failed", error: `${NODE_ERROR.escalate}: ${structured.reason}`, output: structured.partial, endedAt }, true);
+    const final = outcome.final ?? { outcome: "done", text: outcome.text ?? "", reason: "", attempted: "", partial: "", question: "" };
+    if (final.outcome === "escalate") {
+      this.mark(runId, nodeId, { status: "failed", error: `${NODE_ERROR.escalate}: ${final.reason}`, output: final.text, endedAt }, true);
       return { nodeId, error: NODE_ERROR.escalate };
     }
-    if (structured !== void 0 && structured.outcome === "done") {
-      const text = structured.text !== "" ? structured.text : outcome.text;
-      this.mark(runId, nodeId, { status: "done", output: text, endedAt, ...this.bypassedAsks(runId, nodeId) ? { warning: NODE_ERROR.bypassedAsk } : {} }, true);
-      return null;
-    }
-    this.mark(runId, nodeId, { status: "done", output: outcome.text ?? "", warning: NODE_ERROR.noSubmit, endedAt }, true);
+    const bypass = this.bypassedAsks(runId, nodeId);
+    const warnings = [bypass ? NODE_ERROR.bypassedAsk : "", final.malformed !== void 0 ? `${NODE_ERROR.malformedEscalation}: ${final.malformed}` : ""].filter(Boolean).join("; ");
+    this.mark(runId, nodeId, { status: "done", output: final.text, ...warnings !== "" ? { warning: warnings } : {}, endedAt }, true);
     return null;
   }
   /**

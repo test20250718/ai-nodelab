@@ -129,7 +129,7 @@ const bus = new Map();
 const spawned = [];
 const subagents = {
   async startActivation(spec) {
-    spawned.push({ name: spec.name, label: spec.label, agentOptions: spec.agentOptions, hasSchema: spec.outputSchema !== undefined });
+    spawned.push({ name: spec.name, label: spec.label, agentOptions: spec.agentOptions });
     const agent = {
       id: spec.childId,
       options: { provider: 'glmxx', model: 'glm-5.4' },
@@ -195,7 +195,7 @@ for (let i = 0; i < 40; i++) {
 }
 const run = await remote.runGet({ runId: started.data.run.id });
 const nodes = run.ok ? Object.fromEntries(Object.entries(run.data.run.nodes).map(([id, n]) => [id, `${n.status}${n.output ? `:${n.output.slice(0, 40)}` : ''}${n.error ? `!${n.error}` : ''}`])) : {};
-console.log(`run ${run.ok ? `${run.data.run.status} ${JSON.stringify(nodes)}` : run.code} · spawned=${JSON.stringify(spawned.map((s) => ({ name: s.name, agentOptions: s.agentOptions, schema: s.hasSchema })))}`);
+console.log(`run ${run.ok ? `${run.data.run.status} ${JSON.stringify(nodes)}` : run.code} · spawned=${JSON.stringify(spawned.map((s) => ({ name: s.name, agentOptions: s.agentOptions })))}`);
 console.log(`threw: ${JSON.stringify(threw)}`);
 rootCtx.disposeAll();
 rmSync(installDir, { recursive: true, force: true });

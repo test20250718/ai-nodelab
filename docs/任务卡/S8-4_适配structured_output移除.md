@@ -1,0 +1,79 @@
+# S8-4 · 适配 DSH v0.3.0-rc.4：子代理不再有 structured_output
+
+- **层**：Host + graph-model
+- **阶段**：S8（v0.2 迭代）
+- **依赖**：S4-1（子代理观察器）、S5-1（escalate）、S8-2（worklog）
+- **状态**：🔧 12-28 代码 / 单测 / build / smoke 全部完成，**待重载**（用户在跑图，按规矩不重载）；重载后真实运行验证 → ✅
+
+> **来源**：用户 2026-12-28 16:33「中间有问题问我，但没有冒泡给我确认」。查实：DSH 升级到 v0.3.0-rc.4 后 `@deepseek-ai/dsh-subagent` **移除了** `outputSchema` / `structured_output` / `SubagentResult.structured`（`docs/upgrade-guide/v0.3.0-rc.4/subagent-results/guide.zh.md`）。我们传的 `outputSchema` 被静默丢弃；子会话 descriptor 为 `mode: continuable`，工具表里没有 `structured_output`。后果：所有节点 `NO_SUBMIT`（靠最终文本兜底），**`escalate` 永远不会发生**——12-28 14:55 重载后的 3 个 run 全部 `escalations: []`。
+
+## 目标
+
+把节点产出协议从「调工具提交 JSON」改为「**最终文本即产出**」，并让 `escalate`（含 `@ask`）在新机制下**可靠**到达图层面。
+
+## 必读
+
+- `dsh/docs/upgrade-guide/v0.3.0-rc.4/subagent-results/guide.zh.md`
+- `docs/02` §5–§6（子代理工具、冒泡协议）、`docs/03` F35/F64/F65/F66
+
+## 待用户拍板
+
+| # | 决定 | 推荐 |
+|---|---|---|
+| 1 | **escalate 怎么表达**（没有工具了） | **A：文本协议**——子代理把需要人拍板的内容写在最终文本的**固定尾块** `<<<ESCALATE … ESCALATE>>>`（JSON：question / attempted / partial / reason）；runner 解析最终文本，有尾块 → 走冒泡链，无 → `done`、整段文本是产出。备选 B：让子代理**先调 `worklog(kind:'decision')`**，runner 据此判断——但它和普通决策记录混在一起，不可靠 |
+| 2 | 没有尾块但文本里有「请拍板」类措辞 | **不猜**，标 `warning: ASK_NOT_ESCALATED`（结果面板可见），仍算 done |
+| 3 | 监督者（也用 `structured_output` 拿 DECISION） | 同样改文本协议：`<<<DECISION {…}>>>` 尾块 |
+
+## 产出
+
+```
+packages/graph-model/src/compile.ts     OUTPUT_REQUIREMENT 改写（尾块协议）；parseEscalation(text) / parseDecision(text)
+packages/graph-model/src/formatGuide.ts 提及尾块
+packages/ai-node/src/host/spawn.ts      去掉 outputSchema；ChildOutcome 从 result.output[-1].text 取最终文本
+packages/ai-node/src/host/runner.ts     settleChild：先 parseEscalation → 走链；否则 done + 审计 ASK_NOT_ESCALATED
+packages/ai-node/src/host/supervisor.ts parseDecision(text)
+packages/ai-node/src/host/node-tools.ts 去掉 STRUCTURED_OUTPUT_TOOL 相关（onStructured 诊断保留为空操作）
+```
+
+## 验收
+
+- [x] 单测：parseFinalText 认尾块（含代码围栏/大小写/多个取最后/残缺/非 JSON）、parseDecisionText、无尾块 → done（`finalText.test.ts` 7 条）；真实 `DshSpawner` 映射 1 条。
+- [ ] 真实运行：节点 `@ask` → 弹窗出现；监督者层 → 决策；正常完成 → `done` 且产出 = 最终文本、无 `NO_SUBMIT`。（**待重载后验证**）
+- [x] render-smoke（含 `--presets`）/ apply-smoke 过；audit 13/13。
+
+## 风险
+
+- 文本协议比工具弱：模型可能忘记尾块（决定 2 的 warning 兜底）或把尾块写进产出中间（解析取**最后一个**、并从产出里剔除）。
+
+## 产出记录（2026-12-28）
+
+**拍板**：决定 1–3 全按推荐（用户「做」）。与拍板的差异：决定 2 的 `ASK_NOT_ESCALATED` warning **暂未实现**——S6-1 的 `@ask` 审计（`HUMAN_BYPASSED`）已覆盖「任务里有 @ask 却没问」这一种情形；对「正文里写请拍板但没尾块」不做措辞猜测（提示词已明确禁止），先看真实运行再决定是否加。
+
+**协议**（`packages/graph-model/src/compile.ts`）：
+
+- 常量 `ESCALATE_OPEN='<<<ESCALATE'` / `ESCALATE_CLOSE='ESCALATE>>>'` / `DECISION_OPEN='<<<DECISION'` / `DECISION_CLOSE='DECISION>>>'`。
+- `parseFinalText(text): FinalTextResult`（= `NodeOutput & { malformed?: string }`）。`findTrailingBlock` 取**最后一个** `<<<TAG … TAG>>>`（大小写不敏感、容忍 markdown 代码围栏、CRLF、空白）：块是 JSON 对象 → `escalate` + question / attempted / partial / reason（缺字段由 reason 兜底）；块非 JSON → `escalate`、readable reason、`malformed` = 块原文；无块 → `done`，整段文本是产出。`text` = 块前文本（块从产出里剔除），`partial` 为空时回退为它。
+- `parseDecisionText(text): EscalationDecision | undefined`：同样解析 DECISION 块，字段校验复用 `parseDecision`（guide 无 guidance / 未知 action → `undefined`）。
+- `OUTPUT_REQUIREMENT` 改写：最终回复即产出、不写探索过程；无法完成或需人拍板 → 末尾追加尾块（给完整样例）；**禁止**用上报块以外的任何方式提问；`SELF_OUTPUT_PHRASE` 改为「你本轮的最终回复（正式产出）」。
+- 删除无调用方的 `NODE_OUTPUT_SCHEMA` / `DECISION_SCHEMA` / `parseNodeOutput`（`parseDecision` 保留）。
+
+**Host**（`packages/ai-node/src/host/`）：
+
+- `spawn.ts`：`activate(spec, childId)` 不再传 `outputSchema`；`ChildOutcome.structured` → `final?: FinalTextResult`（仅 `stopReason==='completed' && budgetHit===null` 时解析 `textOf(result.output)`）；`decide()` 用 `parseDecisionText`。`cordis-types.ts` 删掉 `outputSchema?`。
+- `runner.ts`：`escalated = budget ? 自动上报 : outcome.final?.outcome==='escalate' ? outcome.final : undefined`；`settleChild`：非 `completed` → **failed**（去掉 F57 的「完成但未提交」特例）；到了 settle 却仍是 `escalate`（防御）→ failed `ESCALATE`；`done` → output = `final.text`，warning = `HUMAN_BYPASSED` / `MALFORMED_ESCALATION: …`（新增 `NODE_ERROR.malformedEscalation`）。`NO_SUBMIT` 不再产生（常量暂留）。
+- `supervisor.ts`：提示词改为要求 `<<<DECISION {…} DECISION>>>` 尾块（给样例）；无块 → 无决定 → `give_up` 冒泡到人。
+- `worklog.ts`：工具描述 / 工具返回 / 提示词去掉「调 structured_output」，改为「最终回复即产出；需拍板末尾加 ESCALATE 块；边做边记」。
+- `node-tools.ts`：只改注释；`STRUCTURED_OUTPUT_TOOL` 常量保留给 repeat guard（对旧日志无害）。
+- `tools/apply-smoke.mjs`：去掉 `hasSchema` 输出。
+
+**文档**：`docs/02` §5 产出协议改写；`docs/03` 新增 F68，F35 / F57 / F65 标注作废；`AGENTS.md` 冒泡描述一句改正。
+
+**验证**：tsc 两包 0；`node --test` **190/190**（新增 `graph-model/test/finalText.test.ts` 7 条；`runner.test.ts` 新增一条走真实 `DshSpawner` 映射的协议测试——ESCALATE 块 → escalate、纯文本 → done、非 completed → 无 final、DECISION 块 → 决策、无块 → 无决定；旧 NO_SUBMIT 两条测试改写为新语义）；build 通过；render-smoke（含 `--presets`）全部 ok；apply-smoke `done`（节点全部 done、无 warning）；audit 13/13。
+
+**未验证 / 待办**：
+
+- [ ] **真实运行**（需重载；用户 16:29 起在跑 `r_my70n7i08vy3 "work-dev"`，按规矩未重载）：`@ask` 节点 → 弹窗；监督者层 DECISION 块 → 决策；正常 done 无 warning。
+- 文本协议的可靠性（模型会不会忘尾块）只能靠真实运行观察；若出现，再加决定 2 的 warning。
+- 决定 2（`ASK_NOT_ESCALATED`）未实现（见上）。
+
+**给下游的提醒**：12-28 14:55–16:32 的 run 记录里 `escalations: []` 与 `NO_SUBMIT` 是升级导致，不是图的问题。`formatGuide.ts` 不涉及。

@@ -4,7 +4,6 @@ import { describe, test } from 'node:test';
 import type { Graph, GraphNodeOf, Result } from '../src/index.ts';
 import {
   GraphError,
-  NODE_OUTPUT_SCHEMA,
   addNode,
   buildPlan,
   buildPrompt,
@@ -13,7 +12,6 @@ import {
   connect,
   createGraph,
   OUTPUT_REQUIREMENT,
-  parseNodeOutput,
   renderOutput,
   resolveTemplate,
   topoOrder,
@@ -135,18 +133,9 @@ describe('renderOutput / parseNodeOutput', () => {
     assert.deepEqual(partial.missing, ['n3']);
   });
 
-  test('parseNodeOutput is defensive', () => {
-    assert.deepEqual(parseNodeOutput({ outcome: 'done', text: 'ok' }), { outcome: 'done', text: 'ok', reason: '', attempted: '', partial: '', question: '' });
-    assert.deepEqual(parseNodeOutput({ outcome: 'escalate', reason: 'stuck', attempted: 'tried', partial: 'half' }), { outcome: 'escalate', text: '', reason: 'stuck', attempted: 'tried', partial: 'half', question: '' });
-    assert.equal(parseNodeOutput(undefined).outcome, 'escalate');
-    assert.equal(parseNodeOutput({ outcome: 'escalate' }).reason, '子代理未给出原因');
-    assert.equal(parseNodeOutput({ outcome: 'weird', text: 'x' }).partial, 'x', 'unknown outcome escalates and keeps the text as partial');
-    assert.deepEqual(NODE_OUTPUT_SCHEMA.required, ['outcome']);
-    // A question makes the escalation a request for a decision (F64); it doubles as the reason.
-    assert.deepEqual(parseNodeOutput({ outcome: 'escalate', question: '确认这份需求？' }), { outcome: 'escalate', text: '', reason: '确认这份需求？', attempted: '', partial: '', question: '确认这份需求？' });
-    assert.equal(parseNodeOutput({ outcome: 'done', text: 'x', question: 'ignored' }).question, '', 'a done outcome never carries a question');
-    assert.equal(NODE_OUTPUT_SCHEMA.properties.question.type, 'string');
-    assert.match(OUTPUT_REQUIREMENT, /question/);
+  test('the output requirement describes the ESCALATE block (S8-4) and still bans ask_user_question', () => {
+    assert.match(OUTPUT_REQUIREMENT, /<<<ESCALATE/);
+    assert.match(OUTPUT_REQUIREMENT, /"question"/);
     assert.match(OUTPUT_REQUIREMENT, /不要用 ask_user_question/);
   });
 });

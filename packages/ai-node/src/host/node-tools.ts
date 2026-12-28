@@ -1,8 +1,8 @@
 /**
  * node-tools.ts — what the runner installs on a node's child agent (docs/02 §5).
  *
- * 前提变更（S0-2）：不自造 `submit_output`。子代理通过 `startActivation({ outputSchema })` 自动获得
- * 运行时的 `structured_output` 工具，`result.structured` 就是节点产出。本文件因此只负责**观察与预算**：
+ * 前提变更（S0-2 / S8-4）：不自造 `submit_output`；DSH v0.3.0-rc.4 起运行时也没有 `structured_output` 了，
+ * 子代理的最终文本就是产出。本文件因此只负责**观察与预算**：
  *   - 角色作为子代理的系统提示段（`agent.ctx.systemPrompt.section`，不插值）；
  *   - `agent/pre-step`（waterfall，**必须 `return next()`**）计步，超过 `maxSteps` 取消子代理；
  *   - `tools/result` 取最近工具名（卡片摘要）。
@@ -66,7 +66,7 @@ export function newChildState(): ChildState {
 /** Consecutive identical tool calls (same name AND same arguments) that trip the repeat guard. */
 export const REPEAT_CALL_LIMIT = 3;
 
-/** The runtime-provided tool a schema child uses to submit (`dsh-subagent/src/structured.ts`). */
+/** The tool a schema child used to submit before DSH v0.3.0-rc.4 (gone); kept so the repeat guard still skips it on old logs. */
 export const STRUCTURED_OUTPUT_TOOL = 'structured_output';
 
 /** Text of an `agent/error` payload: an `LlmError` carries `failure.{message,code}`; anything else its message. */

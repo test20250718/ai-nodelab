@@ -17,7 +17,7 @@ describe('worklog tool (S8-2)', () => {
     return (registered as unknown as { execute(args: unknown): Promise<{ ok: true }> }).execute({ kind: 'test', summary: 'cargo test — 42 passed', detail: '  full output  ' }).then((result) => {
       assert.deepEqual(result, { ok: true, count: 1 });
       const rendered = (registered as unknown as { output: { render(args: unknown, value: unknown): unknown[] } }).output.render({}, result);
-      assert.match(JSON.stringify(rendered), /structured_output/, 'the tool result reminds the model to submit');
+      assert.match(JSON.stringify(rendered), /ESCALATE/, 'S8-4: the tool result points the model at the final reply / ESCALATE block');
       assert.equal(got.length, 1);
       assert.equal(got[0]!.by, 'n5');
       assert.equal(got[0]!.byTitle, '执行');
@@ -42,7 +42,7 @@ describe('worklog tool (S8-2)', () => {
     assert.match(empty, /工作记录/);
     assert.match(empty, /不要重做/);
     assert.match(empty, /worklog/);
-    assert.match(empty, /structured_output 之前/, 'log before submitting — tools are blocked after');
+    assert.match(empty, /边做边记/, 'log as you go');
     assert.ok(!empty.includes('\n- '), 'no list when empty');
     const many = Array.from({ length: WORKLOG_PROMPT_LIMIT + 5 }, (_, i) => entry({ summary: `s${i}` }));
     const text = renderWorklog(many);

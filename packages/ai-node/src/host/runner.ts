@@ -11,7 +11,7 @@
  * The runner depends only on the `Spawner` port; the unit tests script it, the Host wires
  * `DshSpawner`. One run per orchestrating session at a time (`ALREADY_RUNNING`).
  */
-import { buildPlan, parseNodeOutput, renderOutput } from '../../../graph-model/src/compile.ts';
+import { buildPlan, renderOutput } from '../../../graph-model/src/compile.ts';
 import type { NodeOutput } from '../../../graph-model/src/compile.ts';
 import type { Graph, GraphNode, GraphNodeOf, NodeId } from '../../../graph-model/src/index.ts';
 import { validateGraph } from '../../../graph-model/src/validate.ts';
@@ -60,6 +60,7 @@ export const NODE_ERROR = {
   escalate: 'ESCALATE',
   noSubmit: 'NO_SUBMIT',
   bypassedAsk: 'HUMAN_BYPASSED',
+  malformedEscalation: 'MALFORMED_ESCALATION',
   stopped: 'STOPPED',
   paused: 'PAUSED',
 } as const;
@@ -590,7 +591,7 @@ export class Runner {
       }
       const escalated = budget !== undefined
         ? { outcome: 'escalate' as const, text: outcome.text ?? '', reason: `[预算] ${budget.detail}`, attempted: `（${budget.detail}，由系统上报）`, partial: outcome.text ?? '', question: '' }
-        : outcome.structured?.outcome === 'escalate' ? outcome.structured : undefined;
+        : outcome.final?.outcome === 'escalate' ? outcome.final : undefined;
       if (escalated === undefined) {
         const settled = this.settleChild(runId, node.id, outcome);
         return settled === null ? null : settled;
@@ -740,32 +741,23 @@ export class Runner {
   private settleChild(runId: string, nodeId: NodeId, outcome: ChildOutcome): { nodeId: NodeId; error: string } | null {
     const endedAt = this.now();
     if (outcome.stopReason !== 'completed') {
-      // A schema child that finished its turn WITHOUT calling `structured_output` is reported by
-      // DSH as `stopReason:'error'` with no diagnostic (dsh-subagent/src/activation.ts:148-160);
-      // its final assistant text is the honest result → keep it with a warning. A real failure
-      // carries a diagnostic (or no text at all) and still fails the node.
-      const unsubmitted = outcome.stopReason === 'error' && outcome.structured === undefined && outcome.diagnostic === undefined && (outcome.text ?? '') !== '';
-      if (unsubmitted) {
-        this.mark(runId, nodeId, { status: 'done', output: outcome.text ?? '', warning: NODE_ERROR.noSubmit, endedAt }, true);
-        return null;
-      }
       const detail = outcome.diagnostic ? `: ${outcome.diagnostic}` : '';
       this.mark(runId, nodeId, { status: 'failed', error: `${NODE_ERROR.child}${outcome.stopReason}${detail}`, endedAt, ...((outcome.text ?? '') !== '' ? { output: outcome.text } : {}) }, true);
       return { nodeId, error: `${NODE_ERROR.child}${outcome.stopReason}` };
     }
-    const structured = outcome.structured;
-    if (structured !== undefined && structured.outcome === 'escalate') {
-      // S5-1 routes this through the escalation chain instead of failing.
-      this.mark(runId, nodeId, { status: 'failed', error: `${NODE_ERROR.escalate}: ${structured.reason}`, output: structured.partial, endedAt }, true);
+    // S8-4: the final text protocol. The runner routes escalations BEFORE settling; a malformed
+    // block that still parsed as "escalate" is handled there too, so reaching here means done.
+    const final = outcome.final ?? { outcome: 'done' as const, text: outcome.text ?? '', reason: '', attempted: '', partial: '', question: '' };
+    if (final.outcome === 'escalate') {
+      // Defensive: should have gone through the chain; treat as a failed escalation rather than lose it.
+      this.mark(runId, nodeId, { status: 'failed', error: `${NODE_ERROR.escalate}: ${final.reason}`, output: final.text, endedAt }, true);
       return { nodeId, error: NODE_ERROR.escalate };
     }
-    if (structured !== undefined && structured.outcome === 'done') {
-      const text = structured.text !== '' ? structured.text : outcome.text;
-      this.mark(runId, nodeId, { status: 'done', output: text, endedAt, ...(this.bypassedAsks(runId, nodeId) ? { warning: NODE_ERROR.bypassedAsk } : {}) }, true);
-      return null;
-    }
-    // Finished without a structured submission: keep the assistant text and flag it.
-    this.mark(runId, nodeId, { status: 'done', output: outcome.text ?? '', warning: NODE_ERROR.noSubmit, endedAt }, true);
+    const bypass = this.bypassedAsks(runId, nodeId);
+    // A block that could not be read is surfaced on the node (S8-4 decision 2): the work may be
+    // fine, but the user must see the node tried to ask and failed to format it.
+    const warnings = [bypass ? NODE_ERROR.bypassedAsk : '', final.malformed !== undefined ? `${NODE_ERROR.malformedEscalation}: ${final.malformed}` : ''].filter(Boolean).join('; ');
+    this.mark(runId, nodeId, { status: 'done', output: final.text, ...(warnings !== '' ? { warning: warnings } : {}), endedAt }, true);
     return null;
   }
 

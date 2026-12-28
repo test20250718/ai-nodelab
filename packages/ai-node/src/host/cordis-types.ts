@@ -69,7 +69,6 @@ export interface SubagentsLike {
     delivery: 'parent' | 'caller';
     agentOptions?: { provider?: string; model?: string; reasoningEffort?: string; maxTokens?: number };
     agentPreset?: string;
-    outputSchema?: unknown;
   }): Promise<SubagentActivationLike>;
   interrupt(targetSessionId: string, authority: { kind: 'user' }): void;
 }

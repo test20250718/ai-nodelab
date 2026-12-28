@@ -3,13 +3,15 @@
  *
  * `Spawner` is the port the runner depends on (the unit tests script a fake); `DshSpawner` is the
  * real one over `ctx.subagents` (docs/03 U1/U2/U3, F38): it reserves the child id, starts the
- * activation with `outputSchema: NODE_OUTPUT_SCHEMA`, and hands the child agent's context to
+ * activation (the final assistant text is the result — S8-4: DSH v0.3.0-rc.4 has no structured_output),
+ * and hands the child agent's context to
  * `installChildObservers` the moment `agent/created` announces that exact id (serial, before the
  * first step). No `@deepseek-ai/*` import (F36): everything goes through the ctx services.
  */
 import { randomUUID } from 'node:crypto';
 
-import { DECISION_SCHEMA, parseDecision, parseNodeOutput, NODE_OUTPUT_SCHEMA } from '../../../graph-model/src/compile.ts';
+import { parseDecisionText, parseFinalText } from '../../../graph-model/src/compile.ts';
+import type { FinalTextResult } from '../../../graph-model/src/compile.ts';
 import type { NodeOutput } from '../../../graph-model/src/compile.ts';
 import type { WorkEntry } from '../shared/run-types.ts';
 import { SAFE_MAX_TOKENS } from '../../../graph-model/src/catalog.ts';
@@ -51,8 +53,8 @@ export interface BudgetHit {
 
 export interface ChildOutcome {
   stopReason: ChildStopReason;
-  /** Parsed `structured_output` when the child submitted one. */
-  structured?: NodeOutput;
+  /** The final text under the final-text protocol (S8-4): done, or escalate with the block's fields. */
+  final?: FinalTextResult;
   /** Final assistant text (last non-empty assistant message); empty when the child produced none. */
   text?: string;
   /** Provider-authored failure detail, if any. */
@@ -92,7 +94,7 @@ export interface Spawner {
   spawn(spec: ChildSpec, observers: ChildObservers): Promise<ChildHandle>;
   /**
    * Run a one-shot supervisor over an escalation packet (docs/02 §6, S5-2): a schema child whose
-   * `structured_output` must match `DECISION_SCHEMA`. No node observers are installed — the
+   * text must end in a DECISION block (S8-4). No node observers are installed — the
    * supervisor is not the node's child.
    */
   decide(spec: DecisionSpec): Promise<ChildHandle & { decision: Promise<DecisionOutcome> }>;
@@ -213,7 +215,7 @@ export class DshSpawner implements Spawner {
     const childId = `session-${randomUUID()}`;
     const prepared: Prepared = { spec, observers, state: newChildState() };
     this.pending.set(childId, prepared);
-    const activation = await this.activate(spec, childId, NODE_OUTPUT_SCHEMA);
+    const activation = await this.activate(spec, childId);
     // `agent/created` has already run for a reserved local id (serial, before creation resolves):
     // the observers now close over `prepared`; dropping the map entry only ends the reservation.
     this.pending.delete(childId);
@@ -225,10 +227,12 @@ export class DshSpawner implements Spawner {
     const result = activation.result.then(
       (result: SubagentResultLike): ChildOutcome => {
         try {
+          const text = textOf(result.output);
           return {
             stopReason: state.budgetHit !== null ? 'budget' : (result.stopReason as ChildStopReason),
-            structured: result.structured === undefined ? undefined : parseNodeOutput(result.structured),
-            text: textOf(result.output),
+            // The child's last assistant text IS its result (no structured_output since DSH v0.3.0-rc.4).
+            final: result.stopReason === 'completed' && state.budgetHit === null ? parseFinalText(text) : undefined,
+            text,
             diagnostic: result.diagnostic ?? state.error ?? undefined,
             ...(state.budgetHit === null ? {} : { budget: { ...state.budgetHit, steps: state.steps, elapsedMs: Date.now() - startedAt } }),
           };
@@ -256,14 +260,14 @@ export class DshSpawner implements Spawner {
     const state = newChildState();
     const observers: ChildObservers = { onStep: () => undefined, onTool: () => undefined, onError: () => undefined, onStructured: () => undefined, onBudget: () => undefined };
     this.pending.set(childId, { spec: { ...spec, nodeId: `supervisor:${spec.name}`, preset: '' }, observers, state });
-    const activation = await this.activate(spec, childId, DECISION_SCHEMA);
+    const activation = await this.activate(spec, childId);
     this.pending.delete(childId);
     const decision: Promise<DecisionOutcome> = activation.result.then(
       (result: SubagentResultLike): DecisionOutcome => {
         const stopReason = (state.budgetHit ? 'budget' : result.stopReason) as ChildStopReason;
-        // Only a completed, well-formed structured answer counts; anything else is "no decision"
-        // (the runner treats it as `give_up` with the diagnostic as the reason).
-        const parsed = stopReason === 'completed' && result.structured !== undefined ? parseDecision(result.structured) : undefined;
+        // Only a completed turn ending in a well-formed DECISION block counts; anything else is
+        // "no decision" (the runner treats it as `give_up` with the diagnostic as the reason).
+        const parsed = stopReason === 'completed' ? parseDecisionText(textOf(result.output)) : undefined;
         return { stopReason, decision: parsed, diagnostic: result.diagnostic ?? state.error ?? undefined };
       },
       (error: unknown): DecisionOutcome => ({ stopReason: 'error', diagnostic: messageOf(error) }),
@@ -285,7 +289,7 @@ export class DshSpawner implements Spawner {
    * resolved to provider+model through the registry first (docs/03 F60): `agentOptions.model` alone
    * would be looked up under the parent's provider.
    */
-  private async activate(spec: { sessionId: string; title: string; name: string; system: string; user: string; model: string; maxTokens: number; preset?: string }, childId: string, schema: unknown): Promise<SubagentActivationLike & { abort(): void }> {
+  private async activate(spec: { sessionId: string; title: string; name: string; system: string; user: string; model: string; maxTokens: number; preset?: string }, childId: string): Promise<SubagentActivationLike & { abort(): void }> {
     const parent = this.deps.agents.get(spec.sessionId);
     if (parent === undefined) {
       throw new SpawnError('PARENT_OFFLINE', `orchestrating session ${spec.sessionId} has no live agent`);
@@ -316,7 +320,6 @@ export class DshSpawner implements Spawner {
         delivery: 'caller',
         ...(Object.keys(agentOptions).length > 0 ? { agentOptions } : {}),
         ...(spec.preset !== undefined && spec.preset !== '' ? { agentPreset: spec.preset } : {}),
-        outputSchema: schema,
       });
       return Object.assign(activation, { abort: (): void => controller.abort() });
     } catch (error) {

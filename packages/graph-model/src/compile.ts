@@ -18,12 +18,12 @@ const TEMPLATE_REF_RE = new RegExp(TEMPLATE_REF_SOURCE, 'g');
 /**
  * `{{me}}` (aliases: `{{产出}}`, `{{output}}`) — the node's OWN final output as a named object
  * (2026-12-27 user request). A schema child's turn ends when it submits, so this is not a
- * runtime value: it is a word for "what you submit through structured_output this turn", so the
+ * runtime value: it is a word for "your final reply this turn" (S8-4: no structured_output anymore), so the
  * task can describe the shape of the output instead of saying "你的产出" and hoping. Replaced
  * with `SELF_OUTPUT_PHRASE` before `{{nX}}` resolution; never counts as a node reference.
  */
 const SELF_REF_RE = /\{\{\s*(me|产出|output)\s*\}\}/g;
-export const SELF_OUTPUT_PHRASE = '你本轮通过 structured_output 提交的正式产出（text 字段）';
+export const SELF_OUTPUT_PHRASE = '你本轮的最终回复（正式产出）';
 export const SELF_REF_NAMES = ['{{me}}', '{{产出}}', '{{output}}'] as const;
 
 /** Does the text use the self-reference anywhere? */
@@ -131,10 +131,13 @@ export const DEFAULT_ROLE = '你是一个专注于完成所指派任务的 AI �
 
 export const OUTPUT_REQUIREMENT = [
   '# 产出要求',
-  '完成后通过结构化产出提交结果：outcome 为 done 并在 text 写入你的产出。**structured_output 是你本轮的最后一步，必须调用**——用 worklog 记录不替代它，不调用则本轮没有正式结果。',
-  `若任务里出现「${SELF_OUTPUT_PHRASE}」或 {{me}}，它指的就是这个 text：按任务对它描述的形状、范围、格式来写，不要额外输出探索过程。`,
-  '若确实无法完成（缺信息、缺权限、反复失败、超出能力范围），outcome 为 escalate 并如实填写 reason / attempted / partial，不要编造结果。',
-  '若任务要求先与人确认（需求确认、方案选择、需要对方拍板，或任务里有 @ask 标记的事项），outcome 为 escalate，在 question 里写清要请对方确认的内容与可选项，然后结束本轮；对方的答复会作为新消息发给你，届时再继续。',
+  '你的**最终回复**就是本节点的正式产出：直接写出产出本身，不要输出探索过程，不要写「以下是产出」之类的开场。',
+  `若任务里出现「${SELF_OUTPUT_PHRASE}」或 {{me}}，它指的就是这段最终回复：按任务对它描述的形状、范围、格式来写。`,
+  '若确实无法完成（缺信息、缺权限、反复失败、超出能力范围），或任务要求先与人确认（需求确认、方案选择、需要对方拍板，或任务里有 @ask 标记的事项），**在最终回复的最末尾**追加一个上报块，格式严格如下（一个占位符都不要少）：',
+  '<<<ESCALATE',
+  '{"question": "要请对方确认的内容与可选项（无法完成时留空）", "attempted": "已经尝试了什么", "partial": "目前已有的产出（可留空）", "reason": "为什么停下来"}',
+  'ESCALATE>>>',
+  '块之前可以写你已经完成的部分。上报后本轮结束；对方的答复会作为新消息发给你，届时再继续。**不要**用上报块以外的任何方式提问——写在正文里的「请拍板」不会被人看到。',
   '不要用 ask_user_question、send_message 或 wait_agent 去等人：子会话里人工交互不可用，等待不会得到回应。',
 ].join('\n');
 
@@ -241,23 +244,9 @@ export function renderOutput(graph: Graph, node: GraphNodeOf<'output'>, outputs:
 }
 
 /**
- * Structured-output contract every agent node submits through the runtime-provided
- * `structured_output` tool (docs/02 §5, docs/03 F35). `enum` support is confirmed at S4-1;
- * drop it if `assertObjectJsonSchema` rejects it.
+ * The shape of a node's result (docs/02 §5): the fields of a trailing ESCALATE block, or the
+ * final text itself when the node is done. See the final-text protocol below (S8-4).
  */
-export const NODE_OUTPUT_SCHEMA = {
-  type: 'object',
-  properties: {
-    outcome: { type: 'string', enum: ['done', 'escalate'] },
-    text: { type: 'string' },
-    reason: { type: 'string' },
-    attempted: { type: 'string' },
-    partial: { type: 'string' },
-    question: { type: 'string' },
-  },
-  required: ['outcome'],
-} as const;
-
 export interface NodeOutput {
   outcome: 'done' | 'escalate';
   text: string;
@@ -268,20 +257,7 @@ export interface NodeOutput {
   question: string;
 }
 
-export const DECISION_SCHEMA = {
-  type: 'object',
-  properties: {
-    action: { type: 'string', enum: ['guide', 'reassign', 'give_up'] },
-    guidance: { type: 'string' },
-    model: { type: 'string' },
-    role: { type: 'string' },
-    task: { type: 'string' },
-    reason: { type: 'string' },
-  },
-  required: ['action'],
-} as const;
-
-/** Defensive read of a supervisor's `structured_output`; anything malformed is `undefined` (→ `give_up`). */
+/** Defensive read of a supervisor's decision object (the JSON inside a DECISION block); anything malformed is `undefined` (→ `give_up`). */
 export function parseDecision(structured: unknown): EscalationDecision | undefined {
   const s = (typeof structured === 'object' && structured !== null ? structured : {}) as Record<string, unknown>;
   const str = (key: string): string => (typeof s[key] === 'string' ? (s[key] as string).trim() : '');
@@ -297,21 +273,96 @@ export function parseDecision(structured: unknown): EscalationDecision | undefin
   }
 }
 
-/** Defensive read of `result.structured`; anything malformed becomes an `escalate` with the reason filled. */
-export function parseNodeOutput(structured: unknown): NodeOutput {
-  const s = (typeof structured === 'object' && structured !== null ? structured : {}) as Record<string, unknown>;
-  const str = (key: string): string => (typeof s[key] === 'string' ? (s[key] as string) : '');
-  const outcome = s.outcome === 'done' ? 'done' : 'escalate';
-  const question = outcome === 'escalate' ? str('question') : '';
+/* ------------------------------------------------------------------------------------------------
+ * Final-text protocol (S8-4). DSH v0.3.0-rc.4 removed `structured_output` from subagents
+ * (docs/upgrade-guide/v0.3.0-rc.4/subagent-results): the child's LAST assistant text is its
+ * result. Escalation and supervisor decisions therefore travel in a trailing block:
+ *
+ *   <<<ESCALATE\n{ "question": "…", "attempted": "…", "partial": "…", "reason": "…" }\nESCALATE>>>
+ *   <<<DECISION\n{ "action": "give_up", "reason": "…" }\nDECISION>>>
+ *
+ * The parser is lenient about case, surrounding whitespace and a markdown code fence, takes the
+ * LAST well-formed block, and everything before the block is kept as the partial output.
+ * ---------------------------------------------------------------------------------------------- */
+
+export const ESCALATE_OPEN = '<<<ESCALATE';
+export const ESCALATE_CLOSE = 'ESCALATE>>>';
+export const DECISION_OPEN = '<<<DECISION';
+export const DECISION_CLOSE = 'DECISION>>>';
+
+export interface FinalTextResult {
+  outcome: 'done' | 'escalate';
+  /** The output the node keeps: the whole text when done; the text before the block when escalating. */
+  text: string;
+  reason: string;
+  attempted: string;
+  partial: string;
+  question: string;
+  /** The block was found but could not be read as JSON — the raw block text, so the user can see it. */
+  malformed?: string;
+}
+
+/** Find the last `<<<TAG … TAG>>>` block; returns the body (trimmed) and the text before it. */
+function findTrailingBlock(text: string, open: string, close: string): { body: string; before: string } | null {
+  const esc = (s: string): string => s.replace(/[<>]/g, (ch) => `\\${ch}`);
+  const re = new RegExp(esc(open) + '\\s*\\n?([\\s\\S]*?)\\n?\\s*' + esc(close), 'gi');
+  let last: RegExpExecArray | null = null;
+  for (const m of text.matchAll(re)) last = m;
+  if (last === null) return null;
+  return { body: (last[1] ?? '').trim(), before: text.slice(0, last.index).trimEnd() };
+}
+
+/** Strip a markdown code fence a model may have wrapped the JSON in. */
+function unfence(body: string): string {
+  const m = /^```[a-zA-Z]*\s*\n([\s\S]*?)\n?```\s*$/.exec(body);
+  return m !== null ? (m[1] ?? '').trim() : body;
+}
+
+function readObject(body: string): Record<string, unknown> | undefined {
+  try {
+    const value: unknown = JSON.parse(unfence(body));
+    return typeof value === 'object' && value !== null && !Array.isArray(value) ? (value as Record<string, unknown>) : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+/**
+ * Interpret a child's final text under the final-text protocol: a trailing ESCALATE block makes the
+ * node escalate (its question / attempted / partial / reason come from the block; the text before
+ * the block is the partial output); no block means done with the whole text as the output.
+ */
+export function parseFinalText(text: string): FinalTextResult {
+  const whole = (text ?? '').trim();
+  const block = findTrailingBlock(whole, ESCALATE_OPEN, ESCALATE_CLOSE);
+  if (block === null) {
+    return { outcome: 'done', text: whole, reason: '', attempted: '', partial: '', question: '' };
+  }
+  const obj = readObject(block.body);
+  if (obj === undefined) {
+    return { outcome: 'escalate', text: block.before, reason: '上报块无法解析（不是合法 JSON）', attempted: '', partial: block.before, question: '', malformed: block.body.slice(0, 400) };
+  }
+  const str = (key: string): string => (typeof obj[key] === 'string' ? (obj[key] as string).trim() : '');
+  const question = str('question');
   return {
-    outcome,
-    text: str('text'),
-    // A question makes an escalation a request for a decision (F64) and serves as its reason.
-    reason: str('reason') || question || (outcome === 'escalate' && str('text') === '' ? '子代理未给出原因' : ''),
+    outcome: 'escalate',
+    text: block.before,
+    reason: str('reason') || question || '子代理未给出原因',
     attempted: str('attempted'),
-    partial: str('partial') || (outcome === 'escalate' ? str('text') : ''),
+    partial: str('partial') || block.before,
     question,
   };
+}
+
+/**
+ * A supervisor's decision under the final-text protocol: a trailing DECISION block read as JSON;
+ * anything missing or malformed → `undefined` (the runner then treats it as `give_up`).
+ */
+export function parseDecisionText(text: string): EscalationDecision | undefined {
+  const block = findTrailingBlock((text ?? '').trim(), DECISION_OPEN, DECISION_CLOSE);
+  if (block === null) return undefined;
+  const obj = readObject(block.body);
+  return obj === undefined ? undefined : parseDecision(obj);
 }
 
 /** All template references in a graph that point at nodes which do not exist (sanity for storage reads). */
