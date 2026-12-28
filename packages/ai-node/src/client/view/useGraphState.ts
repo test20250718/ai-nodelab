@@ -301,6 +301,11 @@ export function useGraphState(rpc: RpcCall | undefined, sessionId: string, optio
     const handle = rpcRef.current;
     if (handle === undefined) return { ok: false, code: 'NO_RPC', message: 'ctx.connection.rpc is unavailable' };
     const gen = ++saveGeneration.current;
+    // What the state held when the request left. A save is superseded only if the user edited the
+    // graph MEANWHILE (the state moved on) — not merely because `candidate` is a fresh object built
+    // from the state (2026-12-28 bug: every "save on run" with edited inputs looked superseded,
+    // because the candidate never was the state's own reference, and the graph stayed dirty for good).
+    const atStart = currentRef.current;
     setSaving(true);
     const result = await graphApi.save(handle, candidate);
     // Always release the button, even when a newer save superseded this one's reply.
@@ -314,7 +319,8 @@ export function useGraphState(rpc: RpcCall | undefined, sessionId: string, optio
     setError(null);
     setSummaries((list) => upsertSummary(list, saved));
     remember(saved.id);
-    if (currentRef.current !== candidate) return { ok: false, code: 'SUPERSEDED', message: 'the graph changed while saving', superseded: true };
+    const moved = currentRef.current !== atStart && currentRef.current !== candidate;
+    if (moved) return { ok: false, code: 'SUPERSEDED', message: 'the graph changed while saving', superseded: true };
     savedRef.current = saved;
     setPendingDraft(null);
     setGraphState(saved);

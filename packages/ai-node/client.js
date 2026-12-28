@@ -4733,6 +4733,7 @@ window.__ModuleLoader__.load({
         const handle = rpcRef.current;
         if (handle === void 0) return { ok: false, code: "NO_RPC", message: "ctx.connection.rpc is unavailable" };
         const gen = ++saveGeneration.current;
+        const atStart = currentRef.current;
         setSaving(true);
         const result = await graphApi.save(handle, candidate);
         setSaving(false);
@@ -4745,7 +4746,8 @@ window.__ModuleLoader__.load({
         setError(null);
         setSummaries((list) => upsertSummary(list, saved));
         remember(saved.id);
-        if (currentRef.current !== candidate) return { ok: false, code: "SUPERSEDED", message: "the graph changed while saving", superseded: true };
+        const moved = currentRef.current !== atStart && currentRef.current !== candidate;
+        if (moved) return { ok: false, code: "SUPERSEDED", message: "the graph changed while saving", superseded: true };
         savedRef.current = saved;
         setPendingDraft(null);
         setGraphState(saved);
@@ -5175,16 +5177,17 @@ window.__ModuleLoader__.load({
             return node === void 0 || node.op !== "input" || node.args.value === value ? cur : updateNode(cur, id, { args: { ...node.args, value } });
           }, acc);
           const withInputs = applyInputs(g, inputs);
-          if (withInputs !== g) state.setGraph((x) => applyInputs(x, inputs));
-          const saved = state.summaries.some((item) => item.id === g.id) ? state.dirty || withInputs !== g : true;
-          const named = saved ? await ensureNamed(withInputs) : null;
-          if (saved && named === null) return;
-          if (saved && named !== null) {
+          const needsSave = !state.summaries.some((item) => item.id === g.id) || state.dirty || withInputs !== g;
+          if (needsSave) {
+            const named = await ensureNamed(withInputs);
+            if (named === null) return;
             const outcome = await state.save(named);
             if (!outcome.ok && !("superseded" in outcome && outcome.superseded)) {
               setRunDialogError(t("save.failed", { message: outcome.message }));
               return;
             }
+          } else if (withInputs !== g) {
+            state.setGraph((x) => applyInputs(x, inputs));
           }
           const result = await runApi.start(rpc, { graphId: g.id, inputs, sessionId });
           if (!result.ok || !isRun(result.value?.run)) {

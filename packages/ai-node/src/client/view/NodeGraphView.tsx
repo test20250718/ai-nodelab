@@ -514,17 +514,22 @@ export function NodeGraphView({ sessionId, rpc, remote, sessionsList, sidebarRig
         return node === undefined || node.op !== 'input' || node.args.value === value ? cur : updateNode(cur, id, { args: { ...node.args, value } });
       }, acc);
       const withInputs = applyInputs(g, inputs);
-      if (withInputs !== g) state.setGraph((x) => applyInputs(x, inputs));
-      const saved = state.summaries.some((item) => item.id === g.id) ? state.dirty || withInputs !== g : true;
-      // Save the exact object we are about to run (inputs applied, name applied) — never a stale render.
-      const named = saved ? await ensureNamed(withInputs) : null;
-      if (saved && named === null) return;
-      if (saved && named !== null) {
+      const needsSave = !state.summaries.some((item) => item.id === g.id) || state.dirty || withInputs !== g;
+      if (needsSave) {
+        // Save the candidate directly: on success `persist` makes the Host's copy the current graph
+        // (clean). Do NOT `setGraph` first — `persist` compares by reference to detect "changed while
+        // saving", and a separately produced copy would always look superseded (2026-12-28 bug: the
+        // graph stayed dirty after every run with edited inputs).
+        const named = await ensureNamed(withInputs);
+        if (named === null) return;
         const outcome = await state.save(named);
         if (!outcome.ok && !('superseded' in outcome && outcome.superseded)) {
           setRunDialogError(t('save.failed', { message: outcome.message }));
           return;
         }
+      } else if (withInputs !== g) {
+        // Already-saved, clean graph: just remember the inputs (the user did not ask to save).
+        state.setGraph((x) => applyInputs(x, inputs));
       }
       const result = await runApi.start(rpc, { graphId: g.id, inputs, sessionId });
       if (!result.ok || !isRun(result.value?.run)) {
