@@ -156,7 +156,7 @@ export function ResultPanel({ graph, run, onOpenChild, onOpenSession, onOpenDeci
                       </div>
                     ) : null}
                     {state.output !== undefined && state.output !== '' ? (
-                      node.op === 'output' ? <Markdown source={state.output} className="an-result-output" /> : <pre className="an-result-output an-result-output--mono">{state.output}</pre>
+                      node.op === 'output' ? <Markdown source={state.output} className="an-result-output" softBreaks="br" /> : <pre className="an-result-output an-result-output--mono">{state.output}</pre>
                     ) : null}
                     <div className="an-tl-actions">
                       {state.childSessionId !== undefined && onOpenChild !== undefined ? (

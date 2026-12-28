@@ -40,7 +40,7 @@ function RunOutput({ node, state, open, onToggle, t }: { node: GraphNode; state:
       </button>
       {open ? (
         state.output !== undefined && state.output !== ''
-          ? (isOutput ? <Markdown source={state.output} className="an-rr-output" /> : <pre className="an-rr-output an-rr-output--mono">{state.output}</pre>)
+          ? (isOutput ? <Markdown source={state.output} className="an-rr-output" softBreaks="br" /> : <pre className="an-rr-output an-rr-output--mono">{state.output}</pre>)
           : <p className="an-rr-nofmt">{t('run.result.noOutputNode')}</p>
       ) : null}
     </div>
