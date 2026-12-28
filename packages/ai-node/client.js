@@ -57,6 +57,18 @@ window.__ModuleLoader__.load({
       "picker.new": "\u65B0\u5EFA",
       "picker.import": "\u5BFC\u5165 JSON\u2026",
       "picker.delete": "\u5220\u9664\u6B64\u56FE",
+      "picker.export": "\u5BFC\u51FA",
+      "picker.exportAll": "\u5168\u90E8\u5BFC\u51FA",
+      "export.hint": "\u628A\u5F53\u524D\u8FD9\u5F20\u56FE\u4FDD\u5B58\u4E3A\u672C\u5730 JSON \u6587\u4EF6",
+      "export.allHint": "\u628A\u56FE\u5E93\u91CC\u6240\u6709\u56FE\u6253\u5305\u6210\u4E00\u4E2A JSON \u6587\u4EF6",
+      "export.done": "\u5DF2\u5BFC\u51FA\u300C{name}\u300D",
+      "export.doneBundle": "\u5DF2\u5BFC\u51FA {count} \u5F20\u56FE",
+      "import.openFile": "\u6253\u5F00\u6587\u4EF6\u2026",
+      "import.fileHint": "\u4E5F\u53EF\u4EE5\u76F4\u63A5\u628A .json \u6587\u4EF6\u7684\u5185\u5BB9\u7C98\u8D34\u5230\u4E0B\u9762",
+      "import.previewBundle": "\u6587\u4EF6\u91CC\u6709 {count} \u5F20\u56FE\uFF0C\u5C06\u5168\u90E8\u5BFC\u5165\uFF1A",
+      "import.issuesCount": "{count} \u4E2A\u95EE\u9898",
+      "import.skipped": "{count} \u6761\u65E0\u6CD5\u8BC6\u522B\uFF0C\u5DF2\u8DF3\u8FC7",
+      "import.doneBundle": "\u5DF2\u5BFC\u5165 {count} \u5F20\u56FE",
       "picker.deleteHint": "\u4ECE\u56FE\u5E93\u91CC\u5220\u9664\u5F53\u524D\u6253\u5F00\u7684\u8FD9\u5F20\u56FE\uFF08\u4E0D\u53EF\u64A4\u9500\uFF09",
       "picker.deleteBlockedLive": "\u8FD9\u5F20\u56FE\u6B63\u5728\u8FD0\u884C\u6216\u5DF2\u6682\u505C\uFF0C\u5148\u505C\u6B62\u5B83\u518D\u5220\u9664",
       "picker.deleted": "\u5DF2\u5220\u9664\u300C{name}\u300D",
@@ -332,6 +344,18 @@ window.__ModuleLoader__.load({
       "picker.new": "New",
       "picker.import": "Import JSON\u2026",
       "picker.delete": "Delete this graph",
+      "picker.export": "Export",
+      "picker.exportAll": "Export all",
+      "export.hint": "Save the open graph as a local JSON file",
+      "export.allHint": "Pack every saved graph into one JSON file",
+      "export.done": 'Exported "{name}"',
+      "export.doneBundle": "Exported {count} graphs",
+      "import.openFile": "Open file\u2026",
+      "import.fileHint": "You can also paste the contents of a .json file below",
+      "import.previewBundle": "The file holds {count} graphs; all will be imported:",
+      "import.issuesCount": "{count} issues",
+      "import.skipped": "{count} unreadable entries skipped",
+      "import.doneBundle": "Imported {count} graphs",
       "picker.deleteHint": "Remove the open graph from the library (cannot be undone)",
       "picker.deleteBlockedLive": "This graph is running or paused; stop it before deleting",
       "picker.deleted": 'Deleted "{name}"',
@@ -1100,6 +1124,9 @@ window.__ModuleLoader__.load({
         args: mergeDefaultArgs(raw.op, raw.args)
       };
     }
+    function toJSON(graph) {
+      return structuredClone(graph);
+    }
     function fromJSON(value) {
       if (!isRecord(value)) throw new GraphError("BAD_SCHEMA", "\u56FE\u5FC5\u987B\u662F\u4E00\u4E2A\u5BF9\u8C61");
       let current = value;
@@ -1157,14 +1184,34 @@ window.__ModuleLoader__.load({
       const chain = { maxEscalations: typeof raw.maxEscalations === "number" ? raw.maxEscalations : DEFAULT_CHAIN.maxEscalations, layers };
       return validateChain(chain).length === 0 ? chain : void 0;
     }
-    function parse(text) {
+    var BUNDLE_SCHEMA = "ai-node.graphs/1";
+    function toBundle(graphs, now = Date.now()) {
+      return { schema: BUNDLE_SCHEMA, exportedAt: now, graphs: graphs.map((graph) => toJSON(graph)) };
+    }
+    function parseBundle(text) {
       let value;
       try {
         value = JSON.parse(text);
       } catch (error) {
         throw new GraphError("BAD_SCHEMA", `\u4E0D\u662F\u5408\u6CD5\u7684 JSON\uFF1A${error.message}`);
       }
-      return fromJSON(value);
+      if (isRecord(value) && value.schema === BUNDLE_SCHEMA && Array.isArray(value.graphs)) {
+        const graphs = [];
+        let skipped = 0;
+        for (const entry of value.graphs) {
+          if (!isRecord(entry) || !Array.isArray(entry.nodes)) {
+            skipped++;
+            continue;
+          }
+          try {
+            graphs.push(fromJSON(entry));
+          } catch {
+            skipped++;
+          }
+        }
+        return { graphs, skipped };
+      }
+      return { graphs: [fromJSON(value)], skipped: 0 };
     }
     
     // ../graph-model/src/formatGuide.ts
@@ -2352,7 +2399,7 @@ window.__ModuleLoader__.load({
     .an-picker-status { color: var(--dsw-alias-label-secondary); }
     .an-picker-error { color: var(--dsw-alias-state-error-primary); }
     `;
-    function GraphPicker({ summaries, graph, openingId, loading, dirty, error, onOpen, onCreate, onImport, onDelete, deleteBlockedReason, onRetry, t }) {
+    function GraphPicker({ summaries, graph, openingId, loading, dirty, error, onOpen, onCreate, onImport, onExport, onExportAll, onDelete, deleteBlockedReason, onRetry, t }) {
       const currentId = openingId ?? graph?.id ?? "";
       const currentSaved = graph !== null && summaries.some((item) => item.id === graph.id);
       const blocked = loading && summaries.length === 0 || error !== null && graph === null && summaries.length === 0;
@@ -2362,7 +2409,7 @@ window.__ModuleLoader__.load({
         if (id !== "" && id !== currentId) onOpen(id);
       };
       const placeholder = loading ? t("picker.loading") : failedEmpty ? t("error.load", { message: error.message }) : summaries.length === 0 ? t("picker.empty") : t("picker.choose");
-      return /* @__PURE__ */ React13.createElement(React13.Fragment, null, /* @__PURE__ */ React13.createElement(Style, { css: PICKER_CSS }), /* @__PURE__ */ React13.createElement("div", { className: "an-picker" }, /* @__PURE__ */ React13.createElement("select", { className: "an-picker-select", "aria-label": t("picker.label"), value: currentId, onChange, disabled: blocked }, currentId === "" ? /* @__PURE__ */ React13.createElement("option", { value: "" }, placeholder) : null, graph !== null && !currentSaved && openingId === null ? /* @__PURE__ */ React13.createElement("option", { value: graph.id }, dirty ? t("picker.unsavedOption", { name: graph.name }) : graph.name) : null, summaries.map((item) => /* @__PURE__ */ React13.createElement("option", { key: item.id, value: item.id }, item.name))), failedEmpty ? /* @__PURE__ */ React13.createElement(Button, { onClick: onRetry, title: error.message }, t("picker.retry")) : null, /* @__PURE__ */ React13.createElement(Button, { onClick: onCreate }, t("picker.new")), onImport !== void 0 ? /* @__PURE__ */ React13.createElement(Button, { className: "an-btn--ghost", onClick: onImport, title: t("import.title"), data: { "data-ai-node-import": "" } }, t("picker.import")) : null, onDelete !== void 0 && currentSaved ? /* @__PURE__ */ React13.createElement(Button, { className: "an-btn--ghost an-btn--danger", onClick: onDelete, disabled: deleteBlockedReason !== void 0, title: deleteBlockedReason ?? t("picker.deleteHint"), data: { "data-ai-node-delete-graph": deleteBlockedReason === void 0 ? "ready" : "blocked" } }, t("picker.delete")) : null, error !== null && !failedEmpty ? /* @__PURE__ */ React13.createElement("span", { className: "an-picker-error", role: "alert" }, t("error.load", { message: error.message })) : null));
+      return /* @__PURE__ */ React13.createElement(React13.Fragment, null, /* @__PURE__ */ React13.createElement(Style, { css: PICKER_CSS }), /* @__PURE__ */ React13.createElement("div", { className: "an-picker" }, /* @__PURE__ */ React13.createElement("select", { className: "an-picker-select", "aria-label": t("picker.label"), value: currentId, onChange, disabled: blocked }, currentId === "" ? /* @__PURE__ */ React13.createElement("option", { value: "" }, placeholder) : null, graph !== null && !currentSaved && openingId === null ? /* @__PURE__ */ React13.createElement("option", { value: graph.id }, dirty ? t("picker.unsavedOption", { name: graph.name }) : graph.name) : null, summaries.map((item) => /* @__PURE__ */ React13.createElement("option", { key: item.id, value: item.id }, item.name))), failedEmpty ? /* @__PURE__ */ React13.createElement(Button, { onClick: onRetry, title: error.message }, t("picker.retry")) : null, /* @__PURE__ */ React13.createElement(Button, { onClick: onCreate }, t("picker.new")), onImport !== void 0 ? /* @__PURE__ */ React13.createElement(Button, { className: "an-btn--ghost", onClick: onImport, title: t("import.title"), data: { "data-ai-node-import": "" } }, t("picker.import")) : null, onExport !== void 0 ? /* @__PURE__ */ React13.createElement(Button, { className: "an-btn--ghost", onClick: onExport, disabled: graph === null, title: t("export.hint"), data: { "data-ai-node-export": "" } }, t("picker.export")) : null, onExportAll !== void 0 ? /* @__PURE__ */ React13.createElement(Button, { className: "an-btn--ghost", onClick: onExportAll, disabled: summaries.length === 0, title: t("export.allHint"), data: { "data-ai-node-export-all": "" } }, t("picker.exportAll")) : null, onDelete !== void 0 && currentSaved ? /* @__PURE__ */ React13.createElement(Button, { className: "an-btn--ghost an-btn--danger", onClick: onDelete, disabled: deleteBlockedReason !== void 0, title: deleteBlockedReason ?? t("picker.deleteHint"), data: { "data-ai-node-delete-graph": deleteBlockedReason === void 0 ? "ready" : "blocked" } }, t("picker.delete")) : null, error !== null && !failedEmpty ? /* @__PURE__ */ React13.createElement("span", { className: "an-picker-error", role: "alert" }, t("error.load", { message: error.message })) : null));
     }
     
     // src/client/panels/Palette.tsx
@@ -3420,42 +3467,58 @@ window.__ModuleLoader__.load({
     var React28 = __toESM(require("react"), 1);
     function previewImport(text) {
       if (text.trim() === "") return { kind: "empty" };
-      let graph;
       try {
-        graph = parse(text);
+        const parsed = parseBundle(text);
+        return { kind: "ready", graphs: parsed.graphs.map((graph) => ({ graph, issues: validateGraph(graph) })), skipped: parsed.skipped };
       } catch (error) {
         return { kind: "error", message: error.message };
       }
-      return { kind: "ready", graph, issues: validateGraph(graph) };
     }
     function ImportDialog({ onSave, onClose, t }) {
       const [text, setText] = React28.useState("");
       const [busy, setBusy] = React28.useState(false);
       const [error, setError] = React28.useState(void 0);
+      const fileRef = React28.useRef(null);
       const preview = React28.useMemo(() => previewImport(text), [text]);
+      const openFile = async (file) => {
+        setText(await file.text());
+      };
       const submit = async () => {
-        if (preview.kind !== "ready" || busy) return;
+        if (preview.kind !== "ready" || preview.graphs.length === 0 || busy) return;
         setBusy(true);
         setError(void 0);
         try {
-          const graph = needsLayout(preview.graph.nodes) ? layoutGraph(preview.graph) : preview.graph;
-          const result = await onSave(graph);
+          const result = await onSave(preview.graphs.map(({ graph }) => needsLayout(graph.nodes) ? layoutGraph(graph) : graph));
           if (!result.ok) setError(result.message);
         } finally {
           setBusy(false);
         }
       };
-      const body = /* @__PURE__ */ React28.createElement("div", { className: "an-import", "data-ai-node-import-dialog": "" }, /* @__PURE__ */ React28.createElement(
+      const issueCount = preview.kind === "ready" ? preview.graphs.reduce((sum, item) => sum + item.issues.length, 0) : 0;
+      const body = /* @__PURE__ */ React28.createElement("div", { className: "an-import", "data-ai-node-import-dialog": "" }, /* @__PURE__ */ React28.createElement("div", { className: "an-import-tools" }, /* @__PURE__ */ React28.createElement(Button, { onClick: () => fileRef.current?.click(), data: { "data-ai-node-import-file": "" } }, t("import.openFile")), /* @__PURE__ */ React28.createElement(
+        "input",
+        {
+          ref: fileRef,
+          type: "file",
+          accept: ".json,application/json",
+          hidden: true,
+          onChange: (event) => {
+            const file = event.target.files?.[0];
+            if (file !== void 0) void openFile(file);
+            event.target.value = "";
+          }
+        }
+      ), /* @__PURE__ */ React28.createElement("span", { className: "an-field-hint" }, t("import.fileHint"))), /* @__PURE__ */ React28.createElement(
         Textarea,
         {
           ariaLabel: t("import.paste"),
-          rows: 12,
+          rows: 10,
           mono: true,
           value: text,
           placeholder: t("import.placeholder"),
           onChange: setText
         }
-      ), preview.kind === "error" ? /* @__PURE__ */ React28.createElement("p", { className: "an-import-error", role: "alert", "data-ai-node-import-status": "error" }, t("import.parseError", { message: preview.message })) : null, preview.kind === "ready" ? /* @__PURE__ */ React28.createElement("div", { className: "an-import-preview", "data-ai-node-import-status": preview.issues.length > 0 ? "issues" : "ok" }, /* @__PURE__ */ React28.createElement("span", null, t("import.preview", { name: preview.graph.name, nodes: preview.graph.nodes.length, edges: preview.graph.edges.length })), preview.issues.length > 0 ? /* @__PURE__ */ React28.createElement(React28.Fragment, null, /* @__PURE__ */ React28.createElement("span", { className: "an-import-warn" }, t("import.issuesWarn", { count: preview.issues.length })), /* @__PURE__ */ React28.createElement("ul", { className: "an-import-issues" }, preview.issues.map((issue) => /* @__PURE__ */ React28.createElement("li", { key: `${issue.code}:${issue.nodeId ?? ""}:${issue.message}` }, issue.message)))) : /* @__PURE__ */ React28.createElement("span", { className: "an-import-ok" }, t("import.valid"))) : null, error === void 0 ? null : /* @__PURE__ */ React28.createElement("p", { className: "an-import-error", role: "alert" }, t("import.saveFailed", { message: error })));
+      ), preview.kind === "error" ? /* @__PURE__ */ React28.createElement("p", { className: "an-import-error", role: "alert", "data-ai-node-import-status": "error" }, t("import.parseError", { message: preview.message })) : null, preview.kind === "ready" ? /* @__PURE__ */ React28.createElement("div", { className: "an-import-preview", "data-ai-node-import-status": issueCount > 0 ? "issues" : "ok" }, preview.graphs.length === 1 ? /* @__PURE__ */ React28.createElement("span", null, t("import.preview", { name: preview.graphs[0].graph.name, nodes: preview.graphs[0].graph.nodes.length, edges: preview.graphs[0].graph.edges.length })) : /* @__PURE__ */ React28.createElement("span", null, t("import.previewBundle", { count: preview.graphs.length })), preview.graphs.length > 1 ? /* @__PURE__ */ React28.createElement("ul", { className: "an-import-list" }, preview.graphs.map(({ graph, issues }) => /* @__PURE__ */ React28.createElement("li", { key: graph.id }, graph.name, " \xB7 ", graph.nodes.length, issues.length > 0 ? ` \xB7 ${t("import.issuesCount", { count: issues.length })}` : ""))) : null, preview.skipped > 0 ? /* @__PURE__ */ React28.createElement("span", { className: "an-import-warn" }, t("import.skipped", { count: preview.skipped })) : null, issueCount > 0 ? /* @__PURE__ */ React28.createElement(React28.Fragment, null, /* @__PURE__ */ React28.createElement("span", { className: "an-import-warn" }, t("import.issuesWarn", { count: issueCount })), preview.graphs.length === 1 ? /* @__PURE__ */ React28.createElement("ul", { className: "an-import-issues" }, preview.graphs[0].issues.map((issue) => /* @__PURE__ */ React28.createElement("li", { key: `${issue.code}:${issue.nodeId ?? ""}:${issue.message}` }, issue.message))) : null) : /* @__PURE__ */ React28.createElement("span", { className: "an-import-ok" }, t("import.valid"))) : null, error === void 0 ? null : /* @__PURE__ */ React28.createElement("p", { className: "an-import-error", role: "alert" }, t("import.saveFailed", { message: error })));
       return /* @__PURE__ */ React28.createElement(React28.Fragment, null, /* @__PURE__ */ React28.createElement(Style, { css: IMPORT_CSS }), /* @__PURE__ */ React28.createElement(Style, { css: AN_CSS }), /* @__PURE__ */ React28.createElement(
         Modal,
         {
@@ -3464,7 +3527,7 @@ window.__ModuleLoader__.load({
           body,
           confirmLabel: busy ? t("import.saving") : t("import.save"),
           cancelLabel: t("confirm.cancel"),
-          confirmDisabled: preview.kind !== "ready",
+          confirmDisabled: preview.kind !== "ready" || preview.graphs.length === 0,
           onConfirm: () => void submit(),
           onCancel: onClose
         }
@@ -3472,8 +3535,11 @@ window.__ModuleLoader__.load({
     }
     var IMPORT_CSS = `
     .an-import { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+    .an-import-tools { display: flex; align-items: center; gap: 8px; }
     .an-import-preview { display: flex; flex-direction: column; gap: 4px; padding: 6px 8px; border: 1px solid var(--dsw-alias-border-l1); border-radius: var(--dsw-radius-xs); color: var(--dsw-alias-label-secondary); font: var(--dsw-font-xxs-12); }
     .an-import-preview[data-ai-node-import-status="issues"] { border-color: var(--dsw-alias-state-warn-primary); }
+    .an-import-list { margin: 0; padding-left: 18px; line-height: 16px; }
+    .an-import-warn { color: var(--dsw-alias-state-warn-primary); }
     .an-import-ok { color: var(--dsw-alias-state-success-primary); }
     .an-import-issues { margin: 0; padding-left: 18px; color: var(--dsw-alias-state-warn-primary); line-height: 16px; }
     .an-import-error { margin: 0; color: var(--dsw-alias-state-error-primary); font: var(--dsw-font-xxs-12); }
@@ -4977,16 +5043,50 @@ window.__ModuleLoader__.load({
         await state.open(id);
       };
       const [importDialog, setImportDialog] = React42.useState(false);
-      const saveImport = async (graph) => {
+      const saveImport = async (graphs) => {
         if (rpc === void 0) return { ok: false, message: t("error.load", { message: "rpc" }) };
-        const result = await graphApi.save(rpc, graph);
-        if (!result.ok) return { ok: false, message: result.message };
+        const saved = [];
+        for (const graph of graphs) {
+          const result = await graphApi.save(rpc, graph);
+          if (!result.ok) return { ok: false, message: result.message };
+          saved.push(result.value.graph);
+        }
         setImportDialog(false);
         await state.reload();
         setNotice(null);
-        await state.open(result.value.graph.id);
-        notify(t("import.done", { name: result.value.graph.name }), "ok");
-        return { ok: true, graph: result.value.graph };
+        const last = saved[saved.length - 1];
+        if (last !== void 0) await state.open(last.id);
+        notify(saved.length === 1 ? t("import.done", { name: saved[0].name }) : t("import.doneBundle", { count: saved.length }), "ok");
+        return { ok: true, graphs: saved };
+      };
+      const downloadJson = (name, data) => {
+        const blob = new Blob([JSON.stringify(data, null, 2)], { type: "application/json" });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = name;
+        a.click();
+        setTimeout(() => URL.revokeObjectURL(url), 1e3);
+      };
+      const safeName = (name) => name.trim().replace(/[\\/:*?"<>|]+/g, "_").slice(0, 60) || "graph";
+      const exportGraph = () => {
+        const current2 = state.current();
+        if (current2 === null) return;
+        downloadJson(`${safeName(current2.name)}.ai-node.json`, toJSON(current2));
+        notify(t("export.done", { name: current2.name }), "ok");
+      };
+      const exportAll = async () => {
+        if (rpc === void 0) return;
+        const full = [];
+        for (const summary of state.summaries) {
+          const got = await graphApi.get(rpc, summary.id);
+          if (got.ok) full.push(got.value.graph);
+        }
+        const open = state.current();
+        if (open !== null && !full.some((g) => g.id === open.id)) full.push(open);
+        const stamp = (/* @__PURE__ */ new Date()).toISOString().slice(0, 10);
+        downloadJson(`ai-node-graphs-${stamp}.json`, toBundle(full));
+        notify(t("export.doneBundle", { count: full.length }), "ok");
       };
       const [fitRequest, setFitRequest] = React42.useState(0);
       const tidyLayout = () => {
@@ -5206,6 +5306,8 @@ window.__ModuleLoader__.load({
           onOpen: (id) => void openGraph(id),
           onCreate: () => void newGraph(),
           onImport: () => setImportDialog(true),
+          onExport: exportGraph,
+          onExportAll: () => void exportAll(),
           onDelete: () => void deleteGraph(),
           deleteBlockedReason: liveRun !== null && (liveRun.status === "running" || liveRun.status === "paused") ? t("picker.deleteBlockedLive") : void 0,
           onRetry: () => void state.reload(),

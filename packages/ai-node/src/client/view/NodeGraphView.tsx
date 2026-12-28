@@ -15,7 +15,7 @@
 import * as React from 'react';
 
 import type { EscalationChain, Graph, GraphNode, NodeId, NodeOp } from '../../../../graph-model/src/index.ts';
-import { setChain, layoutGraph } from '../../../../graph-model/src/index.ts';
+import { setChain, layoutGraph, toBundle, toJSON } from '../../../../graph-model/src/index.ts';
 import type { Run } from '../../shared/run-types.ts';
 import { specOf } from '../../../../graph-model/src/catalog.ts';
 import { updateNode } from '../../../../graph-model/src/graph.ts';
@@ -339,16 +339,55 @@ export function NodeGraphView({ sessionId, rpc, remote, sessionsList, sidebarRig
   // Import (S6-4): the dialog parses and lays out; here the graph is persisted through the same
   // Remote the editor uses, then opened like any other saved graph.
   const [importDialog, setImportDialog] = React.useState(false);
-  const saveImport = async (graph: Graph): Promise<{ ok: true; graph: Graph } | { ok: false; message: string }> => {
+  // 2026-12-28: a bundle saves every graph, then the last one is opened.
+  const saveImport = async (graphs: Graph[]): Promise<{ ok: true; graphs: Graph[] } | { ok: false; message: string }> => {
     if (rpc === undefined) return { ok: false, message: t('error.load', { message: 'rpc' }) };
-    const result = await graphApi.save(rpc, graph);
-    if (!result.ok) return { ok: false, message: result.message };
+    const saved: Graph[] = [];
+    for (const graph of graphs) {
+      const result = await graphApi.save(rpc, graph);
+      if (!result.ok) return { ok: false, message: result.message };
+      saved.push(result.value.graph);
+    }
     setImportDialog(false);
     await state.reload();
     setNotice(null);
-    await state.open(result.value.graph.id);
-    notify(t('import.done', { name: result.value.graph.name }), 'ok');
-    return { ok: true, graph: result.value.graph };
+    const last = saved[saved.length - 1];
+    if (last !== undefined) await state.open(last.id);
+    notify(saved.length === 1 ? t('import.done', { name: saved[0]!.name }) : t('import.doneBundle', { count: saved.length }), 'ok');
+    return { ok: true, graphs: saved };
+  };
+
+  // Export (2026-12-28): the open graph, or the whole library as a bundle — a file on disk, so a
+  // deleted graph is never lost for good. Uses a detached <a download>; nothing is appended to the DOM.
+  const downloadJson = (name: string, data: unknown): void => {
+    const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = name;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  };
+  const safeName = (name: string): string => name.trim().replace(/[\\/:*?"<>|]+/g, '_').slice(0, 60) || 'graph';
+  const exportGraph = (): void => {
+    const current = state.current();
+    if (current === null) return;
+    downloadJson(`${safeName(current.name)}.ai-node.json`, toJSON(current));
+    notify(t('export.done', { name: current.name }), 'ok');
+  };
+  const exportAll = async (): Promise<void> => {
+    if (rpc === undefined) return;
+    // Fetch every saved graph in full (the list only carries summaries).
+    const full: Graph[] = [];
+    for (const summary of state.summaries) {
+      const got = await graphApi.get(rpc, summary.id);
+      if (got.ok) full.push(got.value.graph);
+    }
+    const open = state.current();
+    if (open !== null && !full.some((g) => g.id === open.id)) full.push(open);
+    const stamp = new Date().toISOString().slice(0, 10);
+    downloadJson(`ai-node-graphs-${stamp}.json`, toBundle(full));
+    notify(t('export.doneBundle', { count: full.length }), 'ok');
   };
 
   // 「整理布局」(S6-5): re-lay the graph in place (undoable like any edit) and frame it.
@@ -640,6 +679,8 @@ export function NodeGraphView({ sessionId, rpc, remote, sessionsList, sidebarRig
             onOpen={(id) => void openGraph(id)}
             onCreate={() => void newGraph()}
             onImport={() => setImportDialog(true)}
+            onExport={exportGraph}
+            onExportAll={() => void exportAll()}
             onDelete={() => void deleteGraph()}
             deleteBlockedReason={liveRun !== null && (liveRun.status === 'running' || liveRun.status === 'paused') ? t('picker.deleteBlockedLive') : undefined}
             onRetry={() => void state.reload()}

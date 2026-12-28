@@ -170,3 +170,34 @@ export function parse(text: string): Graph {
   }
   return fromJSON(value);
 }
+
+/** Schema tag of a multi-graph export file (`{ schema, exportedAt, graphs: [...] }`). */
+export const BUNDLE_SCHEMA = 'ai-node.graphs/1';
+
+/** A whole-library export: every graph in its `toJSON` form, with the time it was taken. */
+export function toBundle(graphs: readonly Graph[], now: number = Date.now()): { schema: string; exportedAt: number; graphs: unknown[] } {
+  return { schema: BUNDLE_SCHEMA, exportedAt: now, graphs: graphs.map((graph) => toJSON(graph)) };
+}
+
+/**
+ * Parse a pasted/opened document that is either one graph or a bundle (2026-12-28 export/import
+ * round-trip). Returns the graphs (lenient `fromJSON` each) and how many entries were unreadable.
+ */
+export function parseBundle(text: string): { graphs: Graph[]; skipped: number } {
+  let value: unknown;
+  try {
+    value = JSON.parse(text);
+  } catch (error) {
+    throw new GraphError('BAD_SCHEMA', `不是合法的 JSON：${(error as Error).message}`);
+  }
+  if (isRecord(value) && value.schema === BUNDLE_SCHEMA && Array.isArray(value.graphs)) {
+    const graphs: Graph[] = [];
+    let skipped = 0;
+    for (const entry of value.graphs) {
+      if (!isRecord(entry) || !Array.isArray(entry.nodes)) { skipped++; continue; }
+      try { graphs.push(fromJSON(entry)); } catch { skipped++; }
+    }
+    return { graphs, skipped };
+  }
+  return { graphs: [fromJSON(value)], skipped: 0 };
+}

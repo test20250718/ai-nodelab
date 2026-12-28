@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
 
-import { addNode, connect, createGraph, disconnect, fromJSON, GRAPH_SCHEMA, setEdgePorts, toJSON, updateNode, validateGraph } from '../src/index.ts';
+import { addNode, connect, createGraph, BUNDLE_SCHEMA, disconnect, fromJSON, GRAPH_SCHEMA, parseBundle, setEdgePorts, toBundle, toJSON, updateNode, validateGraph } from '../src/index.ts';
 import type { Graph, PortAnchor, Result } from '../src/index.ts';
 
 function ok<T>(r: Result<T>): T {
@@ -37,13 +37,10 @@ describe('edge attachment points (S8-1)', () => {
     assert.equal('fromPort' in g3.edges[0]!, false, 'cleared back to auto');
     assert.deepEqual(g3.edges[0]!.toPort, { side: 'top', t: 0.5 });
     assert.equal(setEdgePorts(g3, 'nope', { fromPort: ANCHOR }), g3, 'unknown edge → unchanged');
-    // Validation ignores ports: they are visual.
     assert.deepEqual(validateGraph(g2), []);
-    // Round-trip through toJSON/fromJSON keeps the anchors.
     const back = fromJSON(toJSON(g2) as Record<string, unknown>);
     assert.deepEqual(back.edges[0]!.fromPort, ANCHOR);
     assert.deepEqual(back.edges[0]!.toPort, { side: 'top', t: 0.5 });
-    // A new edge between the same nodes has no anchors (disconnect → connect is a fresh edge).
     const g4 = ok(connect(disconnect(g3, 'n1', 'n2', 14), 'n1', 'n2', 15));
     assert.equal(g4.edges.length, 2);
     assert.ok(g4.edges.every((edge) => 'fromPort' in edge === false), 'no fromPort survives the reconnect');
@@ -70,5 +67,35 @@ describe('edge attachment points (S8-1)', () => {
       assert.equal('fromPort' in edge, false, `edge ${edge.id}: malformed anchor dropped`);
       assert.equal('toPort' in edge, false, `edge ${edge.id}: malformed toPort dropped`);
     }
+  });
+});
+
+describe('export / import bundles (2026-12-28)', () => {
+  test('toBundle → parseBundle round-trips every graph; a single-graph document is also accepted', () => {
+    const a = twoNodes();
+    const b = setEdgePorts(twoNodes(), twoNodes().edges[0]!.id, { fromPort: ANCHOR });
+    const bundle = toBundle([a, b], 1234);
+    assert.equal(bundle.schema, BUNDLE_SCHEMA);
+    assert.equal(bundle.exportedAt, 1234);
+    assert.equal(bundle.graphs.length, 2);
+    const back = parseBundle(JSON.stringify(bundle));
+    assert.equal(back.skipped, 0);
+    assert.equal(back.graphs.length, 2);
+    assert.deepEqual(back.graphs.map((g) => g.id), [a.id, b.id]);
+    assert.deepEqual(back.graphs[1]!.edges[0]!.fromPort, ANCHOR, 'anchors survive the bundle');
+    const single = parseBundle(JSON.stringify(toJSON(a)));
+    assert.equal(single.graphs.length, 1);
+    assert.equal(single.graphs[0]!.id, a.id);
+    assert.equal(single.skipped, 0);
+  });
+
+  test('parseBundle skips unreadable entries but keeps the rest; a non-JSON document throws', () => {
+    const good = toJSON(twoNodes());
+    const text = JSON.stringify({ schema: BUNDLE_SCHEMA, exportedAt: 1, graphs: [good, { nodes: 'nope' }, 42, good] });
+    const parsed = parseBundle(text);
+    assert.equal(parsed.skipped, 2, 'the two malformed entries are counted');
+    assert.equal(parsed.graphs.length, 2, 'both well-formed ones are kept');
+    assert.throws(() => parseBundle('{not json'), /不是合法的 JSON/);
+    assert.throws(() => parseBundle(JSON.stringify({ schema: BUNDLE_SCHEMA })));
   });
 });
