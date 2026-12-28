@@ -1526,6 +1526,47 @@ window.__ModuleLoader__.load({
       return changed ? { ...graph, nodes, updatedAt: now } : graph;
     }
     
+    // src/client/canvas/cameraStore.ts
+    var STORAGE_KEY = "ai-node.camera.v1";
+    var memory = /* @__PURE__ */ new Map();
+    var isCamera = (value) => typeof value === "object" && value !== null && typeof value.zoom === "number" && Number.isFinite(value.zoom) && typeof value.pan?.x === "number" && Number.isFinite(value.pan.x) && typeof value.pan?.y === "number" && Number.isFinite(value.pan.y);
+    function readAll() {
+      try {
+        const raw = globalThis.localStorage?.getItem(STORAGE_KEY);
+        if (raw === void 0 || raw === null) return {};
+        const parsed = JSON.parse(raw);
+        return typeof parsed === "object" && parsed !== null ? parsed : {};
+      } catch {
+        return {};
+      }
+    }
+    function writeAll(all) {
+      try {
+        globalThis.localStorage?.setItem(STORAGE_KEY, JSON.stringify(all));
+      } catch {
+      }
+    }
+    var copy = (cam) => ({ pan: { x: cam.pan.x, y: cam.pan.y }, zoom: cam.zoom });
+    function loadCamera(graphId) {
+      const hit = memory.get(graphId);
+      if (hit !== void 0) return copy(hit);
+      const stored = readAll()[graphId];
+      return isCamera(stored) ? copy(stored) : void 0;
+    }
+    function saveCamera(graphId, cam) {
+      const next = copy(cam);
+      memory.set(graphId, next);
+      const all = readAll();
+      all[graphId] = next;
+      writeAll(all);
+    }
+    function forgetCamera(graphId) {
+      memory.delete(graphId);
+      const all = readAll();
+      delete all[graphId];
+      writeAll(all);
+    }
+    
     // src/client/canvas/usePendingNode.ts
     var React = __toESM(require("react"), 1);
     var GHOST_ID = "__ai-node-ghost__";
@@ -5527,6 +5568,9 @@ window.__ModuleLoader__.load({
       const reset = React44.useCallback(() => {
         setCam({ pan: { ...initial.pan }, zoom: initial.zoom });
       }, [initial]);
+      const set = React44.useCallback((next) => {
+        setCam({ pan: { ...next.pan }, zoom: next.zoom });
+      }, []);
       const fit = React44.useCallback((bounds, viewport, padding = 40) => {
         const next = fittedCamera(bounds, viewport, padding);
         if (next !== null) setCam(next);
@@ -5534,7 +5578,7 @@ window.__ModuleLoader__.load({
       const zoomBy = React44.useCallback((factor, viewport) => {
         setCam((current) => zoomedCamera(current, ORIGIN_ZERO, { x: viewport.w / 2, y: viewport.h / 2 }, -Math.log(factor) / WHEEL_FACTOR));
       }, []);
-      return { pan: cam.pan, zoom: cam.zoom, toScreen, toWorld, zoomAt, panBy, reset, fit, zoomBy };
+      return { pan: cam.pan, zoom: cam.zoom, toScreen, toWorld, zoomAt, panBy, reset, set, fit, zoomBy };
     }
     
     // src/client/view/useConfirm.tsx
@@ -5897,7 +5941,7 @@ window.__ModuleLoader__.load({
       min-height: 0;
     }
     `;
-    var VIEW_REV = "v0.4-1";
+    var VIEW_REV = "s8-3b";
     var LINK_ERROR_CODES = ["SELF_LOOP", "NODE_NOT_FOUND", "BAD_TYPE", "DUPLICATE", "CYCLE"];
     function displayTitle(node, t) {
       const custom = node.title.trim();
@@ -5916,10 +5960,26 @@ window.__ModuleLoader__.load({
       const currentRef = React47.useRef(current);
       currentRef.current = current;
       const resetCamera = camera.reset;
+      const setCamera = camera.set;
       React47.useEffect(() => {
-        resetCamera();
+        const remembered = graphId === null ? void 0 : loadCamera(graphId);
+        if (remembered !== void 0) setCamera(remembered);
+        else resetCamera();
         void finishLinkDrag();
-      }, [graphId, resetCamera, finishLinkDrag]);
+      }, [graphId, resetCamera, setCamera, finishLinkDrag]);
+      const latestCamera = React47.useRef({ graphId: null, cam: DEFAULT_CAMERA });
+      latestCamera.current = { graphId, cam: { pan: camera.pan, zoom: camera.zoom } };
+      const pan = camera.pan;
+      const zoom = camera.zoom;
+      React47.useEffect(() => {
+        if (graphId === null) return;
+        const id = window.setTimeout(() => saveCamera(graphId, { pan, zoom }), 150);
+        return () => window.clearTimeout(id);
+      }, [graphId, pan, zoom]);
+      React47.useEffect(() => () => {
+        const last = latestCamera.current;
+        if (last.graphId !== null) saveCamera(last.graphId, last.cam);
+      }, []);
       const dirty = state.dirty;
       React47.useEffect(() => {
         if (!dirty) return void 0;
@@ -6075,8 +6135,10 @@ window.__ModuleLoader__.load({
         });
         if (!yes) return;
         const result = await state.remove(current2.id);
-        if (result.ok) notify(t("picker.deleted", { name: current2.name }), "ok");
-        else notify(t("picker.deleteFailed", { message: result.message }));
+        if (result.ok) {
+          forgetCamera(current2.id);
+          notify(t("picker.deleted", { name: current2.name }), "ok");
+        } else notify(t("picker.deleteFailed", { message: result.message }));
       };
       const openGraph = async (id) => {
         if (!await mayLeave()) return;

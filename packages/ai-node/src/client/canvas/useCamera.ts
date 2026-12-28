@@ -21,6 +21,8 @@ export interface CameraApi {
   zoomAt(p: Pt, origin: Pt, wheelDelta: number): void;
   panBy(delta: Pt): void;
   reset(): void;
+  /** Replace the camera wholesale (a remembered viewport restored on open, S8-3 feedback 2026-12-28). */
+  set(cam: Camera): void;
   /** Frame a world-space rectangle inside a viewport of the given size, with padding. */
   fit(bounds: { x: number; y: number; w: number; h: number }, viewport: { w: number; h: number }, padding?: number): void;
   /** Zoom in/out by a factor around the viewport centre (the −/+ overlay buttons, S8-3). */
@@ -41,6 +43,9 @@ export function useCamera(initial: Camera = DEFAULT_CAMERA): CameraApi {
   const reset = React.useCallback((): void => {
     setCam({ pan: { ...initial.pan }, zoom: initial.zoom });
   }, [initial]);
+  const set = React.useCallback((next: Camera): void => {
+    setCam({ pan: { ...next.pan }, zoom: next.zoom });
+  }, []);
   const fit = React.useCallback((bounds: { x: number; y: number; w: number; h: number }, viewport: { w: number; h: number }, padding = 40): void => {
     const next = fittedCamera(bounds, viewport, padding);
     if (next !== null) setCam(next);
@@ -51,5 +56,5 @@ export function useCamera(initial: Camera = DEFAULT_CAMERA): CameraApi {
     setCam((current) => zoomedCamera(current, ORIGIN_ZERO, { x: viewport.w / 2, y: viewport.h / 2 }, -Math.log(factor) / WHEEL_FACTOR));
   }, []);
 
-  return { pan: cam.pan, zoom: cam.zoom, toScreen, toWorld, zoomAt, panBy, reset, fit, zoomBy };
+  return { pan: cam.pan, zoom: cam.zoom, toScreen, toWorld, zoomAt, panBy, reset, set, fit, zoomBy };
 }

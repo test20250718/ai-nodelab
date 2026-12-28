@@ -25,7 +25,8 @@ import { renameGraph } from '../../../../graph-model/src/graph.ts';
 import type { NodePatch } from '../../../../graph-model/src/graph.ts';
 import { validateGraph } from '../../../../graph-model/src/validate.ts';
 import type { Translate } from '../locale.ts';
-import type { Pt } from '../canvas/geometry.ts';
+import type { Camera, Pt } from '../canvas/geometry.ts';
+import { forgetCamera, loadCamera, saveCamera } from '../canvas/cameraStore.ts';
 import { usePendingNode } from '../canvas/usePendingNode.ts';
 import { useLinkDrag } from '../canvas/useLinkDrag.ts';
 import { useSelection } from '../canvas/useSelection.ts';
@@ -50,7 +51,7 @@ import { EmptyState } from '../panels/EmptyState.tsx';
 import { issueText } from '../panels/issueText.ts';
 import { StatusBar } from '../panels/StatusBar.tsx';
 import { GraphCanvas } from '../canvas/GraphCanvas.tsx';
-import { useCamera } from '../canvas/useCamera.ts';
+import { DEFAULT_CAMERA, useCamera } from '../canvas/useCamera.ts';
 import { moveNodes, placeNode, removeSelected, resolveLink, unplugEdge, type LinkAttempt } from './edits.ts';
 import { selectNode as selectSingleNode } from './selection.ts';
 import { useConfirm } from './useConfirm.tsx';
@@ -79,7 +80,7 @@ export const VIEW_CSS = `
 `;
 
 /** Build marker for the root element: confirms a reload took effect without reading the bundle. */
-export const VIEW_REV = 'v0.4-1';
+export const VIEW_REV = 's8-3b';
 
 /** `GraphErrorCode` values that have their own locale line (graph-model's message is Chinese data). */
 const LINK_ERROR_CODES = ['SELF_LOOP', 'NODE_NOT_FOUND', 'BAD_TYPE', 'DUPLICATE', 'CYCLE'] as const;
@@ -118,13 +119,32 @@ export function NodeGraphView({ sessionId, rpc, remote, sessionsList, sidebarRig
   // Mirror for handlers that must not read a selection captured by an older render (e.g. mid-drag).
   const currentRef = React.useRef(current);
   currentRef.current = current;
-  // A freshly opened graph starts from the default camera, and a wire mid-gesture belongs to
-  // the graph it was pulled from (node ids repeat): end it without touching the new graph.
+  // A graph with a remembered viewport reopens where the user left it (cameraStore); anything else
+  // starts from the default camera. A wire mid-gesture belongs to the graph it was pulled from
+  // (node ids repeat): end it without touching the new graph.
   const resetCamera = camera.reset;
+  const setCamera = camera.set;
   React.useEffect(() => {
-    resetCamera();
+    const remembered = graphId === null ? undefined : loadCamera(graphId);
+    if (remembered !== undefined) setCamera(remembered);
+    else resetCamera();
     void finishLinkDrag();
-  }, [graphId, resetCamera, finishLinkDrag]);
+  }, [graphId, resetCamera, setCamera, finishLinkDrag]);
+  // Remember the viewport per graph: 150 ms after the last movement, and at once on unmount (the
+  // pending debounce would otherwise be dropped with the component).
+  const latestCamera = React.useRef<{ graphId: string | null; cam: Camera }>({ graphId: null, cam: DEFAULT_CAMERA });
+  latestCamera.current = { graphId, cam: { pan: camera.pan, zoom: camera.zoom } };
+  const pan = camera.pan;
+  const zoom = camera.zoom;
+  React.useEffect(() => {
+    if (graphId === null) return;
+    const id = window.setTimeout(() => saveCamera(graphId, { pan, zoom }), 150);
+    return () => window.clearTimeout(id);
+  }, [graphId, pan, zoom]);
+  React.useEffect(() => () => {
+    const last = latestCamera.current;
+    if (last.graphId !== null) saveCamera(last.graphId, last.cam);
+  }, []);
 
   // Closing the tab / window with unsaved changes: the browser's own leave prompt (docs: S3-6 item 3).
   const dirty = state.dirty;
@@ -322,7 +342,10 @@ export function NodeGraphView({ sessionId, rpc, remote, sessionsList, sidebarRig
     });
     if (!yes) return;
     const result = await state.remove(current.id);
-    if (result.ok) notify(t('picker.deleted', { name: current.name }), 'ok');
+    if (result.ok) {
+      forgetCamera(current.id);
+      notify(t('picker.deleted', { name: current.name }), 'ok');
+    }
     else notify(t('picker.deleteFailed', { message: result.message }));
   };
 
