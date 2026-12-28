@@ -38,7 +38,7 @@ packages/ai-node/src/host/node-tools.ts 去掉 STRUCTURED_OUTPUT_TOOL 相关（o
 ## 验收
 
 - [x] 单测：parseFinalText 认尾块（含代码围栏/大小写/多个取最后/残缺/非 JSON）、parseDecisionText、无尾块 → done（`finalText.test.ts` 7 条）；真实 `DshSpawner` 映射 1 条。
-- [ ] 真实运行：节点 `@ask` → 弹窗出现；监督者层 → 决策；正常完成 → `done` 且产出 = 最终文本、无 `NO_SUBMIT`。（18:03 已重载，**待用户跑图验证**）
+- [x] 真实运行（20:43 `r_my79pz1gtiwr "develop"`，用户确认「这次弹了」）：节点 `@ask` → 弹窗出现，上报包 L1、`decision=answer`（question 839 字 / partial 199 字），节点带答复重跑，产出里无残留块。监督者层未走到（D11 默认关）；「正常完成 → `done` 且无 `NO_SUBMIT`」由后续节点自然覆盖。
 - [x] render-smoke（含 `--presets`）/ apply-smoke 过；audit 13/13。
 
 ## 风险
@@ -72,7 +72,7 @@ packages/ai-node/src/host/node-tools.ts 去掉 STRUCTURED_OUTPUT_TOOL 相关（o
 
 **未验证 / 待办**：
 
-- [ ] **真实运行**：18:03 按用户指令重载（work-dev 已于 17:57 跑完，无中断）。待验证：`@ask` 节点 → 弹窗；监督者层 DECISION 块 → 决策；正常 done 无 warning。
+- [x] **真实运行**：20:43 `r_my79pz1gtiwr`——`@ask` 节点弹窗 + 人作答 + 重跑 ✅（见上方「复盘」）。监督者层 DECISION 块 → 决策：仅单测覆盖（监督者默认关，未在真实运行中走到）。
 - 文本协议的可靠性（模型会不会忘尾块）只能靠真实运行观察；若出现，再加决定 2 的 warning。
 - 决定 2（`ASK_NOT_ESCALATED`）未实现（见上）。
 
@@ -89,3 +89,5 @@ packages/ai-node/src/host/node-tools.ts 去掉 STRUCTURED_OUTPUT_TOOL 相关（o
 **验证**：用 run 里 n2 的真实 9403 字产出喂新解析器 → `escalate`，question 691 字 / attempted 484 / partial 125 / reason 齐全；新增单测 3 条（未闭合 + 5 种残缺闭合 + 闭合写在 JSON 前 + 围栏未闭合；开头后接正文 → done；未闭合且非 JSON → malformed），**193/193**；build / render-smoke / apply-smoke / audit 过；20:41 重载（`apply pid=64520`，`runs=27`）。
 
 **仍待观察**：模型完全没写开头标记、只在正文里提问（决定 2 的 `ASK_NOT_ESCALATED` 场景）——目前只有 `HUMAN_BYPASSED` 审计兜底。
+
+**复盘补记（20:48）**：重载后第一个新 run 即正常冒泡（n2 需求确认 → 弹窗 → 用户作答 → 带答复重跑），S8-4 验收闭环。
