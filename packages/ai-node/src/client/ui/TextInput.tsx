@@ -99,23 +99,29 @@ export interface TextareaProps {
   rows?: number;
   placeholder?: string;
   ariaLabel: string;
+  /** Stable DOM id (so a `<label htmlFor>` can point at it). */
+  id?: string;
   disabled?: boolean;
   /** Monospace (code / JSON). */
   mono?: boolean;
   /** Exposes the element so a parent can insert text at the caret. */
   textareaRef?: React.RefObject<HTMLTextAreaElement>;
+  /** The enclosing Modal focuses this field on open (its `data-autofocus` hook). */
+  autoFocusTarget?: boolean;
 }
 
-export function Textarea({ value, onChange, rows = 4, placeholder, ariaLabel, disabled, mono = false, textareaRef }: TextareaProps): React.ReactElement {
+export function Textarea({ value, onChange, rows = 4, placeholder, ariaLabel, id, disabled, mono = false, textareaRef, autoFocusTarget = false }: TextareaProps): React.ReactElement {
   return (
     <textarea
       ref={textareaRef}
+      id={id}
       className={mono ? 'an-textarea an-textarea--mono' : 'an-textarea'}
       rows={rows}
       value={value}
       placeholder={placeholder}
       aria-label={ariaLabel}
       disabled={disabled}
+      data-autofocus={autoFocusTarget ? '' : undefined}
       onChange={(event) => onChange(event.target.value)}
     />
   );

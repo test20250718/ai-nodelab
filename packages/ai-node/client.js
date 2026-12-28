@@ -65,6 +65,64 @@ window.__ModuleLoader__.load({
       "worklog.kind.edit": "\u4FEE\u6539",
       "worklog.kind.decision": "\u51B3\u5B9A",
       "worklog.kind.note": "\u5907\u6CE8",
+      "picker.saved": "\u5DF2\u4FDD\u5B58",
+      "palette.placeBanner": "\u5728\u753B\u5E03\u4E0A\u70B9\u51FB\u653E\u7F6E\u300C{name}\u300D",
+      "palette.placeEsc": "Esc \u53D6\u6D88",
+      "canvas.zoom": "\u7F29\u653E",
+      "canvas.zoomIn": "\u653E\u5927",
+      "canvas.zoomOut": "\u7F29\u5C0F",
+      "canvas.fit": "\u9002\u5E94\u753B\u5E03",
+      "toolbar.label": "\u8282\u70B9\u56FE\u5DE5\u5177\u680F",
+      "empty.title": "\u4ECE\u4E00\u5F20\u7A7A\u56FE\u5F00\u59CB",
+      "empty.body": "\u4ECE\u5DE6\u4FA7\u9009\u4E00\u4E2A\u8282\u70B9\u7C7B\u578B\uFF0C\u70B9\u753B\u5E03\u653E\u7F6E\uFF1B\u6216\u8005\u4ECE\u56FE\u5E93\u6253\u5F00\u4E00\u5F20\u5DF2\u6709\u7684\u56FE\u3002",
+      "empty.step.pick": "\u9009\u8282\u70B9\u7C7B\u578B",
+      "empty.step.pickBody": "\u8F93\u5165 / AI \u4EE3\u7406 / \u8F93\u51FA",
+      "empty.step.place": "\u70B9\u753B\u5E03\u653E\u7F6E",
+      "empty.step.placeBody": "\u653E\u597D\u540E\u53EF\u62D6\u52A8",
+      "empty.step.connect": "\u62D6\u7EBF\u8FDE\u63A5",
+      "empty.step.connectBody": "\u4ECE\u53F3\u4FA7\u5706\u70B9\u62D6\u5230\u4E0B\u4E00\u5F20\u5361",
+      "empty.openLibrary": "\u6253\u5F00\u56FE\u5E93",
+      "empty.import": "\u5BFC\u5165 JSON\u2026",
+      "empty.note": "\u53CC\u51FB\u5DF2\u8FD0\u884C\u7684\u8282\u70B9\uFF0C\u53EF\u6253\u5F00\u5B83\u7684\u5BF9\u8BDD",
+      "props.tabs": "\u9762\u677F",
+      "props.tab.props": "\u5C5E\u6027",
+      "props.tab.run": "\u8FD0\u884C",
+      "props.empty.title": "\u9009\u4E2D\u4E00\u4E2A\u8282\u70B9",
+      "props.empty.body": "\u70B9\u753B\u5E03\u4E0A\u7684\u8282\u70B9\u7F16\u8F91\u5B83\u7684\u89D2\u8272\u548C\u4EFB\u52A1\uFF1B\u70B9\u8FDE\u7EBF\u53EF\u4EE5\u9009\u4E2D\u6216\u5220\u9664\u3002",
+      "decision.cta.go": "\u53BB\u7B54\u590D",
+      "run.result.timeline": "\u8FD0\u884C\u65F6\u95F4\u7EBF",
+      "run.result.steps": "\u6B65",
+      "run.result.budgetUsage": "\u9884\u7B97\u7528\u91CF\uFF1A{steps} \u6B65 \xB7 {time}",
+      "run.status.node.pending": "\u6392\u961F\u4E2D",
+      "run.status.node.running": "\u8FD0\u884C\u4E2D",
+      "run.status.node.done": "\u5DF2\u5B8C\u6210",
+      "run.status.node.escalated": "\u5DF2\u4E0A\u62A5",
+      "run.status.node.waiting_human": "\u5F85\u51B3\u7B56",
+      "run.status.node.paused": "\u5DF2\u6682\u505C",
+      "run.status.node.failed": "\u5931\u8D25",
+      "run.status.node.skipped": "\u5DF2\u8DF3\u8FC7",
+      "run.warning.retry": "\u6B63\u5728\u91CD\u8BD5\uFF1A{detail}",
+      "worklog.collapse": "\u6536\u8D77",
+      "worklog.expand": "\u5C55\u5F00",
+      "menu.deleteUnsaved": "\u8FD9\u5F20\u56FE\u8FD8\u6CA1\u4FDD\u5B58\u5230\u56FE\u5E93",
+      "picker.unsaved": "\u672A\u4FDD\u5B58",
+      "picker.meta": "{nodes} \u8282\u70B9 \xB7 {time}",
+      "picker.justNow": "\u521A\u521A",
+      "picker.minutesAgo": "{count} \u5206\u949F\u524D",
+      "picker.hoursAgo": "{count} \u5C0F\u65F6\u524D",
+      "picker.daysAgo": "{count} \u5929\u524D",
+      "toolbar.library": "\u56FE\u5E93",
+      "toolbar.more": "\u66F4\u591A",
+      "toolbar.unsaved": "\u672A\u4FDD\u5B58",
+      "toolbar.running": "\u8FD0\u884C\u4E2D",
+      "menu.saveAs": "\u53E6\u5B58\u4E3A\u526F\u672C\u2026",
+      "menu.import": "\u5BFC\u5165 JSON\u2026",
+      "menu.export": "\u5BFC\u51FA JSON",
+      "menu.chain": "\u5192\u6CE1\u94FE\u2026",
+      "menu.chainDefault": "\u9ED8\u8BA4",
+      "menu.chainCustom": "\u81EA\u5B9A\u4E49",
+      "menu.tidy": "\u6574\u7406\u5E03\u5C40",
+      "menu.delete": "\u5220\u9664\u6B64\u56FE",
       "picker.export": "\u5BFC\u51FA",
       "export.hint": "\u628A\u5F53\u524D\u8FD9\u5F20\u56FE\u4FDD\u5B58\u4E3A\u672C\u5730 JSON \u6587\u4EF6",
       "export.done": "\u5DF2\u5BFC\u51FA\u300C{name}\u300D",
@@ -250,6 +308,17 @@ window.__ModuleLoader__.load({
       "decision.send": "\u7B54\u590D\u5E76\u7EE7\u7EED",
       "decision.sending": "\u53D1\u9001\u4E2D\u2026",
       "decision.later": "\u7A0D\u540E\u518D\u7B54",
+      "decision.materials": "\u4E0A\u62A5\u6750\u6599",
+      "decision.materialsHint": "\u9ED8\u8BA4\u6298\u53E0 \xB7 \u70B9\u5F00\u770B\u5168\u6587",
+      "decision.expand": "\u5C55\u5F00",
+      "decision.collapse": "\u6536\u8D77",
+      "decision.supervisor": "AI \u76D1\u7763\u8005",
+      "decision.waiting": "\u7B49\u5F85\u4F60\u7684\u7B54\u590D",
+      "decision.pager": "\u7B2C {index} \u4E2A / \u5171 {total} \u4E2A",
+      "decision.prev": "\u4E0A\u4E00\u4E2A\u5F85\u51B3\u7B56",
+      "decision.next": "\u4E0B\u4E00\u4E2A\u5F85\u51B3\u7B56",
+      "decision.answerTarget": "\u4F1A\u539F\u6837\u53D1\u7ED9\u300C{name}\u300D",
+      "decision.shortcutHint": "Esc \u7A0D\u540E\u518D\u7B54 \xB7 \u70B9\u51FB\u906E\u7F69\u4E0D\u4F1A\u5173\u95ED",
       "decision.noPacket": "\u8FD9\u4E2A\u8282\u70B9\u5728\u7B49\u4F60\u7684\u51B3\u7B56\uFF08\u6CA1\u6709\u6536\u5230\u5177\u4F53\u95EE\u9898\uFF09\u3002",
       "openChild.label": "\u6253\u5F00\u5BF9\u8BDD",
       "openChild.failed": "\u6253\u4E0D\u5F00\u8FD9\u4E2A\u8282\u70B9\u7684\u5BF9\u8BDD\uFF08\u8FB9\u680F\u4E0D\u53EF\u7528\u6216\u5B50\u4F1A\u8BDD\u5DF2\u4E0D\u5B58\u5728\uFF09",
@@ -332,6 +401,8 @@ window.__ModuleLoader__.load({
       "link.error.DUPLICATE": "\u8FD9\u4E24\u4E2A\u8282\u70B9\u5DF2\u7ECF\u8FDE\u63A5",
       "link.error.CYCLE": "\u4F1A\u5F62\u6210\u73AF",
       "status.noGraph": "\u672A\u6253\u5F00\u56FE",
+      "status.emptyLeft": "\u4ECE\u5DE6\u4FA7\u9009\u62E9\u8282\u70B9\u5F00\u59CB",
+      "status.emptyRight": "\u7A7A\u56FE",
       "status.nodes": "{count} \u4E2A\u8282\u70B9",
       "status.nodesOne": "{count} \u4E2A\u8282\u70B9",
       "status.unsaved": "\u672A\u4FDD\u5B58",
@@ -357,6 +428,64 @@ window.__ModuleLoader__.load({
       "worklog.kind.edit": "edit",
       "worklog.kind.decision": "decision",
       "worklog.kind.note": "note",
+      "picker.saved": "Saved",
+      "palette.placeBanner": 'Click the canvas to place "{name}"',
+      "palette.placeEsc": "Esc cancels",
+      "canvas.zoom": "Zoom",
+      "canvas.zoomIn": "Zoom in",
+      "canvas.zoomOut": "Zoom out",
+      "canvas.fit": "Fit to view",
+      "toolbar.label": "Node graph toolbar",
+      "empty.title": "Start from a blank graph",
+      "empty.body": "Pick a node type on the left and click the canvas to place it, or open a saved graph from the library.",
+      "empty.step.pick": "Pick a type",
+      "empty.step.pickBody": "Input / AI agent / Output",
+      "empty.step.place": "Click to place",
+      "empty.step.placeBody": "Drag to move later",
+      "empty.step.connect": "Wire them up",
+      "empty.step.connectBody": "Drag from a right dot to the next card",
+      "empty.openLibrary": "Open library",
+      "empty.import": "Import JSON\u2026",
+      "empty.note": "Double-click a finished node to open its conversation",
+      "props.tabs": "Panels",
+      "props.tab.props": "Properties",
+      "props.tab.run": "Run",
+      "props.empty.title": "Select a node",
+      "props.empty.body": "Click a node on the canvas to edit its role and task; click a wire to select or delete it.",
+      "decision.cta.go": "Answer",
+      "run.result.timeline": "Run timeline",
+      "run.result.steps": "steps",
+      "run.result.budgetUsage": "Budget: {steps} steps \xB7 {time}",
+      "run.status.node.pending": "queued",
+      "run.status.node.running": "running",
+      "run.status.node.done": "done",
+      "run.status.node.escalated": "escalated",
+      "run.status.node.waiting_human": "decision needed",
+      "run.status.node.paused": "paused",
+      "run.status.node.failed": "failed",
+      "run.status.node.skipped": "skipped",
+      "run.warning.retry": "Retrying: {detail}",
+      "worklog.collapse": "Collapse",
+      "worklog.expand": "Expand",
+      "menu.deleteUnsaved": "this graph is not in the library yet",
+      "picker.unsaved": "unsaved",
+      "picker.meta": "{nodes} nodes \xB7 {time}",
+      "picker.justNow": "just now",
+      "picker.minutesAgo": "{count} min ago",
+      "picker.hoursAgo": "{count} h ago",
+      "picker.daysAgo": "{count} d ago",
+      "toolbar.library": "Graph library",
+      "toolbar.more": "More",
+      "toolbar.unsaved": "Unsaved",
+      "toolbar.running": "Running",
+      "menu.saveAs": "Save a copy\u2026",
+      "menu.import": "Import JSON\u2026",
+      "menu.export": "Export JSON",
+      "menu.chain": "Escalation chain\u2026",
+      "menu.chainDefault": "default",
+      "menu.chainCustom": "custom",
+      "menu.tidy": "Tidy layout",
+      "menu.delete": "Delete this graph",
       "picker.export": "Export",
       "export.hint": "Save the open graph as a local JSON file",
       "export.done": 'Exported "{name}"',
@@ -542,6 +671,17 @@ window.__ModuleLoader__.load({
       "decision.send": "Answer and continue",
       "decision.sending": "Sending\u2026",
       "decision.later": "Later",
+      "decision.materials": "What it sent up",
+      "decision.materialsHint": "Collapsed by default \xB7 click to read in full",
+      "decision.expand": "Expand",
+      "decision.collapse": "Collapse",
+      "decision.supervisor": "AI supervisor",
+      "decision.waiting": "waiting for your answer",
+      "decision.pager": "{index} of {total}",
+      "decision.prev": "Previous decision",
+      "decision.next": "Next decision",
+      "decision.answerTarget": 'Sent verbatim to "{name}"',
+      "decision.shortcutHint": "Esc = later \xB7 clicking the mask does not close",
       "decision.noPacket": "This node is waiting for your decision (no question was received).",
       "openChild.label": "Open conversation",
       "openChild.failed": "Could not open this node's conversation (sidebar unavailable or the child session is gone)",
@@ -624,6 +764,8 @@ window.__ModuleLoader__.load({
       "link.error.DUPLICATE": "these nodes are already connected",
       "link.error.CYCLE": "it would close a cycle",
       "status.noGraph": "No graph open",
+      "status.emptyLeft": "Pick a node on the left to start",
+      "status.emptyRight": "Empty graph",
       "status.nodes": "{count} nodes",
       "status.nodesOne": "{count} node",
       "status.unsaved": "Unsaved",
@@ -633,7 +775,7 @@ window.__ModuleLoader__.load({
     };
     
     // src/client/view/NodeGraphView.tsx
-    var React42 = __toESM(require("react"), 1);
+    var React47 = __toESM(require("react"), 1);
     
     // ../graph-model/src/types.ts
     var GRAPH_SCHEMA = "ai-node.graph/1";
@@ -1909,26 +2051,47 @@ window.__ModuleLoader__.load({
       box-sizing: border-box;
       display: inline-flex;
       align-items: center;
-      gap: 4px;
-      height: 24px;
-      padding: 0 10px;
-      border: 1px solid var(--dsw-alias-border-l1);
-      border-radius: var(--dsw-radius-xs);
-      background: var(--dsw-alias-bg-layer-2);
+      justify-content: center;
+      gap: 6px;
+      height: 32px;
+      padding: 0 12px;
+      border: 1px solid var(--dsw-alias-border-l2);
+      border-radius: var(--dsw-radius-sm);
+      background: var(--dsw-alias-bg-layer-1);
       color: var(--dsw-alias-label-primary);
-      font: var(--dsw-font-xxs-12);
+      font: var(--dsw-font-xxs-strong-12);
       line-height: 1;
       white-space: nowrap;
       cursor: pointer;
     }
-    .an-btn:hover:not(:disabled) { border-color: var(--dsw-alias-border-l2); }
-    .an-btn:focus-visible { outline: var(--dsw-focus-ring-width) solid var(--dsw-alias-brand-primary); outline-offset: 1px; }
-    .an-btn:disabled { color: var(--dsw-alias-state-idle-primary); cursor: default; }
+    .an-btn:hover:not(:disabled) { background: var(--dsw-alias-interactive-bg-hover); }
+    .an-btn:focus-visible { outline: var(--dsw-focus-ring-width) solid var(--dsw-alias-brand-primary); outline-offset: 2px; }
+    .an-btn:disabled { color: var(--dsw-alias-label-tertiary); border-color: var(--dsw-alias-border-l1); cursor: default; }
+    .an-btn--sm { height: 28px; padding: 0 8px; }
+    .an-btn--lg { height: 36px; padding: 0 16px; font: var(--dsw-font-xs-strong-13); }
+    .an-btn--icon { width: 32px; padding: 0; }
+    .an-btn--sm.an-btn--icon { width: 28px; }
+    .an-btn--ghost { border-color: transparent; background: transparent; }
+    .an-btn--ghost:hover:not(:disabled) { border-color: var(--dsw-alias-border-l2); background: var(--dsw-alias-interactive-bg-hover); }
+    .an-btn--ghost:disabled { border-color: transparent; }
+    .an-btn--danger { color: var(--dsw-alias-state-error-primary); }
+    .an-btn--danger:hover:not(:disabled) { background: color-mix(in srgb, var(--dsw-alias-state-error-primary) 10%, transparent); border-color: var(--dsw-alias-state-error-primary); }
+    /* The one filled button per surface (design \xA72.1). */
+    .an-btn--primary {
+      border-color: var(--dsw-alias-brand-primary);
+      background: var(--dsw-alias-brand-primary);
+      color: var(--dsw-alias-label-primary-foreground);
+    }
+    .an-btn--primary:hover:not(:disabled) { background: var(--dsw-alias-button-primary-hover); border-color: var(--dsw-alias-button-primary-hover); }
+    .an-btn--primary:disabled { background: var(--dsw-alias-button-primary-dimmed); border-color: var(--dsw-alias-button-primary-dimmed); color: var(--dsw-alias-label-secondary); }
+    .an-btn__spinner { width: 12px; height: 12px; border: 2px solid currentColor; border-right-color: transparent; border-radius: 50%; animation: an-spin 0.8s linear infinite; }
+    @keyframes an-spin { to { transform: rotate(360deg); } }
+    @media (prefers-reduced-motion: reduce) { .an-btn__spinner { animation: none; } }
     `;
-    function Button({ type = "button", disabled, title, className, buttonRef, data, onClick, children }) {
+    function Button({ type = "button", disabled, title, className, buttonRef, data, busy = false, onClick, children }) {
       const dataProps = {};
       for (const [key, value] of Object.entries(data ?? {})) if (key.startsWith("data-")) dataProps[key] = value;
-      return /* @__PURE__ */ React7.createElement(React7.Fragment, null, /* @__PURE__ */ React7.createElement(Style, { css: BUTTON_CSS }), /* @__PURE__ */ React7.createElement("button", { ref: buttonRef, type, ...dataProps, className: className === void 0 ? "an-btn" : `an-btn ${className}`, disabled, title, onClick }, children));
+      return /* @__PURE__ */ React7.createElement(React7.Fragment, null, /* @__PURE__ */ React7.createElement(Style, { css: BUTTON_CSS }), /* @__PURE__ */ React7.createElement("button", { ref: buttonRef, type, ...dataProps, className: className === void 0 ? "an-btn" : `an-btn ${className}`, disabled: disabled || busy, title, "aria-busy": busy || void 0, onClick }, busy ? /* @__PURE__ */ React7.createElement("span", { className: "an-btn__spinner", "aria-hidden": "true" }) : null, children));
     }
     
     // src/client/ui/an.css.ts
@@ -1968,10 +2131,6 @@ window.__ModuleLoader__.load({
     .an-btn--danger { border-color: var(--dsw-alias-state-error-primary); color: var(--dsw-alias-state-error-primary); }
     .an-btn--ghost { background: transparent; border-color: transparent; padding: 0 6px; }
     .an-btn--ghost:hover:not(:disabled) { border-color: var(--dsw-alias-border-l1); }
-    /* The one filled button on the toolbar: Run is the primary action (S7-1 review). */
-    .an-btn--run { background: var(--dsw-alias-brand-primary); border-color: var(--dsw-alias-brand-primary); color: var(--dsw-alias-bg-layer-1); font-weight: 500; padding: 0 12px; }
-    .an-btn--run:hover:not(:disabled) { background: var(--dsw-alias-brand-primary-hover, var(--dsw-alias-brand-primary)); border-color: var(--dsw-alias-brand-primary-hover, var(--dsw-alias-brand-primary)); }
-    .an-btn--run:disabled { background: var(--dsw-alias-bg-layer-3); border-color: var(--dsw-alias-bg-layer-3); }
     
     /* Switch: a button with role="switch"; Tab-focusable, Space/Enter toggles (native button). */
     .an-switch {
@@ -2103,7 +2262,7 @@ window.__ModuleLoader__.load({
     .an-edge-route { display: flex; align-items: center; gap: 6px; margin: 0 0 8px; color: var(--dsw-alias-label-primary); font: var(--dsw-font-xs-13); }
     .an-edge-route .an-route-arrow { color: var(--dsw-alias-label-secondary); }
     
-    /* Modal: fixed mask (never appended to document.body), dialog centred, dims everything with the base colour. */
+    /* Modal: fixed mask (never appended to document.body), dialog centred. Mask / surface / radius per design \xA73.1. */
     .an-modal-mask {
       position: fixed;
       inset: 0;
@@ -2111,23 +2270,44 @@ window.__ModuleLoader__.load({
       display: flex;
       align-items: center;
       justify-content: center;
-      background: color-mix(in srgb, var(--dsw-alias-bg-base) 60%, transparent);
+      background: var(--dsw-alias-bg-mask-1);
     }
     .an-modal {
       box-sizing: border-box;
       width: min(380px, calc(100vw - 32px));
-      padding: 14px 16px;
+      padding: 16px;
       border: 1px solid var(--dsw-alias-border-l2);
-      border-radius: var(--dsw-radius-sm);
-      background: var(--dsw-alias-bg-overlay);
+      border-radius: var(--dsw-radius-md);
+      background: var(--dsw-alias-bg-layer-1);
       color: var(--dsw-alias-label-primary);
       font: var(--dsw-font-xs-13);
       box-shadow: var(--dsw-shadow-lv3);
     }
-    .an-modal-title { margin: 0 0 8px; font: var(--dsw-font-s-strong-14); }
+    .an-modal-head { display: flex; align-items: center; gap: 8px; margin: 0 0 12px; }
+    .an-modal-head .an-modal-title { flex: 1 1 auto; min-width: 0; margin: 0; }
+    .an-modal-head > :not(.an-modal-title) { flex: none; }
+    .an-modal-title { margin: 0 0 8px; font: var(--dsw-font-base-strong-16); line-height: 24px; }
+    .an-modal-x { display: inline-flex; align-items: center; justify-content: center; width: 32px; height: 32px; padding: 0; border: 0; border-radius: var(--dsw-radius-sm); background: transparent; color: var(--dsw-alias-label-secondary); cursor: pointer; }
+    .an-modal-x:hover { background: var(--dsw-alias-interactive-bg-hover); color: var(--dsw-alias-label-primary); }
+    .an-modal-x:focus-visible { outline: var(--dsw-focus-ring-width) solid var(--dsw-alias-brand-primary); outline-offset: 2px; }
     .an-modal-body { margin: 0 0 14px; color: var(--dsw-alias-label-secondary); line-height: 18px; }
     .an-modal--wide { width: min(560px, calc(100vw - 32px)); max-height: calc(100vh - 64px); overflow: auto; }
     .an-modal--wide .an-modal-body { color: inherit; }
+    /* Centered 920\xD7812 (design \xA75.1): header / scrolling body / fixed footer inside the box. */
+    .an-modal--center {
+      width: min(920px, calc(100vw - 48px));
+      height: min(812px, calc(100vh - 48px));
+      max-height: calc(100vh - 48px);
+      display: flex;
+      flex-direction: column;
+      padding: 0;
+      overflow: hidden;
+    }
+    .an-modal--center .an-modal-head { padding: 16px 22px 0; }
+    .an-modal--center .an-modal-body { flex: 1 1 auto; min-height: 0; margin: 0; padding: 12px 22px; overflow: auto; color: inherit; line-height: 20px; }
+    .an-modal--center .an-modal-actions { padding: 12px 22px 16px; border-top: 1px solid var(--dsw-alias-border-l1); }
+    /* Bare: the caller composes everything; the box only sizes and traps focus. */
+    .an-modal--bare { padding: 0; }
     /* Near-full viewport: a column box whose body scrolls and whose actions stay in reach. */
     .an-modal--fullscreen {
       width: min(1400px, calc(100vw - 48px));
@@ -2140,7 +2320,11 @@ window.__ModuleLoader__.load({
     }
     .an-modal--fullscreen .an-modal-body { flex: 1 1 auto; min-height: 0; margin: 0 0 12px; overflow: auto; color: inherit; }
     .an-modal--fullscreen .an-modal-actions { flex: none; padding-top: 10px; border-top: 1px solid var(--dsw-alias-border-l1); }
-    .an-modal-actions { display: flex; justify-content: flex-end; gap: 8px; }
+    .an-modal-actions { display: flex; align-items: center; justify-content: flex-end; gap: 8px; }
+    /* The shared header/body/footer building blocks for bare modals (S8-3). */
+    .an-dialog-header { display: flex; align-items: center; gap: 8px; flex: none; padding: 16px 22px 0; }
+    .an-dialog-body { flex: 1 1 auto; min-height: 0; overflow: auto; padding: 12px 22px; }
+    .an-dialog-footer { flex: none; padding: 12px 22px 16px; border-top: 1px solid var(--dsw-alias-border-l1); }
     
     /* Status bar design-time state. */
     .an-status-ok { color: var(--dsw-alias-state-success-primary); }
@@ -2260,17 +2444,19 @@ window.__ModuleLoader__.load({
         }
       );
     }
-    function Textarea({ value, onChange, rows = 4, placeholder, ariaLabel, disabled, mono = false, textareaRef }) {
+    function Textarea({ value, onChange, rows = 4, placeholder, ariaLabel, id, disabled, mono = false, textareaRef, autoFocusTarget = false }) {
       return /* @__PURE__ */ React9.createElement(
         "textarea",
         {
           ref: textareaRef,
+          id,
           className: mono ? "an-textarea an-textarea--mono" : "an-textarea",
           rows,
           value,
           placeholder,
           "aria-label": ariaLabel,
           disabled,
+          "data-autofocus": autoFocusTarget ? "" : void 0,
           onChange: (event) => onChange(event.target.value)
         }
       );
@@ -2335,14 +2521,16 @@ window.__ModuleLoader__.load({
     // src/client/ui/Modal.tsx
     var React12 = __toESM(require("react"), 1);
     var FOCUSABLE = 'button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
-    function Modal({ title, body, confirmLabel, cancelLabel, danger = false, cancelDanger = false, single = false, wide = false, fullscreen = false, extraActions, confirmDisabled = false, maskInert = false, submitOnEnter = true, onConfirm, onCancel }) {
+    var SIZE_CLASS = { default: "", wide: "an-modal--wide", center: "an-modal--center", fullscreen: "an-modal--fullscreen" };
+    function Modal({ title, body, confirmLabel, cancelLabel, danger = false, cancelDanger = false, single = false, size, wide = false, fullscreen = false, bare = false, closeButton = false, headerExtra, extraActions, confirmDisabled = false, maskInert = false, submitOnEnter = true, onConfirm, onCancel }) {
       const dialogRef = React12.useRef(null);
       const confirmRef = React12.useRef(null);
       const titleId = React12.useId();
+      const resolved = size ?? (fullscreen ? "fullscreen" : wide ? "wide" : "default");
       React12.useEffect(() => {
         const previous = document.activeElement instanceof HTMLElement ? document.activeElement : null;
         const field = dialogRef.current?.querySelector("[data-autofocus]");
-        (field ?? confirmRef.current)?.focus();
+        (field ?? confirmRef.current ?? dialogRef.current?.querySelector(FOCUSABLE))?.focus();
         if (field instanceof HTMLInputElement) field.select();
         return () => previous?.focus();
       }, []);
@@ -2379,64 +2567,314 @@ window.__ModuleLoader__.load({
             if (event.target === event.currentTarget && !single && !maskInert) onCancel();
           }
         },
-        /* @__PURE__ */ React12.createElement("div", { ref: dialogRef, className: ["an-modal", wide ? "an-modal--wide" : "", fullscreen ? "an-modal--fullscreen" : ""].filter(Boolean).join(" "), role: "dialog", "aria-modal": "true", "aria-labelledby": titleId, onKeyDown, "data-ai-node-modal": fullscreen ? "fullscreen" : wide ? "wide" : "default" }, /* @__PURE__ */ React12.createElement("h2", { id: titleId, className: "an-modal-title" }, title), body === void 0 ? null : /* @__PURE__ */ React12.createElement("div", { className: "an-modal-body" }, body), /* @__PURE__ */ React12.createElement("div", { className: "an-modal-actions" }, single ? null : /* @__PURE__ */ React12.createElement(Button, { className: cancelDanger ? "an-btn--danger" : void 0, onClick: onCancel }, cancelLabel), extraActions, /* @__PURE__ */ React12.createElement(Button, { buttonRef: confirmRef, className: danger ? "an-btn--danger" : void 0, disabled: confirmDisabled, onClick: onConfirm }, confirmLabel)))
+        /* @__PURE__ */ React12.createElement("div", { ref: dialogRef, className: ["an-modal", SIZE_CLASS[resolved], bare ? "an-modal--bare" : ""].filter(Boolean).join(" "), role: "dialog", "aria-modal": "true", "aria-labelledby": titleId, onKeyDown, "data-ai-node-modal": resolved }, bare ? body : /* @__PURE__ */ React12.createElement(React12.Fragment, null, /* @__PURE__ */ React12.createElement("div", { className: "an-modal-head" }, /* @__PURE__ */ React12.createElement("h2", { id: titleId, className: "an-modal-title" }, title), headerExtra, closeButton ? /* @__PURE__ */ React12.createElement("button", { type: "button", className: "an-modal-x", onClick: onCancel, "aria-label": cancelLabel, title: cancelLabel, "data-ai-node-modal-close": "" }, /* @__PURE__ */ React12.createElement("svg", { width: "14", height: "14", viewBox: "0 0 14 14", "aria-hidden": "true" }, /* @__PURE__ */ React12.createElement("path", { d: "M2 2l10 10M12 2L2 12", stroke: "currentColor", strokeWidth: "1.6", strokeLinecap: "round", fill: "none" }))) : null), body === void 0 ? null : /* @__PURE__ */ React12.createElement("div", { className: "an-modal-body" }, body), /* @__PURE__ */ React12.createElement("div", { className: "an-modal-actions" }, single ? null : /* @__PURE__ */ React12.createElement(Button, { className: cancelDanger ? "an-btn--danger" : void 0, onClick: onCancel }, cancelLabel), extraActions, /* @__PURE__ */ React12.createElement(Button, { buttonRef: confirmRef, className: danger ? "an-btn--danger" : void 0, disabled: confirmDisabled, onClick: onConfirm }, confirmLabel))))
       ));
     }
     
-    // src/client/panels/GraphPicker.tsx
+    // src/client/ui/Popover.tsx
     var React13 = __toESM(require("react"), 1);
-    var PICKER_CSS = `
-    .an-picker { display: flex; align-items: center; gap: 6px; min-width: 0; }
-    .an-picker-select {
-      box-sizing: border-box;
-      height: 24px;
-      min-width: 160px;
-      max-width: 320px;
-      padding: 0 6px;
-      border: 1px solid var(--dsw-alias-border-l1);
-      border-radius: var(--dsw-radius-xs);
-      background: var(--dsw-alias-bg-layer-2);
-      color: var(--dsw-alias-label-primary);
-      font: var(--dsw-font-xs-13);
+    function useAnchorStyle(anchorRef, open, align) {
+      const [style, setStyle] = React13.useState({ position: "fixed", top: 0, left: 0, visibility: "hidden" });
+      React13.useLayoutEffect(() => {
+        if (!open) return void 0;
+        const place = () => {
+          const el = anchorRef.current;
+          if (el === null) return;
+          const r = el.getBoundingClientRect();
+          const width = 320;
+          const left = align === "end" ? Math.max(8, Math.min(window.innerWidth - width - 8, r.right - width)) : Math.max(8, Math.min(window.innerWidth - width - 8, r.left));
+          setStyle({ position: "fixed", top: r.bottom + 4, left, width, visibility: "visible" });
+        };
+        place();
+        window.addEventListener("resize", place);
+        window.addEventListener("scroll", place, true);
+        return () => {
+          window.removeEventListener("resize", place);
+          window.removeEventListener("scroll", place, true);
+        };
+      }, [anchorRef, open, align]);
+      return style;
     }
-    .an-picker-select:disabled { color: var(--dsw-alias-state-idle-primary); }
-    .an-picker-select:focus-visible { outline: var(--dsw-focus-ring-width) solid var(--dsw-alias-brand-primary); outline-offset: 1px; }
-    .an-picker-status,
-    .an-picker-error { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    .an-picker-status { color: var(--dsw-alias-label-secondary); }
-    .an-picker-error { color: var(--dsw-alias-state-error-primary); }
-    `;
-    function GraphPicker({ summaries, graph, openingId, loading, dirty, error, onOpen, onCreate, onImport, onExport, onDelete, deleteBlockedReason, onRetry, t }) {
-      const currentId = openingId ?? graph?.id ?? "";
-      const currentSaved = graph !== null && summaries.some((item) => item.id === graph.id);
-      const blocked = loading && summaries.length === 0 || error !== null && graph === null && summaries.length === 0;
-      const failedEmpty = error !== null && graph === null && summaries.length === 0;
-      const onChange = (event) => {
-        const id = event.target.value;
-        if (id !== "" && id !== currentId) onOpen(id);
+    function Popover({ anchorRef, open, onClose, label, align = "end", className, children, data }) {
+      const panelRef = React13.useRef(null);
+      const style = useAnchorStyle(anchorRef, open, align);
+      React13.useEffect(() => {
+        if (!open) return void 0;
+        const previous = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+        const onDown = (event) => {
+          if (panelRef.current !== null && event.target instanceof Node && panelRef.current.contains(event.target)) return;
+          if (anchorRef.current !== null && event.target instanceof Node && anchorRef.current.contains(event.target)) return;
+          onClose();
+        };
+        const onKey = (event) => {
+          if (event.key === "Escape") {
+            event.preventDefault();
+            event.stopPropagation();
+            onClose();
+          }
+        };
+        window.addEventListener("pointerdown", onDown, true);
+        window.addEventListener("keydown", onKey);
+        const first = panelRef.current?.querySelector('[role^="menuitem"], [data-popover-focus], button:not([disabled])');
+        (first ?? panelRef.current)?.focus();
+        return () => {
+          window.removeEventListener("pointerdown", onDown, true);
+          window.removeEventListener("keydown", onKey);
+          previous?.focus();
+        };
+      }, [open, onClose, anchorRef]);
+      if (!open) return null;
+      return /* @__PURE__ */ React13.createElement(React13.Fragment, null, /* @__PURE__ */ React13.createElement(Style, { css: POPOVER_CSS }), /* @__PURE__ */ React13.createElement("div", { ref: panelRef, role: "dialog", "aria-label": label, tabIndex: -1, className: className === void 0 ? "an-popover" : `an-popover ${className}`, style, ...Object.fromEntries(Object.entries(data ?? {}).map(([k, v]) => [`data-${k}`, v])) }, children));
+    }
+    function Menu({ items, onClose, onPick }) {
+      const ref = React13.useRef(null);
+      const enabled = items.filter((i) => !i.disabled);
+      const focusItem = (id) => {
+        const el = ref.current?.querySelector(`[role="menuitem"][data-id="${id}"]`);
+        el?.focus();
       };
-      const placeholder = loading ? t("picker.loading") : failedEmpty ? t("error.load", { message: error.message }) : summaries.length === 0 ? t("picker.empty") : t("picker.choose");
-      return /* @__PURE__ */ React13.createElement(React13.Fragment, null, /* @__PURE__ */ React13.createElement(Style, { css: PICKER_CSS }), /* @__PURE__ */ React13.createElement("div", { className: "an-picker" }, /* @__PURE__ */ React13.createElement("select", { className: "an-picker-select", "aria-label": t("picker.label"), value: currentId, onChange, disabled: blocked }, currentId === "" ? /* @__PURE__ */ React13.createElement("option", { value: "" }, placeholder) : null, graph !== null && !currentSaved && openingId === null ? /* @__PURE__ */ React13.createElement("option", { value: graph.id }, dirty ? t("picker.unsavedOption", { name: graph.name }) : graph.name) : null, summaries.map((item) => /* @__PURE__ */ React13.createElement("option", { key: item.id, value: item.id }, item.name))), failedEmpty ? /* @__PURE__ */ React13.createElement(Button, { onClick: onRetry, title: error.message }, t("picker.retry")) : null, /* @__PURE__ */ React13.createElement(Button, { onClick: onCreate }, t("picker.new")), onImport !== void 0 ? /* @__PURE__ */ React13.createElement(Button, { className: "an-btn--ghost", onClick: onImport, title: t("import.title"), data: { "data-ai-node-import": "" } }, t("picker.import")) : null, onExport !== void 0 ? /* @__PURE__ */ React13.createElement(Button, { className: "an-btn--ghost", onClick: onExport, disabled: graph === null, title: t("export.hint"), data: { "data-ai-node-export": "" } }, t("picker.export")) : null, onDelete !== void 0 && currentSaved ? /* @__PURE__ */ React13.createElement(Button, { className: "an-btn--ghost an-btn--danger", onClick: onDelete, disabled: deleteBlockedReason !== void 0, title: deleteBlockedReason ?? t("picker.deleteHint"), data: { "data-ai-node-delete-graph": deleteBlockedReason === void 0 ? "ready" : "blocked" } }, t("picker.delete")) : null, error !== null && !failedEmpty ? /* @__PURE__ */ React13.createElement("span", { className: "an-picker-error", role: "alert" }, t("error.load", { message: error.message })) : null));
+      const onKeyDown = (event) => {
+        const active = event.target.dataset?.id;
+        const index = enabled.findIndex((i) => i.id === active);
+        const first = enabled[0];
+        const last = enabled[enabled.length - 1];
+        if (event.key === "ArrowDown" && first !== void 0) {
+          event.preventDefault();
+          focusItem((enabled[(index + 1) % enabled.length] ?? first).id);
+        } else if (event.key === "ArrowUp" && first !== void 0 && last !== void 0) {
+          event.preventDefault();
+          focusItem((enabled[(index - 1 + enabled.length) % enabled.length] ?? last).id);
+        } else if (event.key === "Home") {
+          event.preventDefault();
+          if (enabled[0] !== void 0) focusItem(enabled[0].id);
+        } else if (event.key === "End") {
+          event.preventDefault();
+          if (last !== void 0) focusItem(last.id);
+        } else if (event.key === "Enter" || event.key === " ") {
+          const item = items.find((i) => i.id === active);
+          if (item !== void 0 && !item.disabled) {
+            event.preventDefault();
+            onClose();
+            item.run();
+            onPick?.();
+          }
+        } else if (event.key === "Tab") {
+          onClose();
+        }
+      };
+      return /* @__PURE__ */ React13.createElement("ul", { ref, role: "menu", className: "an-menu", onKeyDown }, items.map((item) => /* @__PURE__ */ React13.createElement(React13.Fragment, { key: item.id }, item.separatorBefore ? /* @__PURE__ */ React13.createElement("li", { role: "separator", className: "an-menu-sep" }) : null, /* @__PURE__ */ React13.createElement("li", { role: "none" }, /* @__PURE__ */ React13.createElement(
+        "button",
+        {
+          type: "button",
+          role: "menuitem",
+          "data-id": item.id,
+          "data-menu-item": item.id,
+          className: item.danger ? "an-menu-item an-menu-item--danger" : "an-menu-item",
+          disabled: item.disabled,
+          title: item.disabled ? item.disabledReason ?? void 0 : void 0,
+          tabIndex: -1,
+          onClick: () => {
+            onClose();
+            item.run();
+            onPick?.();
+          }
+        },
+        /* @__PURE__ */ React13.createElement("span", { className: "an-menu-label" }, item.label),
+        item.hint !== void 0 ? /* @__PURE__ */ React13.createElement("span", { className: "an-menu-hint" }, item.hint) : null
+      )))));
     }
+    var POPOVER_CSS = `
+    .an-popover { position: fixed; z-index: 120; box-sizing: border-box; max-height: calc(100vh - 16px); overflow: auto; padding: 6px; border: 1px solid var(--dsw-alias-border-l2); border-radius: var(--dsw-radius-md); background: var(--dsw-alias-bg-layer-1); color: var(--dsw-alias-label-primary); box-shadow: var(--dsw-shadow-lv2); font: var(--dsw-font-xs-13); }
+    .an-popover:focus { outline: none; }
+    .an-menu { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 1px; }
+    .an-menu-sep { height: 1px; margin: 5px 4px; background: var(--dsw-alias-border-l1); }
+    .an-menu-item { display: flex; align-items: center; gap: 8px; width: 100%; min-height: 32px; padding: 0 10px; border: 0; border-radius: var(--dsw-radius-sm); background: transparent; color: var(--dsw-alias-label-primary); font: var(--dsw-font-xs-13); text-align: left; cursor: pointer; }
+    .an-menu-item:hover:not(:disabled), .an-menu-item:focus-visible { background: var(--dsw-alias-interactive-bg-hover); outline: none; }
+    .an-menu-item:disabled { color: var(--dsw-alias-label-tertiary); cursor: default; }
+    .an-menu-item--danger { color: var(--dsw-alias-state-error-primary); }
+    .an-menu-item--danger:hover:not(:disabled), .an-menu-item--danger:focus-visible { background: color-mix(in srgb, var(--dsw-alias-state-error-primary) 10%, transparent); }
+    .an-menu-label { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .an-menu-hint { flex: none; font: var(--dsw-font-xxxs-11); color: var(--dsw-alias-label-tertiary); }
+    `;
+    
+    // src/client/ui/markdown.tsx
+    var React14 = __toESM(require("react"), 1);
+    
+    // src/client/ui/markdown.ts
+    var FENCE = /^(\s{0,3})(```+|~~~+)\s*([\w+-]*)\s*$/;
+    var HEADING = /^\s{0,3}(#{1,6})\s+(.*?)\s*#*\s*$/;
+    var BULLET = /^\s{0,3}[-*+]\s+(.*)$/;
+    var ORDERED = /^\s{0,3}\d+[.)]\s+(.*)$/;
+    var RULE = /^\s{0,3}([-*_])(\s*\1){2,}\s*$/;
+    var INLINE = /(`[^`\n]+`)|(\*\*(?=\S)[^*\n]*?\S\*\*)|(\*(?=\S)[^*\n]*?\S\*)|(https?:\/\/[^\s<>()"'\]]+)/g;
+    function parseBlocks(source) {
+      const lines = (source ?? "").replace(/\r\n?/g, "\n").split("\n");
+      const blocks = [];
+      let i = 0;
+      while (i < lines.length) {
+        const line = lines[i];
+        const fence = FENCE.exec(line);
+        if (fence !== null) {
+          const lang = (fence[3] ?? "").trim();
+          const body = [];
+          i += 1;
+          while (i < lines.length && !FENCE.test(lines[i])) {
+            body.push(lines[i]);
+            i += 1;
+          }
+          i += 1;
+          blocks.push({ kind: "code", lang, text: body.join("\n").replace(/\n$/, "") });
+          continue;
+        }
+        if (line.trim() === "") {
+          i += 1;
+          continue;
+        }
+        if (RULE.test(line)) {
+          blocks.push({ kind: "hr" });
+          i += 1;
+          continue;
+        }
+        const heading = HEADING.exec(line);
+        if (heading !== null) {
+          blocks.push({ kind: "h", level: heading[1].length, text: heading[2] ?? "" });
+          i += 1;
+          continue;
+        }
+        if (BULLET.test(line) || ORDERED.test(line)) {
+          const re = BULLET.test(line) ? BULLET : ORDERED;
+          const items = [];
+          while (i < lines.length && re.test(lines[i])) {
+            items.push((re.exec(lines[i]) ?? [])[1] ?? "");
+            i += 1;
+          }
+          blocks.push({ kind: re === BULLET ? "ul" : "ol", items });
+          continue;
+        }
+        const para = [line];
+        i += 1;
+        while (i < lines.length) {
+          const next = lines[i];
+          if (next.trim() === "" || FENCE.test(next) || HEADING.test(next) || BULLET.test(next) || ORDERED.test(next) || RULE.test(next)) break;
+          para.push(next);
+          i += 1;
+        }
+        blocks.push({ kind: "p", text: para.join("\n") });
+      }
+      return blocks;
+    }
+    function parseInline(text) {
+      const out = [];
+      let last = 0;
+      let m;
+      INLINE.lastIndex = 0;
+      while ((m = INLINE.exec(text)) !== null) {
+        const start = m.index;
+        if (start > last) out.push({ kind: "text", text: text.slice(last, start) });
+        const token = m[0];
+        if (m[1] !== void 0) out.push({ kind: "code", text: token.slice(1, -1) });
+        else if (m[2] !== void 0) out.push({ kind: "strong", text: token.slice(2, -2) });
+        else if (m[3] !== void 0) out.push({ kind: "em", text: token.slice(1, -1) });
+        else out.push({ kind: "link", href: token });
+        last = start + token.length;
+      }
+      if (last < text.length) out.push({ kind: "text", text: text.slice(last) });
+      return out;
+    }
+    function markdownToText(source) {
+      return parseBlocks(source).flatMap((b) => b.kind === "p" || b.kind === "h" ? [b.text] : b.kind === "ul" || b.kind === "ol" ? b.items : b.kind === "code" ? [b.text] : [""]).map((line) => parseInline(line).map((t) => t.kind === "link" ? t.href : t.text).join("")).join("\n");
+    }
+    
+    // src/client/ui/markdown.tsx
+    function inline(tokens, prefix, keyBase) {
+      return tokens.map((t, i) => {
+        const key = `${keyBase}-${i}`;
+        switch (t.kind) {
+          case "code":
+            return /* @__PURE__ */ React14.createElement("code", { key, className: `${prefix}-code` }, t.text);
+          case "strong":
+            return /* @__PURE__ */ React14.createElement("strong", { key }, t.text);
+          case "em":
+            return /* @__PURE__ */ React14.createElement("em", { key }, t.text);
+          case "link":
+            return /* @__PURE__ */ React14.createElement("a", { key, className: `${prefix}-link`, href: t.href, target: "_blank", rel: "noreferrer noopener" }, t.href);
+          default:
+            return /* @__PURE__ */ React14.createElement(React14.Fragment, { key }, t.text);
+        }
+      });
+    }
+    function Markdown({ source, prefix = "an-md", className }) {
+      const blocks = parseBlocks(source ?? "");
+      return /* @__PURE__ */ React14.createElement(React14.Fragment, null, /* @__PURE__ */ React14.createElement(Style, { css: MARKDOWN_CSS }), /* @__PURE__ */ React14.createElement("div", { className: className === void 0 ? prefix : `${prefix} ${className}`, "data-ai-node-markdown": "" }, blocks.map((block, index) => {
+        const keyBase = `${prefix}-${index}`;
+        switch (block.kind) {
+          case "p": {
+            const parts = block.text.split("\n");
+            const nodes = [];
+            parts.forEach((part, pi) => {
+              if (pi > 0) nodes.push(/ {2}$/.test(parts[pi - 1]) ? /* @__PURE__ */ React14.createElement("br", { key: `${keyBase}-br-${pi}` }) : " ");
+              nodes.push(...inline(parseInline(part), prefix, `${keyBase}-${pi}`));
+            });
+            return /* @__PURE__ */ React14.createElement("p", { key: keyBase, className: `${prefix}-p` }, nodes);
+          }
+          case "h": {
+            const level = Math.min(6, Math.max(3, block.level + 2));
+            const Tag = `h${level}`;
+            return /* @__PURE__ */ React14.createElement(Tag, { key: keyBase, className: `${prefix}-h ${prefix}-h${block.level}` }, inline(parseInline(block.text), prefix, keyBase));
+          }
+          case "ul":
+          case "ol": {
+            const Tag = block.kind === "ul" ? "ul" : "ol";
+            return /* @__PURE__ */ React14.createElement(Tag, { key: keyBase, className: `${prefix}-list` }, block.items.map((item, ii) => /* @__PURE__ */ React14.createElement("li", { key: `${keyBase}-${ii}`, className: `${prefix}-li` }, inline(parseInline(item), prefix, `${keyBase}-${ii}`))));
+          }
+          case "code":
+            return /* @__PURE__ */ React14.createElement("pre", { key: keyBase, className: `${prefix}-pre`, "data-ai-node-markdown-code": block.lang || void 0 }, /* @__PURE__ */ React14.createElement("code", { className: `${prefix}-pre-code` }, block.text));
+          case "hr":
+            return /* @__PURE__ */ React14.createElement("hr", { key: keyBase, className: `${prefix}-hr` });
+          default:
+            return null;
+        }
+      })));
+    }
+    var MARKDOWN_CSS = `
+    .an-md { color: var(--dsw-alias-label-primary); font: var(--dsw-font-xs-13); line-height: 20px; }
+    .an-md > :first-child { margin-top: 0; }
+    .an-md > :last-child { margin-bottom: 0; }
+    .an-md-p { margin: 0 0 8px; white-space: normal; word-break: break-word; }
+    .an-md-h { margin: 12px 0 6px; font: var(--dsw-font-xs-strong-13); line-height: 20px; }
+    .an-md-h1, .an-md-h2 { font: var(--dsw-font-s-strong-14); }
+    .an-md-list { margin: 0 0 8px; padding-left: 20px; }
+    .an-md-li { margin: 2px 0; }
+    .an-md-code { padding: 0 4px; border-radius: var(--dsw-radius-xs); background: var(--dsw-alias-markdown-inline-code); font: var(--dsw-font-xxs-12); font-family: var(--ds-font-family-code, monospace); }
+    .an-md-pre { margin: 0 0 8px; padding: 8px 10px; border: 1px solid var(--dsw-alias-border-l1); border-radius: var(--dsw-radius-sm); background: var(--dsw-alias-markdown-code-block); overflow: auto; }
+    .an-md-pre-code { font: var(--dsw-font-xxs-12); line-height: 18px; font-family: var(--ds-font-family-code, monospace); white-space: pre; }
+    .an-md-link { color: var(--dsw-alias-brand-primary); text-decoration: underline; word-break: break-all; }
+    .an-md-hr { margin: 10px 0; border: 0; border-top: 1px solid var(--dsw-alias-border-l1); }
+    /* The question box (design \xA75.4): 16/24 body, headings capped at 14px so the question itself stays the loudest. */
+    .an-md--question { font: var(--dsw-font-base-16); line-height: 24px; }
+    .an-md--question .an-md-p { margin: 0 0 10px; }
+    .an-md--question .an-md-h { font: var(--dsw-font-s-strong-14); margin: 14px 0 6px; }
+    .an-md--question .an-md-code { font: var(--dsw-font-xs-13); }
+    `;
     
     // src/client/panels/Palette.tsx
-    var React16 = __toESM(require("react"), 1);
+    var React17 = __toESM(require("react"), 1);
     
     // src/client/canvas/icons.tsx
-    var React14 = __toESM(require("react"), 1);
+    var React15 = __toESM(require("react"), 1);
     var STROKE = { fill: "none", stroke: "currentColor", strokeWidth: 1.4, strokeLinecap: "round", strokeLinejoin: "round" };
     var GLYPHS = {
-      input: /* @__PURE__ */ React14.createElement(React14.Fragment, null, /* @__PURE__ */ React14.createElement("path", { d: "M1 7.5h7.5", ...STROKE }), /* @__PURE__ */ React14.createElement("path", { d: "M5.5 4.5l3 3-3 3", ...STROKE }), /* @__PURE__ */ React14.createElement("rect", { x: "9.5", y: "3.5", width: "4", height: "8", rx: "1", ...STROKE })),
-      agent: /* @__PURE__ */ React14.createElement(React14.Fragment, null, /* @__PURE__ */ React14.createElement("rect", { x: "2", y: "5.5", width: "11", height: "7", rx: "1.6", ...STROKE }), /* @__PURE__ */ React14.createElement("path", { d: "M7.5 5.5V2.9", ...STROKE }), /* @__PURE__ */ React14.createElement("circle", { cx: "7.5", cy: "2", r: "0.9", ...STROKE }), /* @__PURE__ */ React14.createElement("circle", { cx: "5.3", cy: "9", r: "0.95", fill: "currentColor", stroke: "none" }), /* @__PURE__ */ React14.createElement("circle", { cx: "9.7", cy: "9", r: "0.95", fill: "currentColor", stroke: "none" })),
-      output: /* @__PURE__ */ React14.createElement(React14.Fragment, null, /* @__PURE__ */ React14.createElement("rect", { x: "1.5", y: "3.5", width: "4", height: "8", rx: "1", ...STROKE }), /* @__PURE__ */ React14.createElement("path", { d: "M6.5 7.5H14", ...STROKE }), /* @__PURE__ */ React14.createElement("path", { d: "M11 4.5l3 3-3 3", ...STROKE })),
-      note: /* @__PURE__ */ React14.createElement(React14.Fragment, null, /* @__PURE__ */ React14.createElement("path", { d: "M2.5 2.5h6.5l3.5 3.5v6.5h-10z", ...STROKE }), /* @__PURE__ */ React14.createElement("path", { d: "M9 2.5V6h3.5", ...STROKE }))
+      input: /* @__PURE__ */ React15.createElement(React15.Fragment, null, /* @__PURE__ */ React15.createElement("path", { d: "M1 7.5h7.5", ...STROKE }), /* @__PURE__ */ React15.createElement("path", { d: "M5.5 4.5l3 3-3 3", ...STROKE }), /* @__PURE__ */ React15.createElement("rect", { x: "9.5", y: "3.5", width: "4", height: "8", rx: "1", ...STROKE })),
+      agent: /* @__PURE__ */ React15.createElement(React15.Fragment, null, /* @__PURE__ */ React15.createElement("rect", { x: "2", y: "5.5", width: "11", height: "7", rx: "1.6", ...STROKE }), /* @__PURE__ */ React15.createElement("path", { d: "M7.5 5.5V2.9", ...STROKE }), /* @__PURE__ */ React15.createElement("circle", { cx: "7.5", cy: "2", r: "0.9", ...STROKE }), /* @__PURE__ */ React15.createElement("circle", { cx: "5.3", cy: "9", r: "0.95", fill: "currentColor", stroke: "none" }), /* @__PURE__ */ React15.createElement("circle", { cx: "9.7", cy: "9", r: "0.95", fill: "currentColor", stroke: "none" })),
+      output: /* @__PURE__ */ React15.createElement(React15.Fragment, null, /* @__PURE__ */ React15.createElement("rect", { x: "1.5", y: "3.5", width: "4", height: "8", rx: "1", ...STROKE }), /* @__PURE__ */ React15.createElement("path", { d: "M6.5 7.5H14", ...STROKE }), /* @__PURE__ */ React15.createElement("path", { d: "M11 4.5l3 3-3 3", ...STROKE })),
+      note: /* @__PURE__ */ React15.createElement(React15.Fragment, null, /* @__PURE__ */ React15.createElement("path", { d: "M2.5 2.5h6.5l3.5 3.5v6.5h-10z", ...STROKE }), /* @__PURE__ */ React15.createElement("path", { d: "M9 2.5V6h3.5", ...STROKE }))
     };
     function NodeIcon({ op }) {
-      return /* @__PURE__ */ React14.createElement("svg", { viewBox: "0 0 15 15", width: "15", height: "15", "aria-hidden": "true", focusable: "false" }, GLYPHS[op]);
+      return /* @__PURE__ */ React15.createElement("svg", { viewBox: "0 0 15 15", width: "15", height: "15", "aria-hidden": "true", focusable: "false" }, GLYPHS[op]);
     }
     
     // src/client/canvas/NodeCard.tsx
-    var React15 = __toESM(require("react"), 1);
+    var React16 = __toESM(require("react"), 1);
     
     // src/client/canvas/geometry.ts
     var CARD_W = 178;
@@ -2668,8 +3106,8 @@ window.__ModuleLoader__.load({
       overflow: hidden;
       text-overflow: ellipsis;
       white-space: nowrap;
-      font-size: calc(11.5px * var(--z));
-      line-height: calc(15px * var(--z));
+      font-size: calc(12px * var(--z));
+      line-height: calc(16px * var(--z));
       font-weight: 500;
     }
     .an-card--group-ai .an-card-title { color: var(--an-group); }
@@ -2681,7 +3119,7 @@ window.__ModuleLoader__.load({
     .an-card-row {
       height: calc(15px * var(--z));
       line-height: calc(15px * var(--z));
-      font-size: calc(9.5px * var(--z));
+      font-size: calc(11px * var(--z));
       color: var(--dsw-alias-label-secondary);
       overflow: hidden;
       text-overflow: ellipsis;
@@ -2748,27 +3186,37 @@ window.__ModuleLoader__.load({
     @keyframes an-pulse { 50% { opacity: 0.35; } }
     .an-card-badge {
       position: absolute;
-      top: calc((-1px - var(--bw) * 1px) * var(--z));
-      right: calc(20px * var(--z));
-      padding: calc(1px * var(--z)) calc(4px * var(--z));
+      top: calc(-9px * var(--z));
+      right: calc(8px * var(--z));
+      height: calc(18px * var(--z));
+      display: inline-flex;
+      align-items: center;
+      padding: 0 calc(6px * var(--z));
+      border: 0;
       border-radius: calc(var(--dsw-radius-xs) * var(--z));
       background: var(--dsw-alias-bg-layer-2);
       color: var(--dsw-alias-label-primary);
-      font-size: calc(9px * var(--z));
-      line-height: calc(12px * var(--z));
+      font-family: inherit;
+      font-size: calc(11px * var(--z));
+      line-height: calc(14px * var(--z));
+      font-weight: 500;
       white-space: nowrap;
     }
+    /* Waiting / paused are the ONLY text signals: warn-tertiary background + label-primary text for contrast. */
     .an-card-badge--escalated,
-    .an-card-badge--waiting { color: var(--dsw-alias-state-warn-primary); }
-    /* The \u300C\u5F85\u51B3\u7B56\u300Dbadge is a button: clickable, focusable, and it breathes until opened (2026-12-27). */
+    .an-card-badge--waiting { background: var(--dsw-alias-state-warn-tertiary); }
+    .an-card-badge--escalated { color: var(--dsw-alias-state-warn-primary); }
+    /* The \u300C\u5F85\u51B3\u7B56\u300Dbadge is a button (2026-12-27): clickable, focusable, breathing until opened. Its hit
+       area grows to 26px through a transparent ::before so the visible 18px stays. */
     .an-card-badge--button {
-      border: 1px solid var(--dsw-alias-state-warn-primary);
+      position: absolute;
       cursor: pointer;
-      font-family: inherit;
       animation: an-badge-breathe 1.6s ease-in-out infinite;
     }
-    .an-card-badge--button:hover, .an-card-badge--button:focus-visible { background: var(--dsw-alias-state-warn-primary); color: var(--dsw-alias-bg-layer-1); outline: none; }
-    @keyframes an-badge-breathe { 0%, 100% { opacity: 1; } 50% { opacity: 0.55; } }
+    .an-card-badge--button::before { content: ''; position: absolute; inset: -4px -6px; }
+    .an-card-badge--button:hover, .an-card-badge--button:focus-visible { background: var(--dsw-alias-interactive-bg-hover); outline: none; }
+    .an-card-badge--button:focus-visible { outline: var(--dsw-focus-ring-width) solid var(--dsw-alias-brand-primary); outline-offset: 1px; }
+    @keyframes an-badge-breathe { 0%, 100% { opacity: 1; } 50% { opacity: 0.6; } }
     @media (prefers-reduced-motion: reduce) { .an-card-badge--button { animation: none; } }
     .an-card-badge--failed { color: var(--dsw-alias-state-error-primary); }
     .an-card-badge--paused,
@@ -2798,7 +3246,7 @@ window.__ModuleLoader__.load({
           return t("card.outputCount", { count: row.count ?? 0 });
       }
     }
-    var NodeCard = React15.memo(function NodeCard2({ node, pan, zoom, selected, primary = false, upstreamCount, ghost = false, hot, opLabel, run, flash = false, t, tabIndex, ariaSelected, onOpenDecision }) {
+    var NodeCard = React16.memo(function NodeCard2({ node, pan, zoom, selected, primary = false, upstreamCount, ghost = false, hot, opLabel, run, flash = false, t, tabIndex, ariaSelected, onOpenDecision }) {
       const spec = specOf(node.op);
       const catalogRows = spec.summarize(node, upstreamCount).map((row) => summaryText(row, t));
       const rows = run !== void 0 && run.state === "running" && run.rows.length > 0 ? run.rows : catalogRows;
@@ -2827,7 +3275,7 @@ window.__ModuleLoader__.load({
         "--z": zoom,
         "--an-group": GROUP_VAR[spec.group]
       };
-      return /* @__PURE__ */ React15.createElement(
+      return /* @__PURE__ */ React16.createElement(
         "div",
         {
           className,
@@ -2841,16 +3289,16 @@ window.__ModuleLoader__.load({
           "aria-label": ghost ? void 0 : `${title}${runState !== null ? ` \xB7 ${run?.badgeLabel ?? runState}` : ""}`,
           tabIndex: ghost ? void 0 : tabIndex
         },
-        /* @__PURE__ */ React15.createElement("span", { className: "an-card-bar" }),
-        /* @__PURE__ */ React15.createElement("div", { className: "an-card-head" }, /* @__PURE__ */ React15.createElement("span", { className: "an-card-icon" }, /* @__PURE__ */ React15.createElement(NodeIcon, { op: node.op })), /* @__PURE__ */ React15.createElement("span", { className: "an-card-title" }, title)),
-        /* @__PURE__ */ React15.createElement("div", { className: "an-card-rows" }, rows.map((row, index) => /* @__PURE__ */ React15.createElement("div", { key: index, className: "an-card-row" }, row))),
-        hasInputPort(node) ? /* @__PURE__ */ React15.createElement("span", { className: hot === void 0 ? "an-card-port an-card-port-in" : `an-card-port an-card-port-in an-card-port--${hot}`, "data-ai-node-port": "in" }) : null,
-        hasOutputPort(node) ? /* @__PURE__ */ React15.createElement("span", { className: "an-card-port an-card-port-out", "data-ai-node-port": "out" }) : null,
-        runState === null ? null : /* @__PURE__ */ React15.createElement("span", { className: "an-card-dot", "aria-hidden": "true" }),
+        /* @__PURE__ */ React16.createElement("span", { className: "an-card-bar" }),
+        /* @__PURE__ */ React16.createElement("div", { className: "an-card-head" }, /* @__PURE__ */ React16.createElement("span", { className: "an-card-icon" }, /* @__PURE__ */ React16.createElement(NodeIcon, { op: node.op })), /* @__PURE__ */ React16.createElement("span", { className: "an-card-title" }, title)),
+        /* @__PURE__ */ React16.createElement("div", { className: "an-card-rows" }, rows.map((row, index) => /* @__PURE__ */ React16.createElement("div", { key: index, className: "an-card-row" }, row))),
+        hasInputPort(node) ? /* @__PURE__ */ React16.createElement("span", { className: hot === void 0 ? "an-card-port an-card-port-in" : `an-card-port an-card-port-in an-card-port--${hot}`, "data-ai-node-port": "in" }) : null,
+        hasOutputPort(node) ? /* @__PURE__ */ React16.createElement("span", { className: "an-card-port an-card-port-out", "data-ai-node-port": "out" }) : null,
+        runState === null ? null : /* @__PURE__ */ React16.createElement("span", { className: "an-card-dot", "aria-hidden": "true" }),
         run?.badge === null || run?.badge === void 0 ? null : run.badge.kind === "waiting" ? (
           // 「待决策」is a button (2026-12-27 user request): the graph-level dialog no longer pops up on
           // its own; the badge on the card is how the user opens it for this node.
-          /* @__PURE__ */ React15.createElement(
+          /* @__PURE__ */ React16.createElement(
             "button",
             {
               type: "button",
@@ -2864,11 +3312,11 @@ window.__ModuleLoader__.load({
                 onOpenDecision?.(node.id);
               }
             },
-            /* @__PURE__ */ React15.createElement("span", { "aria-hidden": "true" }, "\u{1F4AC}"),
+            /* @__PURE__ */ React16.createElement("span", { "aria-hidden": "true" }, "\u{1F4AC}"),
             " ",
             run.badgeLabel
           )
-        ) : /* @__PURE__ */ React15.createElement("span", { className: `an-card-badge an-card-badge--${run.badge.kind}`, "data-ai-node-badge": run.badge.kind }, run.badgeLabel)
+        ) : /* @__PURE__ */ React16.createElement("span", { className: `an-card-badge an-card-badge--${run.badge.kind}`, "data-ai-node-badge": run.badge.kind }, run.badgeLabel)
       );
     });
     
@@ -2939,9 +3387,9 @@ window.__ModuleLoader__.load({
       note: "palette.desc.note"
     };
     function Palette({ pendingOp, onPick, t }) {
-      return /* @__PURE__ */ React16.createElement(React16.Fragment, null, /* @__PURE__ */ React16.createElement(Style, { css: PALETTE_CSS }), /* @__PURE__ */ React16.createElement("aside", { className: "an-palette", "aria-label": t("palette.title") }, /* @__PURE__ */ React16.createElement("div", { className: "an-panel-title" }, t("palette.title")), NODE_OPS.map((op) => {
+      return /* @__PURE__ */ React17.createElement(React17.Fragment, null, /* @__PURE__ */ React17.createElement(Style, { css: PALETTE_CSS }), /* @__PURE__ */ React17.createElement("aside", { className: "an-palette", "aria-label": t("palette.title") }, /* @__PURE__ */ React17.createElement("div", { className: "an-panel-title" }, t("palette.title")), NODE_OPS.map((op) => {
         const active = pendingOp === op;
-        return /* @__PURE__ */ React16.createElement(
+        return /* @__PURE__ */ React17.createElement(
           "button",
           {
             key: op,
@@ -2952,36 +3400,36 @@ window.__ModuleLoader__.load({
             "data-ai-node-palette": op,
             onClick: (event) => onPick(op, event.detail === 0)
           },
-          /* @__PURE__ */ React16.createElement("span", { className: "an-palette-icon" }, /* @__PURE__ */ React16.createElement(NodeIcon, { op })),
-          /* @__PURE__ */ React16.createElement("span", { className: "an-palette-text" }, /* @__PURE__ */ React16.createElement("span", { className: "an-palette-name" }, t(NAME_KEYS[op])), /* @__PURE__ */ React16.createElement("span", { className: "an-palette-desc" }, t(DESC_KEYS[op])))
+          /* @__PURE__ */ React17.createElement("span", { className: "an-palette-icon" }, /* @__PURE__ */ React17.createElement(NodeIcon, { op })),
+          /* @__PURE__ */ React17.createElement("span", { className: "an-palette-text" }, /* @__PURE__ */ React17.createElement("span", { className: "an-palette-name" }, t(NAME_KEYS[op])), /* @__PURE__ */ React17.createElement("span", { className: "an-palette-desc" }, t(DESC_KEYS[op])))
         );
       })));
     }
     
     // src/client/panels/PropertyPanel.tsx
-    var React25 = __toESM(require("react"), 1);
+    var React26 = __toESM(require("react"), 1);
     
     // src/client/panels/EdgePanel.tsx
-    var React17 = __toESM(require("react"), 1);
+    var React18 = __toESM(require("react"), 1);
     function EdgePanel({ graph, edge, onDelete, t }) {
       const from = graph.nodes.find((node) => node.id === edge.from);
       const to = graph.nodes.find((node) => node.id === edge.to);
-      return /* @__PURE__ */ React17.createElement(React17.Fragment, null, /* @__PURE__ */ React17.createElement(Style, { css: AN_CSS }), /* @__PURE__ */ React17.createElement("div", { className: "an-props-section" }, t("props.edge.title")), /* @__PURE__ */ React17.createElement("div", { className: "an-edge-route" }, /* @__PURE__ */ React17.createElement("span", null, from?.title ?? edge.from), /* @__PURE__ */ React17.createElement("span", { className: "an-route-arrow", "aria-hidden": "true" }, "\u2192"), /* @__PURE__ */ React17.createElement("span", null, to?.title ?? edge.to)), /* @__PURE__ */ React17.createElement("p", { className: "an-field-hint" }, t("props.edge.desc", { ref: `{{${edge.from}}}` })), /* @__PURE__ */ React17.createElement(Button, { className: "an-btn--danger", onClick: () => onDelete(edge.id) }, t("props.edge.delete")));
+      return /* @__PURE__ */ React18.createElement(React18.Fragment, null, /* @__PURE__ */ React18.createElement(Style, { css: AN_CSS }), /* @__PURE__ */ React18.createElement("div", { className: "an-props-section" }, t("props.edge.title")), /* @__PURE__ */ React18.createElement("div", { className: "an-edge-route" }, /* @__PURE__ */ React18.createElement("span", null, from?.title ?? edge.from), /* @__PURE__ */ React18.createElement("span", { className: "an-route-arrow", "aria-hidden": "true" }, "\u2192"), /* @__PURE__ */ React18.createElement("span", null, to?.title ?? edge.to)), /* @__PURE__ */ React18.createElement("p", { className: "an-field-hint" }, t("props.edge.desc", { ref: `{{${edge.from}}}` })), /* @__PURE__ */ React18.createElement(Button, { className: "an-btn--danger", onClick: () => onDelete(edge.id) }, t("props.edge.delete")));
     }
     
     // src/client/panels/NodePanel.tsx
-    var React21 = __toESM(require("react"), 1);
+    var React22 = __toESM(require("react"), 1);
     
     // src/client/panels/AgentNodeForm.tsx
-    var React19 = __toESM(require("react"), 1);
+    var React20 = __toESM(require("react"), 1);
     
     // src/client/panels/RefMenu.tsx
-    var React18 = __toESM(require("react"), 1);
+    var React19 = __toESM(require("react"), 1);
     var SELF_REF_ID = "me";
     function RefMenu({ upstream, onPick, self = false, t }) {
-      const [open, setOpen] = React18.useState(false);
-      const rootRef = React18.useRef(null);
-      React18.useEffect(() => {
+      const [open, setOpen] = React19.useState(false);
+      const rootRef = React19.useRef(null);
+      React19.useEffect(() => {
         if (!open) return void 0;
         const onDown = (event) => {
           if (rootRef.current !== null && event.target instanceof Node && rootRef.current.contains(event.target)) return;
@@ -2997,8 +3445,8 @@ window.__ModuleLoader__.load({
           window.removeEventListener("keydown", onKey);
         };
       }, [open]);
-      if (upstream.length === 0 && !self) return /* @__PURE__ */ React18.createElement("span", { className: "an-field-hint" }, t("props.agent.noUpstream"));
-      return /* @__PURE__ */ React18.createElement("span", { ref: rootRef, style: { position: "relative", display: "inline-flex" } }, /* @__PURE__ */ React18.createElement(
+      if (upstream.length === 0 && !self) return /* @__PURE__ */ React19.createElement("span", { className: "an-field-hint" }, t("props.agent.noUpstream"));
+      return /* @__PURE__ */ React19.createElement("span", { ref: rootRef, style: { position: "relative", display: "inline-flex" } }, /* @__PURE__ */ React19.createElement(
         "button",
         {
           type: "button",
@@ -3011,7 +3459,7 @@ window.__ModuleLoader__.load({
         },
         t("props.agent.insertRef"),
         " \u25BE"
-      ), open ? /* @__PURE__ */ React18.createElement("ul", { className: "an-pop", role: "menu" }, self ? /* @__PURE__ */ React18.createElement("li", { role: "none" }, /* @__PURE__ */ React18.createElement(
+      ), open ? /* @__PURE__ */ React19.createElement("ul", { className: "an-pop", role: "menu" }, self ? /* @__PURE__ */ React19.createElement("li", { role: "none" }, /* @__PURE__ */ React19.createElement(
         "button",
         {
           type: "button",
@@ -3023,10 +3471,10 @@ window.__ModuleLoader__.load({
             onPick(SELF_REF_ID);
           }
         },
-        /* @__PURE__ */ React18.createElement("code", null, `{{me}}`),
+        /* @__PURE__ */ React19.createElement("code", null, `{{me}}`),
         " ",
         t("props.agent.selfRef")
-      )) : null, upstream.map((node) => /* @__PURE__ */ React18.createElement("li", { key: node.id, role: "none" }, /* @__PURE__ */ React18.createElement(
+      )) : null, upstream.map((node) => /* @__PURE__ */ React19.createElement("li", { key: node.id, role: "none" }, /* @__PURE__ */ React19.createElement(
         "button",
         {
           type: "button",
@@ -3037,7 +3485,7 @@ window.__ModuleLoader__.load({
             onPick(node.id);
           }
         },
-        /* @__PURE__ */ React18.createElement("code", null, `{{${node.id}}}`),
+        /* @__PURE__ */ React19.createElement("code", null, `{{${node.id}}}`),
         " ",
         node.title
       )))) : null);
@@ -3047,9 +3495,9 @@ window.__ModuleLoader__.load({
     function AgentNodeForm({ node, graph, onArgs, models, presets, t }) {
       const args = node.args;
       const upstream = upstreamNodes(graph, node.id);
-      const taskRef = React19.useRef(null);
-      const caretAfter = React19.useRef(null);
-      React19.useLayoutEffect(() => {
+      const taskRef = React20.useRef(null);
+      const caretAfter = React20.useRef(null);
+      React20.useLayoutEffect(() => {
         const caret = caretAfter.current;
         if (caret === null || taskRef.current === null) return;
         caretAfter.current = null;
@@ -3065,14 +3513,14 @@ window.__ModuleLoader__.load({
         onArgs((current) => ({ ...current, task: next.text }));
       };
       const inherit = { id: "", label: t("props.agent.modelInherit") };
-      return /* @__PURE__ */ React19.createElement(React19.Fragment, null, /* @__PURE__ */ React19.createElement(Field, { label: t("props.agent.role") }, /* @__PURE__ */ React19.createElement(Textarea, { ariaLabel: t("props.agent.role"), rows: 2, value: args.role, placeholder: t("props.agent.rolePlaceholder"), onChange: (role) => onArgs((current) => ({ ...current, role })) })), /* @__PURE__ */ React19.createElement(
+      return /* @__PURE__ */ React20.createElement(React20.Fragment, null, /* @__PURE__ */ React20.createElement(Field, { label: t("props.agent.role") }, /* @__PURE__ */ React20.createElement(Textarea, { ariaLabel: t("props.agent.role"), rows: 2, value: args.role, placeholder: t("props.agent.rolePlaceholder"), onChange: (role) => onArgs((current) => ({ ...current, role })) })), /* @__PURE__ */ React20.createElement(
         Field,
         {
           label: t("props.agent.task"),
-          trailing: /* @__PURE__ */ React19.createElement(RefMenu, { upstream, self: true, onPick: insertRef, t }),
+          trailing: /* @__PURE__ */ React20.createElement(RefMenu, { upstream, self: true, onPick: insertRef, t }),
           hint: t("props.agent.taskHint", { ref: "{{nX}}", me: "{{me}}" })
         },
-        /* @__PURE__ */ React19.createElement(
+        /* @__PURE__ */ React20.createElement(
           Textarea,
           {
             ariaLabel: t("props.agent.task"),
@@ -3083,7 +3531,7 @@ window.__ModuleLoader__.load({
             onChange: (task) => onArgs((current) => ({ ...current, task }))
           }
         )
-      ), models.status === "ready" && models.options.length > 0 ? /* @__PURE__ */ React19.createElement(Field, { label: t("props.agent.model") }, /* @__PURE__ */ React19.createElement(Select, { ariaLabel: t("props.agent.model"), value: args.model, options: [inherit, ...models.options], onChange: (model) => onArgs((current) => ({ ...current, model })) })) : /* @__PURE__ */ React19.createElement(Field, { label: t("props.agent.model"), hint: models.status === "error" ? t("props.agent.modelFallback") : void 0 }, /* @__PURE__ */ React19.createElement(TextInput, { ariaLabel: t("props.agent.model"), value: args.model, placeholder: t("props.agent.modelInherit"), mono: true, onChange: (model) => onArgs((current) => ({ ...current, model })) })), presets.status === "ready" && presets.options.length > 0 ? /* @__PURE__ */ React19.createElement(Field, { label: t("props.agent.preset"), hint: t("props.agent.presetHint") }, /* @__PURE__ */ React19.createElement(
+      ), models.status === "ready" && models.options.length > 0 ? /* @__PURE__ */ React20.createElement(Field, { label: t("props.agent.model") }, /* @__PURE__ */ React20.createElement(Select, { ariaLabel: t("props.agent.model"), value: args.model, options: [inherit, ...models.options], onChange: (model) => onArgs((current) => ({ ...current, model })) })) : /* @__PURE__ */ React20.createElement(Field, { label: t("props.agent.model"), hint: models.status === "error" ? t("props.agent.modelFallback") : void 0 }, /* @__PURE__ */ React20.createElement(TextInput, { ariaLabel: t("props.agent.model"), value: args.model, placeholder: t("props.agent.modelInherit"), mono: true, onChange: (model) => onArgs((current) => ({ ...current, model })) })), presets.status === "ready" && presets.options.length > 0 ? /* @__PURE__ */ React20.createElement(Field, { label: t("props.agent.preset"), hint: t("props.agent.presetHint") }, /* @__PURE__ */ React20.createElement(
         Select,
         {
           ariaLabel: t("props.agent.preset"),
@@ -3091,7 +3539,7 @@ window.__ModuleLoader__.load({
           options: [{ id: "", label: t("props.agent.presetInherit") }, ...presets.options],
           onChange: (preset) => onArgs((current) => ({ ...current, preset }))
         }
-      )) : null, /* @__PURE__ */ React19.createElement("div", { className: "an-props-section" }, t("props.agent.budget")), /* @__PURE__ */ React19.createElement("p", { className: "an-field-hint", "data-ai-node-budget-note": "" }, t("props.agent.budgetHint")), /* @__PURE__ */ React19.createElement("div", { className: "an-row" }, /* @__PURE__ */ React19.createElement(Field, { label: t("props.agent.maxSteps"), hint: t("props.agent.maxStepsHint") }, /* @__PURE__ */ React19.createElement(NumberInput, { ariaLabel: t("props.agent.maxSteps"), value: args.budget.maxSteps, onCommit: (maxSteps) => onArgs((current) => ({ ...current, budget: { ...current.budget, maxSteps } })) })), /* @__PURE__ */ React19.createElement(Field, { label: t("props.agent.maxTokens"), hint: t("props.agent.maxTokensHint") }, /* @__PURE__ */ React19.createElement(NumberInput, { ariaLabel: t("props.agent.maxTokens"), value: args.budget.maxTokens, onCommit: (maxTokens) => onArgs((current) => ({ ...current, budget: { ...current.budget, maxTokens } })) })), /* @__PURE__ */ React19.createElement(Field, { label: t("props.agent.timeoutMinutes"), hint: t("props.agent.timeoutHint") }, /* @__PURE__ */ React19.createElement(NumberInput, { ariaLabel: t("props.agent.timeoutMinutes"), value: msToMinutes(args.budget.timeoutMs), onCommit: (minutes) => onArgs((current) => ({ ...current, budget: { ...current.budget, timeoutMs: minutesToMs(minutes) } })) }))), /* @__PURE__ */ React19.createElement(Field, { label: t("props.agent.parallel") }, /* @__PURE__ */ React19.createElement(Tooltip, { text: t("props.agent.parallelHint") }, /* @__PURE__ */ React19.createElement(Switch, { label: t("props.agent.parallelSafe"), checked: args.parallelSafe, onChange: (parallelSafe) => onArgs((current) => ({ ...current, parallelSafe })) }))), /* @__PURE__ */ React19.createElement("details", { className: "an-props-section an-props-supervisor", "data-ai-node-supervisor-config": node.id }, /* @__PURE__ */ React19.createElement("summary", null, t("props.supervisor.section"), args.supervisor.enabled ? " \u2022" : ""), /* @__PURE__ */ React19.createElement(Field, { label: t("props.supervisor.enable"), hint: t("props.supervisor.enableHint") }, /* @__PURE__ */ React19.createElement(Switch, { label: t("props.supervisor.enable"), checked: args.supervisor.enabled, onChange: (enabled) => onArgs((current) => ({ ...current, supervisor: { ...current.supervisor, enabled } })) })), args.supervisor.enabled ? /* @__PURE__ */ React19.createElement(React19.Fragment, null, /* @__PURE__ */ React19.createElement(Field, { label: t("props.supervisor.model"), hint: t("props.supervisor.modelHint") }, models.status === "ready" && models.options.length > 0 ? /* @__PURE__ */ React19.createElement(
+      )) : null, /* @__PURE__ */ React20.createElement("div", { className: "an-props-section" }, t("props.agent.budget")), /* @__PURE__ */ React20.createElement("p", { className: "an-field-hint", "data-ai-node-budget-note": "" }, t("props.agent.budgetHint")), /* @__PURE__ */ React20.createElement("div", { className: "an-row" }, /* @__PURE__ */ React20.createElement(Field, { label: t("props.agent.maxSteps"), hint: t("props.agent.maxStepsHint") }, /* @__PURE__ */ React20.createElement(NumberInput, { ariaLabel: t("props.agent.maxSteps"), value: args.budget.maxSteps, onCommit: (maxSteps) => onArgs((current) => ({ ...current, budget: { ...current.budget, maxSteps } })) })), /* @__PURE__ */ React20.createElement(Field, { label: t("props.agent.maxTokens"), hint: t("props.agent.maxTokensHint") }, /* @__PURE__ */ React20.createElement(NumberInput, { ariaLabel: t("props.agent.maxTokens"), value: args.budget.maxTokens, onCommit: (maxTokens) => onArgs((current) => ({ ...current, budget: { ...current.budget, maxTokens } })) })), /* @__PURE__ */ React20.createElement(Field, { label: t("props.agent.timeoutMinutes"), hint: t("props.agent.timeoutHint") }, /* @__PURE__ */ React20.createElement(NumberInput, { ariaLabel: t("props.agent.timeoutMinutes"), value: msToMinutes(args.budget.timeoutMs), onCommit: (minutes) => onArgs((current) => ({ ...current, budget: { ...current.budget, timeoutMs: minutesToMs(minutes) } })) }))), /* @__PURE__ */ React20.createElement(Field, { label: t("props.agent.parallel") }, /* @__PURE__ */ React20.createElement(Tooltip, { text: t("props.agent.parallelHint") }, /* @__PURE__ */ React20.createElement(Switch, { label: t("props.agent.parallelSafe"), checked: args.parallelSafe, onChange: (parallelSafe) => onArgs((current) => ({ ...current, parallelSafe })) }))), /* @__PURE__ */ React20.createElement("details", { className: "an-props-section an-props-supervisor", "data-ai-node-supervisor-config": node.id }, /* @__PURE__ */ React20.createElement("summary", null, t("props.supervisor.section"), args.supervisor.enabled ? " \u2022" : ""), /* @__PURE__ */ React20.createElement(Field, { label: t("props.supervisor.enable"), hint: t("props.supervisor.enableHint") }, /* @__PURE__ */ React20.createElement(Switch, { label: t("props.supervisor.enable"), checked: args.supervisor.enabled, onChange: (enabled) => onArgs((current) => ({ ...current, supervisor: { ...current.supervisor, enabled } })) })), args.supervisor.enabled ? /* @__PURE__ */ React20.createElement(React20.Fragment, null, /* @__PURE__ */ React20.createElement(Field, { label: t("props.supervisor.model"), hint: t("props.supervisor.modelHint") }, models.status === "ready" && models.options.length > 0 ? /* @__PURE__ */ React20.createElement(
         Select,
         {
           ariaLabel: t("props.supervisor.model"),
@@ -3099,7 +3547,7 @@ window.__ModuleLoader__.load({
           options: [{ id: "", label: t("props.supervisor.modelChain") }, ...models.options],
           onChange: (model) => onArgs((current) => ({ ...current, supervisor: { ...current.supervisor, model } }))
         }
-      ) : /* @__PURE__ */ React19.createElement(TextInput, { ariaLabel: t("props.supervisor.model"), value: args.supervisor.model, placeholder: t("props.supervisor.modelChain"), mono: true, onChange: (model) => onArgs((current) => ({ ...current, supervisor: { ...current.supervisor, model } })) })), /* @__PURE__ */ React19.createElement(Field, { label: t("props.supervisor.notes"), hint: t("props.supervisor.notesHint") }, /* @__PURE__ */ React19.createElement(
+      ) : /* @__PURE__ */ React20.createElement(TextInput, { ariaLabel: t("props.supervisor.model"), value: args.supervisor.model, placeholder: t("props.supervisor.modelChain"), mono: true, onChange: (model) => onArgs((current) => ({ ...current, supervisor: { ...current.supervisor, model } })) })), /* @__PURE__ */ React20.createElement(Field, { label: t("props.supervisor.notes"), hint: t("props.supervisor.notesHint") }, /* @__PURE__ */ React20.createElement(
         Textarea,
         {
           ariaLabel: t("props.supervisor.notes"),
@@ -3108,21 +3556,21 @@ window.__ModuleLoader__.load({
           placeholder: t("props.supervisor.notesPlaceholder"),
           onChange: (notes) => onArgs((current) => ({ ...current, supervisor: { ...current.supervisor, notes } }))
         }
-      ))) : /* @__PURE__ */ React19.createElement("p", { className: "an-field-hint", "data-ai-node-supervisor-off": "" }, t("props.supervisor.offHint"))));
+      ))) : /* @__PURE__ */ React20.createElement("p", { className: "an-field-hint", "data-ai-node-supervisor-off": "" }, t("props.supervisor.offHint"))));
     }
     
     // src/client/panels/NodeForms.tsx
-    var React20 = __toESM(require("react"), 1);
+    var React21 = __toESM(require("react"), 1);
     function InputNodeForm({ node, onArgs, t }) {
       const args = node.args;
-      return /* @__PURE__ */ React20.createElement(React20.Fragment, null, /* @__PURE__ */ React20.createElement(Field, { label: t("props.input.placeholder"), hint: t("props.input.placeholderHint") }, /* @__PURE__ */ React20.createElement(TextInput, { ariaLabel: t("props.input.placeholder"), value: args.placeholder, onChange: (placeholder) => onArgs((current) => ({ ...current, placeholder })) })), /* @__PURE__ */ React20.createElement(Field, { label: t("props.input.value"), hint: t("props.input.valueHint") }, /* @__PURE__ */ React20.createElement(Textarea, { ariaLabel: t("props.input.value"), rows: 3, value: args.value, onChange: (value) => onArgs((current) => ({ ...current, value })) })));
+      return /* @__PURE__ */ React21.createElement(React21.Fragment, null, /* @__PURE__ */ React21.createElement(Field, { label: t("props.input.placeholder"), hint: t("props.input.placeholderHint") }, /* @__PURE__ */ React21.createElement(TextInput, { ariaLabel: t("props.input.placeholder"), value: args.placeholder, onChange: (placeholder) => onArgs((current) => ({ ...current, placeholder })) })), /* @__PURE__ */ React21.createElement(Field, { label: t("props.input.value"), hint: t("props.input.valueHint") }, /* @__PURE__ */ React21.createElement(Textarea, { ariaLabel: t("props.input.value"), rows: 3, value: args.value, onChange: (value) => onArgs((current) => ({ ...current, value })) })));
     }
     function OutputNodeForm({ node, graph, onArgs, t }) {
       const args = node.args;
       const upstream = upstreamNodes(graph, node.id);
-      const templateRef = React20.useRef(null);
-      const caretAfter = React20.useRef(null);
-      React20.useLayoutEffect(() => {
+      const templateRef = React21.useRef(null);
+      const caretAfter = React21.useRef(null);
+      React21.useLayoutEffect(() => {
         const caret = caretAfter.current;
         if (caret === null || templateRef.current === null) return;
         caretAfter.current = null;
@@ -3137,14 +3585,14 @@ window.__ModuleLoader__.load({
         caretAfter.current = next.caret;
         onArgs((current) => ({ ...current, template: next.text }));
       };
-      return /* @__PURE__ */ React20.createElement(
+      return /* @__PURE__ */ React21.createElement(
         Field,
         {
           label: t("props.output.template"),
-          trailing: /* @__PURE__ */ React20.createElement(RefMenu, { upstream, onPick: insertRef, t }),
+          trailing: /* @__PURE__ */ React21.createElement(RefMenu, { upstream, onPick: insertRef, t }),
           hint: `${t("props.output.templateHint")} ${t("props.agent.refHint", { ref: "{{nX}}" })}`
         },
-        /* @__PURE__ */ React20.createElement(
+        /* @__PURE__ */ React21.createElement(
           Textarea,
           {
             ariaLabel: t("props.output.template"),
@@ -3159,7 +3607,7 @@ window.__ModuleLoader__.load({
     }
     function NoteNodeForm({ node, onArgs, t }) {
       const args = node.args;
-      return /* @__PURE__ */ React20.createElement(Field, { label: t("props.note.text"), hint: t("props.note.textHint") }, /* @__PURE__ */ React20.createElement(Textarea, { ariaLabel: t("props.note.text"), rows: 6, value: args.text, onChange: (text) => onArgs((current) => ({ ...current, text })) }));
+      return /* @__PURE__ */ React21.createElement(Field, { label: t("props.note.text"), hint: t("props.note.textHint") }, /* @__PURE__ */ React21.createElement(Textarea, { ariaLabel: t("props.note.text"), rows: 6, value: args.text, onChange: (text) => onArgs((current) => ({ ...current, text })) }));
     }
     
     // src/client/panels/NodePanel.tsx
@@ -3167,15 +3615,15 @@ window.__ModuleLoader__.load({
     function NodePanel({ graph, node, models, presets, onPatchNode, onPatchArgs, titleInputRef, t }) {
       const issues = nodeIssues(graph, node.id);
       const nodeId = node.id;
-      const onArgs = React21.useCallback(
+      const onArgs = React22.useCallback(
         (updater) => onPatchArgs(nodeId, (live) => updater(live.args)),
         [nodeId, onPatchArgs]
       );
-      return /* @__PURE__ */ React21.createElement(React21.Fragment, null, /* @__PURE__ */ React21.createElement(Style, { css: AN_CSS }), /* @__PURE__ */ React21.createElement("div", { className: "an-props-head" }, /* @__PURE__ */ React21.createElement("span", { className: "an-props-icon" }, /* @__PURE__ */ React21.createElement(NodeIcon, { op: node.op })), /* @__PURE__ */ React21.createElement(Field, { label: t("props.name") }, /* @__PURE__ */ React21.createElement(TextInput, { ariaLabel: t("props.name"), value: node.title, placeholder: t(`op.${node.op}`), inputRef: titleInputRef, onChange: (title) => onPatchNode(node.id, { title }) }))), node.op === "agent" ? /* @__PURE__ */ React21.createElement(AgentNodeForm, { node, graph, onArgs, models, presets, t }) : null, node.op === "input" ? /* @__PURE__ */ React21.createElement(InputNodeForm, { node, graph, onArgs, t }) : null, node.op === "output" ? /* @__PURE__ */ React21.createElement(OutputNodeForm, { node, graph, onArgs, t }) : null, node.op === "note" ? /* @__PURE__ */ React21.createElement(NoteNodeForm, { node, graph, onArgs, t }) : null, issues.length === 0 ? null : /* @__PURE__ */ React21.createElement(React21.Fragment, null, /* @__PURE__ */ React21.createElement("div", { className: "an-props-section" }, t("props.issues", { count: issues.length })), /* @__PURE__ */ React21.createElement("ul", { className: "an-issues" }, issues.map((issue, index) => /* @__PURE__ */ React21.createElement("li", { key: index }, ISSUE_CODES.includes(issue.code) ? t(`issue.${issue.code}`) : issue.message)))));
+      return /* @__PURE__ */ React22.createElement(React22.Fragment, null, /* @__PURE__ */ React22.createElement(Style, { css: AN_CSS }), /* @__PURE__ */ React22.createElement("div", { className: "an-props-head" }, /* @__PURE__ */ React22.createElement("span", { className: "an-props-icon" }, /* @__PURE__ */ React22.createElement(NodeIcon, { op: node.op })), /* @__PURE__ */ React22.createElement(Field, { label: t("props.name") }, /* @__PURE__ */ React22.createElement(TextInput, { ariaLabel: t("props.name"), value: node.title, placeholder: t(`op.${node.op}`), inputRef: titleInputRef, onChange: (title) => onPatchNode(node.id, { title }) }))), node.op === "agent" ? /* @__PURE__ */ React22.createElement(AgentNodeForm, { node, graph, onArgs, models, presets, t }) : null, node.op === "input" ? /* @__PURE__ */ React22.createElement(InputNodeForm, { node, graph, onArgs, t }) : null, node.op === "output" ? /* @__PURE__ */ React22.createElement(OutputNodeForm, { node, graph, onArgs, t }) : null, node.op === "note" ? /* @__PURE__ */ React22.createElement(NoteNodeForm, { node, graph, onArgs, t }) : null, issues.length === 0 ? null : /* @__PURE__ */ React22.createElement(React22.Fragment, null, /* @__PURE__ */ React22.createElement("div", { className: "an-props-section" }, t("props.issues", { count: issues.length })), /* @__PURE__ */ React22.createElement("ul", { className: "an-issues" }, issues.map((issue, index) => /* @__PURE__ */ React22.createElement("li", { key: index }, ISSUE_CODES.includes(issue.code) ? t(`issue.${issue.code}`) : issue.message)))));
     }
     
     // src/client/panels/ResultPanel.tsx
-    var React22 = __toESM(require("react"), 1);
+    var React23 = __toESM(require("react"), 1);
     function describeNodeError(error, t) {
       const [head, ...rest] = error.split(": ");
       const detail = rest.join(": ");
@@ -3190,87 +3638,152 @@ window.__ModuleLoader__.load({
       if (warning === "NO_SUBMIT") return t("run.warning.noSubmit");
       if (warning === "HUMAN_BYPASSED") return t("run.warning.bypassedAsk");
       if (warning.startsWith("MISSING_REF:")) return t("run.warning.missingRef", { refs: warning.slice("MISSING_REF:".length).split(",").join(", ") });
+      if (warning.startsWith("RETRY:")) return t("run.warning.retry", { detail: warning.slice("RETRY:".length).slice(0, 80) });
+      if (warning.startsWith("[\u9884\u7B97]")) return warning;
       return warning;
     }
     function EscalationLine({ record, onOpenSession, t }) {
-      const kind = record.decision === void 0 ? record.layer >= 0 ? "pending" : "pending" : record.decision.action;
-      const label = t(`escalation.action.${kind}`);
-      const detail = record.decision === void 0 ? record.reason : record.decision.action === "guide" ? record.decision.guidance : record.decision.action === "answer" ? record.decision.answer : record.decision.action === "reassign" ? [record.decision.role, record.decision.task, record.decision.model].filter(Boolean).join(" \xB7 ") : record.decision.reason;
-      return /* @__PURE__ */ React22.createElement("div", { className: "an-esc", "data-ai-node-escalation": record.layer }, /* @__PURE__ */ React22.createElement("span", { className: "an-esc-layer" }, t("escalation.layer", { layer: record.layer })), /* @__PURE__ */ React22.createElement("span", { className: `an-esc-action an-esc-action--${kind}` }, label), kind === "give_up" || kind === "answer" || kind === "guide" ? /* @__PURE__ */ React22.createElement("span", { className: "an-esc-detail" }, detail) : null, record.supervisorSessionId !== void 0 && onOpenSession !== void 0 ? /* @__PURE__ */ React22.createElement("button", { type: "button", className: "an-btn an-btn--ghost an-esc-open", "data-ai-node-open-supervisor": record.supervisorSessionId, onClick: () => onOpenSession(record.supervisorSessionId) }, t("escalation.openSupervisor")) : null);
+      const kind = record.decision === void 0 ? "pending" : record.decision.action;
+      const text = record.decision === void 0 ? record.packet?.question ?? record.reason : record.decision.action === "give_up" ? record.decision.reason : record.decision.action === "guide" ? record.decision.guidance : record.decision.action === "reassign" ? [record.decision.role, record.decision.task, record.decision.model].filter(Boolean).join(" \xB7 ") : record.decision.answer;
+      return /* @__PURE__ */ React23.createElement("div", { className: "an-esc", "data-ai-node-esc-layer": record.layer }, /* @__PURE__ */ React23.createElement("span", { className: "an-esc-layer" }, t("decision.layer", { layer: record.layer + 1 })), /* @__PURE__ */ React23.createElement("span", { className: `an-esc-action an-esc-action--${kind}` }, t(`escalation.action.${kind}`)), /* @__PURE__ */ React23.createElement("span", { className: "an-esc-detail" }, text), record.supervisorSessionId !== void 0 && onOpenSession !== void 0 ? /* @__PURE__ */ React23.createElement("button", { type: "button", className: "an-link", "data-ai-node-open-supervisor": record.supervisorSessionId, onClick: () => onOpenSession(record.supervisorSessionId) }, t("escalation.openSupervisor")) : null);
     }
-    function NodeResult({ node, state, onOpenChild, onOpenSession, t }) {
-      const [open, setOpen] = React22.useState(false);
-      const problem = state.error !== void 0 ? describeNodeError(state.error, t) : describeWarning(state.warning, t);
-      const title = node.title.trim() || t(`op.${node.op}`);
-      const hasChild = state.childSessionId !== void 0 && onOpenChild !== void 0;
-      return /* @__PURE__ */ React22.createElement("div", { className: "an-result-node", "data-ai-node-result": node.id, "data-ai-node-result-status": state.status }, /* @__PURE__ */ React22.createElement("button", { type: "button", className: "an-result-toggle", "aria-expanded": open, onClick: () => setOpen((current) => !current) }, /* @__PURE__ */ React22.createElement("span", { className: `an-result-dot an-result-dot--${state.status}`, "aria-hidden": "true" }), /* @__PURE__ */ React22.createElement("span", { className: "an-result-title" }, title), state.escalations.length > 0 ? /* @__PURE__ */ React22.createElement("span", { className: "an-esc-count" }, t("escalation.count", { count: state.escalations.length })) : null, problem === "" ? null : /* @__PURE__ */ React22.createElement("span", { className: `an-result-problem ${state.error === void 0 ? "an-result-problem--warn" : "an-result-problem--error"}` }, problem)), hasChild ? /* @__PURE__ */ React22.createElement("button", { type: "button", className: "an-btn an-btn--ghost an-result-open", "data-ai-node-open-child": node.id, onClick: () => onOpenChild?.(node.id) }, t("openChild.label")) : null, open ? /* @__PURE__ */ React22.createElement(React22.Fragment, null, state.escalations.length > 0 ? /* @__PURE__ */ React22.createElement("div", { className: "an-esc-list", "data-ai-node-escalations": node.id }, state.escalations.map((record) => /* @__PURE__ */ React22.createElement(EscalationLine, { key: `${record.layer}:${record.at}`, record, onOpenSession, t }))) : null, state.budgetUsage !== void 0 ? /* @__PURE__ */ React22.createElement("div", { className: "an-budget", "data-ai-node-budget": node.id }, t("result.budget", { steps: state.budgetUsage.steps, elapsed: formatDuration(state.budgetUsage.elapsedMs) ?? "0:00" })) : null, /* @__PURE__ */ React22.createElement("pre", { className: "an-result-output", "data-ai-node-result-output": node.id }, state.output ?? "")) : null);
+    function StatusIcon({ status }) {
+      switch (status) {
+        case "done":
+          return /* @__PURE__ */ React23.createElement("svg", { className: "an-tl-icon an-tl-icon--done", width: "18", height: "18", viewBox: "0 0 18 18", "aria-hidden": "true" }, /* @__PURE__ */ React23.createElement("circle", { cx: "9", cy: "9", r: "7.5", fill: "currentColor", opacity: "0.15" }), /* @__PURE__ */ React23.createElement("path", { d: "M5.5 9.5l2.3 2.3 4.7-5", fill: "none", stroke: "currentColor", strokeWidth: "1.6", strokeLinecap: "round", strokeLinejoin: "round" }));
+        case "waiting_human":
+          return /* @__PURE__ */ React23.createElement("svg", { className: "an-tl-icon an-tl-icon--waiting", width: "18", height: "18", viewBox: "0 0 18 18", "aria-hidden": "true" }, /* @__PURE__ */ React23.createElement("path", { d: "M3.5 4h11v7.5H8L5 14v-2.5H3.5z", fill: "none", stroke: "currentColor", strokeWidth: "1.5", strokeLinejoin: "round" }));
+        case "escalated":
+          return /* @__PURE__ */ React23.createElement("svg", { className: "an-tl-icon an-tl-icon--escalated", width: "18", height: "18", viewBox: "0 0 18 18", "aria-hidden": "true" }, /* @__PURE__ */ React23.createElement("path", { d: "M9 3 15.5 14.5h-13z", fill: "none", stroke: "currentColor", strokeWidth: "1.5", strokeLinejoin: "round" }), /* @__PURE__ */ React23.createElement("path", { d: "M9 7.5v3M9 12.3v.2", stroke: "currentColor", strokeWidth: "1.5", strokeLinecap: "round" }));
+        case "running":
+          return /* @__PURE__ */ React23.createElement("span", { className: "an-btn__spinner an-tl-spinner", "aria-hidden": "true" });
+        case "failed":
+          return /* @__PURE__ */ React23.createElement("svg", { className: "an-tl-icon an-tl-icon--failed", width: "18", height: "18", viewBox: "0 0 18 18", "aria-hidden": "true" }, /* @__PURE__ */ React23.createElement("circle", { cx: "9", cy: "9", r: "7.5", fill: "currentColor", opacity: "0.15" }), /* @__PURE__ */ React23.createElement("path", { d: "M6 6l6 6M12 6l-6 6", fill: "none", stroke: "currentColor", strokeWidth: "1.6", strokeLinecap: "round" }));
+        case "paused":
+          return /* @__PURE__ */ React23.createElement("svg", { className: "an-tl-icon an-tl-icon--paused", width: "18", height: "18", viewBox: "0 0 18 18", "aria-hidden": "true" }, /* @__PURE__ */ React23.createElement("circle", { cx: "9", cy: "9", r: "7.5", fill: "none", stroke: "currentColor", strokeWidth: "1.5" }), /* @__PURE__ */ React23.createElement("path", { d: "M7.5 6v6M10.5 6v6", stroke: "currentColor", strokeWidth: "1.6", strokeLinecap: "round" }));
+        case "skipped":
+          return /* @__PURE__ */ React23.createElement("svg", { className: "an-tl-icon an-tl-icon--skipped", width: "18", height: "18", viewBox: "0 0 18 18", "aria-hidden": "true" }, /* @__PURE__ */ React23.createElement("circle", { cx: "9", cy: "9", r: "7.5", fill: "none", stroke: "currentColor", strokeWidth: "1.5", strokeDasharray: "2 2" }));
+        default:
+          return /* @__PURE__ */ React23.createElement("svg", { className: "an-tl-icon an-tl-icon--pending", width: "18", height: "18", viewBox: "0 0 18 18", "aria-hidden": "true" }, /* @__PURE__ */ React23.createElement("circle", { cx: "9", cy: "9", r: "3", fill: "currentColor" }));
+      }
     }
-    function ResultPanel({ graph, run, onOpenChild, onOpenSession, t }) {
+    function ResultPanel({ graph, run, onOpenChild, onOpenSession, onOpenDecisions, t }) {
+      const [open, setOpen] = React23.useState({ [primaryOutput(run)]: true });
+      const [logOpen, setLogOpen] = React23.useState(false);
       const elapsed = formatDuration((run.endedAt ?? Date.now()) - run.startedAt);
-      const statusLabel = t(`run.status.${run.status}`);
+      const live = run.status === "running" || run.status === "paused";
+      const nodes = resultNodes(run);
+      const done = nodes.filter((n) => run.nodes[n.id]?.status === "done").length;
+      const total = nodes.length;
+      const waiting = nodes.filter((n) => run.nodes[n.id]?.status === "waiting_human").length;
       const runError = run.error === void 0 ? "" : run.error.includes("@") ? describeNodeError(run.error.slice(0, run.error.indexOf("@")), t) : describeNodeError(run.error, t);
-      return /* @__PURE__ */ React22.createElement(React22.Fragment, null, /* @__PURE__ */ React22.createElement(Style, { css: RESULT_CSS }), /* @__PURE__ */ React22.createElement(Style, { css: AN_CSS }), /* @__PURE__ */ React22.createElement("section", { className: "an-result", "data-ai-node-result-panel": "", "data-ai-node-run-status": run.status, "aria-label": t("run.result.title") }, /* @__PURE__ */ React22.createElement("div", { className: "an-result-head" }, /* @__PURE__ */ React22.createElement("span", { className: `an-result-status an-result-status--${run.status}` }, statusLabel), elapsed === void 0 ? null : /* @__PURE__ */ React22.createElement("span", { className: "an-result-elapsed" }, elapsed)), runError === "" ? null : /* @__PURE__ */ React22.createElement("div", { className: "an-result-problem an-result-problem--error an-result-run-error", role: "alert" }, runError), run.worklog !== void 0 && run.worklog.length > 0 ? (
-        // The run's shared work log (S8-2): who did what, in order — the one place to see the whole flow.
-        /* @__PURE__ */ React22.createElement("details", { className: "an-result-worklog", "data-ai-node-worklog": "", "data-ai-node-worklog-count": run.worklog.length }, /* @__PURE__ */ React22.createElement("summary", { className: "an-result-toggle" }, t("worklog.title", { count: run.worklog.length })), /* @__PURE__ */ React22.createElement("ol", { className: "an-worklog" }, run.worklog.map((entry, index) => /* @__PURE__ */ React22.createElement("li", { key: index, className: "an-worklog-entry", "data-ai-node-worklog-kind": entry.kind }, /* @__PURE__ */ React22.createElement("span", { className: `an-worklog-kind an-worklog-kind--${entry.kind}` }, t(`worklog.kind.${entry.kind}`)), /* @__PURE__ */ React22.createElement("span", { className: "an-worklog-by" }, entry.byTitle || entry.by), /* @__PURE__ */ React22.createElement("span", { className: "an-worklog-summary" }, entry.summary), entry.detail === void 0 ? null : /* @__PURE__ */ React22.createElement("details", { className: "an-worklog-detail" }, /* @__PURE__ */ React22.createElement("summary", null, t("worklog.detail")), /* @__PURE__ */ React22.createElement("pre", null, entry.detail))))))
-      ) : null, resultNodes(run).map((node) => {
+      const statusWord = t(`run.status.${run.status}`);
+      const toggle = (id) => setOpen((all) => ({ ...all, [id]: !all[id] }));
+      return /* @__PURE__ */ React23.createElement(React23.Fragment, null, /* @__PURE__ */ React23.createElement(Style, { css: AN_CSS }), /* @__PURE__ */ React23.createElement(Style, { css: MARKDOWN_CSS }), /* @__PURE__ */ React23.createElement(Style, { css: RESULT_CSS }), /* @__PURE__ */ React23.createElement("section", { className: "an-result", "data-ai-node-result-panel": "", "data-ai-node-run-status": run.status, "aria-label": t("run.result.title") }, /* @__PURE__ */ React23.createElement("div", { className: "an-result-head" }, /* @__PURE__ */ React23.createElement("span", { className: `an-result-status an-result-status--${run.status}`, role: "status" }, live ? /* @__PURE__ */ React23.createElement("span", { className: "an-btn__spinner an-result-spinner", "aria-hidden": "true" }) : /* @__PURE__ */ React23.createElement(StatusIcon, { status: run.status === "done" ? "done" : run.status === "failed" ? "failed" : "paused" }), statusWord), elapsed === void 0 ? null : /* @__PURE__ */ React23.createElement("span", { className: "an-result-elapsed" }, elapsed)), runError === "" ? null : /* @__PURE__ */ React23.createElement("div", { className: "an-result-problem an-result-problem--error an-result-run-error", role: "alert" }, runError), /* @__PURE__ */ React23.createElement("div", { className: "an-result-progress" }, /* @__PURE__ */ React23.createElement("span", { className: "an-result-bar", "aria-hidden": "true" }, /* @__PURE__ */ React23.createElement("span", { className: `an-result-bar-fill an-result-bar-fill--${waiting > 0 ? "waiting" : run.status}`, style: { width: `${total === 0 ? 0 : Math.round(done / total * 100)}%` } })), /* @__PURE__ */ React23.createElement("span", { className: "an-result-count" }, done, " / ", total)), waiting > 0 && onOpenDecisions !== void 0 ? /* @__PURE__ */ React23.createElement("button", { type: "button", className: "an-result-cta", onClick: onOpenDecisions, "data-ai-node-open-decisions": waiting, "data-ai-node-result-cta": "" }, /* @__PURE__ */ React23.createElement("svg", { width: "14", height: "14", viewBox: "0 0 14 14", "aria-hidden": "true" }, /* @__PURE__ */ React23.createElement("path", { d: "M2.5 3h9v6H6.5L4 11V9H2.5z", fill: "none", stroke: "currentColor", strokeWidth: "1.3", strokeLinejoin: "round" })), /* @__PURE__ */ React23.createElement("span", { className: "an-result-cta-text" }, t("run.progress.waiting", { count: waiting })), /* @__PURE__ */ React23.createElement("span", { className: "an-result-cta-go" }, t("decision.cta.go")), /* @__PURE__ */ React23.createElement("span", { "aria-hidden": "true" }, "\u2192")) : null, /* @__PURE__ */ React23.createElement("ol", { className: "an-timeline", "aria-label": t("run.result.timeline") }, nodes.map((node) => {
         const state = run.nodes[node.id];
         if (state === void 0) return null;
-        return /* @__PURE__ */ React22.createElement(NodeResult, { key: node.id, node, state, onOpenChild, onOpenSession, t });
-      })));
+        const isOpen = open[node.id] === true;
+        const word = t(`run.status.node.${state.status}`);
+        const problem = state.status === "failed" && state.error !== void 0 ? describeNodeError(state.error, t) : describeWarning(state.warning, t);
+        const meta = state.steps > 0 ? `${state.steps} ${t("run.result.steps")}${node.op === "agent" ? ` / ${node.args.budget.maxSteps}` : ""}` : "";
+        return /* @__PURE__ */ React23.createElement("li", { key: node.id, className: `an-tl-row an-tl-row--${state.status}${isOpen ? " an-tl-row--open" : ""}`, "data-ai-node-result": node.id, "data-ai-node-result-status": state.status }, /* @__PURE__ */ React23.createElement("button", { type: "button", className: "an-tl-head", "aria-expanded": isOpen, onClick: () => toggle(node.id), "data-ai-node-result-toggle": node.id }, /* @__PURE__ */ React23.createElement(StatusIcon, { status: state.status }), /* @__PURE__ */ React23.createElement("span", { className: "an-tl-title" }, node.title.trim() || t(`op.${node.op}`)), /* @__PURE__ */ React23.createElement("span", { className: `an-tl-word an-tl-word--${state.status}` }, word), meta === "" ? null : /* @__PURE__ */ React23.createElement("span", { className: "an-tl-meta" }, meta), /* @__PURE__ */ React23.createElement("span", { className: "an-tl-chevron", "aria-hidden": "true" }, "\u203A")), !isOpen ? null : /* @__PURE__ */ React23.createElement("div", { className: "an-tl-body" }, problem === "" ? null : /* @__PURE__ */ React23.createElement("div", { className: state.status === "failed" ? "an-result-problem an-result-problem--error" : "an-result-problem an-result-problem--warn", role: state.status === "failed" ? "alert" : void 0 }, problem), state.budgetUsage !== void 0 ? /* @__PURE__ */ React23.createElement("div", { className: "an-tl-meta an-tl-budget" }, t("run.result.budgetUsage", { steps: state.budgetUsage.steps, time: formatDuration(state.budgetUsage.elapsedMs) ?? "" })) : null, state.escalations.length > 0 ? /* @__PURE__ */ React23.createElement("div", { className: "an-esc-list", "data-ai-node-result-escalations": node.id }, state.escalations.map((record) => /* @__PURE__ */ React23.createElement(EscalationLine, { key: `${record.layer}:${record.at}`, record, onOpenSession, t }))) : null, state.output !== void 0 && state.output !== "" ? node.op === "output" ? /* @__PURE__ */ React23.createElement(Markdown, { source: state.output, className: "an-result-output" }) : /* @__PURE__ */ React23.createElement("pre", { className: "an-result-output an-result-output--mono" }, state.output) : null, /* @__PURE__ */ React23.createElement("div", { className: "an-tl-actions" }, state.childSessionId !== void 0 && onOpenChild !== void 0 ? /* @__PURE__ */ React23.createElement("button", { type: "button", className: "an-link", "data-ai-node-result-open": node.id, onClick: () => onOpenChild(node.id) }, t("run.result.open")) : null)));
+      })), run.worklog !== void 0 && run.worklog.length > 0 ? /* @__PURE__ */ React23.createElement("section", { className: logOpen ? "an-worklog-card an-worklog-card--open" : "an-worklog-card", "data-ai-node-worklog": "", "data-ai-node-worklog-count": run.worklog.length }, /* @__PURE__ */ React23.createElement("button", { type: "button", className: "an-worklog-head", "aria-expanded": logOpen, onClick: () => setLogOpen((v) => !v) }, /* @__PURE__ */ React23.createElement("svg", { width: "14", height: "14", viewBox: "0 0 14 14", "aria-hidden": "true" }, /* @__PURE__ */ React23.createElement("path", { d: "M2.5 3h9M2.5 7h9M2.5 11h6", fill: "none", stroke: "currentColor", strokeWidth: "1.4", strokeLinecap: "round" })), /* @__PURE__ */ React23.createElement("span", { className: "an-worklog-title" }, t("worklog.title", { count: run.worklog.length })), /* @__PURE__ */ React23.createElement("span", { className: "an-worklog-toggle" }, logOpen ? t("worklog.collapse") : t("worklog.expand")), /* @__PURE__ */ React23.createElement("span", { className: "an-tl-chevron", "aria-hidden": "true" }, "\u203A")), logOpen ? /* @__PURE__ */ React23.createElement("ol", { className: "an-worklog" }, run.worklog.map((entry, index) => /* @__PURE__ */ React23.createElement("li", { key: index, className: "an-worklog-entry", "data-ai-node-worklog-kind": entry.kind }, /* @__PURE__ */ React23.createElement("span", { className: `an-worklog-kind an-worklog-kind--${entry.kind}` }, t(`worklog.kind.${entry.kind}`)), /* @__PURE__ */ React23.createElement("span", { className: "an-worklog-by" }, entry.byTitle || entry.by), /* @__PURE__ */ React23.createElement("span", { className: "an-worklog-summary" }, entry.summary), entry.detail === void 0 ? null : /* @__PURE__ */ React23.createElement("details", { className: "an-worklog-detail" }, /* @__PURE__ */ React23.createElement("summary", null, t("worklog.detail")), /* @__PURE__ */ React23.createElement("pre", null, entry.detail))))) : null) : null));
+    }
+    function primaryOutput(run) {
+      for (const node of run.graphSnapshot.nodes) if (node.op === "output") return node.id;
+      return "";
     }
     var RESULT_CSS = `
-    .an-result { margin: 0 0 12px; padding: 8px; border: 1px solid var(--dsw-alias-border-l1); border-radius: var(--dsw-radius-xs); background: var(--dsw-alias-bg-layer-2); }
-    .an-result-node { position: relative; border-top: 1px solid var(--dsw-alias-border-l1); }
-    .an-result-open { position: absolute; top: 3px; right: 0; padding: 1px 6px; font: var(--dsw-font-xxs-12); }
-    .an-result-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 0 0 6px; font: var(--dsw-font-xxs-strong-12); }
-    .an-result-status { color: var(--dsw-alias-label-primary); }
+    .an-result { display: flex; flex-direction: column; gap: 10px; margin: 0; padding: 2px 0 8px; }
+    /* 1. head */
+    .an-result-head { display: flex; align-items: center; gap: 8px; font: var(--dsw-font-xs-strong-13); }
+    .an-result-status { display: inline-flex; align-items: center; gap: 6px; color: var(--dsw-alias-label-primary); }
+    .an-result-status--running, .an-result-status--paused { color: var(--dsw-alias-brand-primary); }
     .an-result-status--done { color: var(--dsw-alias-state-success-primary); }
     .an-result-status--failed { color: var(--dsw-alias-state-error-primary); }
-    .an-result-status--running, .an-result-status--paused { color: var(--dsw-alias-brand-primary); }
-    .an-result-elapsed { color: var(--dsw-alias-label-secondary); font-weight: 400; }
-    .an-result-node { border-top: 1px solid var(--dsw-alias-border-l1); }
-    .an-result-toggle { display: flex; align-items: center; gap: 6px; width: 100%; padding: 5px 2px; border: 0; background: none; color: var(--dsw-alias-label-primary); font: var(--dsw-font-xs-13); text-align: left; cursor: pointer; }
-    .an-result-toggle:focus-visible { outline: var(--dsw-focus-ring-width) solid var(--dsw-alias-brand-primary); outline-offset: 1px; }
-    .an-result-dot { flex: none; width: 7px; height: 7px; border-radius: 50%; corner-shape: round; background: var(--dsw-alias-state-idle-primary); }
-    .an-result-dot--done { background: var(--dsw-alias-state-success-primary); }
-    .an-result-dot--failed { background: var(--dsw-alias-state-error-primary); }
-    .an-result-dot--running { background: var(--dsw-alias-brand-primary); }
-    .an-result-dot--skipped, .an-result-dot--paused { background: var(--dsw-alias-state-idle-primary); }
-    .an-result-title { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-    .an-result-problem { flex: 1 2 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: var(--dsw-font-xxs-12); }
+    .an-result-status--stopped { color: var(--dsw-alias-label-secondary); }
+    .an-result-spinner { width: 14px; height: 14px; }
+    .an-result-elapsed { margin-left: auto; font: var(--dsw-font-xxxs-11); font-weight: 400; color: var(--dsw-alias-label-secondary); }
+    .an-result-run-error { margin: 0; padding: 6px 8px; border-radius: var(--dsw-radius-sm); background: color-mix(in srgb, var(--dsw-alias-state-error-primary) 10%, transparent); white-space: normal; }
+    /* 2. progress */
+    .an-result-progress { display: flex; align-items: center; gap: 8px; }
+    .an-result-bar { flex: 1 1 auto; display: block; height: 4px; border-radius: 2px; background: var(--dsw-alias-border-l2); overflow: hidden; }
+    .an-result-bar-fill { display: block; height: 100%; border-radius: 2px; background: var(--dsw-alias-state-success-primary); transition: width 200ms ease; }
+    .an-result-bar-fill--running, .an-result-bar-fill--paused { background: var(--dsw-alias-brand-primary); }
+    .an-result-bar-fill--failed { background: var(--dsw-alias-state-error-primary); }
+    .an-result-bar-fill--waiting { background: var(--dsw-alias-state-warn-primary); }
+    .an-result-count { flex: none; font: var(--dsw-font-xxxs-11); color: var(--dsw-alias-label-secondary); font-variant-numeric: tabular-nums; }
+    /* 3. CTA */
+    .an-result-cta { display: flex; align-items: center; gap: 8px; width: 100%; min-height: 36px; padding: 0 10px; border: 1px solid var(--dsw-alias-state-warn-primary); border-radius: var(--dsw-radius-sm); background: var(--dsw-alias-state-warn-tertiary); color: var(--dsw-alias-label-primary); font: var(--dsw-font-xxs-strong-12); text-align: left; cursor: pointer; animation: an-status-breathe 1.6s ease-in-out infinite; }
+    .an-result-cta:hover, .an-result-cta:focus-visible { background: var(--dsw-alias-interactive-bg-hover); outline: none; }
+    .an-result-cta:focus-visible { outline: var(--dsw-focus-ring-width) solid var(--dsw-alias-brand-primary); outline-offset: 2px; }
+    .an-result-cta-go { margin-left: auto; font-weight: 400; color: var(--dsw-alias-label-secondary); }
+    @keyframes an-status-breathe { 0%, 100% { opacity: 1; } 50% { opacity: 0.6; } }
+    /* 4. timeline */
+    .an-timeline { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 2px; }
+    .an-tl-row { border-radius: var(--dsw-radius-sm); }
+    .an-tl-row--running, .an-tl-row--waiting_human, .an-tl-row--escalated { background: color-mix(in srgb, var(--dsw-alias-state-warn-primary) 6%, transparent); }
+    .an-tl-row--failed { background: color-mix(in srgb, var(--dsw-alias-state-error-primary) 6%, transparent); }
+    .an-tl-head { display: flex; align-items: center; gap: 8px; width: 100%; min-height: 32px; padding: 2px 6px 2px 4px; border: 0; background: transparent; color: inherit; text-align: left; cursor: pointer; border-radius: var(--dsw-radius-sm); }
+    .an-tl-head:hover { background: var(--dsw-alias-interactive-bg-hover); }
+    .an-tl-head:focus-visible { outline: var(--dsw-focus-ring-width) solid var(--dsw-alias-brand-primary); outline-offset: -2px; }
+    .an-tl-icon { flex: none; color: var(--dsw-alias-label-tertiary); }
+    .an-tl-icon--done { color: var(--dsw-alias-state-success-primary); }
+    .an-tl-icon--waiting, .an-tl-icon--escalated { color: var(--dsw-alias-state-warn-primary); }
+    .an-tl-icon--failed { color: var(--dsw-alias-state-error-primary); }
+    .an-tl-icon--paused { color: var(--dsw-alias-label-secondary); }
+    .an-tl-spinner { flex: none; width: 14px; height: 14px; margin: 2px; color: var(--dsw-alias-brand-primary); }
+    .an-tl-title { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: var(--dsw-font-xs-13); color: var(--dsw-alias-label-primary); }
+    .an-tl-word { flex: none; font: var(--dsw-font-xxxs-11); color: var(--dsw-alias-label-secondary); }
+    .an-tl-word--running { color: var(--dsw-alias-brand-primary); }
+    .an-tl-word--waiting_human, .an-tl-word--escalated { color: var(--dsw-alias-state-warn-primary); }
+    .an-tl-word--failed { color: var(--dsw-alias-state-error-primary); }
+    .an-tl-word--done { color: var(--dsw-alias-state-success-primary); }
+    .an-tl-meta { flex: none; font: var(--dsw-font-xxxs-11); color: var(--dsw-alias-label-tertiary); font-variant-numeric: tabular-nums; }
+    .an-tl-chevron { flex: none; width: 12px; color: var(--dsw-alias-label-secondary); transform: rotate(0deg); transition: transform 120ms ease; }
+    .an-tl-row--open .an-tl-chevron, .an-worklog-card--open .an-tl-chevron { transform: rotate(90deg); }
+    .an-tl-body { display: flex; flex-direction: column; gap: 6px; padding: 2px 6px 8px 30px; }
+    .an-tl-budget { color: var(--dsw-alias-label-secondary); }
+    .an-result-problem { margin: 0; font: var(--dsw-font-xxs-12); line-height: 18px; white-space: pre-wrap; word-break: break-word; }
     .an-result-problem--error { color: var(--dsw-alias-state-error-primary); }
     .an-result-problem--warn { color: var(--dsw-alias-state-warn-primary); }
-    .an-result-output { margin: 0 0 6px; padding: 6px; max-height: 260px; overflow: auto; border: 1px solid var(--dsw-alias-border-l1); border-radius: var(--dsw-radius-xs); background: var(--dsw-alias-bg-layer-1); color: var(--dsw-alias-label-primary); font: var(--dsw-font-xxs-12); line-height: 16px; white-space: pre-wrap; word-break: break-word; }
-    .an-esc-count { flex: none; padding: 0 5px; border-radius: var(--dsw-radius-xs); background: var(--dsw-alias-bg-layer-3); color: var(--dsw-alias-label-secondary); font: var(--dsw-font-xxs-12); }
-    .an-esc-list { display: flex; flex-direction: column; gap: 3px; margin: 0 0 6px; padding: 6px; border: 1px dashed var(--dsw-alias-border-l1); border-radius: var(--dsw-radius-xs); }
-    .an-esc { display: flex; align-items: flex-start; gap: 6px; font: var(--dsw-font-xxs-12); line-height: 16px; }
+    .an-result-output { margin: 0; padding: 8px; max-height: 260px; overflow: auto; border: 1px solid var(--dsw-alias-border-l1); border-radius: var(--dsw-radius-sm); background: var(--dsw-alias-bg-layer-1); }
+    .an-result-output--mono { font: var(--dsw-font-xxs-12); line-height: 18px; font-family: var(--ds-font-family-code, monospace); white-space: pre-wrap; word-break: break-word; color: var(--dsw-alias-label-primary); }
+    .an-esc-list { display: flex; flex-direction: column; gap: 4px; padding: 6px; border: 1px dashed var(--dsw-alias-border-l1); border-radius: var(--dsw-radius-xs); }
+    .an-esc { display: flex; align-items: flex-start; gap: 6px; font: var(--dsw-font-xxs-12); line-height: 18px; }
     .an-esc-layer { flex: none; padding: 0 5px; border-radius: var(--dsw-radius-xs); background: var(--dsw-alias-bg-layer-3); color: var(--dsw-alias-label-secondary); }
     .an-esc-action { flex: none; font-weight: 500; color: var(--dsw-alias-label-primary); }
     .an-esc-action--give_up { color: var(--dsw-alias-state-warn-primary); }
     .an-esc-action--answer { color: var(--dsw-alias-state-success-primary); }
     .an-esc-action--reassign { color: var(--dsw-alias-brand-primary); }
     .an-esc-action--pending { color: var(--dsw-alias-label-secondary); }
-    .an-esc-detail { flex: 1 1 auto; min-width: 0; max-height: 48px; overflow: hidden; color: var(--dsw-alias-label-secondary); white-space: pre-wrap; word-break: break-word; }
-    /* Work log (S8-2) */
-    .an-result-worklog { border-top: 1px solid var(--dsw-alias-border-l1); margin-bottom: 6px; }
-    .an-worklog { margin: 0 0 6px; padding: 0 0 0 0; list-style: none; display: flex; flex-direction: column; gap: 3px; }
-    .an-worklog-entry { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px; font: var(--dsw-font-xxs-12); line-height: 16px; }
-    .an-worklog-kind { flex: none; padding: 0 5px; border-radius: var(--dsw-radius-xs); background: var(--dsw-alias-bg-layer-3); color: var(--dsw-alias-label-secondary); }
-    .an-worklog-kind--test, .an-worklog-kind--build { color: var(--dsw-alias-brand-primary); }
-    .an-worklog-kind--decision { color: var(--dsw-alias-state-warn-primary); }
-    .an-worklog-by { flex: none; color: var(--dsw-alias-label-primary); font-weight: 500; }
-    .an-worklog-summary { flex: 1 1 240px; min-width: 0; color: var(--dsw-alias-label-primary); white-space: pre-wrap; word-break: break-word; }
+    .an-esc-detail { flex: 1 1 auto; min-width: 0; max-height: 72px; overflow: hidden; color: var(--dsw-alias-label-secondary); white-space: pre-wrap; word-break: break-word; }
+    .an-tl-actions { display: flex; gap: 8px; }
+    .an-link { padding: 0; border: 0; background: none; color: var(--dsw-alias-brand-primary); font: var(--dsw-font-xxs-12); text-decoration: underline; cursor: pointer; }
+    /* 5. work log card */
+    .an-worklog-card { border: 1px solid var(--dsw-alias-border-l1); border-radius: var(--dsw-radius-sm); background: var(--dsw-alias-bg-layer-1); }
+    .an-worklog-head { display: flex; align-items: center; gap: 8px; width: 100%; min-height: 32px; padding: 0 10px 0 8px; border: 0; background: transparent; color: var(--dsw-alias-label-secondary); text-align: left; cursor: pointer; border-radius: var(--dsw-radius-sm); }
+    .an-worklog-head:hover { background: var(--dsw-alias-interactive-bg-hover); }
+    .an-worklog-head:focus-visible { outline: var(--dsw-focus-ring-width) solid var(--dsw-alias-brand-primary); outline-offset: -2px; }
+    .an-worklog-title { flex: 1 1 auto; font: var(--dsw-font-xxs-strong-12); color: var(--dsw-alias-label-primary); }
+    .an-worklog-toggle { font: var(--dsw-font-xxxs-11); }
+    .an-worklog { margin: 0; padding: 0 10px 10px; list-style: none; display: flex; flex-direction: column; gap: 4px; }
+    .an-worklog-entry { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px; font: var(--dsw-font-xxs-12); line-height: 18px; }
+    .an-worklog-kind { flex: none; padding: 0 5px; border-radius: var(--dsw-radius-xs); background: var(--dsw-alias-bg-layer-3); color: var(--dsw-alias-label-secondary); font: var(--dsw-font-xxxs-11); font-weight: 500; }
+    .an-worklog-kind--test, .an-worklog-kind--build { background: color-mix(in srgb, var(--dsw-alias-brand-primary) 12%, transparent); color: var(--dsw-alias-brand-primary); }
+    .an-worklog-kind--decision { background: color-mix(in srgb, var(--dsw-alias-state-warn-primary) 14%, transparent); color: var(--dsw-alias-label-primary); }
+    .an-worklog-by { flex: none; font-weight: 500; color: var(--dsw-alias-label-primary); }
+    .an-worklog-summary { flex: 1 1 200px; min-width: 0; color: var(--dsw-alias-label-primary); white-space: pre-wrap; word-break: break-word; }
     .an-worklog-detail { flex: 1 1 100%; color: var(--dsw-alias-label-secondary); }
-    .an-worklog-detail pre { margin: 2px 0 0; padding: 4px 6px; max-height: 160px; overflow: auto; border-radius: var(--dsw-radius-xs); background: var(--dsw-alias-bg-layer-1); white-space: pre-wrap; word-break: break-word; }
-    .an-esc-open { flex: none; padding: 0 6px; font: var(--dsw-font-xxs-12); }
-    .an-budget { margin: 0 0 6px; color: var(--dsw-alias-label-secondary); font: var(--dsw-font-xxs-12); }
+    .an-worklog-detail pre { margin: 2px 0 0; padding: 6px; max-height: 160px; overflow: auto; border-radius: var(--dsw-radius-xs); background: var(--dsw-alias-markdown-code-block); white-space: pre-wrap; word-break: break-word; font: var(--dsw-font-xxs-12); }
+    @media (prefers-reduced-motion: reduce) { .an-result-cta { animation: none; } .an-tl-chevron, .an-result-bar-fill { transition: none; } }
     `;
     
     // src/client/panels/useModelOptions.ts
-    var React23 = __toESM(require("react"), 1);
+    var React24 = __toESM(require("react"), 1);
     function useModelOptions(remote) {
-      const [state, setState] = React23.useState({ status: "loading", options: [], error: null });
-      React23.useEffect(() => {
+      const [state, setState] = React24.useState({ status: "loading", options: [], error: null });
+      React24.useEffect(() => {
         const session = remote?.session;
         if (session === void 0 || typeof session.modelCatalog !== "function") {
           setState({ status: "error", options: [], error: "ctx.remote.session is unavailable" });
@@ -3300,10 +3813,10 @@ window.__ModuleLoader__.load({
     }
     
     // src/client/panels/usePresetOptions.ts
-    var React24 = __toESM(require("react"), 1);
+    var React25 = __toESM(require("react"), 1);
     function usePresetOptions(remote) {
-      const [state, setState] = React24.useState({ status: "loading", options: [], error: null });
-      React24.useEffect(() => {
+      const [state, setState] = React25.useState({ status: "loading", options: [], error: null });
+      React25.useEffect(() => {
         const load = (agentPresets) => {
           let cancelled = false;
           setState({ status: "loading", options: [], error: null });
@@ -3347,17 +3860,41 @@ window.__ModuleLoader__.load({
     }
     
     // src/client/panels/PropertyPanel.tsx
-    function PropertyPanel({ graph, selection, remote, run, titleInputRef, onOpenChild, onOpenSession, onPatchNode, onPatchArgs, onRemoveEdge, t }) {
+    function PropertyPanel({ graph, selection, remote, run, titleInputRef, onOpenChild, onOpenSession, onOpenDecisions, onPatchNode, onPatchArgs, onRemoveEdge, t }) {
       const models = useModelOptions(remote);
       const presets = usePresetOptions(remote);
+      const resultRun = run !== void 0 && run !== null && graph !== null && run.graphId === graph.id ? run : null;
       const edge = graph !== null && selection.edge !== null ? graph.edges.find((item) => item.id === selection.edge) ?? null : null;
       const node = graph !== null && selection.primary !== null ? graph.nodes.find((item) => item.id === selection.primary) ?? null : null;
-      const resultRun = run !== void 0 && run !== null && graph !== null && run.graphId === graph.id ? run : null;
-      return /* @__PURE__ */ React25.createElement(React25.Fragment, null, /* @__PURE__ */ React25.createElement(Style, { css: AN_CSS }), /* @__PURE__ */ React25.createElement("aside", { className: "an-props", "aria-label": t("props.title") }, /* @__PURE__ */ React25.createElement("div", { className: "an-panel-title" }, t("props.title")), resultRun === null ? null : /* @__PURE__ */ React25.createElement(ResultPanel, { graph, run: resultRun, onOpenChild, onOpenSession, t }), edge !== null && graph !== null ? /* @__PURE__ */ React25.createElement(EdgePanel, { graph, edge, onDelete: onRemoveEdge, t }) : node !== null && graph !== null ? /* @__PURE__ */ React25.createElement(React25.Fragment, null, selection.nodes.length > 1 ? /* @__PURE__ */ React25.createElement("p", { className: "an-field-hint" }, t("props.multiSelected", { count: selection.nodes.length })) : null, /* @__PURE__ */ React25.createElement(NodePanel, { key: node.id, graph, node, models, presets, titleInputRef, onPatchNode, onPatchArgs, t })) : /* @__PURE__ */ React25.createElement("div", { className: "an-props-empty" }, t("props.empty"), /* @__PURE__ */ React25.createElement("span", { className: "an-props-kbd" }, /* @__PURE__ */ React25.createElement("kbd", null, "Delete"), " ", t("props.kbd.delete"), " \xB7 ", /* @__PURE__ */ React25.createElement("kbd", null, "Esc"), " ", t("props.kbd.escape")))));
+      const hasRun = resultRun !== null;
+      const [tabOverride, setTabOverride] = React26.useState(null);
+      const lastSelectionKey = React26.useRef("");
+      const selectionKey = edge !== null ? `edge:${edge.id}` : node !== null ? `node:${node.id}` : "";
+      const selectionChanged = selectionKey !== lastSelectionKey.current;
+      if (selectionChanged) lastSelectionKey.current = selectionKey;
+      const tab = !hasRun ? "props" : tabOverride !== null && !selectionChanged ? tabOverride : selectionKey !== "" ? "props" : "run";
+      const waiting = resultRun === null ? 0 : Object.values(resultRun.nodes).filter((n) => n.status === "waiting_human").length;
+      const failed = resultRun === null ? 0 : Object.values(resultRun.nodes).filter((n) => n.status === "failed").length;
+      return /* @__PURE__ */ React26.createElement(React26.Fragment, null, /* @__PURE__ */ React26.createElement(Style, { css: AN_CSS }), /* @__PURE__ */ React26.createElement(Style, { css: PANEL_CSS }), /* @__PURE__ */ React26.createElement("aside", { className: "an-props", "aria-label": t("props.title"), "data-ai-node-props-tab": tab }, hasRun ? /* @__PURE__ */ React26.createElement("div", { className: "an-props-tabs", role: "tablist", "aria-label": t("props.tabs") }, /* @__PURE__ */ React26.createElement("button", { type: "button", role: "tab", "aria-selected": tab === "props", className: tab === "props" ? "an-props-tab an-props-tab--on" : "an-props-tab", onClick: () => setTabOverride("props"), "data-ai-node-props-tab-btn": "props" }, t("props.tab.props")), /* @__PURE__ */ React26.createElement("button", { type: "button", role: "tab", "aria-selected": tab === "run", className: tab === "run" ? "an-props-tab an-props-tab--on" : "an-props-tab", onClick: () => setTabOverride("run"), "data-ai-node-props-tab-btn": "run" }, t("props.tab.run"), waiting > 0 ? /* @__PURE__ */ React26.createElement("span", { className: "an-props-tab-dot an-props-tab-dot--warn", "aria-label": t("run.progress.waiting", { count: waiting }), "data-ai-node-props-tab-dot": "waiting" }) : failed > 0 ? /* @__PURE__ */ React26.createElement("span", { className: "an-props-tab-dot an-props-tab-dot--error", "aria-label": t("run.progress.failed", { count: failed }), "data-ai-node-props-tab-dot": "failed" }) : null)) : /* @__PURE__ */ React26.createElement("div", { className: "an-panel-title" }, t("props.title")), tab === "run" && resultRun !== null && graph !== null ? /* @__PURE__ */ React26.createElement("div", { className: "an-props-scroll", role: "tabpanel", "data-ai-node-props-panel": "run" }, /* @__PURE__ */ React26.createElement(ResultPanel, { graph, run: resultRun, onOpenChild, onOpenSession, onOpenDecisions, t })) : /* @__PURE__ */ React26.createElement("div", { className: "an-props-scroll", role: "tabpanel", "data-ai-node-props-panel": "props" }, edge !== null && graph !== null ? /* @__PURE__ */ React26.createElement(EdgePanel, { graph, edge, onDelete: onRemoveEdge, t }) : node !== null && graph !== null ? /* @__PURE__ */ React26.createElement(React26.Fragment, null, selection.nodes.length > 1 ? /* @__PURE__ */ React26.createElement("p", { className: "an-field-hint" }, t("props.multiSelected", { count: selection.nodes.length })) : null, /* @__PURE__ */ React26.createElement(NodePanel, { key: node.id, graph, node, models, presets, titleInputRef, onPatchNode, onPatchArgs, t })) : /* @__PURE__ */ React26.createElement("div", { className: "an-props-empty" }, /* @__PURE__ */ React26.createElement("div", { className: "an-props-empty-icon", "aria-hidden": "true" }, /* @__PURE__ */ React26.createElement("svg", { width: "28", height: "28", viewBox: "0 0 28 28" }, /* @__PURE__ */ React26.createElement("rect", { x: "5", y: "7", width: "18", height: "14", rx: "3", fill: "none", stroke: "currentColor", strokeWidth: "1.5" }), /* @__PURE__ */ React26.createElement("path", { d: "M9 14h10", stroke: "currentColor", strokeWidth: "1.5", strokeLinecap: "round" }))), /* @__PURE__ */ React26.createElement("div", { className: "an-props-empty-title" }, t("props.empty.title")), /* @__PURE__ */ React26.createElement("p", { className: "an-props-empty-body" }, t("props.empty.body")), /* @__PURE__ */ React26.createElement("span", { className: "an-props-kbd" }, /* @__PURE__ */ React26.createElement("kbd", null, "Delete"), " ", t("props.kbd.delete"), " \xB7 ", /* @__PURE__ */ React26.createElement("kbd", null, "Esc"), " ", t("props.kbd.escape"))))));
     }
+    var PANEL_CSS = `
+    .an-props-tabs { display: flex; flex: none; height: 40px; padding: 0 8px; border-bottom: 1px solid var(--dsw-alias-border-l1); }
+    .an-props-tab { position: relative; display: inline-flex; align-items: center; gap: 6px; height: 40px; padding: 0 10px; border: 0; border-bottom: 2px solid transparent; background: transparent; color: var(--dsw-alias-label-secondary); font: var(--dsw-font-xxs-strong-12); cursor: pointer; }
+    .an-props-tab:hover { color: var(--dsw-alias-label-primary); }
+    .an-props-tab--on { color: var(--dsw-alias-label-primary); border-bottom-color: var(--dsw-alias-brand-primary); }
+    .an-props-tab:focus-visible { outline: var(--dsw-focus-ring-width) solid var(--dsw-alias-brand-primary); outline-offset: -2px; }
+    .an-props-tab-dot { width: 6px; height: 6px; border-radius: 50%; }
+    .an-props-tab-dot--warn { background: var(--dsw-alias-state-warn-primary); }
+    .an-props-tab-dot--error { background: var(--dsw-alias-state-error-primary); }
+    .an-props-scroll { flex: 1 1 auto; min-height: 0; overflow: auto; padding: 8px; }
+    .an-props-empty { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; height: 100%; min-height: 240px; padding: 16px; text-align: center; color: var(--dsw-alias-label-secondary); font: var(--dsw-font-xxs-12); }
+    .an-props-empty-icon { display: inline-flex; width: 48px; height: 48px; align-items: center; justify-content: center; border-radius: var(--dsw-radius-md); background: var(--dsw-alias-bg-layer-2); color: var(--dsw-alias-label-tertiary); }
+    .an-props-empty-title { font: var(--dsw-font-xs-strong-13); color: var(--dsw-alias-label-primary); }
+    .an-props-empty-body { margin: 0; max-width: 220px; line-height: 18px; }
+    `;
     
     // src/client/panels/RunDialog.tsx
-    var React26 = __toESM(require("react"), 1);
+    var React27 = __toESM(require("react"), 1);
     function taskBrief(task, max = 80) {
       const first = task.split("\n").map((line) => line.trim()).find((line) => line !== "" && !line.startsWith("@ask")) ?? "";
       const chars = Array.from(first);
@@ -3366,13 +3903,13 @@ window.__ModuleLoader__.load({
     function RunDialog({ graph, error, busy = false, onStart, onCancel, t }) {
       const inputs = graph.nodes.filter((node) => node.op === "input");
       const agents = graph.nodes.filter((node) => node.op === "agent");
-      const [values, setValues] = React26.useState(
+      const [values, setValues] = React27.useState(
         () => Object.fromEntries(inputs.map((node) => [node.id, node.args.value]))
       );
-      const body = /* @__PURE__ */ React26.createElement("div", { className: "an-run-form", "data-ai-node-run-form": "" }, /* @__PURE__ */ React26.createElement("aside", { className: "an-run-form-plan", "aria-label": t("run.dialog.plan"), "data-ai-node-run-plan": "" }, /* @__PURE__ */ React26.createElement("div", { className: "an-panel-title" }, t("run.dialog.plan")), /* @__PURE__ */ React26.createElement("ol", { className: "an-run-plan" }, agents.map((node) => {
+      const body = /* @__PURE__ */ React27.createElement("div", { className: "an-run-form", "data-ai-node-run-form": "" }, /* @__PURE__ */ React27.createElement("aside", { className: "an-run-form-plan", "aria-label": t("run.dialog.plan"), "data-ai-node-run-plan": "" }, /* @__PURE__ */ React27.createElement("div", { className: "an-panel-title" }, t("run.dialog.plan")), /* @__PURE__ */ React27.createElement("ol", { className: "an-run-plan" }, agents.map((node) => {
         const asks = parseAsks(node.args.task).filter((ask) => ask !== "");
-        return /* @__PURE__ */ React26.createElement("li", { key: node.id, className: "an-run-plan-item", "data-ai-node-run-plan-node": node.id }, /* @__PURE__ */ React26.createElement("span", { className: "an-run-plan-title" }, node.title.trim() || t("op.agent")), node.args.model.trim() !== "" ? /* @__PURE__ */ React26.createElement("span", { className: "an-run-plan-meta" }, node.args.model) : null, node.args.parallelSafe ? /* @__PURE__ */ React26.createElement("span", { className: "an-run-plan-meta" }, t("run.dialog.parallel")) : null, /* @__PURE__ */ React26.createElement("span", { className: "an-run-plan-task" }, taskBrief(node.args.task, 120)), asks.map((ask, index) => /* @__PURE__ */ React26.createElement("span", { key: index, className: "an-run-plan-ask", "data-ai-node-run-plan-ask": "" }, t("run.dialog.askBadge", { ask }))));
-      }))), /* @__PURE__ */ React26.createElement("div", { className: "an-run-form-inputs" }, inputs.length === 0 ? /* @__PURE__ */ React26.createElement("p", { className: "an-field-hint" }, t("run.dialog.noInputs")) : null, inputs.map((node) => /* @__PURE__ */ React26.createElement("label", { key: node.id, className: "an-field an-run-input" }, /* @__PURE__ */ React26.createElement("span", { className: "an-field-label" }, node.title.trim() || t("op.input")), /* @__PURE__ */ React26.createElement(
+        return /* @__PURE__ */ React27.createElement("li", { key: node.id, className: "an-run-plan-item", "data-ai-node-run-plan-node": node.id }, /* @__PURE__ */ React27.createElement("span", { className: "an-run-plan-title" }, node.title.trim() || t("op.agent")), node.args.model.trim() !== "" ? /* @__PURE__ */ React27.createElement("span", { className: "an-run-plan-meta" }, node.args.model) : null, node.args.parallelSafe ? /* @__PURE__ */ React27.createElement("span", { className: "an-run-plan-meta" }, t("run.dialog.parallel")) : null, /* @__PURE__ */ React27.createElement("span", { className: "an-run-plan-task" }, taskBrief(node.args.task, 120)), asks.map((ask, index) => /* @__PURE__ */ React27.createElement("span", { key: index, className: "an-run-plan-ask", "data-ai-node-run-plan-ask": "" }, t("run.dialog.askBadge", { ask }))));
+      }))), /* @__PURE__ */ React27.createElement("div", { className: "an-run-form-inputs" }, inputs.length === 0 ? /* @__PURE__ */ React27.createElement("p", { className: "an-field-hint" }, t("run.dialog.noInputs")) : null, inputs.map((node) => /* @__PURE__ */ React27.createElement("label", { key: node.id, className: "an-field an-run-input" }, /* @__PURE__ */ React27.createElement("span", { className: "an-field-label" }, node.title.trim() || t("op.input")), /* @__PURE__ */ React27.createElement(
         Textarea,
         {
           ariaLabel: node.title.trim() || t("op.input"),
@@ -3381,8 +3918,8 @@ window.__ModuleLoader__.load({
           placeholder: node.args.placeholder,
           onChange: (value) => setValues((current) => ({ ...current, [node.id]: value }))
         }
-      ))), inputs.length > 0 ? /* @__PURE__ */ React26.createElement("p", { className: "an-field-hint", "data-ai-node-run-form-note": "" }, t("run.dialog.valuesNote")) : null, error === void 0 ? null : /* @__PURE__ */ React26.createElement("p", { className: "an-run-error", role: "alert", "data-ai-node-run-error": "" }, error)));
-      return /* @__PURE__ */ React26.createElement(React26.Fragment, null, /* @__PURE__ */ React26.createElement(Style, { css: AN_CSS }), /* @__PURE__ */ React26.createElement(Style, { css: RUN_FORM_CSS }), /* @__PURE__ */ React26.createElement(
+      ))), inputs.length > 0 ? /* @__PURE__ */ React27.createElement("p", { className: "an-field-hint", "data-ai-node-run-form-note": "" }, t("run.dialog.valuesNote")) : null, error === void 0 ? null : /* @__PURE__ */ React27.createElement("p", { className: "an-run-error", role: "alert", "data-ai-node-run-error": "" }, error)));
+      return /* @__PURE__ */ React27.createElement(React27.Fragment, null, /* @__PURE__ */ React27.createElement(Style, { css: AN_CSS }), /* @__PURE__ */ React27.createElement(Style, { css: RUN_FORM_CSS }), /* @__PURE__ */ React27.createElement(
         Modal,
         {
           fullscreen: true,
@@ -3413,13 +3950,13 @@ window.__ModuleLoader__.load({
     `;
     
     // src/client/panels/ChainEditor.tsx
-    var React27 = __toESM(require("react"), 1);
+    var React28 = __toESM(require("react"), 1);
     function newAiLayer(defaultChain) {
       const template = defaultChain.layers.find((layer) => layer.kind === "ai");
       return { kind: "ai", model: "", role: template !== void 0 && template.kind === "ai" ? template.role : "" };
     }
     function LayerRow({ layer, index, total, models, onChange, onMove, onRemove, t }) {
-      return /* @__PURE__ */ React27.createElement("div", { className: "an-chain-row", "data-ai-node-chain-layer": index, "data-ai-node-chain-kind": layer.kind }, /* @__PURE__ */ React27.createElement("span", { className: "an-chain-index" }, index + 1), /* @__PURE__ */ React27.createElement("div", { className: "an-chain-fields" }, layer.kind === "human" ? /* @__PURE__ */ React27.createElement("span", { className: "an-chain-human" }, t("chain.humanLayer")) : /* @__PURE__ */ React27.createElement(React27.Fragment, null, /* @__PURE__ */ React27.createElement("div", { className: "an-field" }, /* @__PURE__ */ React27.createElement("span", { className: "an-field-label" }, t("chain.model")), models.status === "ready" && models.options.length > 0 ? /* @__PURE__ */ React27.createElement(
+      return /* @__PURE__ */ React28.createElement("div", { className: "an-chain-row", "data-ai-node-chain-layer": index, "data-ai-node-chain-kind": layer.kind }, /* @__PURE__ */ React28.createElement("span", { className: "an-chain-index" }, index + 1), /* @__PURE__ */ React28.createElement("div", { className: "an-chain-fields" }, layer.kind === "human" ? /* @__PURE__ */ React28.createElement("span", { className: "an-chain-human" }, t("chain.humanLayer")) : /* @__PURE__ */ React28.createElement(React28.Fragment, null, /* @__PURE__ */ React28.createElement("div", { className: "an-field" }, /* @__PURE__ */ React28.createElement("span", { className: "an-field-label" }, t("chain.model")), models.status === "ready" && models.options.length > 0 ? /* @__PURE__ */ React28.createElement(
         "select",
         {
           className: "an-input an-select",
@@ -3427,17 +3964,17 @@ window.__ModuleLoader__.load({
           value: layer.model,
           onChange: (event) => onChange({ ...layer, model: event.target.value })
         },
-        /* @__PURE__ */ React27.createElement("option", { value: "" }, t("chain.modelInherit")),
-        models.options.map((option) => /* @__PURE__ */ React27.createElement("option", { key: option.id, value: option.id }, option.label))
-      ) : /* @__PURE__ */ React27.createElement(TextInput, { ariaLabel: t("chain.model"), value: layer.model, placeholder: t("chain.modelInherit"), mono: true, onChange: (model) => onChange({ ...layer, model }) })), /* @__PURE__ */ React27.createElement("div", { className: "an-field" }, /* @__PURE__ */ React27.createElement("span", { className: "an-field-label" }, t("chain.role")), /* @__PURE__ */ React27.createElement(Textarea, { ariaLabel: t("chain.role"), rows: 3, value: layer.role, placeholder: t("chain.rolePlaceholder"), onChange: (role) => onChange({ ...layer, role }) })))), /* @__PURE__ */ React27.createElement("div", { className: "an-chain-actions" }, /* @__PURE__ */ React27.createElement(Button, { disabled: index === 0, onClick: () => onMove(-1), title: t("chain.moveUp") }, "\u2191"), /* @__PURE__ */ React27.createElement(Button, { disabled: index === total - 1, onClick: () => onMove(1), title: t("chain.moveDown") }, "\u2193"), /* @__PURE__ */ React27.createElement(Button, { disabled: total <= 1, onClick: onRemove, title: t("chain.remove") }, "\u2715")));
+        /* @__PURE__ */ React28.createElement("option", { value: "" }, t("chain.modelInherit")),
+        models.options.map((option) => /* @__PURE__ */ React28.createElement("option", { key: option.id, value: option.id }, option.label))
+      ) : /* @__PURE__ */ React28.createElement(TextInput, { ariaLabel: t("chain.model"), value: layer.model, placeholder: t("chain.modelInherit"), mono: true, onChange: (model) => onChange({ ...layer, model }) })), /* @__PURE__ */ React28.createElement("div", { className: "an-field" }, /* @__PURE__ */ React28.createElement("span", { className: "an-field-label" }, t("chain.role")), /* @__PURE__ */ React28.createElement(Textarea, { ariaLabel: t("chain.role"), rows: 3, value: layer.role, placeholder: t("chain.rolePlaceholder"), onChange: (role) => onChange({ ...layer, role }) })))), /* @__PURE__ */ React28.createElement("div", { className: "an-chain-actions" }, /* @__PURE__ */ React28.createElement(Button, { disabled: index === 0, onClick: () => onMove(-1), title: t("chain.moveUp") }, "\u2191"), /* @__PURE__ */ React28.createElement(Button, { disabled: index === total - 1, onClick: () => onMove(1), title: t("chain.moveDown") }, "\u2193"), /* @__PURE__ */ React28.createElement(Button, { disabled: total <= 1, onClick: onRemove, title: t("chain.remove") }, "\u2715")));
     }
     function ChainEditor({ chain, defaultChain, models, onSave, onReset, onClose, t }) {
       const isDefault = chain === void 0;
-      const [draft, setDraft] = React27.useState(() => structuredClone(chain ?? defaultChain));
+      const [draft, setDraft] = React28.useState(() => structuredClone(chain ?? defaultChain));
       const update = (layers) => setDraft((current) => ({ ...current, layers }));
       const problems = validateChain(draft);
       const humanLast = draft.layers[draft.layers.length - 1]?.kind === "human";
-      const body = /* @__PURE__ */ React27.createElement("div", { className: "an-chain", "data-ai-node-chain-editor": "" }, isDefault ? /* @__PURE__ */ React27.createElement("p", { className: "an-field-hint" }, t("chain.usingDefault")) : null, /* @__PURE__ */ React27.createElement("p", { className: "an-field-hint", "data-ai-node-chain-note": "" }, t("chain.aiLayersOptIn")), /* @__PURE__ */ React27.createElement("div", { className: "an-chain-list" }, draft.layers.map((layer, index) => /* @__PURE__ */ React27.createElement(
+      const body = /* @__PURE__ */ React28.createElement("div", { className: "an-chain", "data-ai-node-chain-editor": "" }, isDefault ? /* @__PURE__ */ React28.createElement("p", { className: "an-field-hint" }, t("chain.usingDefault")) : null, /* @__PURE__ */ React28.createElement("p", { className: "an-field-hint", "data-ai-node-chain-note": "" }, t("chain.aiLayersOptIn")), /* @__PURE__ */ React28.createElement("div", { className: "an-chain-list" }, draft.layers.map((layer, index) => /* @__PURE__ */ React28.createElement(
         LayerRow,
         {
           key: index,
@@ -3450,8 +3987,8 @@ window.__ModuleLoader__.load({
           onRemove: () => update(draft.layers.filter((_, i) => i !== index)),
           t
         }
-      ))), /* @__PURE__ */ React27.createElement("div", { className: "an-chain-footer" }, /* @__PURE__ */ React27.createElement(Button, { onClick: () => update(humanLast ? [...draft.layers.slice(0, -1), newAiLayer(defaultChain), { kind: "human" }] : [...draft.layers, newAiLayer(defaultChain)]) }, t("chain.addAi")), /* @__PURE__ */ React27.createElement("div", { className: "an-chain-max" }, /* @__PURE__ */ React27.createElement("span", { className: "an-field-label" }, t("chain.maxEscalations")), /* @__PURE__ */ React27.createElement(NumberInput, { ariaLabel: t("chain.maxEscalations"), value: draft.maxEscalations, onCommit: (maxEscalations) => setDraft((current) => ({ ...current, maxEscalations })) }))), problems.length > 0 ? /* @__PURE__ */ React27.createElement("ul", { className: "an-chain-problems", role: "alert" }, problems.map((problem) => /* @__PURE__ */ React27.createElement("li", { key: problem }, problem))) : null);
-      return /* @__PURE__ */ React27.createElement(React27.Fragment, null, /* @__PURE__ */ React27.createElement(Style, { css: CHAIN_CSS }), /* @__PURE__ */ React27.createElement(Style, { css: AN_CSS }), /* @__PURE__ */ React27.createElement(
+      ))), /* @__PURE__ */ React28.createElement("div", { className: "an-chain-footer" }, /* @__PURE__ */ React28.createElement(Button, { onClick: () => update(humanLast ? [...draft.layers.slice(0, -1), newAiLayer(defaultChain), { kind: "human" }] : [...draft.layers, newAiLayer(defaultChain)]) }, t("chain.addAi")), /* @__PURE__ */ React28.createElement("div", { className: "an-chain-max" }, /* @__PURE__ */ React28.createElement("span", { className: "an-field-label" }, t("chain.maxEscalations")), /* @__PURE__ */ React28.createElement(NumberInput, { ariaLabel: t("chain.maxEscalations"), value: draft.maxEscalations, onCommit: (maxEscalations) => setDraft((current) => ({ ...current, maxEscalations })) }))), problems.length > 0 ? /* @__PURE__ */ React28.createElement("ul", { className: "an-chain-problems", role: "alert" }, problems.map((problem) => /* @__PURE__ */ React28.createElement("li", { key: problem }, problem))) : null);
+      return /* @__PURE__ */ React28.createElement(React28.Fragment, null, /* @__PURE__ */ React28.createElement(Style, { css: CHAIN_CSS }), /* @__PURE__ */ React28.createElement(Style, { css: AN_CSS }), /* @__PURE__ */ React28.createElement(
         Modal,
         {
           wide: true,
@@ -3465,7 +4002,7 @@ window.__ModuleLoader__.load({
             if (problems.length === 0) onSave(draft);
           },
           onCancel: onClose,
-          extraActions: isDefault ? void 0 : /* @__PURE__ */ React27.createElement(Button, { onClick: onReset }, t("chain.reset"))
+          extraActions: isDefault ? void 0 : /* @__PURE__ */ React28.createElement(Button, { onClick: onReset }, t("chain.reset"))
         }
       ));
     }
@@ -3485,7 +4022,7 @@ window.__ModuleLoader__.load({
     `;
     
     // src/client/panels/ImportDialog.tsx
-    var React28 = __toESM(require("react"), 1);
+    var React29 = __toESM(require("react"), 1);
     function previewImport(text) {
       if (text.trim() === "") return { kind: "empty" };
       try {
@@ -3496,11 +4033,11 @@ window.__ModuleLoader__.load({
       }
     }
     function ImportDialog({ onSave, onClose, t }) {
-      const [text, setText] = React28.useState("");
-      const [busy, setBusy] = React28.useState(false);
-      const [error, setError] = React28.useState(void 0);
-      const fileRef = React28.useRef(null);
-      const preview = React28.useMemo(() => previewImport(text), [text]);
+      const [text, setText] = React29.useState("");
+      const [busy, setBusy] = React29.useState(false);
+      const [error, setError] = React29.useState(void 0);
+      const fileRef = React29.useRef(null);
+      const preview = React29.useMemo(() => previewImport(text), [text]);
       const openFile = async (file) => {
         setText(await file.text());
       };
@@ -3516,7 +4053,7 @@ window.__ModuleLoader__.load({
         }
       };
       const issueCount = preview.kind === "ready" ? preview.graphs.reduce((sum, item) => sum + item.issues.length, 0) : 0;
-      const body = /* @__PURE__ */ React28.createElement("div", { className: "an-import", "data-ai-node-import-dialog": "" }, /* @__PURE__ */ React28.createElement("div", { className: "an-import-tools" }, /* @__PURE__ */ React28.createElement(Button, { onClick: () => fileRef.current?.click(), data: { "data-ai-node-import-file": "" } }, t("import.openFile")), /* @__PURE__ */ React28.createElement(
+      const body = /* @__PURE__ */ React29.createElement("div", { className: "an-import", "data-ai-node-import-dialog": "" }, /* @__PURE__ */ React29.createElement("div", { className: "an-import-tools" }, /* @__PURE__ */ React29.createElement(Button, { onClick: () => fileRef.current?.click(), data: { "data-ai-node-import-file": "" } }, t("import.openFile")), /* @__PURE__ */ React29.createElement(
         "input",
         {
           ref: fileRef,
@@ -3529,7 +4066,7 @@ window.__ModuleLoader__.load({
             event.target.value = "";
           }
         }
-      ), /* @__PURE__ */ React28.createElement("span", { className: "an-field-hint" }, t("import.fileHint"))), /* @__PURE__ */ React28.createElement(
+      ), /* @__PURE__ */ React29.createElement("span", { className: "an-field-hint" }, t("import.fileHint"))), /* @__PURE__ */ React29.createElement(
         Textarea,
         {
           ariaLabel: t("import.paste"),
@@ -3539,8 +4076,8 @@ window.__ModuleLoader__.load({
           placeholder: t("import.placeholder"),
           onChange: setText
         }
-      ), preview.kind === "error" ? /* @__PURE__ */ React28.createElement("p", { className: "an-import-error", role: "alert", "data-ai-node-import-status": "error" }, t("import.parseError", { message: preview.message })) : null, preview.kind === "ready" ? /* @__PURE__ */ React28.createElement("div", { className: "an-import-preview", "data-ai-node-import-status": issueCount > 0 ? "issues" : "ok" }, preview.graphs.length === 1 ? /* @__PURE__ */ React28.createElement("span", null, t("import.preview", { name: preview.graphs[0].graph.name, nodes: preview.graphs[0].graph.nodes.length, edges: preview.graphs[0].graph.edges.length })) : /* @__PURE__ */ React28.createElement("span", null, t("import.previewBundle", { count: preview.graphs.length })), preview.graphs.length > 1 ? /* @__PURE__ */ React28.createElement("ul", { className: "an-import-list" }, preview.graphs.map(({ graph, issues }) => /* @__PURE__ */ React28.createElement("li", { key: graph.id }, graph.name, " \xB7 ", graph.nodes.length, issues.length > 0 ? ` \xB7 ${t("import.issuesCount", { count: issues.length })}` : ""))) : null, preview.skipped > 0 ? /* @__PURE__ */ React28.createElement("span", { className: "an-import-warn" }, t("import.skipped", { count: preview.skipped })) : null, issueCount > 0 ? /* @__PURE__ */ React28.createElement(React28.Fragment, null, /* @__PURE__ */ React28.createElement("span", { className: "an-import-warn" }, t("import.issuesWarn", { count: issueCount })), preview.graphs.length === 1 ? /* @__PURE__ */ React28.createElement("ul", { className: "an-import-issues" }, preview.graphs[0].issues.map((issue) => /* @__PURE__ */ React28.createElement("li", { key: `${issue.code}:${issue.nodeId ?? ""}:${issue.message}` }, issue.message))) : null) : /* @__PURE__ */ React28.createElement("span", { className: "an-import-ok" }, t("import.valid"))) : null, error === void 0 ? null : /* @__PURE__ */ React28.createElement("p", { className: "an-import-error", role: "alert" }, t("import.saveFailed", { message: error })));
-      return /* @__PURE__ */ React28.createElement(React28.Fragment, null, /* @__PURE__ */ React28.createElement(Style, { css: IMPORT_CSS }), /* @__PURE__ */ React28.createElement(Style, { css: AN_CSS }), /* @__PURE__ */ React28.createElement(
+      ), preview.kind === "error" ? /* @__PURE__ */ React29.createElement("p", { className: "an-import-error", role: "alert", "data-ai-node-import-status": "error" }, t("import.parseError", { message: preview.message })) : null, preview.kind === "ready" ? /* @__PURE__ */ React29.createElement("div", { className: "an-import-preview", "data-ai-node-import-status": issueCount > 0 ? "issues" : "ok" }, preview.graphs.length === 1 ? /* @__PURE__ */ React29.createElement("span", null, t("import.preview", { name: preview.graphs[0].graph.name, nodes: preview.graphs[0].graph.nodes.length, edges: preview.graphs[0].graph.edges.length })) : /* @__PURE__ */ React29.createElement("span", null, t("import.previewBundle", { count: preview.graphs.length })), preview.graphs.length > 1 ? /* @__PURE__ */ React29.createElement("ul", { className: "an-import-list" }, preview.graphs.map(({ graph, issues }) => /* @__PURE__ */ React29.createElement("li", { key: graph.id }, graph.name, " \xB7 ", graph.nodes.length, issues.length > 0 ? ` \xB7 ${t("import.issuesCount", { count: issues.length })}` : ""))) : null, preview.skipped > 0 ? /* @__PURE__ */ React29.createElement("span", { className: "an-import-warn" }, t("import.skipped", { count: preview.skipped })) : null, issueCount > 0 ? /* @__PURE__ */ React29.createElement(React29.Fragment, null, /* @__PURE__ */ React29.createElement("span", { className: "an-import-warn" }, t("import.issuesWarn", { count: issueCount })), preview.graphs.length === 1 ? /* @__PURE__ */ React29.createElement("ul", { className: "an-import-issues" }, preview.graphs[0].issues.map((issue) => /* @__PURE__ */ React29.createElement("li", { key: `${issue.code}:${issue.nodeId ?? ""}:${issue.message}` }, issue.message))) : null) : /* @__PURE__ */ React29.createElement("span", { className: "an-import-ok" }, t("import.valid"))) : null, error === void 0 ? null : /* @__PURE__ */ React29.createElement("p", { className: "an-import-error", role: "alert" }, t("import.saveFailed", { message: error })));
+      return /* @__PURE__ */ React29.createElement(React29.Fragment, null, /* @__PURE__ */ React29.createElement(Style, { css: IMPORT_CSS }), /* @__PURE__ */ React29.createElement(Style, { css: AN_CSS }), /* @__PURE__ */ React29.createElement(
         Modal,
         {
           wide: true,
@@ -3567,20 +4104,20 @@ window.__ModuleLoader__.load({
     `;
     
     // src/client/panels/RunResultDialog.tsx
-    var React29 = __toESM(require("react"), 1);
+    var React30 = __toESM(require("react"), 1);
     function RunOutput({ node, state, t }) {
-      const [open, setOpen] = React29.useState(true);
+      const [open, setOpen] = React30.useState(true);
       const problem = state.error !== void 0 ? describeNodeError(state.error, t) : describeWarning(state.warning, t);
       const isOutput = node.op === "output";
       const title = node.title.trim() || t(`op.${node.op}`);
-      return /* @__PURE__ */ React29.createElement("div", { className: `an-rr-node ${isOutput ? "an-rr-node--output" : ""}`, "data-ai-node-rr": node.id }, /* @__PURE__ */ React29.createElement("button", { type: "button", className: "an-rr-toggle", "aria-expanded": open, onClick: () => setOpen((current) => !current) }, /* @__PURE__ */ React29.createElement("span", { className: `an-result-dot an-result-dot--${state.status}`, "aria-hidden": "true" }), /* @__PURE__ */ React29.createElement("span", { className: "an-rr-title" }, title), problem === "" ? null : /* @__PURE__ */ React29.createElement("span", { className: `an-result-problem ${state.error === void 0 ? "an-result-problem--warn" : "an-result-problem--error"}` }, problem)), open ? /* @__PURE__ */ React29.createElement("pre", { className: "an-rr-output" }, state.output ?? "") : null);
+      return /* @__PURE__ */ React30.createElement("div", { className: `an-rr-node ${isOutput ? "an-rr-node--output" : ""}`, "data-ai-node-rr": node.id }, /* @__PURE__ */ React30.createElement("button", { type: "button", className: "an-rr-toggle", "aria-expanded": open, onClick: () => setOpen((current) => !current) }, /* @__PURE__ */ React30.createElement("span", { className: `an-result-dot an-result-dot--${state.status}`, "aria-hidden": "true" }), /* @__PURE__ */ React30.createElement("span", { className: "an-rr-title" }, title), problem === "" ? null : /* @__PURE__ */ React30.createElement("span", { className: `an-result-problem ${state.error === void 0 ? "an-result-problem--warn" : "an-result-problem--error"}` }, problem)), open ? /* @__PURE__ */ React30.createElement("pre", { className: "an-rr-output" }, state.output ?? "") : null);
     }
     function RunResultDialog({ graph, run, onClose, t }) {
       const outputs = resultNodes(run).filter((node) => node.op === "output" && run.nodes[node.id]?.status === "done");
       const others = resultNodes(run).filter((node) => !outputs.includes(node));
       const elapsed = formatDuration((run.endedAt ?? Date.now()) - run.startedAt);
-      const body = /* @__PURE__ */ React29.createElement("div", { className: "an-rr", "data-ai-node-rr-run": run.id }, /* @__PURE__ */ React29.createElement("div", { className: "an-rr-head" }, /* @__PURE__ */ React29.createElement("span", { className: `an-result-status an-result-status--${run.status}` }, t(`run.status.${run.status}`)), elapsed === void 0 ? null : /* @__PURE__ */ React29.createElement("span", { className: "an-result-elapsed" }, elapsed)), run.status === "failed" || run.status === "stopped" ? /* @__PURE__ */ React29.createElement("p", { className: "an-rr-note" }, t(`run.result.note.${run.status}`)) : null, outputs.length === 0 ? /* @__PURE__ */ React29.createElement("p", { className: "an-rr-note" }, t("run.result.noOutput")) : null, outputs.map((node) => /* @__PURE__ */ React29.createElement(RunOutput, { key: node.id, node, state: run.nodes[node.id], t })), others.length > 0 ? /* @__PURE__ */ React29.createElement("details", { className: "an-rr-others" }, /* @__PURE__ */ React29.createElement("summary", { className: "an-rr-summary" }, t("run.result.others", { count: others.length })), others.map((node) => /* @__PURE__ */ React29.createElement(RunOutput, { key: node.id, node, state: run.nodes[node.id], t }))) : null);
-      return /* @__PURE__ */ React29.createElement(React29.Fragment, null, /* @__PURE__ */ React29.createElement(Style, { css: RR_CSS }), /* @__PURE__ */ React29.createElement(Style, { css: AN_CSS }), /* @__PURE__ */ React29.createElement(Modal, { fullscreen: true, single: true, title: t("run.result.dialog.title", { name: graph.name }), body, confirmLabel: t("run.result.close"), cancelLabel: t("run.result.close"), onConfirm: onClose, onCancel: onClose }));
+      const body = /* @__PURE__ */ React30.createElement("div", { className: "an-rr", "data-ai-node-rr-run": run.id }, /* @__PURE__ */ React30.createElement("div", { className: "an-rr-head" }, /* @__PURE__ */ React30.createElement("span", { className: `an-result-status an-result-status--${run.status}` }, t(`run.status.${run.status}`)), elapsed === void 0 ? null : /* @__PURE__ */ React30.createElement("span", { className: "an-result-elapsed" }, elapsed)), run.status === "failed" || run.status === "stopped" ? /* @__PURE__ */ React30.createElement("p", { className: "an-rr-note" }, t(`run.result.note.${run.status}`)) : null, outputs.length === 0 ? /* @__PURE__ */ React30.createElement("p", { className: "an-rr-note" }, t("run.result.noOutput")) : null, outputs.map((node) => /* @__PURE__ */ React30.createElement(RunOutput, { key: node.id, node, state: run.nodes[node.id], t })), others.length > 0 ? /* @__PURE__ */ React30.createElement("details", { className: "an-rr-others" }, /* @__PURE__ */ React30.createElement("summary", { className: "an-rr-summary" }, t("run.result.others", { count: others.length })), others.map((node) => /* @__PURE__ */ React30.createElement(RunOutput, { key: node.id, node, state: run.nodes[node.id], t }))) : null);
+      return /* @__PURE__ */ React30.createElement(React30.Fragment, null, /* @__PURE__ */ React30.createElement(Style, { css: RR_CSS }), /* @__PURE__ */ React30.createElement(Style, { css: AN_CSS }), /* @__PURE__ */ React30.createElement(Modal, { fullscreen: true, single: true, title: t("run.result.dialog.title", { name: graph.name }), body, confirmLabel: t("run.result.close"), cancelLabel: t("run.result.close"), onConfirm: onClose, onCancel: onClose }));
     }
     var RR_CSS = `
     .an-rr { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
@@ -3598,7 +4135,7 @@ window.__ModuleLoader__.load({
     `;
     
     // src/client/panels/DecisionDialog.tsx
-    var React30 = __toESM(require("react"), 1);
+    var React31 = __toESM(require("react"), 1);
     function supervisorLayers(record) {
       const out = [];
       for (const escalation of record.escalations) {
@@ -3615,139 +4152,404 @@ window.__ModuleLoader__.load({
       }
       return record.escalations[record.escalations.length - 1]?.packet;
     }
+    function supervisorSummary(decision) {
+      switch (decision.action) {
+        case "give_up":
+          return decision.reason;
+        case "guide":
+          return decision.guidance;
+        case "reassign":
+          return [decision.role, decision.task, decision.model].filter(Boolean).join(" \xB7 ");
+        default:
+          return "";
+      }
+    }
+    function MaterialCard({ label, text, mono, open, onToggle, t }) {
+      const preview = React31.useMemo(() => markdownToText(text), [text]);
+      return /* @__PURE__ */ React31.createElement("section", { className: open ? "an-material an-material--open" : "an-material", "data-ai-node-decision-material": label }, /* @__PURE__ */ React31.createElement("button", { type: "button", className: "an-material-head", "aria-expanded": open, onClick: onToggle }, /* @__PURE__ */ React31.createElement("span", { className: "an-material-chevron", "aria-hidden": "true" }, "\u203A"), /* @__PURE__ */ React31.createElement("span", { className: "an-material-label" }, label), /* @__PURE__ */ React31.createElement("span", { className: "an-material-toggle" }, open ? t("decision.collapse") : t("decision.expand"))), open ? /* @__PURE__ */ React31.createElement("div", { className: "an-material-full" }, mono ? /* @__PURE__ */ React31.createElement("pre", { className: "an-material-pre" }, text) : /* @__PURE__ */ React31.createElement(Markdown, { source: text })) : /* @__PURE__ */ React31.createElement("div", { className: mono ? "an-material-preview an-material-preview--mono" : "an-material-preview" }, preview));
+    }
     function DecisionDialog({ items, onAnswer, busy, error, onOpenSession, onClose, t }) {
-      const [page, setPage] = React30.useState(0);
-      const [answers, setAnswers] = React30.useState({});
+      const [page, setPage] = React31.useState(0);
+      const [answers, setAnswers] = React31.useState({});
+      const [openMaterials, setOpenMaterials] = React31.useState({});
+      const [supervisorOpen, setSupervisorOpen] = React31.useState(false);
       const current = items[Math.min(page, items.length - 1)];
-      if (current === void 0) return /* @__PURE__ */ React30.createElement(React30.Fragment, null);
+      if (current === void 0) return /* @__PURE__ */ React31.createElement(React31.Fragment, null);
       const packet = latestPacket(current.record);
       const layer = current.record.escalations[current.record.escalations.length - 1]?.layer ?? 0;
       const supervisors = supervisorLayers(current.record);
       const answer = answers[current.nodeId] ?? "";
+      const canSend = answer.trim() !== "" && !busy;
       const submit = () => {
-        if (answer.trim() === "" || busy) return;
+        if (!canSend) return;
         void onAnswer(current.nodeId, answer);
       };
-      const body = /* @__PURE__ */ React30.createElement("div", { className: "an-decision", "data-ai-node-decision": current.nodeId }, items.length > 1 ? /* @__PURE__ */ React30.createElement("div", { className: "an-decision-pager" }, /* @__PURE__ */ React30.createElement(Button, { disabled: page <= 0, onClick: () => setPage((p) => Math.max(0, p - 1)) }, "\u2039"), /* @__PURE__ */ React30.createElement("span", null, t("decision.page", { index: page + 1, total: items.length })), /* @__PURE__ */ React30.createElement(Button, { disabled: page >= items.length - 1, onClick: () => setPage((p) => Math.min(items.length - 1, p + 1)) }, "\u203A")) : null, /* @__PURE__ */ React30.createElement("div", { className: "an-decision-head" }, /* @__PURE__ */ React30.createElement("span", { className: "an-decision-title" }, t("decision.title", { name: current.nodeTitle })), /* @__PURE__ */ React30.createElement("span", { className: "an-decision-layer" }, t("decision.layer", { layer }))), supervisors.length > 0 ? /* @__PURE__ */ React30.createElement("div", { className: "an-decision-supervisors", "data-ai-node-decision-supervisors": current.nodeId }, supervisors.map((item) => /* @__PURE__ */ React30.createElement("div", { key: item.layer, className: "an-decision-supervisor" }, /* @__PURE__ */ React30.createElement("span", { className: `an-esc-action an-esc-action--${item.decision.action}` }, t(`escalation.action.${item.decision.action}`)), /* @__PURE__ */ React30.createElement("span", { className: "an-decision-supervisor-reason" }, item.decision.action === "give_up" ? item.decision.reason : item.decision.action === "guide" ? item.decision.guidance : item.decision.action === "reassign" ? [item.decision.role, item.decision.task, item.decision.model].filter(Boolean).join(" \xB7 ") : ""), item.sessionId !== void 0 && onOpenSession !== void 0 ? /* @__PURE__ */ React30.createElement(Button, { data: { "data-ai-node-open-supervisor": item.sessionId }, onClick: () => onOpenSession(item.sessionId) }, t("escalation.openSupervisor")) : null))) : null, packet === void 0 ? /* @__PURE__ */ React30.createElement("p", { className: "an-decision-text" }, t("decision.noPacket")) : /* @__PURE__ */ React30.createElement(React30.Fragment, null, /* @__PURE__ */ React30.createElement("section", { className: "an-decision-section an-decision-question" }, /* @__PURE__ */ React30.createElement("h3", { className: "an-decision-label" }, t("decision.question")), /* @__PURE__ */ React30.createElement("div", { className: "an-decision-text" }, packet.question ?? packet.reason), packet.reason.startsWith("[\u9884\u7B97]") ? /* @__PURE__ */ React30.createElement("div", { className: "an-decision-note" }, t("decision.budgetNote")) : null), /* @__PURE__ */ React30.createElement("div", { className: "an-decision-side", "data-ai-node-decision-side": "" }, packet.reason !== "" && packet.reason !== packet.question ? /* @__PURE__ */ React30.createElement("details", { className: "an-decision-section", open: true }, /* @__PURE__ */ React30.createElement("summary", { className: "an-decision-label" }, t("decision.why")), /* @__PURE__ */ React30.createElement("div", { className: "an-decision-text" }, packet.reason)) : null, packet.attempted !== "" ? /* @__PURE__ */ React30.createElement("details", { className: "an-decision-section", open: true }, /* @__PURE__ */ React30.createElement("summary", { className: "an-decision-label" }, t("decision.attempted")), /* @__PURE__ */ React30.createElement("div", { className: "an-decision-text" }, packet.attempted)) : null, packet.partialOutput !== void 0 && packet.partialOutput !== "" ? /* @__PURE__ */ React30.createElement("details", { className: "an-decision-section", open: true }, /* @__PURE__ */ React30.createElement("summary", { className: "an-decision-label" }, t("decision.partial")), /* @__PURE__ */ React30.createElement("pre", { className: "an-decision-output" }, packet.partialOutput)) : null)), /* @__PURE__ */ React30.createElement("label", { className: "an-field an-decision-answer" }, /* @__PURE__ */ React30.createElement("span", { className: "an-field-label" }, t("decision.answer")), /* @__PURE__ */ React30.createElement(
-        Textarea,
-        {
-          ariaLabel: t("decision.answer"),
-          rows: 6,
-          value: answer,
-          placeholder: t("decision.answerPlaceholder"),
-          onChange: (value) => setAnswers((all) => ({ ...all, [current.nodeId]: value }))
-        }
-      )), error === void 0 ? null : /* @__PURE__ */ React30.createElement("p", { className: "an-decision-error", role: "alert" }, error));
-      return /* @__PURE__ */ React30.createElement(React30.Fragment, null, /* @__PURE__ */ React30.createElement(Style, { css: DECISION_CSS }), /* @__PURE__ */ React30.createElement(Style, { css: AN_CSS }), /* @__PURE__ */ React30.createElement(
+      const toggleMaterial = (key) => setOpenMaterials((all) => ({ ...all, [key]: !all[key] }));
+      const titleId = React31.useId();
+      const body = /* @__PURE__ */ React31.createElement("div", { className: "an-decision", "data-ai-node-decision": current.nodeId }, /* @__PURE__ */ React31.createElement("div", { className: "an-decision-who" }, /* @__PURE__ */ React31.createElement("span", { className: "an-decision-who-icon", "aria-hidden": "true" }, /* @__PURE__ */ React31.createElement("svg", { width: "16", height: "16", viewBox: "0 0 16 16" }, /* @__PURE__ */ React31.createElement("rect", { x: "2.5", y: "3.5", width: "11", height: "9", rx: "2", fill: "none", stroke: "currentColor", strokeWidth: "1.4" }), /* @__PURE__ */ React31.createElement("circle", { cx: "6", cy: "8", r: "1.1", fill: "currentColor" }), /* @__PURE__ */ React31.createElement("circle", { cx: "10", cy: "8", r: "1.1", fill: "currentColor" }))), /* @__PURE__ */ React31.createElement("span", { className: "an-decision-who-name" }, current.nodeTitle), /* @__PURE__ */ React31.createElement("span", { className: "an-decision-who-kind" }, t("op.agent")), /* @__PURE__ */ React31.createElement("span", { className: "an-decision-layer" }, t("decision.layer", { layer: layer + 1 })), /* @__PURE__ */ React31.createElement("span", { className: "an-decision-waiting" }, /* @__PURE__ */ React31.createElement("span", { className: "an-decision-waiting-dot", "aria-hidden": "true" }), t("decision.waiting"))), /* @__PURE__ */ React31.createElement("section", { className: "an-decision-question", "data-ai-node-decision-question": "" }, /* @__PURE__ */ React31.createElement("div", { className: "an-decision-label" }, t("decision.question")), packet === void 0 ? /* @__PURE__ */ React31.createElement("p", { className: "an-decision-text" }, t("decision.noPacket")) : /* @__PURE__ */ React31.createElement(Markdown, { source: packet.question ?? packet.reason, className: "an-md--question" }), packet?.reason.startsWith("[\u9884\u7B97]") ? /* @__PURE__ */ React31.createElement("div", { className: "an-decision-note" }, t("decision.budgetNote")) : null), packet !== void 0 ? /* @__PURE__ */ React31.createElement("div", { className: "an-decision-materials" }, /* @__PURE__ */ React31.createElement("div", { className: "an-decision-materials-head" }, /* @__PURE__ */ React31.createElement("span", null, t("decision.materials")), /* @__PURE__ */ React31.createElement("span", { className: "an-decision-materials-hint" }, t("decision.materialsHint"))), supervisors.length > 0 ? /* @__PURE__ */ React31.createElement("div", { className: supervisorOpen ? "an-supervisor an-supervisor--open" : "an-supervisor", "data-ai-node-decision-supervisors": current.nodeId }, /* @__PURE__ */ React31.createElement("button", { type: "button", className: "an-supervisor-head", "aria-expanded": supervisorOpen, onClick: () => setSupervisorOpen((v) => !v) }, /* @__PURE__ */ React31.createElement("span", { className: "an-supervisor-icon", "aria-hidden": "true" }, "\u{1F916}"), /* @__PURE__ */ React31.createElement("span", { className: "an-supervisor-name" }, t("decision.supervisor")), /* @__PURE__ */ React31.createElement("span", { className: `an-esc-action an-esc-action--${supervisors[0].decision.action}` }, t(`escalation.action.${supervisors[0].decision.action}`)), /* @__PURE__ */ React31.createElement("span", { className: "an-supervisor-reason" }, supervisorSummary(supervisors[0].decision)), /* @__PURE__ */ React31.createElement("span", { className: "an-material-chevron", "aria-hidden": "true" }, "\u203A")), supervisorOpen ? /* @__PURE__ */ React31.createElement("ul", { className: "an-supervisor-list" }, supervisors.map((item) => /* @__PURE__ */ React31.createElement("li", { key: item.layer, className: "an-supervisor-item" }, /* @__PURE__ */ React31.createElement("span", { className: `an-esc-action an-esc-action--${item.decision.action}` }, t("decision.layer", { layer: item.layer + 1 }), " \xB7 ", t(`escalation.action.${item.decision.action}`)), /* @__PURE__ */ React31.createElement("span", { className: "an-supervisor-reason" }, supervisorSummary(item.decision)), item.sessionId !== void 0 && onOpenSession !== void 0 ? /* @__PURE__ */ React31.createElement("button", { type: "button", className: "an-link", "data-ai-node-open-supervisor": item.sessionId, onClick: () => onOpenSession(item.sessionId) }, t("escalation.openSupervisor")) : null))) : null) : null, packet.reason !== "" && packet.reason !== packet.question ? /* @__PURE__ */ React31.createElement(MaterialCard, { label: t("decision.why"), text: packet.reason, open: openMaterials.why === true, onToggle: () => toggleMaterial("why"), t }) : null, packet.attempted !== "" ? /* @__PURE__ */ React31.createElement(MaterialCard, { label: t("decision.attempted"), text: packet.attempted, open: openMaterials.attempted === true, onToggle: () => toggleMaterial("attempted"), t }) : null, packet.partialOutput !== void 0 && packet.partialOutput !== "" ? /* @__PURE__ */ React31.createElement(MaterialCard, { label: t("decision.partial"), text: packet.partialOutput, mono: true, open: openMaterials.partial === true, onToggle: () => toggleMaterial("partial"), t }) : null) : null);
+      return /* @__PURE__ */ React31.createElement(React31.Fragment, null, /* @__PURE__ */ React31.createElement(Style, { css: AN_CSS }), /* @__PURE__ */ React31.createElement(Style, { css: MARKDOWN_CSS }), /* @__PURE__ */ React31.createElement(Style, { css: DECISION_CSS }), /* @__PURE__ */ React31.createElement(
         Modal,
         {
-          fullscreen: true,
+          bare: true,
+          size: "center",
           maskInert: true,
           title: t("decision.dialogTitle"),
-          body,
           confirmLabel: busy ? t("decision.sending") : t("decision.send"),
           cancelLabel: t("decision.later"),
+          confirmDisabled: !canSend,
           onConfirm: submit,
-          onCancel: onClose
+          onCancel: onClose,
+          body: /* @__PURE__ */ React31.createElement(React31.Fragment, null, /* @__PURE__ */ React31.createElement("div", { className: "an-dialog-header an-decision-header" }, /* @__PURE__ */ React31.createElement("span", { className: "an-decision-title-icon", "aria-hidden": "true" }, /* @__PURE__ */ React31.createElement("svg", { width: "16", height: "16", viewBox: "0 0 16 16" }, /* @__PURE__ */ React31.createElement("path", { d: "M8 2.5 14 13H2z", fill: "none", stroke: "currentColor", strokeWidth: "1.4", strokeLinejoin: "round" }), /* @__PURE__ */ React31.createElement("path", { d: "M8 6.5v3.2M8 11.3v.2", stroke: "currentColor", strokeWidth: "1.4", strokeLinecap: "round" }))), /* @__PURE__ */ React31.createElement("h2", { id: titleId, className: "an-decision-title" }, t("decision.dialogTitle")), items.length > 1 ? /* @__PURE__ */ React31.createElement("div", { className: "an-decision-pager", role: "group", "aria-label": t("decision.pager", { index: page + 1, total: items.length }) }, /* @__PURE__ */ React31.createElement("button", { type: "button", className: "an-decision-pager-btn", disabled: page <= 0, onClick: () => setPage((p) => Math.max(0, p - 1)), "aria-label": t("decision.prev") }, "\u2039"), /* @__PURE__ */ React31.createElement("span", { className: "an-decision-pager-count" }, t("decision.pager", { index: page + 1, total: items.length })), /* @__PURE__ */ React31.createElement("span", { className: "an-decision-dots", "aria-hidden": "true" }, items.map((item, index) => /* @__PURE__ */ React31.createElement("span", { key: item.nodeId, className: index === page ? "an-decision-dot an-decision-dot--on" : "an-decision-dot" }))), /* @__PURE__ */ React31.createElement("button", { type: "button", className: "an-decision-pager-btn", disabled: page >= items.length - 1, onClick: () => setPage((p) => Math.min(items.length - 1, p + 1)), "aria-label": t("decision.next") }, "\u203A")) : null, /* @__PURE__ */ React31.createElement("button", { type: "button", className: "an-modal-x", onClick: onClose, "aria-label": t("decision.later"), title: t("decision.later"), "data-ai-node-modal-close": "" }, /* @__PURE__ */ React31.createElement("svg", { width: "14", height: "14", viewBox: "0 0 14 14", "aria-hidden": "true" }, /* @__PURE__ */ React31.createElement("path", { d: "M2 2l10 10M12 2L2 12", stroke: "currentColor", strokeWidth: "1.6", strokeLinecap: "round", fill: "none" })))), /* @__PURE__ */ React31.createElement("div", { className: "an-dialog-body" }, body), /* @__PURE__ */ React31.createElement("div", { className: "an-dialog-footer an-decision-footer" }, /* @__PURE__ */ React31.createElement("div", { className: "an-decision-answer-row" }, /* @__PURE__ */ React31.createElement("label", { className: "an-decision-answer-label", htmlFor: `${titleId}-answer` }, t("decision.answer")), /* @__PURE__ */ React31.createElement("span", { className: "an-decision-answer-target" }, t("decision.answerTarget", { name: current.nodeTitle }))), /* @__PURE__ */ React31.createElement(
+            Textarea,
+            {
+              id: `${titleId}-answer`,
+              ariaLabel: t("decision.answer"),
+              rows: 3,
+              value: answer,
+              placeholder: t("decision.answerPlaceholder"),
+              onChange: (value) => setAnswers((all) => ({ ...all, [current.nodeId]: value })),
+              autoFocusTarget: true
+            }
+          ), error === void 0 ? null : /* @__PURE__ */ React31.createElement("p", { className: "an-decision-error", role: "alert", "data-ai-node-decision-error": "" }, error), /* @__PURE__ */ React31.createElement("div", { className: "an-decision-actions" }, /* @__PURE__ */ React31.createElement("span", { className: "an-decision-shortcut" }, t("decision.shortcutHint")), /* @__PURE__ */ React31.createElement("button", { type: "button", className: "an-btn an-btn--ghost an-decision-later", onClick: onClose }, t("decision.later")), /* @__PURE__ */ React31.createElement("button", { type: "button", className: "an-btn an-btn--primary an-btn--run an-decision-send", disabled: !canSend, onClick: submit, "data-ai-node-decision-send": "" }, busy ? t("decision.sending") : t("decision.send"), " ", /* @__PURE__ */ React31.createElement("span", { "aria-hidden": "true" }, "\u2192")))))
         }
       ));
     }
     var DECISION_CSS = `
-    .an-decision { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-rows: auto auto auto minmax(0, 1fr) auto; grid-template-areas: "pager pager" "head head" "supervisors supervisors" "question side" "answer answer"; gap: 10px 14px; min-width: 0; height: 100%; }
-    /* The material row takes the leftover height and each column scrolls inside; the answer row stays in view. */
-    .an-decision-question, .an-decision-side { min-height: 0; overflow: auto; }
-    .an-decision-pager { grid-area: pager; display: flex; align-items: center; gap: 8px; justify-self: end; color: var(--dsw-alias-label-secondary); font: var(--dsw-font-xxs-12); }
-    .an-decision-head { grid-area: head; display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
-    .an-decision-title { font: var(--dsw-font-s-strong-14); color: var(--dsw-alias-label-primary); }
-    .an-decision-layer { flex: none; padding: 1px 6px; border-radius: var(--dsw-radius-xs); background: var(--dsw-alias-bg-layer-3); color: var(--dsw-alias-state-warn-primary); font: var(--dsw-font-xxs-12); }
-    .an-decision-supervisors { grid-area: supervisors; display: flex; flex-direction: column; gap: 4px; padding: 6px 8px; border: 1px dashed var(--dsw-alias-border-l1); border-radius: var(--dsw-radius-xs); }
-    .an-decision-question { grid-area: question; }
-    /* The long material (why / attempted / partial output) stacks in the right column, each piece scrolls in its own box. */
-    .an-decision-side { grid-area: side; display: flex; flex-direction: column; gap: 8px; min-height: 0; }
-    .an-decision-section { border-top: 1px solid var(--dsw-alias-border-l1); padding-top: 6px; min-width: 0; }
-    .an-decision-question { border: 1px solid var(--dsw-alias-border-l1); border-left: 3px solid var(--dsw-alias-state-warn-primary); border-radius: var(--dsw-radius-xs); padding: 8px 10px; background: var(--dsw-alias-bg-layer-1); }
-    .an-decision-label { margin: 0 0 4px; color: var(--dsw-alias-label-secondary); font: var(--dsw-font-xxs-strong-12); cursor: pointer; }
-    .an-decision-text { color: var(--dsw-alias-label-primary); font: var(--dsw-font-xs-13); line-height: 18px; white-space: pre-wrap; word-break: break-word; }
-    /* Host global styles may paint pre/code with their own (dark) colours; inside the dialog the
-       token colours win (2026-12-28 user report: a black block covered the text at the bottom). */
-    .an-decision-text pre, .an-decision-text code, .an-decision-output, .an-decision-output * { color: var(--dsw-alias-label-primary); background: var(--dsw-alias-bg-layer-2); }
-    .an-decision-text pre { margin: 4px 0; padding: 6px; border-radius: var(--dsw-radius-xs); white-space: pre-wrap; }
-    .an-decision-text code { padding: 0 3px; border-radius: var(--dsw-radius-xs); font-family: var(--ds-font-family-code, monospace); font-size: 12px; }
-    .an-decision-question .an-decision-text { max-height: none; overflow: visible; }
-    .an-decision-output { margin: 0; padding: 6px; max-height: none; overflow: visible; border-radius: var(--dsw-radius-xs); background: var(--dsw-alias-bg-layer-2); color: var(--dsw-alias-label-primary); font: var(--dsw-font-xxs-12); line-height: 16px; white-space: pre-wrap; word-break: break-word; }
-    .an-decision-answer { grid-area: answer; }
-    .an-decision-answer .an-input, .an-decision-answer textarea { width: 100%; }
-    .an-decision-error { grid-area: answer; margin: 0; color: var(--dsw-alias-state-error-primary); font: var(--dsw-font-xxs-12); }
-    .an-decision-note { margin-top: 6px; color: var(--dsw-alias-label-secondary); font: var(--dsw-font-xxs-12); }
-    .an-decision-supervisor { display: flex; align-items: flex-start; gap: 6px; font: var(--dsw-font-xxs-12); line-height: 16px; }
-    .an-decision-supervisor-reason { flex: 1 1 auto; min-width: 0; color: var(--dsw-alias-label-secondary); white-space: pre-wrap; word-break: break-word; }
-    .an-esc-action--guide { color: var(--dsw-alias-brand-primary); }
+    /* Header (design \xA75.2) */
+    .an-decision-header { align-items: center; }
+    .an-decision-title-icon { display: inline-flex; align-items: center; justify-content: center; width: 28px; height: 28px; border-radius: var(--dsw-radius-sm); background: var(--dsw-alias-state-warn-tertiary); color: var(--dsw-alias-state-warn-primary); flex: none; }
+    .an-decision-title { flex: 1 1 auto; min-width: 0; margin: 0; font: var(--dsw-font-base-strong-16); line-height: 24px; color: var(--dsw-alias-label-primary); }
+    .an-decision-pager { display: flex; align-items: center; gap: 6px; flex: none; }
+    .an-decision-pager-btn { display: inline-flex; align-items: center; justify-content: center; width: 28px; height: 28px; padding: 0; border: 0; border-radius: var(--dsw-radius-sm); background: transparent; color: var(--dsw-alias-label-primary); font-size: 18px; line-height: 1; cursor: pointer; }
+    .an-decision-pager-btn:hover:not(:disabled) { background: var(--dsw-alias-interactive-bg-hover); }
+    .an-decision-pager-btn:disabled { color: var(--dsw-alias-state-idle-primary); cursor: default; }
+    .an-decision-pager-btn:focus-visible { outline: var(--dsw-focus-ring-width) solid var(--dsw-alias-brand-primary); outline-offset: 2px; }
+    .an-decision-pager-count { font: var(--dsw-font-xxs-12); color: var(--dsw-alias-label-secondary); white-space: nowrap; }
+    .an-decision-dots { display: inline-flex; gap: 4px; margin-left: 2px; }
+    .an-decision-dot { width: 5px; height: 5px; border-radius: 50%; background: var(--dsw-alias-border-l2); }
+    .an-decision-dot--on { background: var(--dsw-alias-brand-primary); }
+    /* Body (design \xA75.3\u20135.5) */
+    .an-decision { display: flex; flex-direction: column; gap: 12px; }
+    .an-decision-who { display: flex; align-items: center; gap: 8px; min-width: 0; }
+    .an-decision-who-icon { display: inline-flex; align-items: center; justify-content: center; width: 32px; height: 32px; border-radius: var(--dsw-radius-sm); background: var(--dsw-alias-bg-layer-2); color: var(--dsw-alias-brand-primary); flex: none; }
+    .an-decision-who-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: var(--dsw-font-s-strong-14); color: var(--dsw-alias-label-primary); }
+    .an-decision-who-kind { flex: none; font: var(--dsw-font-xxs-12); color: var(--dsw-alias-label-secondary); }
+    .an-decision-layer { flex: none; padding: 1px 6px; border-radius: var(--dsw-radius-xs); background: var(--dsw-alias-bg-layer-3); font: var(--dsw-font-xxxs-11); line-height: 16px; color: var(--dsw-alias-label-secondary); }
+    .an-decision-waiting { display: inline-flex; align-items: center; gap: 6px; flex: none; margin-left: auto; font: var(--dsw-font-xxxs-11); color: var(--dsw-alias-label-secondary); }
+    .an-decision-waiting-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--dsw-alias-state-warn-primary); }
+    .an-decision-question { padding: 14px 16px; border-radius: var(--dsw-radius-sm); border-left: 3px solid var(--dsw-alias-state-warn-primary); background: var(--dsw-alias-state-warn-tertiary); }
+    .an-decision-label { margin: 0 0 6px; font: var(--dsw-font-xxs-strong-12); color: var(--dsw-alias-label-secondary); }
+    .an-decision-text { margin: 0; color: var(--dsw-alias-label-primary); font: var(--dsw-font-base-16); line-height: 24px; white-space: pre-wrap; word-break: break-word; }
+    .an-decision-note { margin-top: 8px; font: var(--dsw-font-xxxs-11); color: var(--dsw-alias-label-secondary); }
+    /* Materials */
+    .an-decision-materials { display: flex; flex-direction: column; gap: 8px; }
+    .an-decision-materials-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; font: var(--dsw-font-xxs-strong-12); color: var(--dsw-alias-label-secondary); }
+    .an-decision-materials-hint { font: var(--dsw-font-xxxs-11); font-weight: 400; color: var(--dsw-alias-label-tertiary); }
+    .an-material { border: 1px solid var(--dsw-alias-border-l1); border-radius: var(--dsw-radius-sm); background: var(--dsw-alias-bg-layer-1); }
+    .an-material-head { display: flex; align-items: center; gap: 8px; width: 100%; min-height: 32px; padding: 0 10px 0 8px; border: 0; background: transparent; color: inherit; text-align: left; cursor: pointer; }
+    .an-material-head:hover { background: var(--dsw-alias-interactive-bg-hover); border-radius: var(--dsw-radius-sm); }
+    .an-material-head:focus-visible { outline: var(--dsw-focus-ring-width) solid var(--dsw-alias-brand-primary); outline-offset: -2px; border-radius: var(--dsw-radius-sm); }
+    .an-material-chevron { display: inline-block; width: 12px; color: var(--dsw-alias-label-secondary); transform: rotate(0deg); transition: transform 120ms ease; }
+    .an-material--open .an-material-chevron, .an-supervisor--open .an-material-chevron { transform: rotate(90deg); }
+    .an-material-label { flex: 1 1 auto; min-width: 0; font: var(--dsw-font-xxs-strong-12); color: var(--dsw-alias-label-primary); }
+    .an-material-toggle { flex: none; font: var(--dsw-font-xxxs-11); color: var(--dsw-alias-label-secondary); }
+    .an-material-preview { padding: 0 12px 10px 28px; font: var(--dsw-font-xxs-12); line-height: 18px; color: var(--dsw-alias-label-secondary); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; word-break: break-word; }
+    .an-material-preview--mono { font-family: var(--ds-font-family-code, monospace); font-size: 11px; line-height: 17px; }
+    .an-material-full { padding: 0 12px 12px 12px; }
+    .an-material-pre { margin: 0; padding: 8px 10px; border: 1px solid var(--dsw-alias-border-l1); border-radius: var(--dsw-radius-sm); background: var(--dsw-alias-markdown-code-block); color: var(--dsw-alias-label-primary); font: var(--dsw-font-xxs-12); line-height: 18px; font-family: var(--ds-font-family-code, monospace); white-space: pre-wrap; word-break: break-word; }
+    /* Supervisor strip (design \xA75.5) */
+    .an-supervisor { border: 1px solid var(--dsw-alias-border-l1); border-radius: var(--dsw-radius-sm); background: var(--dsw-alias-bg-layer-2); }
+    .an-supervisor-head { display: flex; align-items: center; gap: 8px; width: 100%; min-height: 38px; padding: 0 10px 0 8px; border: 0; background: transparent; color: inherit; text-align: left; cursor: pointer; }
+    .an-supervisor-head:focus-visible { outline: var(--dsw-focus-ring-width) solid var(--dsw-alias-brand-primary); outline-offset: -2px; }
+    .an-supervisor-icon { flex: none; font-size: 14px; }
+    .an-supervisor-name { flex: none; font: var(--dsw-font-xxs-strong-12); color: var(--dsw-alias-label-primary); }
+    .an-supervisor-reason { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: var(--dsw-font-xxs-12); color: var(--dsw-alias-label-secondary); }
+    .an-supervisor-list { margin: 0; padding: 0 10px 10px; list-style: none; display: flex; flex-direction: column; gap: 6px; }
+    .an-supervisor-item { display: flex; align-items: flex-start; gap: 8px; font: var(--dsw-font-xxs-12); line-height: 18px; }
+    .an-supervisor-item .an-supervisor-reason { white-space: pre-wrap; }
+    .an-esc-action { flex: none; font-weight: 500; color: var(--dsw-alias-label-primary); }
     .an-esc-action--give_up { color: var(--dsw-alias-state-warn-primary); }
+    .an-esc-action--answer { color: var(--dsw-alias-state-success-primary); }
     .an-esc-action--reassign { color: var(--dsw-alias-brand-primary); }
-    @media (max-width: 900px) { .an-decision { grid-template-columns: minmax(0, 1fr); grid-template-areas: "pager" "head" "supervisors" "question" "side" "answer"; } }
+    .an-link { flex: none; padding: 0; border: 0; background: none; color: var(--dsw-alias-brand-primary); font: var(--dsw-font-xxs-12); text-decoration: underline; cursor: pointer; }
+    /* Footer (design \xA75.6) */
+    .an-decision-footer { display: flex; flex-direction: column; gap: 8px; }
+    .an-decision-answer-row { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+    .an-decision-answer-label { font: var(--dsw-font-xxs-strong-12); color: var(--dsw-alias-label-primary); }
+    .an-decision-answer-target { font: var(--dsw-font-xxxs-11); color: var(--dsw-alias-label-secondary); }
+    .an-decision-footer textarea { min-height: 84px; height: 84px; resize: none; font: var(--dsw-font-xs-13); line-height: 20px; }
+    .an-decision-error { margin: 0; color: var(--dsw-alias-state-error-primary); font: var(--dsw-font-xxs-12); }
+    .an-decision-actions { display: flex; align-items: center; gap: 8px; }
+    .an-decision-shortcut { flex: 1 1 auto; min-width: 0; font: var(--dsw-font-xxxs-11); color: var(--dsw-alias-label-tertiary); }
+    .an-decision-later { flex: none; }
+    .an-decision-send { flex: none; min-height: 34px; }
+    .an-decision-send:disabled { background: var(--dsw-alias-button-primary-dimmed); border-color: var(--dsw-alias-button-primary-dimmed); color: var(--dsw-alias-label-secondary); }
+    @media (prefers-reduced-motion: reduce) { .an-material-chevron { transition: none; } }
     `;
     
-    // src/client/panels/StatusBar.tsx
-    var React31 = __toESM(require("react"), 1);
-    var STATUS_CSS = `
-    .an-status {
-      box-sizing: border-box;
-      flex: none;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 12px;
-      height: 22px;
-      padding: 0 10px;
-      border-top: 1px solid var(--dsw-alias-border-l1);
-      background: var(--dsw-alias-bg-layer-1);
-      color: var(--dsw-alias-label-secondary);
-      font: var(--dsw-font-xxs-12);
-      line-height: 1;
-      white-space: nowrap;
+    // src/client/panels/Toolbar.tsx
+    var React33 = __toESM(require("react"), 1);
+    
+    // src/client/panels/LibraryMenu.tsx
+    var React32 = __toESM(require("react"), 1);
+    function relativeTime(at, now, t) {
+      const diff = Math.max(0, now - at);
+      const min = Math.round(diff / 6e4);
+      if (min < 1) return t("picker.justNow");
+      if (min < 60) return t("picker.minutesAgo", { count: min });
+      const hours = Math.round(min / 60);
+      if (hours < 24) return t("picker.hoursAgo", { count: hours });
+      const days = Math.round(hours / 24);
+      return t("picker.daysAgo", { count: days });
     }
-    .an-status-hint { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
-    .an-status-state { flex: none; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
-    .an-status-dirty { color: var(--dsw-alias-state-warn-primary); }
-    .an-status-notice { color: var(--dsw-alias-state-error-primary); }
-    .an-status-ok { color: var(--dsw-alias-state-success-primary); }
-    .an-status-warn { color: var(--dsw-alias-state-warn-primary); }
-    .an-status-zoom { color: var(--dsw-alias-label-secondary); }
-    /* Running state on the right (docs/01 \xA74.4) and the stop button next to the hint. */
-    .an-status-run--running, .an-status-run--paused { color: var(--dsw-alias-brand-primary); }
-    .an-status-run--done { color: var(--dsw-alias-state-success-primary); }
-    .an-status-run--stopped { color: var(--dsw-alias-label-secondary); }
-    .an-status-run--failed { color: var(--dsw-alias-state-error-primary); }
-    .an-status-stop { flex: none; margin-right: 8px; }
-    /* The \u300CN \u4E2A\u5F85\u51B3\u7B56\u300Dentry in the status bar: warn colour, breathing, hover/focus inverts (2026-12-27). */
-    .an-status-waiting { padding: 0 5px; border: 1px solid var(--dsw-alias-state-warn-primary); border-radius: var(--dsw-radius-xs); background: transparent; color: var(--dsw-alias-state-warn-primary); font: var(--dsw-font-xxs-strong-12); line-height: 16px; cursor: pointer; animation: an-status-breathe 1.6s ease-in-out infinite; }
-    .an-status-waiting:hover, .an-status-waiting:focus-visible { background: var(--dsw-alias-state-warn-primary); color: var(--dsw-alias-bg-layer-1); outline: none; }
-    @keyframes an-status-breathe { 0%, 100% { opacity: 1; } 50% { opacity: 0.55; } }
-    @media (prefers-reduced-motion: reduce) { .an-status-waiting { animation: none; } }
-    /* Screen-reader-only text. */
-    .an-sr-only {
-      position: absolute;
-      width: 1px;
-      height: 1px;
-      margin: -1px;
-      padding: 0;
-      overflow: hidden;
-      clip: rect(0 0 0 0);
-      white-space: nowrap;
-      border: 0;
+    function LibraryMenu({ summaries, graph, openingId, loading, dirty, error, open, anchorRef, onOpen, onCreate, onImport, onRetry, onClose, t }) {
+      const listRef = React32.useRef(null);
+      const currentId = openingId ?? graph?.id ?? "";
+      const failedEmpty = error !== null && graph === null && summaries.length === 0;
+      const now = Date.now();
+      const focusRow = (index) => {
+        const rows = Array.from(listRef.current?.querySelectorAll('[role="menuitem"]') ?? []);
+        (rows[Math.max(0, Math.min(rows.length - 1, index))] ?? null)?.focus();
+      };
+      const onKeyDown = (event) => {
+        const rows = Array.from(listRef.current?.querySelectorAll('[role="menuitem"]') ?? []);
+        const active = rows.indexOf(document.activeElement);
+        switch (event.key) {
+          case "ArrowDown":
+            event.preventDefault();
+            focusRow(active < 0 ? 0 : (active + 1) % rows.length);
+            break;
+          case "ArrowUp":
+            event.preventDefault();
+            focusRow(active < 0 ? rows.length - 1 : (active - 1 + rows.length) % rows.length);
+            break;
+          case "Home":
+            event.preventDefault();
+            focusRow(0);
+            break;
+          case "End":
+            event.preventDefault();
+            focusRow(rows.length - 1);
+            break;
+          case "Enter":
+          case " ": {
+            break;
+          }
+          case "Tab":
+            onClose();
+            break;
+          default:
+            break;
+        }
+      };
+      return /* @__PURE__ */ React32.createElement(React32.Fragment, null, /* @__PURE__ */ React32.createElement(Style, { css: LIBRARY_CSS }), /* @__PURE__ */ React32.createElement(Popover, { anchorRef, open, onClose, label: t("picker.label"), className: "an-library", align: "start", data: { "ai-node-library": open ? "open" : void 0 } }, /* @__PURE__ */ React32.createElement("div", { className: "an-library-body", onKeyDown, "data-popover-focus": true, tabIndex: -1 }, /* @__PURE__ */ React32.createElement("div", { className: "an-library-section" }, t("picker.saved")), loading && summaries.length === 0 ? /* @__PURE__ */ React32.createElement("div", { className: "an-library-empty", "data-ai-node-library-state": "loading" }, t("picker.loading")) : failedEmpty ? /* @__PURE__ */ React32.createElement("div", { className: "an-library-empty an-library-error", role: "alert", "data-ai-node-library-state": "error" }, /* @__PURE__ */ React32.createElement("span", null, t("error.load", { message: error.message })), /* @__PURE__ */ React32.createElement("button", { type: "button", className: "an-link", onClick: onRetry }, t("picker.retry"))) : summaries.length === 0 ? /* @__PURE__ */ React32.createElement("div", { className: "an-library-empty", "data-ai-node-library-state": "empty" }, t("picker.empty")) : /* @__PURE__ */ React32.createElement("ul", { ref: listRef, role: "menu", className: "an-library-list", "aria-label": t("picker.saved") }, graph !== null && !summaries.some((item) => item.id === graph.id) && openingId === null ? /* @__PURE__ */ React32.createElement("li", { role: "none" }, /* @__PURE__ */ React32.createElement("div", { className: "an-library-row an-library-row--current an-library-row--unsaved", "data-ai-node-library-current": "unsaved" }, /* @__PURE__ */ React32.createElement("span", { className: "an-library-mark", "aria-hidden": "true" }, "\u2713"), /* @__PURE__ */ React32.createElement("span", { className: "an-library-name" }, dirty ? t("picker.unsavedOption", { name: graph.name }) : graph.name), /* @__PURE__ */ React32.createElement("span", { className: "an-library-meta" }, t("picker.unsaved")))) : null, summaries.map((item) => {
+        const isCurrent = item.id === currentId;
+        return /* @__PURE__ */ React32.createElement("li", { role: "none", key: item.id }, /* @__PURE__ */ React32.createElement(
+          "button",
+          {
+            type: "button",
+            role: "menuitem",
+            tabIndex: -1,
+            className: isCurrent ? "an-library-row an-library-row--current" : "an-library-row",
+            "data-ai-node-library-item": item.id,
+            "aria-current": isCurrent ? "true" : void 0,
+            onClick: () => {
+              onClose();
+              onOpen(item.id);
+            }
+          },
+          /* @__PURE__ */ React32.createElement("span", { className: "an-library-mark", "aria-hidden": "true" }, isCurrent ? "\u2713" : ""),
+          /* @__PURE__ */ React32.createElement("span", { className: "an-library-name" }, item.name),
+          /* @__PURE__ */ React32.createElement("span", { className: "an-library-meta" }, t("picker.meta", { nodes: item.nodeCount, time: relativeTime(item.updatedAt, now, t) }))
+        ));
+      })), error !== null && !failedEmpty ? /* @__PURE__ */ React32.createElement("div", { className: "an-library-error", role: "alert" }, t("error.load", { message: error.message })) : null), /* @__PURE__ */ React32.createElement("div", { className: "an-library-footer" }, /* @__PURE__ */ React32.createElement("button", { type: "button", className: "an-btn", onClick: () => {
+        onClose();
+        onCreate();
+      }, "data-ai-node-library-new": "" }, t("picker.new")), /* @__PURE__ */ React32.createElement("button", { type: "button", className: "an-btn an-btn--ghost", onClick: () => {
+        onClose();
+        onImport();
+      }, "data-ai-node-library-import": "" }, t("picker.import")))));
+    }
+    var LIBRARY_CSS = `
+    .an-library { display: flex; flex-direction: column; padding: 0; }
+    .an-library-body { padding: 6px; min-height: 64px; }
+    .an-library-body:focus { outline: none; }
+    .an-library-section { padding: 6px 8px 4px; font: var(--dsw-font-xxs-strong-12); color: var(--dsw-alias-label-secondary); }
+    .an-library-list { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 1px; }
+    .an-library-row { display: flex; align-items: center; gap: 8px; width: 100%; min-height: 36px; padding: 4px 8px 4px 4px; border: 0; border-radius: var(--dsw-radius-sm); background: transparent; color: var(--dsw-alias-label-primary); text-align: left; font: var(--dsw-font-xs-13); cursor: pointer; }
+    .an-library-row:hover, .an-library-row:focus-visible { background: var(--dsw-alias-interactive-bg-hover); outline: none; }
+    .an-library-row--current { background: var(--dsw-alias-bg-layer-3); }
+    .an-library-row--current:hover, .an-library-row--current:focus-visible { background: var(--dsw-alias-interactive-bg-hover); }
+    .an-library-mark { flex: none; width: 16px; text-align: center; color: var(--dsw-alias-brand-primary); font-size: 12px; }
+    .an-library-name { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: var(--dsw-font-xs-strong-13); }
+    .an-library-meta { flex: none; font: var(--dsw-font-xxxs-11); color: var(--dsw-alias-label-tertiary); white-space: nowrap; }
+    .an-library-empty { padding: 10px 8px; font: var(--dsw-font-xxs-12); color: var(--dsw-alias-label-secondary); }
+    .an-library-error { display: flex; align-items: center; gap: 8px; padding: 8px; font: var(--dsw-font-xxs-12); color: var(--dsw-alias-state-error-primary); }
+    .an-library-footer { display: flex; gap: 8px; padding: 8px; border-top: 1px solid var(--dsw-alias-border-l1); }
+    .an-library-footer .an-btn { flex: 1 1 0; }
+    .an-link { padding: 0; border: 0; background: none; color: var(--dsw-alias-brand-primary); font: var(--dsw-font-xxs-12); text-decoration: underline; cursor: pointer; }
+    `;
+    
+    // src/client/panels/Toolbar.tsx
+    function Toolbar({ graph, name, dirty, saving, runDisabledReason, starting, runLabel, runState, summaries, openingId, loading, error, librarySignal = 0, menuActions, onRename, onNew, onOpen, onRetry, onSave, onRun, t }) {
+      const [libraryOpen, setLibraryOpen] = React33.useState(false);
+      const lastSignal = React33.useRef(0);
+      React33.useEffect(() => {
+        if (librarySignal !== lastSignal.current) {
+          lastSignal.current = librarySignal;
+          if (librarySignal > 0) setLibraryOpen(true);
+        }
+      }, [librarySignal]);
+      const [moreOpen, setMoreOpen] = React33.useState(false);
+      const chevronRef = React33.useRef(null);
+      const moreRef = React33.useRef(null);
+      const closeLibrary = React33.useCallback(() => setLibraryOpen(false), []);
+      const closeMore = React33.useCallback(() => setMoreOpen(false), []);
+      const items = [
+        { id: "saveAs", label: t("menu.saveAs"), disabled: graph === null || saving, run: menuActions.saveAs },
+        { id: "import", label: t("menu.import"), run: menuActions.importJson },
+        { id: "export", label: t("menu.export"), disabled: graph === null, run: menuActions.exportJson },
+        { id: "chain", label: t("menu.chain"), hint: menuActions.chainHint, disabled: graph === null, separatorBefore: true, run: menuActions.chain },
+        { id: "tidy", label: t("menu.tidy"), disabled: menuActions.tidyDisabled, run: menuActions.tidy },
+        { id: "delete", label: t("menu.delete"), danger: true, disabled: menuActions.removeDisabledReason !== null, disabledReason: menuActions.removeDisabledReason ?? void 0, separatorBefore: true, run: menuActions.remove }
+      ];
+      return /* @__PURE__ */ React33.createElement(React33.Fragment, null, /* @__PURE__ */ React33.createElement(Style, { css: TOOLBAR_CSS }), /* @__PURE__ */ React33.createElement("div", { className: "an-toolbar", role: "toolbar", "aria-label": t("toolbar.label"), "data-ai-node-toolbar": "" }, /* @__PURE__ */ React33.createElement("div", { className: "an-toolbar-left" }, /* @__PURE__ */ React33.createElement("span", { className: "an-toolbar-mark", "aria-hidden": "true" }, /* @__PURE__ */ React33.createElement("svg", { width: "20", height: "20", viewBox: "0 0 20 20" }, /* @__PURE__ */ React33.createElement("path", { d: "M10 4.5 4.5 15.5M10 4.5l5.5 11M4.5 15.5h11", fill: "none", stroke: "currentColor", strokeWidth: "1.6", strokeLinecap: "round", strokeLinejoin: "round" }), /* @__PURE__ */ React33.createElement("circle", { cx: "10", cy: "4.5", r: "2.2", fill: "currentColor" }), /* @__PURE__ */ React33.createElement("circle", { cx: "4.5", cy: "15.5", r: "2.2", fill: "currentColor" }), /* @__PURE__ */ React33.createElement("circle", { cx: "15.5", cy: "15.5", r: "2.2", fill: "currentColor" }))), /* @__PURE__ */ React33.createElement(
+        "input",
+        {
+          className: "an-toolbar-title",
+          "aria-label": t("graph.name"),
+          title: t("graph.nameTitle"),
+          value: name,
+          placeholder: t("graph.untitled"),
+          disabled: graph === null,
+          onChange: (event) => onRename(event.target.value),
+          "data-ai-node-graph-name": ""
+        }
+      ), /* @__PURE__ */ React33.createElement(
+        "button",
+        {
+          ref: chevronRef,
+          type: "button",
+          className: "an-btn an-btn--ghost an-btn--icon an-toolbar-chevron",
+          "aria-label": t("toolbar.library"),
+          "aria-haspopup": "dialog",
+          "aria-expanded": libraryOpen,
+          title: t("toolbar.library"),
+          onClick: () => setLibraryOpen((v) => !v),
+          "data-ai-node-library-toggle": ""
+        },
+        /* @__PURE__ */ React33.createElement("svg", { width: "12", height: "12", viewBox: "0 0 12 12", "aria-hidden": "true" }, /* @__PURE__ */ React33.createElement("path", { d: "M2.5 4.5 6 8l3.5-3.5", fill: "none", stroke: "currentColor", strokeWidth: "1.5", strokeLinecap: "round", strokeLinejoin: "round" }))
+      ), /* @__PURE__ */ React33.createElement("button", { type: "button", className: "an-btn an-btn--ghost an-toolbar-new", onClick: onNew, "data-ai-node-new-graph": "" }, /* @__PURE__ */ React33.createElement("span", { className: "an-toolbar-label" }, t("picker.new")))), /* @__PURE__ */ React33.createElement("span", { className: "an-toolbar-spacer" }), /* @__PURE__ */ React33.createElement("div", { className: "an-toolbar-right" }, dirty && graph !== null ? /* @__PURE__ */ React33.createElement("span", { className: "an-unsaved", role: "status", "aria-label": t("toolbar.unsaved"), "data-ai-node-unsaved": "" }, /* @__PURE__ */ React33.createElement("span", { className: "an-unsaved-dot", "aria-hidden": "true" }), t("toolbar.unsaved")) : null, /* @__PURE__ */ React33.createElement("button", { type: "button", className: "an-btn an-toolbar-save", disabled: !dirty || graph === null || saving, onClick: onSave, title: t("save.label"), "data-ai-node-save": "" }, /* @__PURE__ */ React33.createElement("span", { className: "an-toolbar-label" }, saving ? t("picker.loading") : t("save.label"))), /* @__PURE__ */ React33.createElement(
+        "button",
+        {
+          type: "button",
+          className: "an-btn an-btn--primary an-btn--lg an-toolbar-run",
+          disabled: runDisabledReason !== null || starting,
+          "aria-disabled": runDisabledReason !== null || starting || void 0,
+          title: runDisabledReason ?? runLabel,
+          onClick: onRun,
+          "data-run-state": runState,
+          "data-ai-node-run": ""
+        },
+        starting || runState === "running" ? /* @__PURE__ */ React33.createElement("span", { className: "an-btn__spinner", "aria-hidden": "true" }) : /* @__PURE__ */ React33.createElement("svg", { width: "12", height: "12", viewBox: "0 0 12 12", "aria-hidden": "true" }, /* @__PURE__ */ React33.createElement("path", { d: "M3 2l7 4-7 4z", fill: "currentColor" })),
+        /* @__PURE__ */ React33.createElement("span", null, starting ? t("run.starting") : runState === "running" ? t("toolbar.running") : runLabel)
+      ), /* @__PURE__ */ React33.createElement(
+        "button",
+        {
+          ref: moreRef,
+          type: "button",
+          className: "an-btn an-btn--ghost an-btn--icon an-toolbar-more",
+          "aria-label": t("toolbar.more"),
+          "aria-haspopup": "menu",
+          "aria-expanded": moreOpen,
+          title: t("toolbar.more"),
+          onClick: () => setMoreOpen((v) => !v),
+          "data-ai-node-more": ""
+        },
+        /* @__PURE__ */ React33.createElement("svg", { width: "16", height: "16", viewBox: "0 0 16 16", "aria-hidden": "true" }, /* @__PURE__ */ React33.createElement("circle", { cx: "3", cy: "8", r: "1.4", fill: "currentColor" }), /* @__PURE__ */ React33.createElement("circle", { cx: "8", cy: "8", r: "1.4", fill: "currentColor" }), /* @__PURE__ */ React33.createElement("circle", { cx: "13", cy: "8", r: "1.4", fill: "currentColor" }))
+      ))), /* @__PURE__ */ React33.createElement(
+        LibraryMenu,
+        {
+          summaries,
+          graph,
+          openingId,
+          loading,
+          dirty,
+          error,
+          open: libraryOpen,
+          anchorRef: chevronRef,
+          onOpen,
+          onCreate: onNew,
+          onImport: menuActions.importJson,
+          onRetry,
+          onClose: closeLibrary,
+          t
+        }
+      ), /* @__PURE__ */ React33.createElement(Popover, { anchorRef: moreRef, open: moreOpen, onClose: closeMore, label: t("toolbar.more"), className: "an-more", data: { "ai-node-more-menu": moreOpen ? "open" : void 0 } }, /* @__PURE__ */ React33.createElement(Menu, { items, onClose: closeMore })));
+    }
+    var TOOLBAR_CSS = `
+    .an-toolbar { display: flex; align-items: center; gap: 8px; height: 48px; padding: 0 12px; border-bottom: 1px solid var(--dsw-alias-border-l1); background: var(--dsw-alias-bg-layer-1); }
+    .an-toolbar-left, .an-toolbar-right { display: flex; align-items: center; gap: 4px; min-width: 0; }
+    .an-toolbar-spacer { flex: 1 1 auto; }
+    .an-toolbar-mark { display: inline-flex; flex: none; width: 28px; height: 28px; align-items: center; justify-content: center; border-radius: var(--dsw-radius-sm); background: var(--dsw-alias-bg-layer-2); color: var(--dsw-alias-brand-primary); }
+    /* The title is a "document title": borderless until hovered, brand border + ring on focus. */
+    .an-toolbar-title { flex: 0 1 230px; min-width: 130px; height: 32px; padding: 0 8px; border: 1px solid transparent; border-radius: var(--dsw-radius-sm); background: transparent; color: var(--dsw-alias-label-primary); font: var(--dsw-font-s-strong-14); line-height: 22px; overflow: hidden; text-overflow: ellipsis; }
+    .an-toolbar-title:hover:not(:disabled) { border-color: var(--dsw-alias-border-l2); }
+    .an-toolbar-title:focus { border-color: var(--dsw-alias-brand-primary); outline: var(--dsw-focus-ring-width) solid var(--dsw-alias-brand-primary); outline-offset: 1px; }
+    .an-toolbar-title:disabled { color: var(--dsw-alias-label-tertiary); }
+    .an-toolbar-chevron { color: var(--dsw-alias-label-secondary); }
+    .an-toolbar-chevron[aria-expanded="true"] { background: var(--dsw-alias-interactive-bg-active); }
+    .an-toolbar-more[aria-expanded="true"] { background: var(--dsw-alias-interactive-bg-active); }
+    .an-toolbar-run { min-width: 96px; }
+    .an-toolbar-run[aria-disabled="true"] { cursor: default; }
+    /* Unsaved chip next to Save (design \xA74.2): warn-tertiary background, label-primary text for contrast. */
+    .an-unsaved { display: inline-flex; align-items: center; gap: 6px; height: 22px; padding: 0 8px; border-radius: var(--dsw-radius-xs); background: var(--dsw-alias-state-warn-tertiary); color: var(--dsw-alias-label-primary); font: var(--dsw-font-xxxs-11); white-space: nowrap; }
+    .an-unsaved-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--dsw-alias-state-warn-primary); }
+    /* Narrow (< 900, design \xA74.2 / \xA76.2): New and Save lose their text; title shrinks. */
+    @media (max-width: 900px) {
+      .an-toolbar-new .an-toolbar-label, .an-toolbar-save .an-toolbar-label { display: none; }
+      .an-toolbar-new, .an-toolbar-save { width: 32px; padding: 0; }
+      .an-toolbar-title { flex-basis: 160px; }
     }
     `;
-    function StatusBar({ graph, loading = false, issues, dirty, zoom, hint, notice, noticeTone = "error", announcement, run, runHint, onStop, onPause, onResume, onOpenDecisions, t }) {
-      const live = run !== void 0 && run !== null && (run.status === "running" || run.status === "paused");
-      const running = run?.status === "running";
-      const paused = run?.status === "paused";
-      const progress = run === void 0 || run === null ? null : runProgress(run);
-      const lead = notice ?? runHint ?? hint ?? t("status.hint");
-      return /* @__PURE__ */ React31.createElement(React31.Fragment, null, /* @__PURE__ */ React31.createElement(Style, { css: STATUS_CSS }), /* @__PURE__ */ React31.createElement("div", { className: "an-status", role: "group", "aria-label": t("status.title") }, /* @__PURE__ */ React31.createElement("span", { className: notice === void 0 ? "an-status-hint" : `an-status-hint ${noticeTone === "ok" ? "an-status-ok" : "an-status-notice"}`, role: "status", title: lead }, lead), running && onPause !== void 0 ? /* @__PURE__ */ React31.createElement("button", { type: "button", className: "an-btn an-btn--ghost an-status-stop", onClick: onPause, "data-ai-node-pause": "" }, t("run.pause")) : null, paused && onResume !== void 0 ? /* @__PURE__ */ React31.createElement("button", { type: "button", className: "an-btn an-btn--ghost an-status-stop", onClick: onResume, "data-ai-node-resume": "" }, t("run.resume")) : null, live && onStop !== void 0 ? /* @__PURE__ */ React31.createElement("button", { type: "button", className: "an-btn an-btn--ghost an-status-stop", onClick: onStop, "data-ai-node-stop": "" }, t("run.stop")) : null, /* @__PURE__ */ React31.createElement("span", { className: "an-status-state" }, /* @__PURE__ */ React31.createElement("span", { role: "status" }, progress !== null ? /* @__PURE__ */ React31.createElement("span", { className: `an-status-run an-status-run--${run?.status ?? "running"}` }, t("run.progress", { done: progress.done, total: progress.total, status: t(`run.status.${progress.status}`) }), progress.waiting > 0 ? (
-        // 「N 个待决策」is the second way into the decision dialog (2026-12-27); it breathes until answered.
-        onOpenDecisions !== void 0 ? /* @__PURE__ */ React31.createElement(React31.Fragment, null, " \xB7 ", /* @__PURE__ */ React31.createElement("button", { type: "button", className: "an-status-waiting", onClick: onOpenDecisions, "data-ai-node-open-decisions": progress.waiting, title: t("run.progress.waitingHint") }, /* @__PURE__ */ React31.createElement("span", { "aria-hidden": "true" }, "\u{1F4AC}"), " ", t("run.progress.waiting", { count: progress.waiting }))) : ` \xB7 ${t("run.progress.waiting", { count: progress.waiting })}`
-      ) : "", progress.escalated > 0 ? ` \xB7 ${t("run.progress.escalated", { count: progress.escalated })}` : "", progress.failed > 0 ? ` \xB7 ${t("run.progress.failed", { count: progress.failed })}` : "") : graph === null ? loading ? "" : t("status.noGraph") : issues.length === 0 ? /* @__PURE__ */ React31.createElement("span", { className: "an-status-ok" }, t("status.ready")) : /* @__PURE__ */ React31.createElement("span", { className: "an-status-warn" }, t("status.issueCount", { count: issues.length }), " \xB7 ", issueText(issues[0], graph, t)), dirty ? /* @__PURE__ */ React31.createElement(React31.Fragment, null, " \xB7 ", /* @__PURE__ */ React31.createElement("span", { className: "an-status-dirty" }, t("status.unsaved"))) : null), /* @__PURE__ */ React31.createElement("span", { className: "an-status-zoom" }, " \xB7 ", t("status.zoom", { percent: Math.round(zoom * 100) }))), /* @__PURE__ */ React31.createElement("span", { className: "an-sr-only", role: "status", "aria-atomic": "true" }, announcement ?? "")));
+    
+    // src/client/panels/CanvasOverlay.tsx
+    var React34 = __toESM(require("react"), 1);
+    function CanvasOverlay({ zoom, canTidy, pendingLabel, onTidy, onZoomIn, onZoomOut, onFit, t }) {
+      return /* @__PURE__ */ React34.createElement(React34.Fragment, null, /* @__PURE__ */ React34.createElement(Style, { css: OVERLAY_CSS }), pendingLabel !== null ? /* @__PURE__ */ React34.createElement("div", { className: "an-canvas-banner", role: "status", "data-ai-node-place-banner": "" }, /* @__PURE__ */ React34.createElement("span", null, t("palette.placeBanner", { name: pendingLabel })), /* @__PURE__ */ React34.createElement("span", { className: "an-canvas-banner-esc" }, t("palette.placeEsc"))) : null, /* @__PURE__ */ React34.createElement("div", { className: "an-canvas-float an-canvas-float--tr" }, /* @__PURE__ */ React34.createElement("button", { type: "button", className: "an-btn an-btn--ghost an-btn--icon an-canvas-tool", disabled: !canTidy, onClick: onTidy, title: t("layout.tidy"), "aria-label": t("layout.tidy"), "data-ai-node-tidy": "" }, /* @__PURE__ */ React34.createElement("svg", { width: "16", height: "16", viewBox: "0 0 16 16", "aria-hidden": "true" }, /* @__PURE__ */ React34.createElement("path", { d: "M3 4h10M3 8h6M3 12h8", fill: "none", stroke: "currentColor", strokeWidth: "1.5", strokeLinecap: "round" })))), /* @__PURE__ */ React34.createElement("div", { className: "an-canvas-float an-canvas-float--br an-zoom", role: "group", "aria-label": t("canvas.zoom"), "data-ai-node-zoom-strip": "" }, /* @__PURE__ */ React34.createElement("button", { type: "button", className: "an-btn an-btn--ghost an-btn--sm an-btn--icon", onClick: onZoomOut, "aria-label": t("canvas.zoomOut"), title: t("canvas.zoomOut"), "data-ai-node-zoom-out": "" }, "\u2212"), /* @__PURE__ */ React34.createElement("span", { className: "an-zoom-readout", "data-ai-node-zoom-readout": "" }, Math.round(zoom * 100), "%"), /* @__PURE__ */ React34.createElement("button", { type: "button", className: "an-btn an-btn--ghost an-btn--sm an-btn--icon", onClick: onZoomIn, "aria-label": t("canvas.zoomIn"), title: t("canvas.zoomIn"), "data-ai-node-zoom-in": "" }, "+"), /* @__PURE__ */ React34.createElement("button", { type: "button", className: "an-btn an-btn--ghost an-btn--sm an-btn--icon", onClick: onFit, "aria-label": t("canvas.fit"), title: t("canvas.fit"), "data-ai-node-zoom-fit": "" }, /* @__PURE__ */ React34.createElement("svg", { width: "14", height: "14", viewBox: "0 0 14 14", "aria-hidden": "true" }, /* @__PURE__ */ React34.createElement("path", { d: "M2 5V2h3M12 5V2H9M2 9v3h3M12 9v3H9", fill: "none", stroke: "currentColor", strokeWidth: "1.4", strokeLinecap: "round", strokeLinejoin: "round" })))));
     }
+    var OVERLAY_CSS = `
+    .an-canvas-float { position: absolute; display: flex; align-items: center; gap: 2px; padding: 2px; border: 1px solid var(--dsw-alias-border-l1); border-radius: var(--dsw-radius-md); background: var(--dsw-alias-bg-layer-1); box-shadow: var(--dsw-shadow-lv1); z-index: 3; }
+    .an-canvas-float--tr { top: 12px; right: 12px; }
+    .an-canvas-float--br { bottom: 12px; right: 12px; }
+    .an-canvas-tool { width: 32px; height: 32px; }
+    .an-zoom-readout { min-width: 44px; padding: 0 4px; text-align: center; font: var(--dsw-font-xxs-12); font-variant-numeric: tabular-nums; color: var(--dsw-alias-label-secondary); }
+    /* Placement banner (design \xA74.6): 34px, centred at the top, does not take focus. */
+    .an-canvas-banner { position: absolute; top: 12px; left: 50%; transform: translateX(-50%); display: flex; align-items: center; gap: 12px; height: 34px; padding: 0 12px; border: 1px solid var(--dsw-alias-border-l2); border-radius: var(--dsw-radius-md); background: var(--dsw-alias-bg-layer-1); color: var(--dsw-alias-label-primary); font: var(--dsw-font-xxs-strong-12); box-shadow: var(--dsw-shadow-lv1); z-index: 3; pointer-events: none; white-space: nowrap; }
+    .an-canvas-banner-esc { font: var(--dsw-font-xxxs-11); font-weight: 400; color: var(--dsw-alias-label-tertiary); }
+    `;
+    
+    // src/client/panels/EmptyState.tsx
+    var React35 = __toESM(require("react"), 1);
+    function EmptyState({ noGraph, onOpenLibrary, onImport, t }) {
+      return /* @__PURE__ */ React35.createElement(React35.Fragment, null, /* @__PURE__ */ React35.createElement(Style, { css: EMPTY_CSS }), /* @__PURE__ */ React35.createElement("div", { className: "an-empty", "data-ai-node-empty-state": noGraph ? "no-graph" : "empty-graph", role: "region", "aria-label": t("empty.title") }, /* @__PURE__ */ React35.createElement("div", { className: "an-empty-art", "aria-hidden": "true" }, /* @__PURE__ */ React35.createElement("svg", { width: "120", height: "56", viewBox: "0 0 120 56" }, /* @__PURE__ */ React35.createElement("rect", { x: "4", y: "18", width: "28", height: "20", rx: "5", fill: "none", stroke: "var(--dsw-alias-border-l2)", strokeWidth: "1.4" }), /* @__PURE__ */ React35.createElement("rect", { x: "46", y: "6", width: "28", height: "20", rx: "5", fill: "none", stroke: "var(--dsw-alias-brand-primary)", strokeWidth: "1.4" }), /* @__PURE__ */ React35.createElement("rect", { x: "88", y: "30", width: "28", height: "20", rx: "5", fill: "none", stroke: "var(--dsw-alias-border-l2)", strokeWidth: "1.4" }), /* @__PURE__ */ React35.createElement("path", { d: "M32 28 C 38 28, 40 16, 46 16 M74 16 C 80 16, 82 40, 88 40", fill: "none", stroke: "var(--dsw-alias-border-l2)", strokeWidth: "1.4", strokeDasharray: "3 3" }))), /* @__PURE__ */ React35.createElement("div", { className: "an-empty-title" }, t("empty.title")), /* @__PURE__ */ React35.createElement("p", { className: "an-empty-body" }, t("empty.body")), /* @__PURE__ */ React35.createElement("ol", { className: "an-empty-steps" }, /* @__PURE__ */ React35.createElement("li", null, /* @__PURE__ */ React35.createElement("span", { className: "an-empty-step-n" }, "1"), /* @__PURE__ */ React35.createElement("span", { className: "an-empty-step-title" }, t("empty.step.pick")), /* @__PURE__ */ React35.createElement("span", { className: "an-empty-step-body" }, t("empty.step.pickBody"))), /* @__PURE__ */ React35.createElement("li", null, /* @__PURE__ */ React35.createElement("span", { className: "an-empty-step-n" }, "2"), /* @__PURE__ */ React35.createElement("span", { className: "an-empty-step-title" }, t("empty.step.place")), /* @__PURE__ */ React35.createElement("span", { className: "an-empty-step-body" }, t("empty.step.placeBody"))), /* @__PURE__ */ React35.createElement("li", null, /* @__PURE__ */ React35.createElement("span", { className: "an-empty-step-n" }, "3"), /* @__PURE__ */ React35.createElement("span", { className: "an-empty-step-title" }, t("empty.step.connect")), /* @__PURE__ */ React35.createElement("span", { className: "an-empty-step-body" }, t("empty.step.connectBody")))), /* @__PURE__ */ React35.createElement("div", { className: "an-empty-actions" }, /* @__PURE__ */ React35.createElement("button", { type: "button", className: "an-btn", onClick: onOpenLibrary, "data-ai-node-empty-library": "" }, t("empty.openLibrary")), /* @__PURE__ */ React35.createElement("button", { type: "button", className: "an-btn an-btn--ghost", onClick: onImport, "data-ai-node-import": "" }, t("empty.import"))), /* @__PURE__ */ React35.createElement("div", { className: "an-empty-note" }, t("empty.note"))));
+    }
+    var EMPTY_CSS = `
+    .an-empty { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); width: min(430px, calc(100% - 24px)); box-sizing: border-box; display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 20px 24px 16px; border: 1px solid var(--dsw-alias-border-l1); border-radius: var(--dsw-radius-md); background: var(--dsw-alias-bg-layer-1); box-shadow: var(--dsw-shadow-lv1); pointer-events: none; z-index: 2; text-align: center; }
+    .an-empty button { pointer-events: auto; }
+    .an-empty-art { display: inline-flex; height: 56px; align-items: center; margin-bottom: 4px; }
+    .an-empty-title { font: var(--dsw-font-base-strong-16); line-height: 24px; color: var(--dsw-alias-label-primary); }
+    .an-empty-body { margin: 0; max-width: 340px; font: var(--dsw-font-xxs-12); line-height: 18px; color: var(--dsw-alias-label-secondary); }
+    .an-empty-steps { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; width: 100%; margin: 8px 0 4px; padding: 0; list-style: none; }
+    .an-empty-steps li { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; padding: 8px 10px; border-radius: var(--dsw-radius-sm); background: var(--dsw-alias-bg-layer-2); text-align: left; }
+    .an-empty-step-n { display: inline-flex; width: 18px; height: 18px; align-items: center; justify-content: center; border-radius: 50%; background: var(--dsw-alias-bg-layer-3); font: var(--dsw-font-xxxs-11); font-weight: 500; color: var(--dsw-alias-label-secondary); }
+    .an-empty-step-title { font: var(--dsw-font-xxs-strong-12); color: var(--dsw-alias-label-primary); }
+    .an-empty-step-body { font: var(--dsw-font-xxxs-11); line-height: 14px; color: var(--dsw-alias-label-tertiary); }
+    .an-empty-actions { display: flex; gap: 8px; margin-top: 4px; }
+    .an-empty-note { font: var(--dsw-font-xxxs-11); color: var(--dsw-alias-label-tertiary); }
+    `;
+    
+    // src/client/panels/issueText.ts
     function issueText(issue, graph, t) {
       const node = issue.nodeId === void 0 ? void 0 : graph.nodes.find((item) => item.id === issue.nodeId);
       const key = `issue.${issue.code}`;
@@ -3760,8 +4562,49 @@ window.__ModuleLoader__.load({
       return `${t("issue.of", { name })}${text}`;
     }
     
+    // src/client/panels/StatusBar.tsx
+    var React36 = __toESM(require("react"), 1);
+    function StatusBar({ graph, loading = false, issues, hint, notice, noticeTone = "error", announcement, run, runHint, onStop, onPause, onResume, onOpenDecisions, waitingCount, t }) {
+      const live = run !== void 0 && run !== null && (run.status === "running" || run.status === "paused");
+      const running = run?.status === "running";
+      const paused = run?.status === "paused";
+      const progress = run === void 0 || run === null ? null : runProgress(run);
+      const waiting = waitingCount ?? progress?.waiting ?? 0;
+      const lead = notice ?? runHint ?? hint ?? (graph === null || graph.nodes.length === 0 ? t("status.emptyLeft") : t("status.hint"));
+      const statusWord = run === void 0 || run === null ? "" : t(`run.status.${run.status}`);
+      return /* @__PURE__ */ React36.createElement(React36.Fragment, null, /* @__PURE__ */ React36.createElement(Style, { css: STATUS_CSS }), /* @__PURE__ */ React36.createElement("div", { className: "an-status", role: "group", "aria-label": t("status.title"), "data-ai-node-status-bar": "", "data-ai-node-status-mode": live ? "run" : "design" }, /* @__PURE__ */ React36.createElement("div", { className: "an-status-left" }, announcement === void 0 ? null : /* @__PURE__ */ React36.createElement("span", { className: "an-sr-only", role: "status" }, announcement), live && progress !== null ? /* @__PURE__ */ React36.createElement(React36.Fragment, null, /* @__PURE__ */ React36.createElement("span", { className: `an-status-state an-status-state--${run?.status ?? "running"}`, role: "status", "data-ai-node-status-progress": "" }, running || run?.status === "paused" ? /* @__PURE__ */ React36.createElement("span", { className: "an-btn__spinner an-status-spinner", "aria-hidden": "true" }) : null, /* @__PURE__ */ React36.createElement("span", { className: "an-status-word" }, statusWord), /* @__PURE__ */ React36.createElement("span", { className: "an-status-count" }, progress.done, " / ", progress.total)), /* @__PURE__ */ React36.createElement("span", { className: "an-status-bar", "aria-hidden": "true", "data-ai-node-status-bar-fill": progress.total === 0 ? 0 : Math.round(progress.done / progress.total * 100) }, /* @__PURE__ */ React36.createElement("span", { className: "an-status-bar-fill", style: { width: `${progress.total === 0 ? 0 : Math.round(progress.done / progress.total * 100)}%` } })), waiting > 0 && onOpenDecisions !== void 0 ? /* @__PURE__ */ React36.createElement("button", { type: "button", className: "an-status-waiting", onClick: onOpenDecisions, "data-ai-node-open-decisions": waiting, title: t("run.progress.waitingHint") }, /* @__PURE__ */ React36.createElement("svg", { width: "12", height: "12", viewBox: "0 0 12 12", "aria-hidden": "true" }, /* @__PURE__ */ React36.createElement("path", { d: "M2 2.5h8v5.5H5.5L3 10V8H2z", fill: "none", stroke: "currentColor", strokeWidth: "1.2", strokeLinejoin: "round" })), t("run.progress.waiting", { count: waiting })) : null) : null, /* @__PURE__ */ React36.createElement("span", { className: notice === void 0 ? "an-status-hint" : `an-status-hint ${noticeTone === "ok" ? "an-status-ok" : "an-status-notice"}`, role: "status", title: lead, "data-ai-node-status-lead": "" }, lead)), /* @__PURE__ */ React36.createElement("div", { className: "an-status-right" }, live && paused && onResume !== void 0 ? /* @__PURE__ */ React36.createElement("button", { type: "button", className: "an-btn an-btn--ghost an-btn--sm", onClick: onResume, "data-ai-node-resume": "" }, t("run.resume")) : null, live && running && onPause !== void 0 ? /* @__PURE__ */ React36.createElement("button", { type: "button", className: "an-btn an-btn--ghost an-btn--sm", onClick: onPause, "data-ai-node-pause": "" }, t("run.pause")) : null, live && onStop !== void 0 ? /* @__PURE__ */ React36.createElement("button", { type: "button", className: "an-btn an-btn--ghost an-btn--sm", onClick: onStop, "data-ai-node-stop": "" }, t("run.stop")) : null, !live && progress !== null ? /* @__PURE__ */ React36.createElement("span", { className: `an-status-state an-status-state--${run?.status ?? "done"}` }, statusWord, progress.total > 0 ? /* @__PURE__ */ React36.createElement("span", { className: "an-status-count" }, progress.done, " / ", progress.total) : null) : null, !live && progress === null ? graph === null ? loading ? "" : /* @__PURE__ */ React36.createElement("span", { className: "an-status-state an-status-state--idle", "data-ai-node-status-state": "no-graph" }, t("status.noGraph")) : graph.nodes.length === 0 ? /* @__PURE__ */ React36.createElement("span", { className: "an-status-state an-status-state--idle", "data-ai-node-status-state": "empty" }, t("status.emptyRight")) : issues.length === 0 ? /* @__PURE__ */ React36.createElement("span", { className: "an-status-state an-status-state--ready", "data-ai-node-status-state": "ready" }, t("status.ready")) : /* @__PURE__ */ React36.createElement("span", { className: "an-status-state an-status-state--issues", role: "status", "data-ai-node-status-state": "issues", title: issueText(issues[0], graph, t) }, t("status.issueCount", { count: issues.length }), " \xB7 ", issueText(issues[0], graph, t)) : null)));
+    }
+    var STATUS_CSS = `
+    .an-status { box-sizing: border-box; flex: none; display: flex; align-items: center; justify-content: space-between; gap: 12px; height: 40px; padding: 0 12px; border-top: 1px solid var(--dsw-alias-border-l1); background: var(--dsw-alias-bg-layer-1); color: var(--dsw-alias-label-secondary); font: var(--dsw-font-xxs-12); line-height: 1; white-space: nowrap; }
+    .an-status-left, .an-status-right { display: flex; align-items: center; gap: 10px; min-width: 0; }
+    .an-status-left { flex: 1 1 auto; }
+    .an-status-right { flex: none; }
+    .an-status-hint { min-width: 0; overflow: hidden; text-overflow: ellipsis; font: var(--dsw-font-xxxs-11); color: var(--dsw-alias-label-tertiary); }
+    .an-status-notice { color: var(--dsw-alias-state-error-primary); font: var(--dsw-font-xxs-12); }
+    .an-status-ok { color: var(--dsw-alias-state-success-primary); font: var(--dsw-font-xxs-12); }
+    .an-status-state { display: inline-flex; align-items: center; gap: 6px; font: var(--dsw-font-xxs-strong-12); color: var(--dsw-alias-label-primary); overflow: hidden; text-overflow: ellipsis; }
+    .an-status-count { font: var(--dsw-font-xxxs-11); font-weight: 400; color: var(--dsw-alias-label-secondary); }
+    .an-status-state--running, .an-status-state--paused { color: var(--dsw-alias-brand-primary); }
+    .an-status-state--done, .an-status-state--ready { color: var(--dsw-alias-state-success-primary); }
+    .an-status-state--stopped, .an-status-state--idle { color: var(--dsw-alias-label-secondary); }
+    .an-status-state--failed, .an-status-state--issues { color: var(--dsw-alias-state-error-primary); }
+    .an-status-state--issues { color: var(--dsw-alias-state-warn-primary); max-width: 420px; }
+    .an-status-spinner { width: 12px; height: 12px; }
+    .an-status-bar { display: inline-block; width: 88px; height: 4px; border-radius: 2px; background: var(--dsw-alias-border-l2); overflow: hidden; }
+    .an-status-bar-fill { display: block; height: 100%; border-radius: 2px; background: var(--dsw-alias-state-success-primary); transition: width 200ms ease; }
+    .an-status[data-ai-node-status-mode="run"] .an-status-bar-fill { background: var(--dsw-alias-brand-primary); }
+    /* The \u300CN \u4E2A\u5F85\u51B3\u7B56\u300Dpill: warn-tertiary background + label-primary text (11px on warn is unreadable on white). */
+    .an-status-waiting { display: inline-flex; align-items: center; gap: 6px; height: 22px; padding: 0 8px; border: 1px solid var(--dsw-alias-state-warn-primary); border-radius: var(--dsw-radius-xs); background: var(--dsw-alias-state-warn-tertiary); color: var(--dsw-alias-label-primary); font: var(--dsw-font-xxxs-11); font-weight: 500; line-height: 1; cursor: pointer; animation: an-status-breathe 1.6s ease-in-out infinite; }
+    .an-status-waiting:hover, .an-status-waiting:focus-visible { background: var(--dsw-alias-interactive-bg-hover); outline: none; }
+    .an-status-waiting:focus-visible { outline: var(--dsw-focus-ring-width) solid var(--dsw-alias-brand-primary); outline-offset: 2px; }
+    @keyframes an-status-breathe { 0%, 100% { opacity: 1; } 50% { opacity: 0.6; } }
+    @media (prefers-reduced-motion: reduce) { .an-status-waiting { animation: none; } .an-status-bar-fill { transition: none; } }
+    .an-sr-only { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+    @media (max-width: 800px) { .an-status-hint { display: none; } }
+    `;
+    
     // src/client/canvas/GraphCanvas.tsx
-    var React38 = __toESM(require("react"), 1);
+    var React43 = __toESM(require("react"), 1);
     
     // src/client/canvas/ports.ts
     function portAt(nodes, p, cam, kind) {
@@ -3770,10 +4613,10 @@ window.__ModuleLoader__.load({
     }
     
     // src/client/canvas/EdgeLayer.tsx
-    var React33 = __toESM(require("react"), 1);
+    var React38 = __toESM(require("react"), 1);
     
     // src/client/canvas/CanvasSvg.tsx
-    var React32 = __toESM(require("react"), 1);
+    var React37 = __toESM(require("react"), 1);
     var SVG_CSS = `
     .an-canvas-svg {
       position: absolute;
@@ -3785,7 +4628,7 @@ window.__ModuleLoader__.load({
     }
     `;
     function CanvasSvg({ children }) {
-      return /* @__PURE__ */ React32.createElement(React32.Fragment, null, /* @__PURE__ */ React32.createElement(Style, { css: SVG_CSS }), /* @__PURE__ */ React32.createElement("svg", { className: "an-canvas-svg", "data-ai-node-edges": "", "aria-hidden": "true" }, children));
+      return /* @__PURE__ */ React37.createElement(React37.Fragment, null, /* @__PURE__ */ React37.createElement(Style, { css: SVG_CSS }), /* @__PURE__ */ React37.createElement("svg", { className: "an-canvas-svg", "data-ai-node-edges": "", "aria-hidden": "true" }, children));
     }
     
     // src/client/canvas/EdgeLayer.tsx
@@ -3808,8 +4651,8 @@ window.__ModuleLoader__.load({
     function EdgeLayer({ graph, pan, zoom, selectedEdge, runNodes }) {
       const cam = { pan, zoom };
       const nodes = graph?.nodes;
-      const byId = React33.useMemo(() => nodeIndex(nodes), [nodes]);
-      return /* @__PURE__ */ React33.createElement(React33.Fragment, null, /* @__PURE__ */ React33.createElement(Style, { css: EDGE_CSS }), /* @__PURE__ */ React33.createElement(CanvasSvg, null, graph?.edges.map((edge) => {
+      const byId = React38.useMemo(() => nodeIndex(nodes), [nodes]);
+      return /* @__PURE__ */ React38.createElement(React38.Fragment, null, /* @__PURE__ */ React38.createElement(Style, { css: EDGE_CSS }), /* @__PURE__ */ React38.createElement(CanvasSvg, null, graph?.edges.map((edge) => {
         const from = byId.get(edge.from);
         const to = byId.get(edge.to);
         if (from === void 0 || to === void 0) return null;
@@ -3818,7 +4661,7 @@ window.__ModuleLoader__.load({
         const selected = edge.id === selectedEdge;
         const runClass = edgeRunClass(edge.from, edge.to, runNodes);
         const className = ["an-edge", selected ? "an-edge--selected" : "", runClass === "" ? "" : `an-edge--${runClass}`].filter(Boolean).join(" ");
-        return /* @__PURE__ */ React33.createElement("g", { key: edge.id, "data-ai-node-edge": edge.id, "data-ai-node-edge-run": runClass === "" ? void 0 : runClass }, selected ? /* @__PURE__ */ React33.createElement("path", { className: "an-edge-halo", d }) : null, /* @__PURE__ */ React33.createElement("path", { className, d }));
+        return /* @__PURE__ */ React38.createElement("g", { key: edge.id, "data-ai-node-edge": edge.id, "data-ai-node-edge-run": runClass === "" ? void 0 : runClass }, selected ? /* @__PURE__ */ React38.createElement("path", { className: "an-edge-halo", d }) : null, /* @__PURE__ */ React38.createElement("path", { className, d }));
       })));
     }
     function LinkPreviewLayer({ graph, pan, zoom, link }) {
@@ -3828,19 +4671,19 @@ window.__ModuleLoader__.load({
       const cam = { pan, zoom };
       const anchor = borderAnchor(nodeRect(source, cam, ORIGIN_ZERO), link.pointer);
       const handle = outputPortPos(source, cam, ORIGIN_ZERO);
-      return /* @__PURE__ */ React33.createElement(React33.Fragment, null, /* @__PURE__ */ React33.createElement(Style, { css: EDGE_CSS }), /* @__PURE__ */ React33.createElement(CanvasSvg, null, /* @__PURE__ */ React33.createElement("g", { "data-ai-node-link": "preview", "aria-hidden": "true" }, /* @__PURE__ */ React33.createElement("path", { className: "an-link-preview", d: edgePath(anchor.pt, link.pointer, anchor.side, "left") }), /* @__PURE__ */ React33.createElement("circle", { className: "an-link-origin", cx: handle.x, cy: handle.y, r: 4 }))));
+      return /* @__PURE__ */ React38.createElement(React38.Fragment, null, /* @__PURE__ */ React38.createElement(Style, { css: EDGE_CSS }), /* @__PURE__ */ React38.createElement(CanvasSvg, null, /* @__PURE__ */ React38.createElement("g", { "data-ai-node-link": "preview", "aria-hidden": "true" }, /* @__PURE__ */ React38.createElement("path", { className: "an-link-preview", d: edgePath(anchor.pt, link.pointer, anchor.side, "left") }), /* @__PURE__ */ React38.createElement("circle", { className: "an-link-origin", cx: handle.x, cy: handle.y, r: 4 }))));
     }
     
     // src/client/canvas/useDragNodes.ts
-    var React34 = __toESM(require("react"), 1);
+    var React39 = __toESM(require("react"), 1);
     function useDragNodes(onMove) {
-      const [primaryId, setPrimaryId] = React34.useState(null);
-      const primaryRef = React34.useRef(null);
-      const latest = React34.useRef(null);
-      const frame = React34.useRef(null);
-      const onMoveRef = React34.useRef(onMove);
+      const [primaryId, setPrimaryId] = React39.useState(null);
+      const primaryRef = React39.useRef(null);
+      const latest = React39.useRef(null);
+      const frame = React39.useRef(null);
+      const onMoveRef = React39.useRef(onMove);
       onMoveRef.current = onMove;
-      const flush = React34.useCallback(() => {
+      const flush = React39.useCallback(() => {
         frame.current = null;
         const desired = latest.current;
         const id = primaryRef.current;
@@ -3848,20 +4691,20 @@ window.__ModuleLoader__.load({
         latest.current = null;
         onMoveRef.current(id, desired);
       }, []);
-      React34.useEffect(() => () => {
+      React39.useEffect(() => () => {
         if (frame.current !== null) cancelAnimationFrame(frame.current);
       }, []);
-      const begin = React34.useCallback((id) => {
+      const begin = React39.useCallback((id) => {
         primaryRef.current = id;
         latest.current = null;
         setPrimaryId(id);
       }, []);
-      const moveTo = React34.useCallback((desired) => {
+      const moveTo = React39.useCallback((desired) => {
         if (primaryRef.current === null) return;
         latest.current = desired;
         if (frame.current === null) frame.current = requestAnimationFrame(flush);
       }, [flush]);
-      const end = React34.useCallback(() => {
+      const end = React39.useCallback(() => {
         if (frame.current !== null) {
           cancelAnimationFrame(frame.current);
           flush();
@@ -3876,21 +4719,21 @@ window.__ModuleLoader__.load({
     }
     
     // src/client/canvas/useBoxSelect.ts
-    var React35 = __toESM(require("react"), 1);
+    var React40 = __toESM(require("react"), 1);
     function useBoxSelect() {
-      const [box, setBox] = React35.useState(null);
-      const boxRef = React35.useRef(null);
-      const begin = React35.useCallback((p) => {
+      const [box, setBox] = React40.useState(null);
+      const boxRef = React40.useRef(null);
+      const begin = React40.useCallback((p) => {
         boxRef.current = { a: p, b: p };
       }, []);
-      const moveTo = React35.useCallback((p) => {
+      const moveTo = React40.useCallback((p) => {
         const current = boxRef.current;
         if (current === null) return;
         const next = { a: current.a, b: p };
         boxRef.current = next;
         setBox(next);
       }, []);
-      const end = React35.useCallback(() => {
+      const end = React40.useCallback(() => {
         const current = boxRef.current;
         boxRef.current = null;
         setBox(null);
@@ -3900,7 +4743,7 @@ window.__ModuleLoader__.load({
     }
     
     // src/client/canvas/useCanvasKeys.ts
-    var React36 = require("react");
+    var React41 = require("react");
     function isTypingTarget(target) {
       return target instanceof HTMLElement && (target.isContentEditable || target.tagName === "INPUT" || target.tagName === "TEXTAREA" || target.tagName === "SELECT");
     }
@@ -3950,7 +4793,7 @@ window.__ModuleLoader__.load({
     }
     
     // src/client/canvas/BoxSelectRect.tsx
-    var React37 = __toESM(require("react"), 1);
+    var React42 = __toESM(require("react"), 1);
     var MARQUEE_CSS = `
     .an-marquee {
       position: absolute;
@@ -3970,7 +4813,7 @@ window.__ModuleLoader__.load({
         width,
         height
       };
-      return /* @__PURE__ */ React37.createElement(React37.Fragment, null, /* @__PURE__ */ React37.createElement(Style, { css: MARQUEE_CSS }), /* @__PURE__ */ React37.createElement("div", { className: "an-marquee", style, "data-ai-node-marquee": "", "aria-hidden": "true" }));
+      return /* @__PURE__ */ React42.createElement(React42.Fragment, null, /* @__PURE__ */ React42.createElement(Style, { css: MARQUEE_CSS }), /* @__PURE__ */ React42.createElement("div", { className: "an-marquee", style, "data-ai-node-marquee": "", "aria-hidden": "true" }));
     }
     
     // src/client/view/edits.ts
@@ -4120,16 +4963,16 @@ window.__ModuleLoader__.load({
       return event.deltaY * scale;
     }
     function GraphCanvas({ graph, loading = false, camera, selection, pending, link, onPlaceNode, onLinkStart, onUnplugEdge, onLinkFinish, onMoveNodes, onNodeOpen, onOpenDecision, onDeleteSelection, run, childLive, now, flash, fitRequest, onSize, t }) {
-      const rootRef = React38.useRef(null);
-      const dragRef = React38.useRef(null);
-      const [size, setSize] = React38.useState({ w: 0, h: 0 });
-      const [panning, setPanning] = React38.useState(false);
-      const movedRef = React38.useRef(false);
+      const rootRef = React43.useRef(null);
+      const dragRef = React43.useRef(null);
+      const [size, setSize] = React43.useState({ w: 0, h: 0 });
+      const [panning, setPanning] = React43.useState(false);
+      const movedRef = React43.useRef(false);
       const dragNodes = useDragNodes(onMoveNodes);
       const box = useBoxSelect();
-      const cameraRef = React38.useRef(camera);
+      const cameraRef = React43.useRef(camera);
       cameraRef.current = camera;
-      React38.useEffect(() => {
+      React43.useEffect(() => {
         const el = rootRef.current;
         if (el === null) return void 0;
         const measure = () => setSize({ w: el.clientWidth, h: el.clientHeight });
@@ -4139,10 +4982,10 @@ window.__ModuleLoader__.load({
         observer.observe(el);
         return () => observer.disconnect();
       }, []);
-      React38.useEffect(() => {
+      React43.useEffect(() => {
         onSize?.(size);
       }, [size]);
-      React38.useEffect(() => {
+      React43.useEffect(() => {
         if (fitRequest === void 0 || graph === null || graph.nodes.length === 0 || size.w <= 0 || size.h <= 0) return;
         let minX = Number.POSITIVE_INFINITY;
         let minY = Number.POSITIVE_INFINITY;
@@ -4157,7 +5000,7 @@ window.__ModuleLoader__.load({
         }
         camera.fit({ x: minX, y: minY, w: maxX - minX, h: maxY - minY }, size);
       }, [fitRequest]);
-      React38.useEffect(() => {
+      React43.useEffect(() => {
         const el = rootRef.current;
         if (el === null) return void 0;
         const onWheel = (event) => {
@@ -4169,7 +5012,7 @@ window.__ModuleLoader__.load({
       }, []);
       const cancelPending = pending.cancel;
       const pendingActive = pending.active;
-      React38.useEffect(() => {
+      React43.useEffect(() => {
         if (!pendingActive) return void 0;
         const onKey = (event) => {
           if (event.key === "Escape") cancelPending();
@@ -4179,7 +5022,7 @@ window.__ModuleLoader__.load({
       }, [pendingActive, cancelPending]);
       const finishLinkDrag = link.finish;
       const linkActive = link.active;
-      React38.useEffect(() => {
+      React43.useEffect(() => {
         if (!linkActive) return void 0;
         const onKey = (event) => {
           if (event.key !== "Escape") return;
@@ -4189,7 +5032,7 @@ window.__ModuleLoader__.load({
         window.addEventListener("keydown", onKey);
         return () => window.removeEventListener("keydown", onKey);
       }, [linkActive, finishLinkDrag]);
-      const localPoint = React38.useCallback((event) => {
+      const localPoint = React43.useCallback((event) => {
         const el = rootRef.current;
         if (el === null) return { x: event.clientX, y: event.clientY };
         const o = rectOrigin(el);
@@ -4201,9 +5044,9 @@ window.__ModuleLoader__.load({
       const edges = graph?.edges ?? [];
       const current = selection.selection;
       const graphId = graph?.id ?? null;
-      const onLinkFinishRef = React38.useRef(onLinkFinish);
+      const onLinkFinishRef = React43.useRef(onLinkFinish);
       onLinkFinishRef.current = onLinkFinish;
-      const cancelGesture = React38.useCallback(() => {
+      const cancelGesture = React43.useCallback(() => {
         const stale = dragRef.current;
         if (stale === null) return;
         dragRef.current = null;
@@ -4225,11 +5068,11 @@ window.__ModuleLoader__.load({
             box.end();
         }
       }, [link.finish, dragNodes.end, box.end]);
-      React38.useEffect(() => {
+      React43.useEffect(() => {
         window.addEventListener("blur", cancelGesture);
         return () => window.removeEventListener("blur", cancelGesture);
       }, [cancelGesture]);
-      React38.useEffect(() => {
+      React43.useEffect(() => {
         cancelGesture();
       }, [graphId, cancelGesture]);
       const onPointerDown = (event) => {
@@ -4422,8 +5265,7 @@ window.__ModuleLoader__.load({
         backgroundSize: `${GRID_PX * zoom}px ${GRID_PX * zoom}px`,
         backgroundPosition: `${camera.pan.x}px ${camera.pan.y}px`
       };
-      const emptyText = pending.active || link.active || loading ? null : graph === null ? t("canvas.noGraph") : graph.nodes.length === 0 ? t("canvas.empty") : null;
-      const upstreamCounts = React38.useMemo(() => {
+      const upstreamCounts = React43.useMemo(() => {
         const counts = /* @__PURE__ */ new Map();
         for (const edge of edges) counts.set(edge.to, (counts.get(edge.to) ?? 0) + 1);
         return counts;
@@ -4443,8 +5285,8 @@ window.__ModuleLoader__.load({
       const linkFrom = link.from;
       const linkPointer = link.pointer;
       const marquee = box.box;
-      return /* @__PURE__ */ React38.createElement(React38.Fragment, null, /* @__PURE__ */ React38.createElement(Style, { css: `${CANVAS_CSS}
-    ${CARD_CSS}` }), /* @__PURE__ */ React38.createElement(
+      return /* @__PURE__ */ React43.createElement(React43.Fragment, null, /* @__PURE__ */ React43.createElement(Style, { css: `${CANVAS_CSS}
+    ${CARD_CSS}` }), /* @__PURE__ */ React43.createElement(
         "div",
         {
           ref: rootRef,
@@ -4466,8 +5308,8 @@ window.__ModuleLoader__.load({
           onDoubleClick,
           onKeyDown
         },
-        /* @__PURE__ */ React38.createElement(EdgeLayer, { graph, pan: camera.pan, zoom, selectedEdge: current.edge, runNodes: run === void 0 || run === null ? void 0 : run.nodes }),
-        graph?.nodes.map((node) => /* @__PURE__ */ React38.createElement(
+        /* @__PURE__ */ React43.createElement(EdgeLayer, { graph, pan: camera.pan, zoom, selectedEdge: current.edge, runNodes: run === void 0 || run === null ? void 0 : run.nodes }),
+        graph?.nodes.map((node) => /* @__PURE__ */ React43.createElement(
           NodeCard,
           {
             key: node.id,
@@ -4487,56 +5329,58 @@ window.__ModuleLoader__.load({
             ariaSelected: current.nodes.includes(node.id)
           }
         )),
-        ghost === null ? null : /* @__PURE__ */ React38.createElement(NodeCard, { node: ghost, pan: camera.pan, zoom, selected: false, upstreamCount: 0, ghost: true, opLabel: pendingOp === null ? void 0 : t(`op.${pendingOp}`), t }),
-        /* @__PURE__ */ React38.createElement(LinkPreviewLayer, { graph, pan: camera.pan, zoom, link: link.active && linkFrom !== null ? { from: linkFrom, pointer: linkPointer } : null }),
-        marquee === null ? null : /* @__PURE__ */ React38.createElement(BoxSelectRect, { box: marquee }),
-        emptyText === null ? null : /* @__PURE__ */ React38.createElement("div", { className: "an-canvas-empty" }, emptyText)
+        ghost === null ? null : /* @__PURE__ */ React43.createElement(NodeCard, { node: ghost, pan: camera.pan, zoom, selected: false, upstreamCount: 0, ghost: true, opLabel: pendingOp === null ? void 0 : t(`op.${pendingOp}`), t }),
+        /* @__PURE__ */ React43.createElement(LinkPreviewLayer, { graph, pan: camera.pan, zoom, link: link.active && linkFrom !== null ? { from: linkFrom, pointer: linkPointer } : null }),
+        marquee === null ? null : /* @__PURE__ */ React43.createElement(BoxSelectRect, { box: marquee })
       ));
     }
     
     // src/client/canvas/useCamera.ts
-    var React39 = __toESM(require("react"), 1);
+    var React44 = __toESM(require("react"), 1);
     var DEFAULT_CAMERA = { pan: { x: 0, y: 0 }, zoom: 1 };
     function useCamera(initial = DEFAULT_CAMERA) {
-      const [cam, setCam] = React39.useState({ pan: { ...initial.pan }, zoom: initial.zoom });
-      const toScreen = React39.useCallback((world) => screenOf(cam, ORIGIN_ZERO, world), [cam]);
-      const toWorld = React39.useCallback((screen) => worldOf(cam, ORIGIN_ZERO, screen), [cam]);
-      const zoomAt = React39.useCallback((p, origin, wheelDelta) => {
+      const [cam, setCam] = React44.useState({ pan: { ...initial.pan }, zoom: initial.zoom });
+      const toScreen = React44.useCallback((world) => screenOf(cam, ORIGIN_ZERO, world), [cam]);
+      const toWorld = React44.useCallback((screen) => worldOf(cam, ORIGIN_ZERO, screen), [cam]);
+      const zoomAt = React44.useCallback((p, origin, wheelDelta) => {
         setCam((current) => zoomedCamera(current, origin, p, wheelDelta));
       }, []);
-      const panBy = React39.useCallback((delta) => {
+      const panBy = React44.useCallback((delta) => {
         setCam((current) => ({ ...current, pan: { x: current.pan.x + delta.x, y: current.pan.y + delta.y } }));
       }, []);
-      const reset = React39.useCallback(() => {
+      const reset = React44.useCallback(() => {
         setCam({ pan: { ...initial.pan }, zoom: initial.zoom });
       }, [initial]);
-      const fit = React39.useCallback((bounds, viewport, padding = 40) => {
+      const fit = React44.useCallback((bounds, viewport, padding = 40) => {
         const next = fittedCamera(bounds, viewport, padding);
         if (next !== null) setCam(next);
       }, []);
-      return { pan: cam.pan, zoom: cam.zoom, toScreen, toWorld, zoomAt, panBy, reset, fit };
+      const zoomBy = React44.useCallback((factor, viewport) => {
+        setCam((current) => zoomedCamera(current, ORIGIN_ZERO, { x: viewport.w / 2, y: viewport.h / 2 }, -Math.log(factor) / WHEEL_FACTOR));
+      }, []);
+      return { pan: cam.pan, zoom: cam.zoom, toScreen, toWorld, zoomAt, panBy, reset, fit, zoomBy };
     }
     
     // src/client/view/useConfirm.tsx
-    var React40 = __toESM(require("react"), 1);
+    var React45 = __toESM(require("react"), 1);
     function useConfirm() {
-      const [pending, setPending] = React40.useState(null);
-      const pendingRef = React40.useRef(null);
+      const [pending, setPending] = React45.useState(null);
+      const pendingRef = React45.useRef(null);
       pendingRef.current = pending;
-      const confirm = React40.useCallback((options) => {
+      const confirm = React45.useCallback((options) => {
         return new Promise((resolve) => {
           const next = { ...options, resolve };
           pendingRef.current = next;
           setPending(next);
         });
       }, []);
-      const close = React40.useCallback((answer) => {
+      const close = React45.useCallback((answer) => {
         const current = pendingRef.current;
         pendingRef.current = null;
         setPending(null);
         current?.resolve(answer);
       }, []);
-      const dialog = pending === null ? null : /* @__PURE__ */ React40.createElement(
+      const dialog = pending === null ? null : /* @__PURE__ */ React45.createElement(
         Modal,
         {
           title: pending.title,
@@ -4552,7 +5396,7 @@ window.__ModuleLoader__.load({
     }
     
     // src/client/view/useGraphState.ts
-    var React41 = __toESM(require("react"), 1);
+    var React46 = __toESM(require("react"), 1);
     
     // src/client/view/drafts.ts
     var DRAFT_PREFIX = "an-draft:";
@@ -4612,30 +5456,30 @@ window.__ModuleLoader__.load({
     }
     function useGraphState(rpc, sessionId, options) {
       const untitledName = options.untitledName;
-      const [summaries, setSummaries] = React41.useState([]);
-      const [graph, setGraphState] = React41.useState(null);
-      const [openingId, setOpeningId] = React41.useState(null);
-      const [loading, setLoading] = React41.useState(true);
-      const [saving, setSaving] = React41.useState(false);
-      const [error, setError] = React41.useState(null);
-      const [pendingDraft, setPendingDraft] = React41.useState(null);
-      const rpcRef = React41.useRef(rpc);
+      const [summaries, setSummaries] = React46.useState([]);
+      const [graph, setGraphState] = React46.useState(null);
+      const [openingId, setOpeningId] = React46.useState(null);
+      const [loading, setLoading] = React46.useState(true);
+      const [saving, setSaving] = React46.useState(false);
+      const [error, setError] = React46.useState(null);
+      const [pendingDraft, setPendingDraft] = React46.useState(null);
+      const rpcRef = React46.useRef(rpc);
       rpcRef.current = rpc;
-      const storageRef = React41.useRef(options.storage === void 0 ? browserDraftStorage() : options.storage);
+      const storageRef = React46.useRef(options.storage === void 0 ? browserDraftStorage() : options.storage);
       storageRef.current = options.storage === void 0 ? browserDraftStorage() : options.storage;
-      const generation = React41.useRef(0);
-      const saveGeneration = React41.useRef(0);
-      const savedRef = React41.useRef(null);
+      const generation = React46.useRef(0);
+      const saveGeneration = React46.useRef(0);
+      const savedRef = React46.useRef(null);
       const dirty = graph !== null && graph !== savedRef.current;
-      const currentRef = React41.useRef(null);
+      const currentRef = React46.useRef(null);
       currentRef.current = graph;
-      const current = React41.useCallback(() => currentRef.current, []);
-      const remember = React41.useCallback((graphId) => {
+      const current = React46.useCallback(() => currentRef.current, []);
+      const remember = React46.useCallback((graphId) => {
         lastOpened.set(sessionId, graphId);
         const store = storageRef.current;
         if (store !== null) rememberLast(store, sessionId, graphId);
       }, [sessionId]);
-      const adoptLoaded = React41.useCallback((loaded) => {
+      const adoptLoaded = React46.useCallback((loaded) => {
         savedRef.current = loaded;
         setPendingDraft(null);
         setGraphState(loaded);
@@ -4645,7 +5489,7 @@ window.__ModuleLoader__.load({
         const draft = readDraft(store, sessionId, loaded.id);
         if (draft !== null && isDraftNewer(draft, loaded)) setPendingDraft({ graph: loaded, draft });
       }, [sessionId, remember]);
-      const startBlank = React41.useCallback(() => {
+      const startBlank = React46.useCallback(() => {
         const created = createGraph(untitledName);
         savedRef.current = created;
         setPendingDraft(null);
@@ -4653,7 +5497,7 @@ window.__ModuleLoader__.load({
         remember(created.id);
         return created;
       }, [untitledName, remember]);
-      const remove = React41.useCallback(async (graphId) => {
+      const remove = React46.useCallback(async (graphId) => {
         const handle = rpcRef.current;
         if (handle === void 0) return { ok: false, message: "ctx.connection.rpc is unavailable" };
         const result = await graphApi.delete(handle, graphId);
@@ -4670,7 +5514,7 @@ window.__ModuleLoader__.load({
         }
         return { ok: true };
       }, [sessionId, startBlank]);
-      const open = React41.useCallback(async (graphId) => {
+      const open = React46.useCallback(async (graphId) => {
         const handle = rpcRef.current;
         if (handle === void 0) return;
         const gen = ++generation.current;
@@ -4687,7 +5531,7 @@ window.__ModuleLoader__.load({
         setError(null);
         adoptLoaded(result.value.graph);
       }, [adoptLoaded]);
-      const reload = React41.useCallback(async () => {
+      const reload = React46.useCallback(async () => {
         const handle = rpcRef.current;
         if (handle === void 0) {
           setLoading(false);
@@ -4725,13 +5569,13 @@ window.__ModuleLoader__.load({
           if (orphan !== null) setPendingDraft({ graph: null, draft: orphan });
         }
       }, [sessionId, adoptLoaded, startBlank]);
-      React41.useEffect(() => {
+      React46.useEffect(() => {
         void reload();
         return () => {
           generation.current += 1;
         };
       }, [reload]);
-      React41.useEffect(() => {
+      React46.useEffect(() => {
         if (graph === null || !dirty) return void 0;
         const timer = setTimeout(() => {
           const store = storageRef.current;
@@ -4739,19 +5583,19 @@ window.__ModuleLoader__.load({
         }, DRAFT_DEBOUNCE_MS);
         return () => clearTimeout(timer);
       }, [graph, dirty, sessionId]);
-      React41.useEffect(() => () => {
+      React46.useEffect(() => () => {
         const g = currentRef.current;
         const store = storageRef.current;
         if (g !== null && g !== savedRef.current && store !== null) writeDraft(store, sessionId, g);
       }, [sessionId]);
       const cleanId = graph !== null && !dirty ? graph.id : null;
       const pendingId = pendingDraft?.draft.graph.id ?? null;
-      React41.useEffect(() => {
+      React46.useEffect(() => {
         if (cleanId === null || cleanId === pendingId) return;
         const store = storageRef.current;
         if (store !== null) clearDraft(store, sessionId, cleanId);
       }, [cleanId, pendingId, sessionId]);
-      const createNew = React41.useCallback((name) => {
+      const createNew = React46.useCallback((name) => {
         const created = createGraph(name);
         generation.current += 1;
         setLoading(false);
@@ -4763,10 +5607,10 @@ window.__ModuleLoader__.load({
         remember(created.id);
         return created;
       }, [remember]);
-      const setGraph = React41.useCallback((updater) => {
+      const setGraph = React46.useCallback((updater) => {
         setGraphState((current2) => current2 === null ? current2 : updater(current2));
       }, []);
-      const persist = React41.useCallback(async (candidate) => {
+      const persist = React46.useCallback(async (candidate) => {
         const handle = rpcRef.current;
         if (handle === void 0) return { ok: false, code: "NO_RPC", message: "ctx.connection.rpc is unavailable" };
         const gen = ++saveGeneration.current;
@@ -4795,30 +5639,30 @@ window.__ModuleLoader__.load({
         }
         return { ok: true, graph: saved, isNew: result.value.isNew };
       }, [sessionId, remember]);
-      const save = React41.useCallback((candidate) => {
+      const save = React46.useCallback((candidate) => {
         const g = candidate ?? currentRef.current;
         if (g === null) return Promise.resolve({ ok: false, code: "NO_GRAPH", message: "no graph is open" });
         return persist(g);
       }, [persist]);
-      const saveAs = React41.useCallback((candidate) => {
+      const saveAs = React46.useCallback((candidate) => {
         const g = candidate ?? currentRef.current;
         if (g === null) return Promise.resolve({ ok: false, code: "NO_GRAPH", message: "no graph is open" });
         const taken = summaries.map((item) => item.name);
         return persist(duplicateGraph(g, copyName(g.name, "\u526F\u672C", taken)));
       }, [persist, summaries]);
-      const restoreGraph = React41.useCallback((next) => {
+      const restoreGraph = React46.useCallback((next) => {
         setGraphState(next);
       }, []);
-      const pendingRef = React41.useRef(pendingDraft);
+      const pendingRef = React46.useRef(pendingDraft);
       pendingRef.current = pendingDraft;
-      const restorePendingDraft = React41.useCallback(() => {
+      const restorePendingDraft = React46.useCallback(() => {
         const current2 = pendingRef.current;
         if (current2 === null) return;
         savedRef.current = current2.graph;
         setGraphState(current2.draft.graph);
         setPendingDraft(null);
       }, []);
-      const discardPendingDraft = React41.useCallback(() => {
+      const discardPendingDraft = React46.useCallback(() => {
         const current2 = pendingRef.current;
         if (current2 !== null) {
           const store = storageRef.current;
@@ -4826,7 +5670,7 @@ window.__ModuleLoader__.load({
         }
         setPendingDraft(null);
       }, [sessionId]);
-      const discardCurrentDraft = React41.useCallback(() => {
+      const discardCurrentDraft = React46.useCallback(() => {
         const g = currentRef.current;
         const store = storageRef.current;
         if (g !== null && store !== null) clearDraft(store, sessionId, g.id);
@@ -4869,17 +5713,7 @@ window.__ModuleLoader__.load({
       color: var(--dsw-alias-label-primary);
       font: var(--dsw-font-xxs-12);
     }
-    .an-toolbar {
-      box-sizing: border-box;
-      flex: none;
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      height: 36px;
-      padding: 0 8px;
-      border-bottom: 1px solid var(--dsw-alias-border-l1);
-      background: var(--dsw-alias-bg-layer-1);
-    }
+    .an-canvas-wrap { position: relative; flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; }
     .an-body {
       display: flex;
       flex: 1 1 0;
@@ -4902,15 +5736,15 @@ window.__ModuleLoader__.load({
       const graphId = state.graph?.id ?? null;
       const selection = useSelection(graphId);
       const current = selection.selection;
-      const currentRef = React42.useRef(current);
+      const currentRef = React47.useRef(current);
       currentRef.current = current;
       const resetCamera = camera.reset;
-      React42.useEffect(() => {
+      React47.useEffect(() => {
         resetCamera();
         void finishLinkDrag();
       }, [graphId, resetCamera, finishLinkDrag]);
       const dirty = state.dirty;
-      React42.useEffect(() => {
+      React47.useEffect(() => {
         if (!dirty) return void 0;
         const onBeforeUnload = (event) => {
           event.preventDefault();
@@ -4919,20 +5753,20 @@ window.__ModuleLoader__.load({
         window.addEventListener("beforeunload", onBeforeUnload);
         return () => window.removeEventListener("beforeunload", onBeforeUnload);
       }, [dirty]);
-      const [notice, setNotice] = React42.useState(null);
-      const [noticeTone, setNoticeTone] = React42.useState("error");
-      const [starting, setStarting] = React42.useState(false);
-      const startingRef = React42.useRef(false);
+      const [notice, setNotice] = React47.useState(null);
+      const [noticeTone, setNoticeTone] = React47.useState("error");
+      const [starting, setStarting] = React47.useState(false);
+      const startingRef = React47.useRef(false);
       const runState = useRun(rpc, sessionId, graphId);
       const childLive = useChildLive(sessionsList, sessionId, runState.run?.nodes ?? null, runState.now);
       const notify = (text, tone = "error") => {
         setNoticeTone(tone);
         setNotice(text);
       };
-      const nameInputRef = React42.useRef(null);
-      const titleFieldRef = React42.useRef(null);
-      const gestureStart = React42.useRef(null);
-      const canvasSizeRef = React42.useRef({ w: 0, h: 0 });
+      const nameInputRef = React47.useRef(null);
+      const titleFieldRef = React47.useRef(null);
+      const gestureStart = React47.useRef(null);
+      const canvasSizeRef = React47.useRef({ w: 0, h: 0 });
       const pickNode = (op, byKeyboard = false) => {
         setNotice(null);
         if (byKeyboard) {
@@ -5007,9 +5841,9 @@ window.__ModuleLoader__.load({
         const mode = catalogMode(sessionsList?.getSnapshot().projectionsBySession[sessionId]?.values?.subagentCatalog, childSessionId);
         if (!openChildConversation(sidebarRight, sessionId, childSessionId, mode)) notify(t("openChild.failed"));
       };
-      const [flash, setFlash] = React42.useState(null);
-      const flashTimer = React42.useRef(void 0);
-      React42.useEffect(() => () => {
+      const [flash, setFlash] = React47.useState(null);
+      const flashTimer = React47.useRef(void 0);
+      React47.useEffect(() => () => {
         if (flashTimer.current !== void 0) clearTimeout(flashTimer.current);
       }, []);
       const flashOnce = (nodeId) => {
@@ -5072,7 +5906,7 @@ window.__ModuleLoader__.load({
         setNotice(null);
         await state.open(id);
       };
-      const [importDialog, setImportDialog] = React42.useState(false);
+      const [importDialog, setImportDialog] = React47.useState(false);
       const saveImport = async (graphs) => {
         if (rpc === void 0) return { ok: false, message: t("error.load", { message: "rpc" }) };
         const saved = [];
@@ -5105,7 +5939,8 @@ window.__ModuleLoader__.load({
         downloadJson(`${safeName(current2.name)}.ai-node.json`, toJSON(current2));
         notify(t("export.done", { name: current2.name }), "ok");
       };
-      const [fitRequest, setFitRequest] = React42.useState(0);
+      const [fitRequest, setFitRequest] = React47.useState(0);
+      const [librarySignal, setLibrarySignal] = React47.useState(0);
       const tidyLayout = () => {
         if (state.graph === null) return;
         let moved = false;
@@ -5128,7 +5963,7 @@ window.__ModuleLoader__.load({
         let value = "";
         const picked = await confirmDialog.confirm({
           title: t("rename.title"),
-          body: /* @__PURE__ */ React42.createElement(NamePrompt, { initial: "", placeholder: untitled, ariaLabel: t("graph.name"), onValue: (next) => {
+          body: /* @__PURE__ */ React47.createElement(NamePrompt, { initial: "", placeholder: untitled, ariaLabel: t("graph.name"), onValue: (next) => {
             value = next;
           } }),
           confirmLabel: t("rename.confirm"),
@@ -5162,16 +5997,16 @@ window.__ModuleLoader__.load({
       const runLive = liveRun !== null && (liveRun.status === "running" || liveRun.status === "paused");
       const sessionActive = sessionRun !== null && (sessionRun.status === "running" || sessionRun.status === "paused");
       const runDisabledReason = state.graph === null ? t("run.disabled.noGraph") : issues.length > 0 ? t("run.disabled.issues", { reason: issueText(issues[0], state.graph, t) }) : starting ? t("run.starting") : sessionActive ? sessionRun.status === "paused" ? t("run.disabled.paused") : t("run.disabled.running") : null;
-      const [runDialog, setRunDialog] = React42.useState(false);
-      const [runDialogError, setRunDialogError] = React42.useState(void 0);
+      const [runDialog, setRunDialog] = React47.useState(false);
+      const [runDialogError, setRunDialogError] = React47.useState(void 0);
       const run = () => {
         if (runDisabledReason !== null || state.current() === null) return;
         setRunDialogError(void 0);
         setRunDialog(true);
       };
       const toolbarModels = useModelOptions(remote);
-      const [chainDialog, setChainDialog] = React42.useState(false);
-      const [defaultChain, setDefaultChain] = React42.useState(null);
+      const [chainDialog, setChainDialog] = React47.useState(false);
+      const [defaultChain, setDefaultChain] = React47.useState(null);
       const openChainEditor = async () => {
         if (state.graph === null) return;
         if (rpc === void 0) {
@@ -5200,7 +6035,7 @@ window.__ModuleLoader__.load({
         setChainDialog(false);
         notify(t("chain.resetDone"), "ok");
       };
-      const stoppedId = React42.useRef(null);
+      const stoppedId = React47.useRef(null);
       const startRun = async (inputs) => {
         const g = state.current();
         if (g === null || rpc === void 0) return;
@@ -5264,13 +6099,13 @@ window.__ModuleLoader__.load({
       const runHint = sessionActive ? liveRun === null ? t("run.hint.otherGraph") : liveRun.status === "paused" ? t("run.hint.paused") : t("run.hint.running") : liveRun === null ? void 0 : t("run.hint.finished");
       const hint = runLive ? void 0 : link.active ? t(linkPickup === null ? "status.hintLink" : "status.hintRelink") : pending.op === null ? current.edge !== null ? t("status.selectedEdge") : void 0 : t("status.hintPending", { name: t(`op.${pending.op}`) });
       const draft = state.pendingDraft;
-      const [resultRun, setResultRun] = React42.useState(null);
+      const [resultRun, setResultRun] = React47.useState(null);
       const waiting = waitingNodes(liveRun, state.graph);
-      const [decisionTarget, setDecisionTarget] = React42.useState(null);
+      const [decisionTarget, setDecisionTarget] = React47.useState(null);
       const decisionItems = decisionTarget === null ? [] : waiting.filter((item) => decisionTarget === "all" || item.nodeId === decisionTarget);
       const effectiveDecisionTarget = decisionTarget !== null && decisionTarget !== "all" && decisionItems.length === 0 ? null : decisionTarget;
-      const [answerBusy, setAnswerBusy] = React42.useState(false);
-      const [answerError, setAnswerError] = React42.useState(void 0);
+      const [answerBusy, setAnswerBusy] = React47.useState(false);
+      const [answerError, setAnswerError] = React47.useState(void 0);
       const answerDecision = async (nodeId, answer) => {
         if (rpc === void 0 || liveRun === null) return;
         setAnswerBusy(true);
@@ -5288,49 +6123,54 @@ window.__ModuleLoader__.load({
         }
       };
       const closeDecisions = () => setDecisionTarget(null);
-      const lastLiveId = React42.useRef(null);
-      const [announced, setAnnounced] = React42.useState(() => /* @__PURE__ */ new Set());
+      const lastLiveId = React47.useRef(null);
+      const [announced, setAnnounced] = React47.useState(() => /* @__PURE__ */ new Set());
       const previousLiveId = lastLiveId.current;
       if (runLive && liveRun !== null) lastLiveId.current = liveRun.id;
       const justFinished = !runLive && liveRun !== null && liveRun.id === previousLiveId && liveRun.id !== stoppedId.current && !announced.has(liveRun.id) ? liveRun : null;
-      React42.useEffect(() => {
+      React47.useEffect(() => {
         if (justFinished !== null) {
           lastLiveId.current = null;
           setAnnounced((all) => new Set(all).add(justFinished.id));
           setResultRun(justFinished);
         }
       }, [justFinished]);
-      return /* @__PURE__ */ React42.createElement(React42.Fragment, null, /* @__PURE__ */ React42.createElement(Style, { css: VIEW_CSS }), /* @__PURE__ */ React42.createElement(Style, { css: AN_CSS }), /* @__PURE__ */ React42.createElement("div", { className: "an-view", "data-conversation-composer-overlay": "", "data-ai-node-view": VIEW_REV }, /* @__PURE__ */ React42.createElement("div", { className: "an-toolbar" }, /* @__PURE__ */ React42.createElement(
-        TextInput,
+      return /* @__PURE__ */ React47.createElement(React47.Fragment, null, /* @__PURE__ */ React47.createElement(Style, { css: VIEW_CSS }), /* @__PURE__ */ React47.createElement(Style, { css: AN_CSS }), /* @__PURE__ */ React47.createElement("div", { className: "an-view", "data-conversation-composer-overlay": "", "data-ai-node-view": VIEW_REV }, /* @__PURE__ */ React47.createElement(
+        Toolbar,
         {
-          ariaLabel: t("graph.name"),
-          title: t("graph.nameTitle"),
-          inputRef: nameInputRef,
-          value: state.graph?.name ?? "",
-          placeholder: t("graph.untitled"),
-          disabled: state.graph === null,
-          onChange: rename,
-          trailing: /* @__PURE__ */ React42.createElement("span", { className: "an-name-flag" }, t("graph.name"))
-        }
-      ), /* @__PURE__ */ React42.createElement(
-        GraphPicker,
-        {
-          summaries: state.summaries,
           graph: state.graph,
+          name: state.graph?.name ?? "",
+          dirty: state.dirty,
+          saving: state.saving,
+          runDisabledReason,
+          starting,
+          runLabel: liveRun !== null && (liveRun.status === "done" || liveRun.status === "failed" || liveRun.status === "stopped") ? t("run.again") : t("run.label"),
+          runState: liveRun?.status ?? (sessionActive ? "other-graph" : "idle"),
+          summaries: state.summaries,
           openingId: state.openingId,
           loading: state.loading,
-          dirty: state.dirty,
           error: state.error,
+          librarySignal,
+          menuActions: {
+            saveAs: () => void saveAs(),
+            importJson: () => setImportDialog(true),
+            exportJson: exportGraph,
+            chain: () => void openChainEditor(),
+            chainHint: state.graph?.chain === void 0 ? t("menu.chainDefault") : t("menu.chainCustom"),
+            tidy: tidyLayout,
+            tidyDisabled: state.graph === null || state.graph.nodes.length === 0,
+            remove: () => void deleteGraph(),
+            removeDisabledReason: liveRun !== null && (liveRun.status === "running" || liveRun.status === "paused") ? t("picker.deleteBlockedLive") : !state.summaries.some((item) => state.graph !== null && item.id === state.graph.id) ? t("menu.deleteUnsaved") : null
+          },
+          onRename: rename,
+          onNew: () => void newGraph(),
           onOpen: (id) => void openGraph(id),
-          onCreate: () => void newGraph(),
-          onImport: () => setImportDialog(true),
-          onExport: exportGraph,
-          onDelete: () => void deleteGraph(),
-          deleteBlockedReason: liveRun !== null && (liveRun.status === "running" || liveRun.status === "paused") ? t("picker.deleteBlockedLive") : void 0,
           onRetry: () => void state.reload(),
+          onSave: () => void save(),
+          onRun: run,
           t
         }
-      ), /* @__PURE__ */ React42.createElement("span", { className: "an-toolbar-spacer" }), /* @__PURE__ */ React42.createElement(Button, { disabled: !state.dirty || state.graph === null || state.saving, onClick: () => void save() }, state.saving ? t("picker.loading") : t("save.label")), /* @__PURE__ */ React42.createElement(Button, { disabled: state.graph === null || state.saving, onClick: () => void saveAs() }, t("saveAs.label")), /* @__PURE__ */ React42.createElement(Button, { className: "an-btn--ghost", disabled: state.graph === null, onClick: () => void openChainEditor(), data: { "data-ai-node-open-chain": state.graph?.chain === void 0 ? "default" : "custom" } }, t("chain.title"), state.graph?.chain === void 0 ? "" : " \u2022"), /* @__PURE__ */ React42.createElement(Button, { className: "an-btn--ghost", disabled: state.graph === null || state.graph.nodes.length === 0, onClick: tidyLayout, data: { "data-ai-node-tidy": "" } }, t("layout.tidy")), /* @__PURE__ */ React42.createElement(Tooltip, { text: runDisabledReason ?? "" }, /* @__PURE__ */ React42.createElement(Button, { className: "an-btn--run", disabled: runDisabledReason !== null, onClick: run, title: runDisabledReason ?? t("run.label"), data: { "data-run-state": liveRun?.status ?? (sessionActive ? "other-graph" : "idle") } }, starting ? t("run.starting") : liveRun === null ? t("run.label") : liveRun.status === "done" || liveRun.status === "failed" || liveRun.status === "stopped" ? t("run.again") : t("run.label")))), /* @__PURE__ */ React42.createElement("div", { className: "an-body" }, /* @__PURE__ */ React42.createElement(Palette, { pendingOp: pending.op, onPick: pickNode, t }), /* @__PURE__ */ React42.createElement(
+      ), /* @__PURE__ */ React47.createElement("div", { className: "an-body" }, /* @__PURE__ */ React47.createElement(Palette, { pendingOp: pending.op, onPick: pickNode, t }), /* @__PURE__ */ React47.createElement("div", { className: "an-canvas-wrap" }, /* @__PURE__ */ React47.createElement(
         GraphCanvas,
         {
           graph: state.graph,
@@ -5357,14 +6197,24 @@ window.__ModuleLoader__.load({
           now: runState.now,
           t
         }
-      ), /* @__PURE__ */ React42.createElement(PropertyPanel, { graph: state.graph, selection: current, remote, run: liveRun, titleInputRef: titleFieldRef, onOpenChild: openNode, onOpenSession: openSession, onPatchNode: patchNode, onPatchArgs: patchArgs, onRemoveEdge: removeEdgeById, t })), /* @__PURE__ */ React42.createElement(
+      ), !state.loading && pending.op === null && (state.graph === null || state.graph.nodes.length === 0) ? /* @__PURE__ */ React47.createElement(EmptyState, { noGraph: state.graph === null, onOpenLibrary: () => setLibrarySignal((n) => n + 1), onImport: () => setImportDialog(true), t }) : null, /* @__PURE__ */ React47.createElement(
+        CanvasOverlay,
+        {
+          zoom: camera.zoom,
+          canTidy: state.graph !== null && state.graph.nodes.length > 0,
+          pendingLabel: pending.op === null ? null : t(`op.${pending.op}`),
+          onTidy: tidyLayout,
+          onZoomIn: () => camera.zoomBy(1.25, canvasSizeRef.current),
+          onZoomOut: () => camera.zoomBy(0.8, canvasSizeRef.current),
+          onFit: () => setFitRequest((n) => n + 1),
+          t
+        }
+      )), /* @__PURE__ */ React47.createElement(PropertyPanel, { graph: state.graph, selection: current, remote, run: liveRun, titleInputRef: titleFieldRef, onOpenChild: openNode, onOpenSession: openSession, onOpenDecisions: waiting.length > 0 ? () => setDecisionTarget("all") : void 0, onPatchNode: patchNode, onPatchArgs: patchArgs, onRemoveEdge: removeEdgeById, t })), /* @__PURE__ */ React47.createElement(
         StatusBar,
         {
           graph: state.graph,
           loading: state.loading,
           issues,
-          dirty: state.dirty,
-          zoom: camera.zoom,
           hint,
           notice: notice ?? void 0,
           noticeTone,
@@ -5375,9 +6225,10 @@ window.__ModuleLoader__.load({
           onPause: liveRun?.status === "running" ? () => void pauseRun() : void 0,
           onResume: liveRun?.status === "paused" ? () => void resumeRun() : void 0,
           onOpenDecisions: waiting.length > 0 ? () => setDecisionTarget("all") : void 0,
+          waitingCount: waiting.length,
           t
         }
-      ), confirmDialog.dialog, importDialog ? /* @__PURE__ */ React42.createElement(ImportDialog, { onSave: saveImport, onClose: () => setImportDialog(false), t }) : null, chainDialog && state.graph !== null && defaultChain !== null ? /* @__PURE__ */ React42.createElement(
+      ), confirmDialog.dialog, importDialog ? /* @__PURE__ */ React47.createElement(ImportDialog, { onSave: saveImport, onClose: () => setImportDialog(false), t }) : null, chainDialog && state.graph !== null && defaultChain !== null ? /* @__PURE__ */ React47.createElement(
         ChainEditor,
         {
           key: state.graph.id,
@@ -5389,7 +6240,7 @@ window.__ModuleLoader__.load({
           onClose: () => setChainDialog(false),
           t
         }
-      ) : null, runDialog && state.graph !== null ? /* @__PURE__ */ React42.createElement(RunDialog, { graph: state.graph, error: runDialogError, busy: starting, onStart: (inputs) => void startRun(inputs), onCancel: () => setRunDialog(false), t }) : null, resultRun !== null && state.graph !== null ? /* @__PURE__ */ React42.createElement(RunResultDialog, { key: resultRun.id, graph: state.graph, run: resultRun, onClose: () => setResultRun(null), t }) : null, effectiveDecisionTarget !== null && decisionItems.length > 0 && !runDialog ? /* @__PURE__ */ React42.createElement(
+      ) : null, runDialog && state.graph !== null ? /* @__PURE__ */ React47.createElement(RunDialog, { graph: state.graph, error: runDialogError, busy: starting, onStart: (inputs) => void startRun(inputs), onCancel: () => setRunDialog(false), t }) : null, resultRun !== null && state.graph !== null ? /* @__PURE__ */ React47.createElement(RunResultDialog, { key: resultRun.id, graph: state.graph, run: resultRun, onClose: () => setResultRun(null), t }) : null, effectiveDecisionTarget !== null && decisionItems.length > 0 && !runDialog ? /* @__PURE__ */ React47.createElement(
         DecisionDialog,
         {
           key: `${effectiveDecisionTarget}:${liveRun?.id ?? ""}`,
@@ -5401,7 +6252,7 @@ window.__ModuleLoader__.load({
           onClose: closeDecisions,
           t
         }
-      ) : null, draft === null ? null : /* @__PURE__ */ React42.createElement(
+      ) : null, draft === null ? null : /* @__PURE__ */ React47.createElement(
         Modal,
         {
           title: t("draft.restore.title"),
@@ -5423,8 +6274,8 @@ window.__ModuleLoader__.load({
       return titles.length > 0 ? `${label}\uFF1A${titles.join("\u3001")}` : label;
     }
     function NamePrompt({ initial, placeholder, ariaLabel, onValue }) {
-      const [value, setValue] = React42.useState(initial);
-      return /* @__PURE__ */ React42.createElement(
+      const [value, setValue] = React47.useState(initial);
+      return /* @__PURE__ */ React47.createElement(
         "input",
         {
           type: "text",

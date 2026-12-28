@@ -543,13 +543,7 @@ export function GraphCanvas({ graph, loading = false, camera, selection, pending
     backgroundSize: `${GRID_PX * zoom}px ${GRID_PX * zoom}px`,
     backgroundPosition: `${camera.pan.x}px ${camera.pan.y}px`,
   };
-  const emptyText = pending.active || link.active || loading
-    ? null
-    : graph === null
-      ? t('canvas.noGraph')
-      : graph.nodes.length === 0
-        ? t('canvas.empty')
-        : null;
+  // The empty state is the view's EmptyState card (S8-3); the canvas paints nothing for it.
 
   const upstreamCounts = React.useMemo(() => {
     const counts = new Map<string, number>();
@@ -626,7 +620,7 @@ export function GraphCanvas({ graph, loading = false, camera, selection, pending
         {/* The pulled wire and the marquee are painted above the cards, like the reference. */}
         <LinkPreviewLayer graph={graph} pan={camera.pan} zoom={zoom} link={link.active && linkFrom !== null ? { from: linkFrom, pointer: linkPointer } : null} />
         {marquee === null ? null : <BoxSelectRect box={marquee} />}
-        {emptyText === null ? null : <div className="an-canvas-empty">{emptyText}</div>}
+
       </div>
     </>
   );

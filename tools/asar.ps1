@@ -16,17 +16,15 @@ if (-not $exe -or -not (Test-Path -LiteralPath $exe)) {
     Write-Error 'DSH_NODE_EXECUTABLE is not set or missing; it is provided in DSH-launched shells.'
     exit 2
 }
-$start = [System.Diagnostics.ProcessStartInfo]::new($exe)
-# Windows PowerShell 5.1 (.NET Framework) has no ProcessStartInfo.ArgumentList; build the
-# command line ourselves. Quote every argument; escape embedded double quotes and backslashes.
-function Quote-Arg([string]$a) {
-    if ($a -eq '') { return '""' }
-    if ($a -notmatch '[\s"]') { return $a }
-    $escaped = [regex]::Replace($a, '(\\*)"', '$1$1\"')
-    $escaped = [regex]::Replace($escaped, '(\\+)$', '$1$1')
-    return '"' + $escaped + '"'
+# Electron in Node mode inherits the environment block as-is; duplicate keys that differ only by
+# case (NO_PROXY / no_proxy seen after the 2026-12-28 upgrade) make .NET throw when building the
+# block, so drop the lowercase twins first.
+foreach ($k in @('no_proxy', 'http_proxy', 'https_proxy', 'all_proxy')) {
+    if (Test-Path "Env:$k") { Remove-Item "Env:$k" }
 }
-$start.Arguments = ((@($Script) + $ScriptArgs | ForEach-Object { Quote-Arg ([string]$_) }) -join ' ')
+$start = [System.Diagnostics.ProcessStartInfo]::new($exe)
+$start.ArgumentList.Add($Script)
+foreach ($a in $ScriptArgs) { $start.ArgumentList.Add([string]$a) }
 $start.Environment['ELECTRON_RUN_AS_NODE'] = '1'
 $start.UseShellExecute = $false
 $start.RedirectStandardOutput = $true
@@ -34,9 +32,11 @@ $start.RedirectStandardError = $true
 $start.StandardOutputEncoding = [System.Text.Encoding]::UTF8
 $start.StandardErrorEncoding = [System.Text.Encoding]::UTF8
 $process = [System.Diagnostics.Process]::Start($start)
-$stderr = $process.StandardError.ReadToEndAsync()
-$stdout = $process.StandardOutput.ReadToEnd()
+$stdoutTask = $process.StandardOutput.ReadToEndAsync()
+$stderrTask = $process.StandardError.ReadToEndAsync()
 $process.WaitForExit()
-[Console]::Out.Write($stdout)
-[Console]::Error.Write($stderr.Result)
+$out = $stdoutTask.Result
+$err = $stderrTask.Result
+if ($null -ne $out) { [Console]::Out.Write($out) }
+if ($null -ne $err) { [Console]::Error.Write($err) }
 exit $process.ExitCode

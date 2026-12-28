@@ -74,8 +74,8 @@ export const CARD_CSS = `
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font-size: calc(11.5px * var(--z));
-  line-height: calc(15px * var(--z));
+  font-size: calc(12px * var(--z));
+  line-height: calc(16px * var(--z));
   font-weight: 500;
 }
 .an-card--group-ai .an-card-title { color: var(--an-group); }
@@ -87,7 +87,7 @@ export const CARD_CSS = `
 .an-card-row {
   height: calc(15px * var(--z));
   line-height: calc(15px * var(--z));
-  font-size: calc(9.5px * var(--z));
+  font-size: calc(11px * var(--z));
   color: var(--dsw-alias-label-secondary);
   overflow: hidden;
   text-overflow: ellipsis;
@@ -154,27 +154,37 @@ export const CARD_CSS = `
 @keyframes an-pulse { 50% { opacity: 0.35; } }
 .an-card-badge {
   position: absolute;
-  top: calc((-1px - var(--bw) * 1px) * var(--z));
-  right: calc(20px * var(--z));
-  padding: calc(1px * var(--z)) calc(4px * var(--z));
+  top: calc(-9px * var(--z));
+  right: calc(8px * var(--z));
+  height: calc(18px * var(--z));
+  display: inline-flex;
+  align-items: center;
+  padding: 0 calc(6px * var(--z));
+  border: 0;
   border-radius: calc(var(--dsw-radius-xs) * var(--z));
   background: var(--dsw-alias-bg-layer-2);
   color: var(--dsw-alias-label-primary);
-  font-size: calc(9px * var(--z));
-  line-height: calc(12px * var(--z));
+  font-family: inherit;
+  font-size: calc(11px * var(--z));
+  line-height: calc(14px * var(--z));
+  font-weight: 500;
   white-space: nowrap;
 }
+/* Waiting / paused are the ONLY text signals: warn-tertiary background + label-primary text for contrast. */
 .an-card-badge--escalated,
-.an-card-badge--waiting { color: var(--dsw-alias-state-warn-primary); }
-/* The 「待决策」badge is a button: clickable, focusable, and it breathes until opened (2026-12-27). */
+.an-card-badge--waiting { background: var(--dsw-alias-state-warn-tertiary); }
+.an-card-badge--escalated { color: var(--dsw-alias-state-warn-primary); }
+/* The 「待决策」badge is a button (2026-12-27): clickable, focusable, breathing until opened. Its hit
+   area grows to 26px through a transparent ::before so the visible 18px stays. */
 .an-card-badge--button {
-  border: 1px solid var(--dsw-alias-state-warn-primary);
+  position: absolute;
   cursor: pointer;
-  font-family: inherit;
   animation: an-badge-breathe 1.6s ease-in-out infinite;
 }
-.an-card-badge--button:hover, .an-card-badge--button:focus-visible { background: var(--dsw-alias-state-warn-primary); color: var(--dsw-alias-bg-layer-1); outline: none; }
-@keyframes an-badge-breathe { 0%, 100% { opacity: 1; } 50% { opacity: 0.55; } }
+.an-card-badge--button::before { content: ''; position: absolute; inset: -4px -6px; }
+.an-card-badge--button:hover, .an-card-badge--button:focus-visible { background: var(--dsw-alias-interactive-bg-hover); outline: none; }
+.an-card-badge--button:focus-visible { outline: var(--dsw-focus-ring-width) solid var(--dsw-alias-brand-primary); outline-offset: 1px; }
+@keyframes an-badge-breathe { 0%, 100% { opacity: 1; } 50% { opacity: 0.6; } }
 @media (prefers-reduced-motion: reduce) { .an-card-badge--button { animation: none; } }
 .an-card-badge--failed { color: var(--dsw-alias-state-error-primary); }
 .an-card-badge--paused,

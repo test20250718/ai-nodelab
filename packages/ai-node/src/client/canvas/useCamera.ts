@@ -6,7 +6,7 @@
  */
 import * as React from 'react';
 
-import { fittedCamera, ORIGIN_ZERO, screenOf, worldOf, zoomedCamera, type Camera, type Pt } from './geometry.ts';
+import { fittedCamera, ORIGIN_ZERO, WHEEL_FACTOR, screenOf, worldOf, zoomedCamera, type Camera, type Pt } from './geometry.ts';
 
 export const DEFAULT_CAMERA: Camera = { pan: { x: 0, y: 0 }, zoom: 1 };
 
@@ -23,6 +23,8 @@ export interface CameraApi {
   reset(): void;
   /** Frame a world-space rectangle inside a viewport of the given size, with padding. */
   fit(bounds: { x: number; y: number; w: number; h: number }, viewport: { w: number; h: number }, padding?: number): void;
+  /** Zoom in/out by a factor around the viewport centre (the −/+ overlay buttons, S8-3). */
+  zoomBy(factor: number, viewport: { w: number; h: number }): void;
 }
 
 export function useCamera(initial: Camera = DEFAULT_CAMERA): CameraApi {
@@ -44,5 +46,10 @@ export function useCamera(initial: Camera = DEFAULT_CAMERA): CameraApi {
     if (next !== null) setCam(next);
   }, []);
 
-  return { pan: cam.pan, zoom: cam.zoom, toScreen, toWorld, zoomAt, panBy, reset, fit };
+  const zoomBy = React.useCallback((factor: number, viewport: { w: number; h: number }): void => {
+    // Same as a wheel notch around the viewport centre; clampZoom keeps the range.
+    setCam((current) => zoomedCamera(current, ORIGIN_ZERO, { x: viewport.w / 2, y: viewport.h / 2 }, -Math.log(factor) / WHEEL_FACTOR));
+  }, []);
+
+  return { pan: cam.pan, zoom: cam.zoom, toScreen, toWorld, zoomAt, panBy, reset, fit, zoomBy };
 }

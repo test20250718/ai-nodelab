@@ -7,4 +7,6 @@ export { Field, type FieldProps } from './Field.tsx';
 export { NumberInput, Select, TextInput, Textarea, type NumberInputProps, type SelectProps, type TextInputProps, type TextareaProps } from './TextInput.tsx';
 export { Switch, type SwitchProps } from './Switch.tsx';
 export { Tooltip, type TooltipProps } from './Tooltip.tsx';
-export { Modal, type ModalProps } from './Modal.tsx';
+export { Modal, type ModalProps, type ModalSize } from './Modal.tsx';
+export { Popover, Menu, type PopoverProps, type MenuItem, type MenuProps, POPOVER_CSS } from './Popover.tsx';
+export { Markdown, MARKDOWN_CSS } from './markdown.tsx';

@@ -34,7 +34,6 @@ import { isRun } from '../run/runLive.ts';
 import { useChildLive, type SessionListLike } from '../run/useChildLive.ts';
 import { catalogMode, openChildConversation, type SidebarRightLike } from '../run/openChild.ts';
 import { AN_CSS, Button, Modal, Style, TextInput, Tooltip } from '../ui/index.ts';
-import { GraphPicker } from '../panels/GraphPicker.tsx';
 import { Palette } from '../panels/Palette.tsx';
 import { PropertyPanel } from '../panels/PropertyPanel.tsx';
 import { RunDialog } from '../panels/RunDialog.tsx';
@@ -43,7 +42,11 @@ import { ImportDialog } from '../panels/ImportDialog.tsx';
 import { useModelOptions } from '../panels/useModelOptions.ts';
 import { RunResultDialog } from '../panels/RunResultDialog.tsx';
 import { DecisionDialog } from '../panels/DecisionDialog.tsx';
-import { StatusBar, issueText } from '../panels/StatusBar.tsx';
+import { Toolbar } from '../panels/Toolbar.tsx';
+import { CanvasOverlay } from '../panels/CanvasOverlay.tsx';
+import { EmptyState } from '../panels/EmptyState.tsx';
+import { issueText } from '../panels/issueText.ts';
+import { StatusBar } from '../panels/StatusBar.tsx';
 import { GraphCanvas } from '../canvas/GraphCanvas.tsx';
 import { useCamera } from '../canvas/useCamera.ts';
 import { moveNodes, placeNode, removeSelected, resolveLink, unplugEdge, type LinkAttempt } from './edits.ts';
@@ -64,17 +67,7 @@ export const VIEW_CSS = `
   color: var(--dsw-alias-label-primary);
   font: var(--dsw-font-xxs-12);
 }
-.an-toolbar {
-  box-sizing: border-box;
-  flex: none;
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  height: 36px;
-  padding: 0 8px;
-  border-bottom: 1px solid var(--dsw-alias-border-l1);
-  background: var(--dsw-alias-bg-layer-1);
-}
+.an-canvas-wrap { position: relative; flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; }
 .an-body {
   display: flex;
   flex: 1 1 0;
@@ -379,6 +372,8 @@ export function NodeGraphView({ sessionId, rpc, remote, sessionsList, sidebarRig
 
   // 「整理布局」(S6-5): re-lay the graph in place (undoable like any edit) and frame it.
   const [fitRequest, setFitRequest] = React.useState(0);
+  // The empty state's 「打开图库」 asks the Toolbar to open its library popover (S8-3).
+  const [librarySignal, setLibrarySignal] = React.useState(0);
   const tidyLayout = (): void => {
     if (state.graph === null) return;
     let moved = false;
@@ -650,54 +645,42 @@ export function NodeGraphView({ sessionId, rpc, remote, sessionsList, sidebarRig
       <Style css={VIEW_CSS} />
       <Style css={AN_CSS} />
       <div className="an-view" data-conversation-composer-overlay="" data-ai-node-view={VIEW_REV}>
-        <div className="an-toolbar">
-          <TextInput
-            ariaLabel={t('graph.name')}
-            title={t('graph.nameTitle')}
-            inputRef={nameInputRef}
-            value={state.graph?.name ?? ''}
-            placeholder={t('graph.untitled')}
-            disabled={state.graph === null}
-            onChange={rename}
-            trailing={<span className="an-name-flag">{t('graph.name')}</span>}
-          />
-          <GraphPicker
-            summaries={state.summaries}
-            graph={state.graph}
-            openingId={state.openingId}
-            loading={state.loading}
-            dirty={state.dirty}
-            error={state.error}
-            onOpen={(id) => void openGraph(id)}
-            onCreate={() => void newGraph()}
-            onImport={() => setImportDialog(true)}
-            onExport={exportGraph}
-            onDelete={() => void deleteGraph()}
-            deleteBlockedReason={liveRun !== null && (liveRun.status === 'running' || liveRun.status === 'paused') ? t('picker.deleteBlockedLive') : undefined}
-            onRetry={() => void state.reload()}
-            t={t}
-          />
-          <span className="an-toolbar-spacer" />
-          <Button disabled={!state.dirty || state.graph === null || state.saving} onClick={() => void save()}>
-            {state.saving ? t('picker.loading') : t('save.label')}
-          </Button>
-          <Button disabled={state.graph === null || state.saving} onClick={() => void saveAs()}>
-            {t('saveAs.label')}
-          </Button>
-          <Button className="an-btn--ghost" disabled={state.graph === null} onClick={() => void openChainEditor()} data={{ 'data-ai-node-open-chain': state.graph?.chain === undefined ? 'default' : 'custom' }}>
-            {t('chain.title')}{state.graph?.chain === undefined ? '' : ' •'}
-          </Button>
-          <Button className="an-btn--ghost" disabled={state.graph === null || state.graph.nodes.length === 0} onClick={tidyLayout} data={{ 'data-ai-node-tidy': '' }}>
-            {t('layout.tidy')}
-          </Button>
-          <Tooltip text={runDisabledReason ?? ''}>
-            <Button className="an-btn--run" disabled={runDisabledReason !== null} onClick={run} title={runDisabledReason ?? t('run.label')} data={{ 'data-run-state': liveRun?.status ?? (sessionActive ? 'other-graph' : 'idle') }}>
-              {starting ? t('run.starting') : liveRun === null ? t('run.label') : liveRun.status === 'done' || liveRun.status === 'failed' || liveRun.status === 'stopped' ? t('run.again') : t('run.label')}
-            </Button>
-          </Tooltip>
-        </div>
+        <Toolbar
+          graph={state.graph}
+          name={state.graph?.name ?? ''}
+          dirty={state.dirty}
+          saving={state.saving}
+          runDisabledReason={runDisabledReason}
+          starting={starting}
+          runLabel={liveRun !== null && (liveRun.status === 'done' || liveRun.status === 'failed' || liveRun.status === 'stopped') ? t('run.again') : t('run.label')}
+          runState={liveRun?.status ?? (sessionActive ? 'other-graph' : 'idle')}
+          summaries={state.summaries}
+          openingId={state.openingId}
+          loading={state.loading}
+          error={state.error}
+          librarySignal={librarySignal}
+          menuActions={{
+            saveAs: () => void saveAs(),
+            importJson: () => setImportDialog(true),
+            exportJson: exportGraph,
+            chain: () => void openChainEditor(),
+            chainHint: state.graph?.chain === undefined ? t('menu.chainDefault') : t('menu.chainCustom'),
+            tidy: tidyLayout,
+            tidyDisabled: state.graph === null || state.graph.nodes.length === 0,
+            remove: () => void deleteGraph(),
+            removeDisabledReason: liveRun !== null && (liveRun.status === 'running' || liveRun.status === 'paused') ? t('picker.deleteBlockedLive') : !state.summaries.some((item) => state.graph !== null && item.id === state.graph.id) ? t('menu.deleteUnsaved') : null,
+          }}
+          onRename={rename}
+          onNew={() => void newGraph()}
+          onOpen={(id) => void openGraph(id)}
+          onRetry={() => void state.reload()}
+          onSave={() => void save()}
+          onRun={run}
+          t={t}
+        />
         <div className="an-body">
           <Palette pendingOp={pending.op} onPick={pickNode} t={t} />
+          <div className="an-canvas-wrap">
           <GraphCanvas
             graph={state.graph}
             loading={state.loading}
@@ -721,14 +704,26 @@ export function NodeGraphView({ sessionId, rpc, remote, sessionsList, sidebarRig
             now={runState.now}
             t={t}
           />
-          <PropertyPanel graph={state.graph} selection={current} remote={remote} run={liveRun} titleInputRef={titleFieldRef} onOpenChild={openNode} onOpenSession={openSession} onPatchNode={patchNode} onPatchArgs={patchArgs} onRemoveEdge={removeEdgeById} t={t} />
+          {!state.loading && pending.op === null && (state.graph === null || state.graph.nodes.length === 0) ? (
+            <EmptyState noGraph={state.graph === null} onOpenLibrary={() => setLibrarySignal((n) => n + 1)} onImport={() => setImportDialog(true)} t={t} />
+          ) : null}
+          <CanvasOverlay
+            zoom={camera.zoom}
+            canTidy={state.graph !== null && state.graph.nodes.length > 0}
+            pendingLabel={pending.op === null ? null : t(`op.${pending.op}`)}
+            onTidy={tidyLayout}
+            onZoomIn={() => camera.zoomBy(1.25, canvasSizeRef.current)}
+            onZoomOut={() => camera.zoomBy(0.8, canvasSizeRef.current)}
+            onFit={() => setFitRequest((n) => n + 1)}
+            t={t}
+          />
+          </div>
+          <PropertyPanel graph={state.graph} selection={current} remote={remote} run={liveRun} titleInputRef={titleFieldRef} onOpenChild={openNode} onOpenSession={openSession} onOpenDecisions={waiting.length > 0 ? () => setDecisionTarget('all') : undefined} onPatchNode={patchNode} onPatchArgs={patchArgs} onRemoveEdge={removeEdgeById} t={t} />
         </div>
         <StatusBar
           graph={state.graph}
           loading={state.loading}
           issues={issues}
-          dirty={state.dirty}
-          zoom={camera.zoom}
           hint={hint}
           notice={notice ?? undefined}
           noticeTone={noticeTone}
@@ -739,6 +734,7 @@ export function NodeGraphView({ sessionId, rpc, remote, sessionsList, sidebarRig
           onPause={liveRun?.status === 'running' ? () => void pauseRun() : undefined}
           onResume={liveRun?.status === 'paused' ? () => void resumeRun() : undefined}
           onOpenDecisions={waiting.length > 0 ? () => setDecisionTarget('all') : undefined}
+          waitingCount={waiting.length}
           t={t}
         />
         {confirmDialog.dialog}

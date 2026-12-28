@@ -2,12 +2,18 @@
  * Modal — a small self-written dialog (docs/03 F9/F10): rendered inline with `position: fixed`
  * (never appended to `document.body`), `role="dialog" aria-modal`, Escape cancels, Tab cycles
  * inside, the confirm button takes focus on open, a press on the mask cancels. Styled by `AN_CSS`.
+ *
+ * S8-3 (design §5): `size` picks the box — `default` (380), `wide` (560), `center` (920, the
+ * decision dialog), `fullscreen` (viewport minus 48). `chrome="bare"` renders only the mask, the
+ * box and the focus trap so a screen can compose its own header / body / footer.
  */
 import * as React from 'react';
 
 import { Button } from './Button.tsx';
 import { AN_CSS } from './an.css.ts';
 import { Style } from './Style.tsx';
+
+export type ModalSize = 'default' | 'wide' | 'center' | 'fullscreen';
 
 export interface ModalProps {
   title: string;
@@ -20,10 +26,18 @@ export interface ModalProps {
   cancelDanger?: boolean;
   /** A single-action dialog: only the confirm button is drawn (e.g. "Close"). */
   single?: boolean;
-  /** A wider dialog for content-rich bodies (run results). */
+  /** Box size (S8-3). `wide`/`fullscreen` remain as shorthands for the legacy call sites. */
+  size?: ModalSize;
+  /** @deprecated use `size="wide"`. */
   wide?: boolean;
-  /** Nearly the whole viewport; the body scrolls and the actions stay put (escalation packets are long). */
+  /** @deprecated use `size="fullscreen"`. */
   fullscreen?: boolean;
+  /** Only the mask + box + focus trap: the caller composes header / body / footer (S8-3). */
+  bare?: boolean;
+  /** Draw an X in the header that calls `onCancel` (S8-3: X == "later" in the decision dialog). */
+  closeButton?: boolean;
+  /** Extra content at the right end of the title row (e.g. a pager). */
+  headerExtra?: React.ReactNode;
   /** Extra buttons between cancel and confirm (e.g. a secondary action in the chain editor). */
   extraActions?: React.ReactNode;
   /** Disable the confirm button (e.g. while the body has validation problems). */
@@ -38,16 +52,19 @@ export interface ModalProps {
 
 const FOCUSABLE = 'button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
 
-export function Modal({ title, body, confirmLabel, cancelLabel, danger = false, cancelDanger = false, single = false, wide = false, fullscreen = false, extraActions, confirmDisabled = false, maskInert = false, submitOnEnter = true, onConfirm, onCancel }: ModalProps): React.ReactElement {
+const SIZE_CLASS: Record<ModalSize, string> = { default: '', wide: 'an-modal--wide', center: 'an-modal--center', fullscreen: 'an-modal--fullscreen' };
+
+export function Modal({ title, body, confirmLabel, cancelLabel, danger = false, cancelDanger = false, single = false, size, wide = false, fullscreen = false, bare = false, closeButton = false, headerExtra, extraActions, confirmDisabled = false, maskInert = false, submitOnEnter = true, onConfirm, onCancel }: ModalProps): React.ReactElement {
   const dialogRef = React.useRef<HTMLDivElement>(null);
   const confirmRef = React.useRef<HTMLButtonElement>(null);
   const titleId = React.useId();
+  const resolved: ModalSize = size ?? (fullscreen ? 'fullscreen' : wide ? 'wide' : 'default');
 
   React.useEffect((): (() => void) => {
     const previous = document.activeElement instanceof HTMLElement ? document.activeElement : null;
     // A field marked `data-autofocus` (e.g. the rename prompt) takes focus; else the confirm button.
     const field = dialogRef.current?.querySelector<HTMLElement>('[data-autofocus]');
-    (field ?? confirmRef.current)?.focus();
+    (field ?? confirmRef.current ?? dialogRef.current?.querySelector<HTMLElement>(FOCUSABLE))?.focus();
     if (field instanceof HTMLInputElement) field.select();
     return () => previous?.focus();
   }, []);
@@ -90,16 +107,30 @@ export function Modal({ title, body, confirmLabel, cancelLabel, danger = false, 
           if (event.target === event.currentTarget && !single && !maskInert) onCancel();
         }}
       >
-        <div ref={dialogRef} className={['an-modal', wide ? 'an-modal--wide' : '', fullscreen ? 'an-modal--fullscreen' : ''].filter(Boolean).join(' ')} role="dialog" aria-modal="true" aria-labelledby={titleId} onKeyDown={onKeyDown} data-ai-node-modal={fullscreen ? 'fullscreen' : wide ? 'wide' : 'default'}>
-          <h2 id={titleId} className="an-modal-title">{title}</h2>
-          {body === undefined ? null : <div className="an-modal-body">{body}</div>}
-          <div className="an-modal-actions">
-            {single ? null : <Button className={cancelDanger ? 'an-btn--danger' : undefined} onClick={onCancel}>{cancelLabel}</Button>}
-            {extraActions}
-            <Button buttonRef={confirmRef} className={danger ? 'an-btn--danger' : undefined} disabled={confirmDisabled} onClick={onConfirm}>
-              {confirmLabel}
-            </Button>
-          </div>
+        <div ref={dialogRef} className={['an-modal', SIZE_CLASS[resolved], bare ? 'an-modal--bare' : ''].filter(Boolean).join(' ')} role="dialog" aria-modal="true" aria-labelledby={titleId} onKeyDown={onKeyDown} data-ai-node-modal={resolved}>
+          {bare ? (
+            body
+          ) : (
+            <>
+              <div className="an-modal-head">
+                <h2 id={titleId} className="an-modal-title">{title}</h2>
+                {headerExtra}
+                {closeButton ? (
+                  <button type="button" className="an-modal-x" onClick={onCancel} aria-label={cancelLabel} title={cancelLabel} data-ai-node-modal-close="">
+                    <svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path d="M2 2l10 10M12 2L2 12" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" fill="none" /></svg>
+                  </button>
+                ) : null}
+              </div>
+              {body === undefined ? null : <div className="an-modal-body">{body}</div>}
+              <div className="an-modal-actions">
+                {single ? null : <Button className={cancelDanger ? 'an-btn--danger' : undefined} onClick={onCancel}>{cancelLabel}</Button>}
+                {extraActions}
+                <Button buttonRef={confirmRef} className={danger ? 'an-btn--danger' : undefined} disabled={confirmDisabled} onClick={onConfirm}>
+                  {confirmLabel}
+                </Button>
+              </div>
+            </>
+          )}
         </div>
       </div>
     </>

@@ -41,10 +41,6 @@ export const AN_CSS = `
 .an-btn--danger { border-color: var(--dsw-alias-state-error-primary); color: var(--dsw-alias-state-error-primary); }
 .an-btn--ghost { background: transparent; border-color: transparent; padding: 0 6px; }
 .an-btn--ghost:hover:not(:disabled) { border-color: var(--dsw-alias-border-l1); }
-/* The one filled button on the toolbar: Run is the primary action (S7-1 review). */
-.an-btn--run { background: var(--dsw-alias-brand-primary); border-color: var(--dsw-alias-brand-primary); color: var(--dsw-alias-bg-layer-1); font-weight: 500; padding: 0 12px; }
-.an-btn--run:hover:not(:disabled) { background: var(--dsw-alias-brand-primary-hover, var(--dsw-alias-brand-primary)); border-color: var(--dsw-alias-brand-primary-hover, var(--dsw-alias-brand-primary)); }
-.an-btn--run:disabled { background: var(--dsw-alias-bg-layer-3); border-color: var(--dsw-alias-bg-layer-3); }
 
 /* Switch: a button with role="switch"; Tab-focusable, Space/Enter toggles (native button). */
 .an-switch {
@@ -176,7 +172,7 @@ details.an-props-supervisor[open] > summary { color: var(--dsw-alias-label-prima
 .an-edge-route { display: flex; align-items: center; gap: 6px; margin: 0 0 8px; color: var(--dsw-alias-label-primary); font: var(--dsw-font-xs-13); }
 .an-edge-route .an-route-arrow { color: var(--dsw-alias-label-secondary); }
 
-/* Modal: fixed mask (never appended to document.body), dialog centred, dims everything with the base colour. */
+/* Modal: fixed mask (never appended to document.body), dialog centred. Mask / surface / radius per design §3.1. */
 .an-modal-mask {
   position: fixed;
   inset: 0;
@@ -184,23 +180,44 @@ details.an-props-supervisor[open] > summary { color: var(--dsw-alias-label-prima
   display: flex;
   align-items: center;
   justify-content: center;
-  background: color-mix(in srgb, var(--dsw-alias-bg-base) 60%, transparent);
+  background: var(--dsw-alias-bg-mask-1);
 }
 .an-modal {
   box-sizing: border-box;
   width: min(380px, calc(100vw - 32px));
-  padding: 14px 16px;
+  padding: 16px;
   border: 1px solid var(--dsw-alias-border-l2);
-  border-radius: var(--dsw-radius-sm);
-  background: var(--dsw-alias-bg-overlay);
+  border-radius: var(--dsw-radius-md);
+  background: var(--dsw-alias-bg-layer-1);
   color: var(--dsw-alias-label-primary);
   font: var(--dsw-font-xs-13);
   box-shadow: var(--dsw-shadow-lv3);
 }
-.an-modal-title { margin: 0 0 8px; font: var(--dsw-font-s-strong-14); }
+.an-modal-head { display: flex; align-items: center; gap: 8px; margin: 0 0 12px; }
+.an-modal-head .an-modal-title { flex: 1 1 auto; min-width: 0; margin: 0; }
+.an-modal-head > :not(.an-modal-title) { flex: none; }
+.an-modal-title { margin: 0 0 8px; font: var(--dsw-font-base-strong-16); line-height: 24px; }
+.an-modal-x { display: inline-flex; align-items: center; justify-content: center; width: 32px; height: 32px; padding: 0; border: 0; border-radius: var(--dsw-radius-sm); background: transparent; color: var(--dsw-alias-label-secondary); cursor: pointer; }
+.an-modal-x:hover { background: var(--dsw-alias-interactive-bg-hover); color: var(--dsw-alias-label-primary); }
+.an-modal-x:focus-visible { outline: var(--dsw-focus-ring-width) solid var(--dsw-alias-brand-primary); outline-offset: 2px; }
 .an-modal-body { margin: 0 0 14px; color: var(--dsw-alias-label-secondary); line-height: 18px; }
 .an-modal--wide { width: min(560px, calc(100vw - 32px)); max-height: calc(100vh - 64px); overflow: auto; }
 .an-modal--wide .an-modal-body { color: inherit; }
+/* Centered 920×812 (design §5.1): header / scrolling body / fixed footer inside the box. */
+.an-modal--center {
+  width: min(920px, calc(100vw - 48px));
+  height: min(812px, calc(100vh - 48px));
+  max-height: calc(100vh - 48px);
+  display: flex;
+  flex-direction: column;
+  padding: 0;
+  overflow: hidden;
+}
+.an-modal--center .an-modal-head { padding: 16px 22px 0; }
+.an-modal--center .an-modal-body { flex: 1 1 auto; min-height: 0; margin: 0; padding: 12px 22px; overflow: auto; color: inherit; line-height: 20px; }
+.an-modal--center .an-modal-actions { padding: 12px 22px 16px; border-top: 1px solid var(--dsw-alias-border-l1); }
+/* Bare: the caller composes everything; the box only sizes and traps focus. */
+.an-modal--bare { padding: 0; }
 /* Near-full viewport: a column box whose body scrolls and whose actions stay in reach. */
 .an-modal--fullscreen {
   width: min(1400px, calc(100vw - 48px));
@@ -213,7 +230,11 @@ details.an-props-supervisor[open] > summary { color: var(--dsw-alias-label-prima
 }
 .an-modal--fullscreen .an-modal-body { flex: 1 1 auto; min-height: 0; margin: 0 0 12px; overflow: auto; color: inherit; }
 .an-modal--fullscreen .an-modal-actions { flex: none; padding-top: 10px; border-top: 1px solid var(--dsw-alias-border-l1); }
-.an-modal-actions { display: flex; justify-content: flex-end; gap: 8px; }
+.an-modal-actions { display: flex; align-items: center; justify-content: flex-end; gap: 8px; }
+/* The shared header/body/footer building blocks for bare modals (S8-3). */
+.an-dialog-header { display: flex; align-items: center; gap: 8px; flex: none; padding: 16px 22px 0; }
+.an-dialog-body { flex: 1 1 auto; min-height: 0; overflow: auto; padding: 12px 22px; }
+.an-dialog-footer { flex: none; padding: 12px 22px 16px; border-top: 1px solid var(--dsw-alias-border-l1); }
 
 /* Status bar design-time state. */
 .an-status-ok { color: var(--dsw-alias-state-success-primary); }
