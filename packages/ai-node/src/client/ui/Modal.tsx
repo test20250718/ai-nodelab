@@ -34,7 +34,7 @@ export interface ModalProps {
   fullscreen?: boolean;
   /** Only the mask + box + focus trap: the caller composes header / body / footer (S8-3). */
   bare?: boolean;
-  /** Draw an X in the header that calls `onCancel` (S8-3: X == "later" in the decision dialog). */
+  /** Draw an X in the header that calls `onCancel` (every dialog gets one; pass false to hide). */
   closeButton?: boolean;
   /** Extra content at the right end of the title row (e.g. a pager). */
   headerExtra?: React.ReactNode;
@@ -54,7 +54,7 @@ const FOCUSABLE = 'button:not([disabled]), [href], input:not([disabled]), select
 
 const SIZE_CLASS: Record<ModalSize, string> = { default: '', wide: 'an-modal--wide', center: 'an-modal--center', fullscreen: 'an-modal--fullscreen' };
 
-export function Modal({ title, body, confirmLabel, cancelLabel, danger = false, cancelDanger = false, single = false, size, wide = false, fullscreen = false, bare = false, closeButton = false, headerExtra, extraActions, confirmDisabled = false, maskInert = false, submitOnEnter = true, onConfirm, onCancel }: ModalProps): React.ReactElement {
+export function Modal({ title, body, confirmLabel, cancelLabel, danger = false, cancelDanger = false, single = false, size, wide = false, fullscreen = false, bare = false, closeButton = true, headerExtra, extraActions, confirmDisabled = false, maskInert = false, submitOnEnter = true, onConfirm, onCancel }: ModalProps): React.ReactElement {
   const dialogRef = React.useRef<HTMLDivElement>(null);
   const confirmRef = React.useRef<HTMLButtonElement>(null);
   const titleId = React.useId();

@@ -2555,7 +2555,7 @@ window.__ModuleLoader__.load({
     var React12 = __toESM(require("react"), 1);
     var FOCUSABLE = 'button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
     var SIZE_CLASS = { default: "", wide: "an-modal--wide", center: "an-modal--center", fullscreen: "an-modal--fullscreen" };
-    function Modal({ title, body, confirmLabel, cancelLabel, danger = false, cancelDanger = false, single = false, size, wide = false, fullscreen = false, bare = false, closeButton = false, headerExtra, extraActions, confirmDisabled = false, maskInert = false, submitOnEnter = true, onConfirm, onCancel }) {
+    function Modal({ title, body, confirmLabel, cancelLabel, danger = false, cancelDanger = false, single = false, size, wide = false, fullscreen = false, bare = false, closeButton = true, headerExtra, extraActions, confirmDisabled = false, maskInert = false, submitOnEnter = true, onConfirm, onCancel }) {
       const dialogRef = React12.useRef(null);
       const confirmRef = React12.useRef(null);
       const titleId = React12.useId();
@@ -4605,7 +4605,7 @@ window.__ModuleLoader__.load({
           "data-ai-node-library-toggle": ""
         },
         /* @__PURE__ */ React33.createElement("svg", { width: "12", height: "12", viewBox: "0 0 12 12", "aria-hidden": "true" }, /* @__PURE__ */ React33.createElement("path", { d: "M2.5 4.5 6 8l3.5-3.5", fill: "none", stroke: "currentColor", strokeWidth: "1.5", strokeLinecap: "round", strokeLinejoin: "round" }))
-      ), /* @__PURE__ */ React33.createElement("button", { type: "button", className: "an-btn an-btn--ghost an-toolbar-new", onClick: onNew, "data-ai-node-new-graph": "" }, /* @__PURE__ */ React33.createElement("span", { className: "an-toolbar-label" }, t("picker.new")))), /* @__PURE__ */ React33.createElement("span", { className: "an-toolbar-spacer" }), /* @__PURE__ */ React33.createElement("div", { className: "an-toolbar-right" }, dirty && graph !== null ? /* @__PURE__ */ React33.createElement("span", { className: "an-unsaved", role: "status", "aria-label": t("toolbar.unsaved"), "data-ai-node-unsaved": "" }, /* @__PURE__ */ React33.createElement("span", { className: "an-unsaved-dot", "aria-hidden": "true" }), t("toolbar.unsaved")) : null, /* @__PURE__ */ React33.createElement("button", { type: "button", className: "an-btn an-toolbar-save", disabled: !dirty || graph === null || saving, onClick: onSave, title: t("save.label"), "data-ai-node-save": "" }, /* @__PURE__ */ React33.createElement("span", { className: "an-toolbar-label" }, saving ? t("picker.loading") : t("save.label"))), /* @__PURE__ */ React33.createElement(
+      )), /* @__PURE__ */ React33.createElement("span", { className: "an-toolbar-spacer" }), /* @__PURE__ */ React33.createElement("div", { className: "an-toolbar-right" }, dirty && graph !== null ? /* @__PURE__ */ React33.createElement("span", { className: "an-unsaved", role: "status", "aria-label": t("toolbar.unsaved"), "data-ai-node-unsaved": "" }, /* @__PURE__ */ React33.createElement("span", { className: "an-unsaved-dot", "aria-hidden": "true" }), t("toolbar.unsaved")) : null, /* @__PURE__ */ React33.createElement("button", { type: "button", className: "an-btn an-toolbar-save", disabled: !dirty || graph === null || saving, onClick: onSave, title: t("save.label"), "data-ai-node-save": "" }, /* @__PURE__ */ React33.createElement("span", { className: "an-toolbar-label" }, saving ? t("picker.loading") : t("save.label"))), /* @__PURE__ */ React33.createElement(
         "button",
         {
           type: "button",
@@ -4671,10 +4671,11 @@ window.__ModuleLoader__.load({
     /* Unsaved chip next to Save (design \xA74.2): warn-tertiary background, label-primary text for contrast. */
     .an-unsaved { display: inline-flex; align-items: center; gap: 6px; height: 22px; padding: 0 8px; border-radius: var(--dsw-radius-xs); background: var(--dsw-alias-state-warn-tertiary); color: var(--dsw-alias-label-primary); font: var(--dsw-font-xxxs-11); white-space: nowrap; }
     .an-unsaved-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--dsw-alias-state-warn-primary); }
-    /* Narrow (< 900, design \xA74.2 / \xA76.2): New and Save lose their text; title shrinks. */
+    .an-toolbar-label { white-space: nowrap; }
+    /* Narrow (< 900, design \xA74.2 / \xA76.2): Save loses its text; title shrinks. New lives in the library popover. */
     @media (max-width: 900px) {
-      .an-toolbar-new .an-toolbar-label, .an-toolbar-save .an-toolbar-label { display: none; }
-      .an-toolbar-new, .an-toolbar-save { width: 32px; padding: 0; }
+      .an-toolbar-save .an-toolbar-label { display: none; }
+      .an-toolbar-save { width: 32px; padding: 0; }
       .an-toolbar-title { flex-basis: 160px; }
     }
     `;

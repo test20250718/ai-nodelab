@@ -46,6 +46,7 @@ export interface ToolbarProps {
     removeDisabledReason: string | null;
   };
   onRename(name: string): void;
+  /** New blank graph (the library popover's footer button). */
   onNew(): void;
   onOpen(graphId: string): void;
   onRetry(): void;
@@ -106,9 +107,6 @@ export function Toolbar({ graph, name, dirty, saving, runDisabledReason, startin
             data-ai-node-library-toggle=""
           >
             <svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M2.5 4.5 6 8l3.5-3.5" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" /></svg>
-          </button>
-          <button type="button" className="an-btn an-btn--ghost an-toolbar-new" onClick={onNew} data-ai-node-new-graph="">
-            <span className="an-toolbar-label">{t('picker.new')}</span>
           </button>
         </div>
         <span className="an-toolbar-spacer" />
@@ -192,10 +190,11 @@ const TOOLBAR_CSS = `
 /* Unsaved chip next to Save (design §4.2): warn-tertiary background, label-primary text for contrast. */
 .an-unsaved { display: inline-flex; align-items: center; gap: 6px; height: 22px; padding: 0 8px; border-radius: var(--dsw-radius-xs); background: var(--dsw-alias-state-warn-tertiary); color: var(--dsw-alias-label-primary); font: var(--dsw-font-xxxs-11); white-space: nowrap; }
 .an-unsaved-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--dsw-alias-state-warn-primary); }
-/* Narrow (< 900, design §4.2 / §6.2): New and Save lose their text; title shrinks. */
+.an-toolbar-label { white-space: nowrap; }
+/* Narrow (< 900, design §4.2 / §6.2): Save loses its text; title shrinks. New lives in the library popover. */
 @media (max-width: 900px) {
-  .an-toolbar-new .an-toolbar-label, .an-toolbar-save .an-toolbar-label { display: none; }
-  .an-toolbar-new, .an-toolbar-save { width: 32px; padding: 0; }
+  .an-toolbar-save .an-toolbar-label { display: none; }
+  .an-toolbar-save { width: 32px; padding: 0; }
   .an-toolbar-title { flex-basis: 160px; }
 }
 `;

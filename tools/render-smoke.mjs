@@ -342,7 +342,7 @@ smoke('agent selected', agentSeeds);
   {
     const btn = (re) => out.data.find((d) => re.test(d));
     if (!btn(/^button\[data-ai-node-library-toggle=""/)) throw new Error('toolbar lacks the library chevron');
-    if (!btn(/^button\[data-ai-node-new-graph=""/)) throw new Error('toolbar lacks New');
+    if (btn(/^button\[data-ai-node-new-graph=""/)) throw new Error('New must not be on the bar (it lives in the library popover footer)');
     if (!btn(/^button\[data-ai-node-save=""/)) throw new Error('toolbar lacks Save');
     const runBtn = btn(/^button\[data-ai-node-run="" data-run-state=/) ?? btn(/^button\[[^\]]*data-ai-node-run=""/);
     if (!runBtn) throw new Error('toolbar lacks Run');
@@ -353,7 +353,7 @@ smoke('agent selected', agentSeeds);
     if (!out.data.some((d) => /data-ai-node-zoom-strip=/.test(d))) throw new Error('canvas overlay lacks the zoom strip');
     if (!out.data.some((d) => /data-ai-node-zoom-fit=/.test(d))) throw new Error('canvas overlay lacks the fit button');
     if (!text.includes('未保存')) throw new Error('the unsaved chip must show while the graph is dirty');
-    console.log('  toolbar: title + chevron + New | unsaved chip + Save + Run + ⋯');
+    console.log('  toolbar: title + chevron | unsaved chip + Save + Run + ⋯ (New lives in the library popover)');
 
     // The popovers (⋯ menu, library) open from Toolbar-local state; the offline shim cannot seed a nested
     // component's useState reliably, so their contents are covered by the Menu unit test and the visual check.
