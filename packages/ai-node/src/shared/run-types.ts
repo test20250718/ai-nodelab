@@ -2,7 +2,7 @@
  * Run records (docs/02 §3). A Run binds a graph snapshot to the orchestrating session that
  * executes it; node states are plain JSON so they persist in a storage domain and cross the wire.
  */
-import type { EscalationChain, EscalationDecision, Graph, NodeId } from '../../../graph-model/src/index.ts';
+import type { EscalationChain, EscalationDecision, Graph, NodeId, GraphNode } from '../../../graph-model/src/index.ts';
 import { DEFAULT_CHAIN as GRAPH_MODEL_DEFAULT_CHAIN } from '../../../graph-model/src/index.ts';
 
 export type { EscalationDecision };
@@ -77,6 +77,13 @@ export interface NodeRun {
   escalations: EscalationRecord[];
   error?: string;
   warning?: string;
+  /**
+   * S8-5: the node ran with a definition that differs from the run's start snapshot (the user edited
+   * and saved it while the run was going); `nodeSnapshot` is what it actually ran with, so the
+   * record stays reproducible. Undefined when the start definition was used.
+   */
+  edited?: boolean;
+  nodeSnapshot?: GraphNode;
 }
 
 export interface Run {

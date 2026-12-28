@@ -61,6 +61,7 @@ export const NODE_ERROR = {
   noSubmit: 'NO_SUBMIT',
   bypassedAsk: 'HUMAN_BYPASSED',
   malformedEscalation: 'MALFORMED_ESCALATION',
+  editIgnored: 'EDIT_IGNORED',
   stopped: 'STOPPED',
   paused: 'PAUSED',
 } as const;
@@ -412,12 +413,42 @@ export class Runner {
     this.children.delete(runId);
   }
 
+  /**
+   * S8-5: the definition a node runs with. The plan — which nodes, in what order, reading which
+   * upstream — is the run's start snapshot and never changes. A node's own title / args, however,
+   * come from the graph as SAVED when the node starts or re-runs, so edits made while earlier nodes
+   * run take effect (user decision 2026-12-28). The saved graph is trusted only when it still
+   * validates and still has this node with the same op; otherwise the snapshot definition runs and
+   * the node is flagged `EDIT_IGNORED`. Moving a card is not an edit.
+   */
+  private resolveLiveNode(runId: string, snapshotNode: GraphNode): { node: GraphNode; edited: boolean; ignored: boolean } {
+    const run = this.runs.get(runId);
+    const liveGraph = run === undefined ? undefined : this.graphs.get(run.graphId);
+    const liveNode = liveGraph?.nodes.find((candidate) => candidate.id === snapshotNode.id);
+    const same = liveNode !== undefined && liveNode.op === snapshotNode.op && JSON.stringify([liveNode.title, liveNode.args]) === JSON.stringify([snapshotNode.title, snapshotNode.args]);
+    if (same) return { node: snapshotNode, edited: false, ignored: false };
+    // Deleted from the saved graph (or the graph itself is gone), a changed op, or a saved graph
+    // that no longer validates: the edit cannot be honoured, the snapshot runs and the node says so.
+    if (liveNode === undefined || liveNode.op !== snapshotNode.op || validateGraph(liveGraph as Graph).length > 0) return { node: snapshotNode, edited: false, ignored: true };
+    return { node: liveNode, edited: true, ignored: false };
+  }
+
   /** Run one non-agent node or one agent node to completion; resolves null on success. */
-  private async execNode(runId: string, node: GraphNode, graph: Graph, outputs: Record<NodeId, string>, spawner: Spawner, takenNames: Set<string>, suffix: string): Promise<{ nodeId: NodeId; error: string } | null> {
+  private async execNode(runId: string, snapshotNode: GraphNode, graph: Graph, outputs: Record<NodeId, string>, spawner: Spawner, takenNames: Set<string>, suffix: string): Promise<{ nodeId: NodeId; error: string } | null> {
     const live = this.runs.get(runId);
     if (live === undefined || live.status !== 'running') return null;
-    if (live.nodes[node.id]?.status === 'done') return null; // already finished (resumed run)
-    this.mark(runId, node.id, { status: 'running', startedAt: this.now(), error: undefined, warning: undefined }, true);
+    if (live.nodes[snapshotNode.id]?.status === 'done') return null; // already finished (resumed run)
+    // S8-5: the node runs as saved NOW, not as it was when the run started (see resolveLiveNode).
+    const resolved = this.resolveLiveNode(runId, snapshotNode);
+    const node = resolved.node;
+    this.mark(runId, node.id, {
+      status: 'running',
+      startedAt: this.now(),
+      error: undefined,
+      warning: undefined,
+      ...(resolved.edited ? { edited: true, nodeSnapshot: node } : {}),
+      ...(resolved.ignored ? { warning: NODE_ERROR.editIgnored } : {}),
+    }, true);
     if (node.op === 'input') {
       outputs[node.id] = live.inputs[node.id] ?? node.args.value;
       this.mark(runId, node.id, { status: 'done', output: outputs[node.id], endedAt: this.now() }, true);
@@ -467,7 +498,7 @@ export class Runner {
    * `waiting_human` (docs/02 §6, F64) until `answer()` wakes the loop.
    */
   private async runAgent(runId: string, node: GraphNodeOf<'agent'>, graph: Graph, outputs: Record<NodeId, string>, spawner: Spawner, takenNames: Set<string>, suffix: string): Promise<{ nodeId: NodeId; error: string } | null> {
-    const base = nodePrompt(graph, node, outputs);
+    let base = nodePrompt(graph, node, outputs);
     // A resumed node (S6-3) may carry what an earlier, interrupted attempt left on its record: hand
     // that to the fresh child so it continues instead of starting from scratch.
     let prior: PriorAttempt | undefined = this.priorFromRecord(this.runs.get(runId)?.nodes[node.id]);
@@ -497,6 +528,19 @@ export class Runner {
 
     for (let attempt = 0; ; attempt++) {
       if (stoppedMeanwhile()) return failStopped();
+      if (attempt > 0) {
+        // S8-5: a re-run takes the node as SAVED now (the user may have edited it while it waited for
+        // an answer or a resume); a reassign's overrides are re-applied on top of the new definition.
+        const latest = this.resolveLiveNode(runId, node);
+        if (latest.edited) {
+          node = latest.node as GraphNodeOf<'agent'>;
+          base = nodePrompt(graph, node, outputs);
+          promptBase = override === undefined ? base : overriddenPrompt(base, node, override);
+          this.mark(runId, node.id, { edited: true, nodeSnapshot: node }, true);
+        } else if (latest.ignored) {
+          this.mark(runId, node.id, { warning: NODE_ERROR.editIgnored }, true);
+        }
+      }
       const prompt = prior === undefined ? promptBase : continuationPrompt(promptBase, prior);
       let timedOut = false;
       const timeoutMs = Math.max(0, node.args.budget.timeoutMs);

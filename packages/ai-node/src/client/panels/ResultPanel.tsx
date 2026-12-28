@@ -42,6 +42,7 @@ export function describeWarning(warning: string | undefined, t: Translate): stri
   if (warning === undefined) return '';
   if (warning === 'NO_SUBMIT') return t('run.warning.noSubmit');
   if (warning === 'HUMAN_BYPASSED') return t('run.warning.bypassedAsk');
+  if (warning === 'EDIT_IGNORED') return t('run.warning.editIgnored');
   if (warning.startsWith('MISSING_REF:')) return t('run.warning.missingRef', { refs: warning.slice('MISSING_REF:'.length).split(',').join(', ') });
   if (warning.startsWith('RETRY:')) return t('run.warning.retry', { detail: warning.slice('RETRY:'.length).slice(0, 80) });
   if (warning.startsWith('[预算]')) return warning;
@@ -142,6 +143,7 @@ export function ResultPanel({ graph, run, onOpenChild, onOpenSession, onOpenDeci
                   <span className="an-tl-title">{node.title.trim() || t(`op.${node.op}`)}</span>
                   <span className={`an-tl-word an-tl-word--${state.status}`}>{word}</span>
                   {meta === '' ? null : <span className="an-tl-meta">{meta}</span>}
+                  {state.edited ? <span className="an-tl-meta an-tl-edited" data-ai-node-result-edited={node.id}>{t('run.edited')}</span> : null}
                   <span className="an-tl-chevron" aria-hidden="true">›</span>
                 </button>
                 {!isOpen ? null : (

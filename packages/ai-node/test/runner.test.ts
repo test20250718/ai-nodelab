@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
 
-import { addNode, connect, createGraph, DEFAULT_AGENT_BUDGET, parseDecision, setChain, updateNode } from '../../graph-model/src/index.ts';
+import { addNode, connect, createGraph, DEFAULT_AGENT_BUDGET, disconnect, parseDecision, removeNode, setChain, updateNode } from '../../graph-model/src/index.ts';
 import type { EscalationChain, EscalationDecision } from '../../graph-model/src/index.ts';
 import type { Graph, Result } from '../../graph-model/src/index.ts';
 import { GraphStore } from '../src/host/graph-store.ts';
@@ -148,6 +148,9 @@ function harness(spawner: Spawner | undefined, opts: { parallelCap?: number; def
 }
 
 const settle = async (): Promise<void> => { for (let i = 0; i < 4; i++) await new Promise((resolve) => setTimeout(resolve, 0)); };
+
+/** A completed child whose final text is `text` (the S8-4 final-text protocol). */
+const doneOutcome = (text: string): ChildOutcome => ({ stopReason: 'completed', final: { outcome: 'done', text, reason: '', attempted: '', partial: '', question: '' }, text });
 
 /** Flip `supervisor.enabled` on for every agent of a graph (the harness default for supervisor-path tests). */
 function enableSupervisors(graph: Graph): Graph {
@@ -606,6 +609,130 @@ describe('Runner (serial subagent loop)', () => {
     await settle();
     assert.equal(h.runs.get(started.run.id)?.status, 'done');
     assert.equal(spawner.decisions.length, 0);
+  });
+
+  test('S8-5: a node edited and saved while an earlier node runs executes with the new definition; its record is flagged edited', async () => {
+    const spawner = fakeSpawner(); // children hang until released
+    const h = harness(spawner, { supervise: false });
+    const graph = await h.graphs.save(seedLikeGraph());
+    const started = await h.runner.start('s', graph.id, { n1: 'x' });
+    assert.ok(started.ok);
+    await settle();
+    assert.deepEqual(spawner.calls.map((c) => c.spec.nodeId), ['n2'], 'n2 is running, n3 has not started');
+    // Edit n3 (title + task) and save while n2 is still running.
+    const saved = h.graphs.get(graph.id)!;
+    const n3 = saved.nodes.find((n) => n.id === 'n3')!;
+    await h.graphs.save(updateNode(saved, 'n3', { title: 'B edited', args: { ...n3.args, task: 'NEW TASK {{n2}}' } }, 1));
+    spawner.calls[0]!.resolve(doneOutcome('out:n2'));
+    await settle();
+    const n3Call = spawner.calls.find((c) => c.spec.nodeId === 'n3');
+    assert.ok(n3Call, 'n3 started once n2 finished');
+    assert.match(n3Call.spec.user, /NEW TASK/);
+    assert.doesNotMatch(n3Call.spec.user, /B task/);
+    assert.equal(n3Call.spec.title, 'B edited', 'the child is named after the new title');
+    const run = h.runs.get(started.run.id)!;
+    assert.equal(run.nodes.n3?.edited, true);
+    assert.equal(run.nodes.n3?.nodeSnapshot?.title, 'B edited');
+    assert.equal((run.nodes.n3?.nodeSnapshot as { args: { task: string } }).args.task, 'NEW TASK {{n2}}');
+    assert.equal(run.nodes.n2?.edited, undefined, 'a node that ran before the edit is not flagged');
+    assert.equal(run.graphSnapshot.nodes.find((n) => n.id === 'n3')?.title, 'B', 'the start snapshot itself is untouched');
+    n3Call.resolve(doneOutcome('out:n3'));
+    await settle();
+    assert.equal(h.runs.get(started.run.id)?.status, 'done');
+  });
+
+  test('S8-5: moving a card is not an edit; a changed edge never changes the plan (topology is the start snapshot)', async () => {
+    const spawner = fakeSpawner();
+    const h = harness(spawner, { supervise: false });
+    const graph = await h.graphs.save(seedLikeGraph());
+    const started = await h.runner.start('s', graph.id, { n1: 'x' });
+    assert.ok(started.ok);
+    await settle();
+    // While n2 runs: move n3 and rewire the output node to read n2 instead of n3.
+    const saved = h.graphs.get(graph.id)!;
+    await h.graphs.save(ok(connect(disconnect(updateNode(saved, 'n3', { pos: [440, 300] }, 1), 'n3', 'n4', 1), 'n2', 'n4', 1)));
+    spawner.calls[0]!.resolve(doneOutcome('out:n2'));
+    await settle();
+    const n3Call = spawner.calls.find((c) => c.spec.nodeId === 'n3');
+    assert.ok(n3Call, 'n3 still runs: the plan is the start snapshot');
+    n3Call.resolve(doneOutcome('out:n3'));
+    await settle();
+    const run = h.runs.get(started.run.id)!;
+    assert.equal(run.status, 'done');
+    assert.equal(run.nodes.n3?.edited, undefined, 'a move is not an edit');
+    assert.match(run.nodes.n4?.output ?? '', /## B\nout:n3/, 'n4 still renders its snapshot upstream n3');
+  });
+
+  test('S8-5: an edit the saved graph cannot back is ignored — the snapshot definition runs and the node warns EDIT_IGNORED', async () => {
+    // (a) the saved graph is invalid (n3's task emptied).
+    const a = fakeSpawner();
+    const ha = harness(a, { supervise: false });
+    const ga = await ha.graphs.save(seedLikeGraph());
+    const sa = await ha.runner.start('s', ga.id, { n1: 'x' });
+    assert.ok(sa.ok);
+    await settle();
+    const savedA = ha.graphs.get(ga.id)!;
+    const n3a = savedA.nodes.find((n) => n.id === 'n3')!;
+    await ha.graphs.save(updateNode(savedA, 'n3', { args: { ...n3a.args, task: '' } }, 1));
+    a.calls[0]!.resolve(doneOutcome('out:n2'));
+    await settle();
+    const n3A = a.calls.find((c) => c.spec.nodeId === 'n3')!;
+    assert.ok(n3A, 'n3 still runs');
+    assert.match(n3A.spec.user, /B task/, 'the snapshot task ran, not the broken edit');
+    assert.equal(ha.runs.get(sa.run.id)?.nodes.n3?.edited, undefined);
+    assert.equal(ha.runs.get(sa.run.id)?.nodes.n3?.warning, 'EDIT_IGNORED');
+    n3A.resolve(doneOutcome('out:n3'));
+    await settle();
+    // (b) the node was deleted from the saved graph.
+    const b = fakeSpawner();
+    const hb = harness(b, { supervise: false });
+    const gb = await hb.graphs.save(seedLikeGraph());
+    const sb = await hb.runner.start('s', gb.id, { n1: 'x' });
+    assert.ok(sb.ok);
+    await settle();
+    await hb.graphs.save(removeNode(hb.graphs.get(gb.id)!, 'n3', 1));
+    b.calls[0]!.resolve(doneOutcome('out:n2'));
+    await settle();
+    const n3B = b.calls.find((c) => c.spec.nodeId === 'n3')!;
+    assert.ok(n3B, 'a deleted node still runs from the snapshot');
+    assert.equal(hb.runs.get(sb.run.id)?.nodes.n3?.warning, 'EDIT_IGNORED');
+    n3B.resolve(doneOutcome('out:n3'));
+    await settle();
+    assert.equal(hb.runs.get(sb.run.id)?.status, 'done');
+  });
+
+  test('S8-5: a re-run after the human answer uses the definition saved while the node waited', async () => {
+    let asked = false;
+    const spawner = fakeSpawner();
+    spawner.auto = (spec) => {
+      if (spec.nodeId === 'n2' && !asked) {
+        asked = true;
+        return { stopReason: 'completed', final: { outcome: 'escalate', text: '', reason: 'need confirmation', attempted: 'drafted', partial: 'draft v1', question: '确认这份需求？' } };
+      }
+      return doneOutcome(spec.nodeId === 'n2' ? 'confirmed output' : `out:${spec.nodeId}`);
+    };
+    spawner.scriptedDecision = () => ({ stopReason: 'completed', decision: { action: 'give_up', reason: '需求确认需由人拍板' } });
+    const h = harness(spawner);
+    const graph = await h.graphs.save(seedLikeGraph());
+    const started = await h.runner.start('s', graph.id, { n1: 'x' });
+    assert.ok(started.ok);
+    await settle();
+    assert.equal(h.runs.get(started.run.id)?.nodes.n2?.status, 'waiting_human');
+    // The user edits n2's task while it waits, then answers.
+    const saved = h.graphs.get(graph.id)!;
+    const n2 = saved.nodes.find((n) => n.id === 'n2')!;
+    await h.graphs.save(updateNode(saved, 'n2', { args: { ...n2.args, task: 'A task v2 {{n1}}' } }, 1));
+    assert.ok((await h.runner.answer(started.run.id, 'n2', '按方案 A')).ok);
+    await settle();
+    const rerun = spawner.calls.filter((c) => c.spec.nodeId === 'n2')[1];
+    assert.ok(rerun, 'n2 was re-run');
+    assert.match(rerun.spec.user, /A task v2/);
+    assert.doesNotMatch(rerun.spec.user, /A task \{\{n1\}\}/, 'the old task is gone');
+    assert.match(rerun.spec.user, /按方案 A/, 'the answer is still carried');
+    const run = h.runs.get(started.run.id)!;
+    assert.equal(run.status, 'done');
+    assert.equal(run.nodes.n2?.edited, true);
+    assert.equal((run.nodes.n2?.nodeSnapshot as { args: { task: string } }).args.task, 'A task v2 {{n1}}');
   });
 
   test('S6-2 chain precedence: caller override > graph.chain > Runner default; run.chain records what was used; three AI layers then a human', async () => {
