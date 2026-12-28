@@ -95,8 +95,13 @@ export function apply(ctx: HostCtx, config?: unknown): void {
           currentRunner = undefined;
           runner.dispose();
           clearGraphStore();
-          void runs.flushAll().finally(() => void runs.close());
-          void graphs.close();
+          // Return the promise: Cordis awaits a disposer's promise before the fiber is gone, so the
+          // storage domains are really released before a re-enable opens them again (2026-12-28:
+          // a quick off→on hit `already-open` because these were fire-and-forget).
+          return (async () => {
+            await runs.flushAll();
+            await Promise.all([runs.close(), graphs.close()]);
+          })();
         }, 'ai-node: stores');
 
         // Remote: needs the Typert protocol module and Cordis `ctx.plugin(Plugin, config)`; the

@@ -2776,8 +2776,10 @@ function apply(ctx, config) {
           currentRunner = void 0;
           runner.dispose();
           clearGraphStore();
-          void runs.flushAll().finally(() => void runs.close());
-          void graphs.close();
+          return (async () => {
+            await runs.flushAll();
+            await Promise.all([runs.close(), graphs.close()]);
+          })();
         }, "ai-node: stores");
         const pluginMount = scoped.plugin;
         if (typeof pluginMount === "function") {
