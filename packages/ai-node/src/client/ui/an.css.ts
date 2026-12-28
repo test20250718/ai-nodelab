@@ -203,16 +203,21 @@ details.an-props-supervisor[open] > summary { color: var(--dsw-alias-label-prima
 .an-modal-body { margin: 0 0 14px; color: var(--dsw-alias-label-secondary); line-height: 18px; }
 .an-modal--wide { width: min(560px, calc(100vw - 32px)); max-height: calc(100vh - 64px); overflow: auto; }
 .an-modal--wide .an-modal-body { color: inherit; }
-/* Centered 920×812 (design §5.1): header / scrolling body / fixed footer inside the box. */
+/* Centered 920 wide (design §5.1; the fixed 812 height was relaxed on user feedback 2026-12-28
+   "make it shorter"): header / scrolling body / fixed footer inside a box as tall as its content,
+   capped at the room ABOVE the composer — so the composer can never cover the send button and a
+   short question gets a short dialog. Past the cap the body scrolls and the footer stays. */
 .an-modal--center {
   width: min(920px, calc(100vw - 48px));
-  height: min(812px, calc(100vh - 48px));
-  max-height: calc(100vh - 48px);
+  max-height: min(812px, calc(100vh - var(--dsh-composer-height, 152px) - 48px));
   display: flex;
   flex-direction: column;
   padding: 0;
   overflow: hidden;
 }
+/* Center that box in the area above the composer (its height is published by the conversation);
+   the mask itself still paints over the whole viewport, composer included. */
+.an-modal-mask:has(> .an-modal--center) { padding-bottom: var(--dsh-composer-height, 152px); }
 .an-modal--center .an-modal-head { padding: 16px 22px 0; }
 .an-modal--center .an-modal-body { flex: 1 1 auto; min-height: 0; margin: 0; padding: 12px 22px; overflow: auto; color: inherit; line-height: 20px; }
 .an-modal--center .an-modal-actions { padding: 12px 22px 16px; border-top: 1px solid var(--dsw-alias-border-l1); }

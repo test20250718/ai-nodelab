@@ -80,7 +80,7 @@ export const VIEW_CSS = `
 `;
 
 /** Build marker for the root element: confirms a reload took effect without reading the bundle. */
-export const VIEW_REV = 's8-3b';
+export const VIEW_REV = 's8-3c';
 
 /** `GraphErrorCode` values that have their own locale line (graph-model's message is Chinese data). */
 const LINK_ERROR_CODES = ['SELF_LOOP', 'NODE_NOT_FOUND', 'BAD_TYPE', 'DUPLICATE', 'CYCLE'] as const;
@@ -763,52 +763,57 @@ export function NodeGraphView({ sessionId, rpc, remote, sessionsList, sidebarRig
           waitingCount={waiting.length}
           t={t}
         />
-        {confirmDialog.dialog}
-        {importDialog ? <ImportDialog onSave={saveImport} onClose={() => setImportDialog(false)} t={t} /> : null}
-        {chainDialog && state.graph !== null && defaultChain !== null ? (
-          <ChainEditor
-            key={state.graph.id}
-            chain={state.graph.chain}
-            defaultChain={defaultChain}
-            models={toolbarModels}
-            onSave={saveChain}
-            onReset={resetChain}
-            onClose={() => setChainDialog(false)}
-            t={t}
-          />
-        ) : null}
-        {runDialog && state.graph !== null ? (
-          <RunDialog graph={state.graph} error={runDialogError} busy={starting} onStart={(inputs) => void startRun(inputs)} onCancel={() => setRunDialog(false)} t={t} />
-        ) : null}
-        {resultRun !== null && state.graph !== null ? (
-          <RunResultDialog key={resultRun.id} graph={state.graph} run={resultRun} onOpenChild={openNode} onClose={() => setResultRun(null)} t={t} />
-        ) : null}
-        {effectiveDecisionTarget !== null && decisionItems.length > 0 && !runDialog ? (
-          <DecisionDialog
-            key={`${effectiveDecisionTarget}:${liveRun?.id ?? ''}`}
-            items={decisionItems.map((item) => ({ nodeId: item.nodeId, nodeTitle: item.node.title.trim() || t(`op.${item.node.op}`), record: item.record }))}
-            onAnswer={answerDecision}
-            busy={answerBusy}
-            error={answerError}
-            onOpenSession={openSession}
-            onClose={closeDecisions}
-            t={t}
-          />
-        ) : null}
-        {draft === null ? null : (
-          <Modal
-            title={t('draft.restore.title')}
-            body={draft.graph === null
-              ? t('draft.restore.bodyNew', { name: draft.draft.graph.name, time: new Date(draft.draft.at).toLocaleString() })
-              : t('draft.restore.body', { time: new Date(draft.draft.at).toLocaleString() })}
-            confirmLabel={t('draft.restore.confirm')}
-            cancelLabel={t('draft.restore.cancel')}
-            cancelDanger
-            onConfirm={state.restorePendingDraft}
-            onCancel={state.discardPendingDraft}
-          />
-        )}
       </div>
+      {/* Dialogs render OUTSIDE .an-view (feedback 2026-12-28 21:33): the view root carries
+          `z-index: 1` (DSH 0.4 layout), which makes it a stacking context, so a mask inside it was
+          painted under the composer — whose strip then hid the decision dialog's send button. As
+          siblings of the view, the masks (z-index 100) join the parent stacking context and cover
+          the composer, as they did before. */}
+      {confirmDialog.dialog}
+      {importDialog ? <ImportDialog onSave={saveImport} onClose={() => setImportDialog(false)} t={t} /> : null}
+      {chainDialog && state.graph !== null && defaultChain !== null ? (
+        <ChainEditor
+          key={state.graph.id}
+          chain={state.graph.chain}
+          defaultChain={defaultChain}
+          models={toolbarModels}
+          onSave={saveChain}
+          onReset={resetChain}
+          onClose={() => setChainDialog(false)}
+          t={t}
+        />
+      ) : null}
+      {runDialog && state.graph !== null ? (
+        <RunDialog graph={state.graph} error={runDialogError} busy={starting} onStart={(inputs) => void startRun(inputs)} onCancel={() => setRunDialog(false)} t={t} />
+      ) : null}
+      {resultRun !== null && state.graph !== null ? (
+        <RunResultDialog key={resultRun.id} graph={state.graph} run={resultRun} onOpenChild={openNode} onClose={() => setResultRun(null)} t={t} />
+      ) : null}
+      {effectiveDecisionTarget !== null && decisionItems.length > 0 && !runDialog ? (
+        <DecisionDialog
+          key={`${effectiveDecisionTarget}:${liveRun?.id ?? ''}`}
+          items={decisionItems.map((item) => ({ nodeId: item.nodeId, nodeTitle: item.node.title.trim() || t(`op.${item.node.op}`), record: item.record }))}
+          onAnswer={answerDecision}
+          busy={answerBusy}
+          error={answerError}
+          onOpenSession={openSession}
+          onClose={closeDecisions}
+          t={t}
+        />
+      ) : null}
+      {draft === null ? null : (
+        <Modal
+          title={t('draft.restore.title')}
+          body={draft.graph === null
+            ? t('draft.restore.bodyNew', { name: draft.draft.graph.name, time: new Date(draft.draft.at).toLocaleString() })
+            : t('draft.restore.body', { time: new Date(draft.draft.at).toLocaleString() })}
+          confirmLabel={t('draft.restore.confirm')}
+          cancelLabel={t('draft.restore.cancel')}
+          cancelDanger
+          onConfirm={state.restorePendingDraft}
+          onCancel={state.discardPendingDraft}
+        />
+      )}
     </>
   );
 }

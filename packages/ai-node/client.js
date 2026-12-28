@@ -2374,16 +2374,21 @@ window.__ModuleLoader__.load({
     .an-modal-body { margin: 0 0 14px; color: var(--dsw-alias-label-secondary); line-height: 18px; }
     .an-modal--wide { width: min(560px, calc(100vw - 32px)); max-height: calc(100vh - 64px); overflow: auto; }
     .an-modal--wide .an-modal-body { color: inherit; }
-    /* Centered 920\xD7812 (design \xA75.1): header / scrolling body / fixed footer inside the box. */
+    /* Centered 920 wide (design \xA75.1; the fixed 812 height was relaxed on user feedback 2026-12-28
+       "make it shorter"): header / scrolling body / fixed footer inside a box as tall as its content,
+       capped at the room ABOVE the composer \u2014 so the composer can never cover the send button and a
+       short question gets a short dialog. Past the cap the body scrolls and the footer stays. */
     .an-modal--center {
       width: min(920px, calc(100vw - 48px));
-      height: min(812px, calc(100vh - 48px));
-      max-height: calc(100vh - 48px);
+      max-height: min(812px, calc(100vh - var(--dsh-composer-height, 152px) - 48px));
       display: flex;
       flex-direction: column;
       padding: 0;
       overflow: hidden;
     }
+    /* Center that box in the area above the composer (its height is published by the conversation);
+       the mask itself still paints over the whole viewport, composer included. */
+    .an-modal-mask:has(> .an-modal--center) { padding-bottom: var(--dsh-composer-height, 152px); }
     .an-modal--center .an-modal-head { padding: 16px 22px 0; }
     .an-modal--center .an-modal-body { flex: 1 1 auto; min-height: 0; margin: 0; padding: 12px 22px; overflow: auto; color: inherit; line-height: 20px; }
     .an-modal--center .an-modal-actions { padding: 12px 22px 16px; border-top: 1px solid var(--dsw-alias-border-l1); }
@@ -5941,7 +5946,7 @@ window.__ModuleLoader__.load({
       min-height: 0;
     }
     `;
-    var VIEW_REV = "s8-3b";
+    var VIEW_REV = "s8-3c";
     var LINK_ERROR_CODES = ["SELF_LOOP", "NODE_NOT_FOUND", "BAD_TYPE", "DUPLICATE", "CYCLE"];
     function displayTitle(node, t) {
       const custom = node.title.trim();
@@ -6467,7 +6472,7 @@ window.__ModuleLoader__.load({
           waitingCount: waiting.length,
           t
         }
-      ), confirmDialog.dialog, importDialog ? /* @__PURE__ */ React47.createElement(ImportDialog, { onSave: saveImport, onClose: () => setImportDialog(false), t }) : null, chainDialog && state.graph !== null && defaultChain !== null ? /* @__PURE__ */ React47.createElement(
+      )), confirmDialog.dialog, importDialog ? /* @__PURE__ */ React47.createElement(ImportDialog, { onSave: saveImport, onClose: () => setImportDialog(false), t }) : null, chainDialog && state.graph !== null && defaultChain !== null ? /* @__PURE__ */ React47.createElement(
         ChainEditor,
         {
           key: state.graph.id,
@@ -6502,7 +6507,7 @@ window.__ModuleLoader__.load({
           onConfirm: state.restorePendingDraft,
           onCancel: state.discardPendingDraft
         }
-      )));
+      ));
     }
     function describeStartFailure(code, message, t) {
       const known = /* @__PURE__ */ new Set(["NOT_FOUND", "INVALID_GRAPH", "MISSING_INPUTS", "ALREADY_RUNNING", "UNAVAILABLE"]);
