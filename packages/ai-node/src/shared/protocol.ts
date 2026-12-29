@@ -7,7 +7,10 @@
 export const CLIENT_ID = '@local/ai-node';
 
 /** Client build marker (`data-ai-node-rev` on the probe); bump to see a reload take effect. */
-export const CLIENT_REV = 's2-2-b';
+export const CLIENT_REV = 's9-1-a';
+
+/** Package version, kept in sync with package.json: reported as iLink `bot_agent` and in `channel_version` (docs/03 F70). */
+export const AI_NODE_VERSION = '0.1.0';
 
 /** PROBE: absolute path of the Host diagnostics log inside the workspace (tools/ probe convention). */
 export const DIAG_PATH = 'D:/works2/ai-node/.spike/host-diag.log';
@@ -31,7 +34,12 @@ export type RemoteMethodName =
   | 'runListBySession'
   | 'configGet'
   | 'watchRun'
-  | 'ping';
+  | 'ping'
+  | 'wechatStatus'
+  | 'wechatLoginStart'
+  | 'wechatLoginPoll'
+  | 'wechatUnbind'
+  | 'wechatSendTest';
 
 /** Uniform envelope for unary methods; streams yield plain values. */
 export type RemoteReply<T> = { ok: true; data: T } | { ok: false; code: string; message: string };
@@ -48,3 +56,39 @@ export interface RunGetRequest { runId: string }
 export interface RunListBySessionRequest { sessionId: string }
 export interface WatchRunRequest { runId: string }
 export interface PingRequest { text?: string }
+
+/*
+ * WeChat ClawBot (S9-1, docs/03 F70). The QR-code login is a Host-side session: `wechatLoginStart`
+ * fetches a bind QR, every `wechatLoginPoll` is one `get_qrcode_status` long poll (≤ 8 s Host-side),
+ * and `confirmed` saves the credentials and starts the poller before the reply leaves.
+ */
+export interface WechatStatusRequest { }
+/** `lastError` is a short code (`-14`, `-2`, `NETWORK`, `HTTP`, …) the Client maps to locale text. */
+export interface WechatStatusReply {
+  bound: boolean;
+  polling: boolean;
+  pausedUntil?: number;
+  lastInboundAt?: number;
+  lastError?: string;
+  pendingCount: number;
+  /** The first inbound message after binding was answered (the channel can now be pushed to). */
+  activated: boolean;
+}
+export interface WechatLoginStartRequest { }
+/** `content` is `qrcode_img_content`: the Client draws it as a QR code. */
+export interface WechatLoginStartReply { qrcode: string; content: string; expiresAt: number }
+export interface WechatLoginPollRequest { qrcode: string; verifyCode?: string }
+/** On `expired` / `verify_code_blocked` the Host may refresh the QR itself (≤ 3 times per login): the reply then carries the new code and `attemptsLeft`. */
+export interface WechatLoginPollReply {
+  status: string;
+  needVerifyCode?: boolean;
+  attemptsLeft?: number;
+  qrcode?: string;
+  content?: string;
+  expiresAt?: number;
+}
+export interface WechatUnbindRequest { }
+export interface WechatUnbindReply { ok: true }
+export interface WechatSendTestRequest { }
+/** `error` is a short code (`-2`, `NOT_BOUND`, `NO_CONTEXT`, `NETWORK`, …). */
+export interface WechatSendTestReply { ok: boolean; error?: string }

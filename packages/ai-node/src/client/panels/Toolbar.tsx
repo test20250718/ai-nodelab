@@ -33,6 +33,9 @@ export interface ToolbarProps {
   error: { code: string; message: string } | null;
   /** Increment to open the library popover from outside (the empty state's 「打开图库」). */
   librarySignal?: number;
+  /** WeChat ClawBot (S9-1): bound → the button carries a small dot. */
+  wechatBound?: boolean;
+  onWechat?(): void;
   /** Open the chain editor / tidy layout / save-as / import / export / delete; the menu lists them. */
   menuActions: {
     saveAs(): void;
@@ -55,7 +58,7 @@ export interface ToolbarProps {
   t: Translate;
 }
 
-export function Toolbar({ graph, name, dirty, saving, runDisabledReason, starting, runLabel, runState, summaries, openingId, loading, error, librarySignal = 0, menuActions, onRename, onNew, onOpen, onRetry, onSave, onRun, t }: ToolbarProps): React.ReactElement {
+export function Toolbar({ graph, name, dirty, saving, runDisabledReason, starting, runLabel, runState, summaries, openingId, loading, error, librarySignal = 0, wechatBound = false, onWechat, menuActions, onRename, onNew, onOpen, onRetry, onSave, onRun, t }: ToolbarProps): React.ReactElement {
   const [libraryOpen, setLibraryOpen] = React.useState(false);
   const lastSignal = React.useRef(0);
   React.useEffect((): void => {
@@ -116,6 +119,21 @@ export function Toolbar({ graph, name, dirty, saving, runDisabledReason, startin
               <span className="an-unsaved-dot" aria-hidden="true" />{t('toolbar.unsaved')}
             </span>
           ) : null}
+          {onWechat === undefined ? null : (
+            <button
+              type="button"
+              className="an-btn an-btn--ghost an-btn--icon an-toolbar-wechat"
+              aria-label={t('wechat.toolbar')}
+              aria-haspopup="dialog"
+              title={t('wechat.toolbar')}
+              onClick={onWechat}
+              data-ai-node-wechat=""
+              data-ai-node-wechat-bound={wechatBound ? 'true' : undefined}
+            >
+              <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M2.5 3.5h11v7h-6l-3 2.5v-2.5h-2z" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinejoin="round" /><circle cx="5.5" cy="7" r="0.9" fill="currentColor" /><circle cx="8" cy="7" r="0.9" fill="currentColor" /><circle cx="10.5" cy="7" r="0.9" fill="currentColor" /></svg>
+              {wechatBound ? <span className="an-toolbar-wechat-dot" aria-hidden="true" /> : null}
+            </button>
+          )}
           <button type="button" className="an-btn an-toolbar-save" disabled={!dirty || graph === null || saving} onClick={onSave} title={t('save.label')} data-ai-node-save="">
             <span className="an-toolbar-label">{saving ? t('picker.loading') : t('save.label')}</span>
           </button>
@@ -185,6 +203,9 @@ const TOOLBAR_CSS = `
 .an-toolbar-chevron { color: var(--dsw-alias-label-secondary); }
 .an-toolbar-chevron[aria-expanded="true"] { background: var(--dsw-alias-interactive-bg-active); }
 .an-toolbar-more[aria-expanded="true"] { background: var(--dsw-alias-interactive-bg-active); }
+/* WeChat remote (S9-1): a chat bubble; a small success dot marks a bound channel. */
+.an-toolbar-wechat { position: relative; }
+.an-toolbar-wechat-dot { position: absolute; top: 4px; right: 4px; width: 6px; height: 6px; border-radius: 50%; background: var(--dsw-alias-state-success-primary); }
 .an-toolbar-run { min-width: 96px; }
 .an-toolbar-run[aria-disabled="true"] { cursor: default; }
 /* Unsaved chip next to Save (design §4.2): warn-tertiary background, label-primary text for contrast. */

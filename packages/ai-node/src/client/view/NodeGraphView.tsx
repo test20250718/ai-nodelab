@@ -31,7 +31,7 @@ import { usePendingNode } from '../canvas/usePendingNode.ts';
 import { useLinkDrag } from '../canvas/useLinkDrag.ts';
 import { useSelection } from '../canvas/useSelection.ts';
 import type { RemoteApi } from '../panels/remoteTypes.ts';
-import { configApi, graphApi, runApi, waitingNodes, type AiNodeConfigView, type RpcCall } from '../run/remote.ts';
+import { configApi, graphApi, runApi, waitingNodes, wechatApi, isWechatStatus, type AiNodeConfigView, type RpcCall, type WechatStatus } from '../run/remote.ts';
 import { useRun, type RpcStreamCall } from '../run/useRun.ts';
 import { isRun } from '../run/runLive.ts';
 import { useChildLive, type SessionListLike } from '../run/useChildLive.ts';
@@ -45,6 +45,7 @@ import { ImportDialog } from '../panels/ImportDialog.tsx';
 import { useModelOptions } from '../panels/useModelOptions.ts';
 import { RunResultDialog } from '../panels/RunResultDialog.tsx';
 import { DecisionDialog } from '../panels/DecisionDialog.tsx';
+import { WechatDialog } from '../panels/WechatDialog.tsx';
 import { Toolbar } from '../panels/Toolbar.tsx';
 import { CanvasOverlay } from '../panels/CanvasOverlay.tsx';
 import { EmptyState } from '../panels/EmptyState.tsx';
@@ -80,7 +81,7 @@ export const VIEW_CSS = `
 `;
 
 /** Build marker for the root element: confirms a reload took effect without reading the bundle. */
-export const VIEW_REV = 's8-3h';
+export const VIEW_REV = 's9-1-a';
 
 /** `GraphErrorCode` values that have their own locale line (graph-model's message is Chinese data). */
 const LINK_ERROR_CODES = ['SELF_LOOP', 'NODE_NOT_FOUND', 'BAD_TYPE', 'DUPLICATE', 'CYCLE'] as const;
@@ -666,6 +667,20 @@ export function NodeGraphView({ sessionId, rpc, remote, sessionsList, sidebarRig
     }
   }, [justFinished]);
 
+  // WeChat ClawBot (S9-1): the toolbar button opens the settings dialog; the status is read once on
+  // mount and after the dialog reports a change (bound / unbound) — no polling. Declared LAST so the
+  // render-smoke's hook-slot seeds of the states above keep their indices.
+  const [wechatOpen, setWechatOpen] = React.useState(false);
+  const [wechatStatus, setWechatStatus] = React.useState<WechatStatus | null>(null);
+  const refreshWechat = React.useCallback(async (): Promise<void> => {
+    if (rpc === undefined) return;
+    const result = await wechatApi.status(rpc);
+    if (result.ok && isWechatStatus(result.value)) setWechatStatus(result.value);
+  }, [rpc]);
+  React.useEffect((): void => {
+    void refreshWechat();
+  }, [refreshWechat]);
+
   return (
     <>
       <Style css={VIEW_CSS} />
@@ -685,6 +700,8 @@ export function NodeGraphView({ sessionId, rpc, remote, sessionsList, sidebarRig
           loading={state.loading}
           error={state.error}
           librarySignal={librarySignal}
+          wechatBound={wechatStatus?.bound === true}
+          onWechat={() => setWechatOpen(true)}
           menuActions={{
             saveAs: () => void saveAs(),
             importJson: () => setImportDialog(true),
@@ -814,6 +831,18 @@ export function NodeGraphView({ sessionId, rpc, remote, sessionsList, sidebarRig
           onCancel={state.discardPendingDraft}
         />
       )}
+      {wechatOpen ? (
+        <WechatDialog
+          rpc={rpc}
+          confirm={confirmDialog.confirm}
+          onStatusChange={() => void refreshWechat()}
+          onClose={() => {
+            setWechatOpen(false);
+            void refreshWechat();
+          }}
+          t={t}
+        />
+      ) : null}
     </>
   );
 }

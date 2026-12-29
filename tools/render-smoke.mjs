@@ -631,4 +631,126 @@ const waitingRun = {
   console.log(`[run restored on open] ok — result dialog=${restored} (expected 0) resultPanel=${out3.data.filter((d) => /^section\[data-ai-node-result-panel/.test(d)).length}`);
   if (restored !== 0) throw new Error('a restored run must not pop the result dialog');
 }
+// S9-1: WeChat remote — the toolbar button (dot when bound) and the settings dialog in its states.
+// The view's `wechatOpen` / `wechatStatus` are the LAST two useState slots of NodeGraphView (declared
+// last on purpose), so the probe below finds `wechatOpen` without disturbing the seeds above. The
+// dialog's own state is ONE `phase` object (slot 0 of WechatDialog), so each face is seeded directly.
+{
+  const dialogRoot = /^div\[data-ai-node-wechat-dialog=/;
+  let openSlot = -1;
+  for (const idx of [30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45]) {
+    seeds.clear();
+    seeds.set('NodeGraphView', { ...baseSeeds, 3: false, [idx]: true });
+    instances.length = 0;
+    const probe = { tags: {}, text: [], data: [] };
+    try {
+      renderComponent(registered.component, { ...viewProps, t }, 'NodeGraphView', probe);
+    } catch {
+      continue; // a probed slot belongs to another state whose non-`true` value we clobbered
+    }
+    if (probe.data.some((d) => dialogRoot.test(d))) {
+      openSlot = idx;
+      break;
+    }
+  }
+  if (openSlot < 0) throw new Error('the WeChat dialog did not open for any probed wechatOpen slot');
+  console.log(`\n[wechat] wechatOpen slot ${openSlot} (wechatStatus slot ${openSlot + 1})`);
+  const countIn = (out, re) => out.data.filter((d) => re.test(d)).length;
+  const textOf = (out) => out.text.join(' ').replace(/\s+/g, ' ');
+  const renderWechat = (label, dialogPhase, status) => {
+    seeds.clear();
+    seeds.set('NodeGraphView', { ...baseSeeds, 3: false, [openSlot]: true, ...(status === undefined ? {} : { [openSlot + 1]: status }) });
+    seeds.set('WechatDialog', { 0: dialogPhase });
+    instances.length = 0;
+    const out = { tags: {}, text: [], data: [] };
+    renderComponent(registered.component, { ...viewProps, t }, 'NodeGraphView', out);
+    const statusAttr = (out.data.find((d) => /data-ai-node-wechat-(login|bound)-status=/.test(d))?.match(/data-ai-node-wechat-(?:login|bound)-status="[^"]*"/) ?? [])[0] ?? '-';
+    const qr = out.data.filter((d) => /^svg\[data-ai-node-wechat-qr=/.test(d)).map((d) => (d.match(/data-ai-node-wechat-qr=(\d+)/) ?? [])[1]).join(',') || '-';
+    console.log(`[${label}] ok — ${instances.length} component instances · qr=${qr} · ${statusAttr}`);
+    return out;
+  };
+  const qr = { qrcode: 'qr-1', content: 'https://ilinkai.weixin.qq.com/ilink/bot/bind?ticket=0123456789abcdef0123456789abcdef', expiresAt: Date.now() + 120_000 };
+  const unbound = { kind: 'unbound', qr, login: null, submittedCode: null, busy: false, error: null };
+  // 1. Unbound: QR matrix + steps + waiting + regenerate; no unbind; no toolbar dot.
+  const waiting = renderWechat('wechat: unbound (QR + waiting)', unbound);
+  // The toolbar's graph-name input is always there: PIN checks compare against this count.
+  const baseInputs = waiting.tags.input ?? 0;
+  {
+    const svg = waiting.data.find((d) => /^svg\[data-ai-node-wechat-qr=/.test(d));
+    if (!svg) throw new Error('the unbound face must draw the QR as an SVG matrix');
+    const modules = Number((svg.match(/data-ai-node-wechat-qr=(\d+)/) ?? [])[1]);
+    if (!(modules >= 21 && modules % 4 === 1)) throw new Error(`QR module count ${modules} is not 4n+1 ≥ 21`);
+    if (countIn(waiting, /^button\[data-ai-node-wechat-regenerate=""/) !== 1) throw new Error('the unbound face lacks 「重新生成」');
+    if (countIn(waiting, /^button\[data-ai-node-wechat-close=""/) !== 1) throw new Error('the unbound face lacks 「关闭」');
+    if (countIn(waiting, /^button\[data-ai-node-wechat-unbind=""/) !== 0) throw new Error('unbind must not show while unbound');
+    if (countIn(waiting, /^form\[data-ai-node-wechat-verify=""/) !== 0) throw new Error('no PIN field before the phone asks for digits');
+    const txt = textOf(waiting);
+    for (const needle of ['微信遥控', '等待扫码', '打开微信 › 我 › 设置 › 插件 › 微信ClawBot', '扫描二维码', '发任意一条消息完成激活', '重新生成']) if (!txt.includes(needle)) throw new Error(`unbound face text lacks "${needle}"`);
+    if (!waiting.data.some((d) => /\[data-ai-node-modal="wide"\]/.test(d))) throw new Error('the WeChat dialog must be the wide box');
+    if (!waiting.data.some((d) => /data-ai-node-modal-close=""/.test(d))) throw new Error('the header needs an X');
+    if (!waiting.data.some((d) => /^button\[data-ai-node-wechat=""\]/.test(d))) throw new Error('the toolbar lacks the WeChat button');
+    if (waiting.data.some((d) => /^button\[data-ai-node-wechat="" data-ai-node-wechat-bound="true"/.test(d))) throw new Error('the toolbar dot must be hidden while unbound');
+    // Still fetching the QR: placeholder, no svg.
+    const fetching = renderWechat('wechat: unbound (fetching QR)', { ...unbound, qr: null });
+    if (countIn(fetching, /^svg\[data-ai-node-wechat-qr=/) !== 0 || !textOf(fetching).includes('正在获取二维码')) throw new Error('fetching state must show the placeholder');
+    const failed = renderWechat('wechat: unbound (QR fetch failed)', { ...unbound, qr: null, error: '获取二维码失败：HTTP 500' });
+    if (!textOf(failed).includes('获取二维码失败：HTTP 500')) throw new Error('fetch failure must be shown');
+  }
+  // 2. Login progress: scanned → PIN → wrong PIN → expired (final / refreshed by the Host).
+  {
+    const scanned = renderWechat('wechat: scanned', { ...unbound, login: { status: 'scaned', attemptsLeft: null, needVerifyCode: false, verifyFailed: false } });
+    if (!textOf(scanned).includes('已扫码，请在手机上点「连接」')) throw new Error('scanned text missing');
+    if (!scanned.data.some((d) => /data-ai-node-wechat-login-status="scaned"/.test(d))) throw new Error('login status attr must be scaned');
+    const pin = renderWechat('wechat: PIN required', { ...unbound, login: { status: 'need_verifycode', attemptsLeft: null, needVerifyCode: true, verifyFailed: false } });
+    if (!textOf(pin).includes('请输入手机上显示的数字')) throw new Error('PIN prompt missing');
+    if (!pin.data.some((d) => /^form\[data-ai-node-wechat-verify=""/.test(d)) || (pin.tags.input ?? 0) !== baseInputs + 1 || countIn(pin, /^button\[data-ai-node-wechat-verify-submit=""/) !== 1) throw new Error('the PIN form needs one input and a submit button');
+    const retry = renderWechat('wechat: PIN wrong', { ...unbound, login: { status: 'need_verifycode', attemptsLeft: null, needVerifyCode: true, verifyFailed: true } });
+    if (!textOf(retry).includes('数字不对')) throw new Error('wrong-digits text missing');
+    const expired = renderWechat('wechat: expired (no refreshes left)', { ...unbound, login: { status: 'expired', attemptsLeft: 0, needVerifyCode: false, verifyFailed: false } });
+    if (!textOf(expired).includes('过期次数过多')) throw new Error('expired-final text missing');
+    const refreshed = renderWechat('wechat: expired (refreshed by the Host)', { ...unbound, qr: { ...qr, qrcode: 'qr-2' }, login: { status: 'expired', attemptsLeft: 2, needVerifyCode: false, verifyFailed: false } });
+    if (!textOf(refreshed).includes('已自动重新生成')) throw new Error('expired-regenerated text missing');
+    const boundElsewhere = renderWechat('wechat: binded_redirect', { ...unbound, login: { status: 'binded_redirect', attemptsLeft: null, needVerifyCode: false, verifyFailed: false } });
+    if (!textOf(boundElsewhere).includes('已绑定在别处')) throw new Error('binded_redirect text missing');
+  }
+  // 3. Bound: status row, last inbound, pending count, test message, unbind; the toolbar dot is on.
+  const boundStatus = { bound: true, polling: true, lastInboundAt: Date.now() - 60_000, pendingCount: 2, activated: true };
+  const bound = renderWechat('wechat: bound (polling)', { kind: 'bound', status: boundStatus, busy: false, notice: null }, boundStatus);
+  {
+    const txt = textOf(bound);
+    for (const needle of ['长轮询运行中', '最近收到消息', '待发通知：2 条', '发送测试消息', '解绑']) if (!txt.includes(needle)) throw new Error(`bound face text lacks "${needle}"`);
+    if (countIn(bound, /^svg\[data-ai-node-wechat-qr=/) !== 0) throw new Error('no QR while bound');
+    if (countIn(bound, /^button\[data-ai-node-wechat-send-test=""/) !== 1 || countIn(bound, /^button\[data-ai-node-wechat-unbind=""/) !== 1) throw new Error('bound face needs the test / unbind buttons');
+    if (countIn(bound, /^button\[data-ai-node-wechat-regenerate=""/) !== 0) throw new Error('regenerate belongs to the unbound face only');
+    if (!bound.data.some((d) => /^button\[data-ai-node-wechat="" data-ai-node-wechat-bound="true"/.test(d))) throw new Error('the toolbar button must carry the bound dot');
+    if (!bound.data.some((d) => /data-ai-node-wechat-bound-status="polling"/.test(d))) throw new Error('status attr polling');
+    if (!bound.data.some((d) => /^dd\[data-ai-node-wechat-pending=2\]/.test(d))) throw new Error('pending count attr');
+    const fresh = renderWechat('wechat: bound (not activated)', { kind: 'bound', status: { ...boundStatus, activated: false, lastInboundAt: undefined }, busy: false, notice: null }, boundStatus);
+    const freshText = textOf(fresh);
+    if (!freshText.includes('还没激活') || !freshText.includes('尚未收到消息')) throw new Error('not-activated / never hints missing');
+    const busy = renderWechat('wechat: bound (sending test)', { kind: 'bound', status: boundStatus, busy: true, notice: null }, boundStatus);
+    if (!textOf(busy).includes('发送中…')) throw new Error('busy label missing');
+    const ok = renderWechat('wechat: bound (test sent)', { kind: 'bound', status: boundStatus, busy: false, notice: { text: '已发送，请到微信里查看', tone: 'ok' } }, boundStatus);
+    if (!ok.data.some((d) => /data-ai-node-wechat-notice="ok"/.test(d))) throw new Error('ok notice attr missing');
+  }
+  // 4. Paused (-14) and error codes → localized lines; loading / load-failed faces.
+  {
+    const paused = renderWechat('wechat: paused (-14)', { kind: 'bound', status: { bound: true, polling: false, pausedUntil: Date.now() + 3_600_000, lastError: '-14', pendingCount: 0, activated: true }, busy: false, notice: null });
+    const pausedText = textOf(paused);
+    if (!pausedText.includes('已暂停到') || !pausedText.includes('账号会话已暂停（-14）')) throw new Error('paused / -14 text missing');
+    if (!paused.data.some((d) => /data-ai-node-wechat-bound-status="paused"/.test(d))) throw new Error('status attr paused');
+    if (!paused.data.some((d) => /data-ai-node-wechat-last-error="-14"/.test(d))) throw new Error('last error attr');
+    const network = renderWechat('wechat: network error', { kind: 'bound', status: { bound: true, polling: true, lastError: 'NETWORK', pendingCount: 0, activated: true }, busy: false, notice: null });
+    if (!textOf(network).includes('网络错误')) throw new Error('NETWORK text missing');
+    const throttled = renderWechat('wechat: throttled (-2)', { kind: 'bound', status: { bound: true, polling: true, lastError: '-2', pendingCount: 0, activated: true }, busy: false, notice: { text: '发送失败：发送受限（-2）', tone: 'error' } });
+    const throttledText = textOf(throttled);
+    if (!throttledText.includes('发送受限（-2）') || !throttled.data.some((d) => /data-ai-node-wechat-notice="error"/.test(d))) throw new Error('-2 text / error notice missing');
+    const stopped = renderWechat('wechat: bound (stopped)', { kind: 'bound', status: { bound: true, polling: false, pendingCount: 0, activated: true }, busy: false, notice: null });
+    if (!textOf(stopped).includes('长轮询未运行')) throw new Error('stopped text missing');
+    const loading = renderWechat('wechat: loading', { kind: 'loading' });
+    if (!textOf(loading).includes('正在读取连接状态')) throw new Error('loading text missing');
+    const failed = renderWechat('wechat: load failed', { kind: 'error', message: '读取微信状态失败：boom' });
+    if (!textOf(failed).includes('读取微信状态失败：boom')) throw new Error('error face text missing');
+  }
+}
 console.log('\nrender smoke: all states rendered without throwing');

@@ -417,14 +417,14 @@ ${value ?? ""}`);
 }
 function parseDecision(structured) {
   const s = typeof structured === "object" && structured !== null ? structured : {};
-  const str = (key) => typeof s[key] === "string" ? s[key].trim() : "";
+  const str2 = (key) => typeof s[key] === "string" ? s[key].trim() : "";
   switch (s.action) {
     case "guide":
-      return str("guidance") === "" ? void 0 : { action: "guide", guidance: str("guidance") };
+      return str2("guidance") === "" ? void 0 : { action: "guide", guidance: str2("guidance") };
     case "reassign":
-      return { action: "reassign", ...str("model") === "" ? {} : { model: str("model") }, ...str("role") === "" ? {} : { role: str("role") }, ...str("task") === "" ? {} : { task: str("task") } };
+      return { action: "reassign", ...str2("model") === "" ? {} : { model: str2("model") }, ...str2("role") === "" ? {} : { role: str2("role") }, ...str2("task") === "" ? {} : { task: str2("task") } };
     case "give_up":
-      return { action: "give_up", reason: str("reason") || "\u76D1\u7763\u8005\u672A\u8BF4\u660E\u539F\u56E0" };
+      return { action: "give_up", reason: str2("reason") || "\u76D1\u7763\u8005\u672A\u8BF4\u660E\u539F\u56E0" };
     default:
       return void 0;
   }
@@ -469,15 +469,15 @@ function parseFinalText(text) {
   if (obj === void 0) {
     return { outcome: "escalate", text: block.before, reason: "\u4E0A\u62A5\u5757\u65E0\u6CD5\u89E3\u6790\uFF08\u4E0D\u662F\u5408\u6CD5 JSON\uFF09", attempted: "", partial: block.before, question: "", malformed: block.body.slice(0, 400) };
   }
-  const str = (key) => typeof obj[key] === "string" ? obj[key].trim() : "";
-  const question = str("question");
-  const recommend = str("recommend");
+  const str2 = (key) => typeof obj[key] === "string" ? obj[key].trim() : "";
+  const question = str2("question");
+  const recommend = str2("recommend");
   return {
     outcome: "escalate",
     text: block.before,
-    reason: str("reason") || question || "\u5B50\u4EE3\u7406\u672A\u7ED9\u51FA\u539F\u56E0",
-    attempted: str("attempted"),
-    partial: str("partial") || block.before,
+    reason: str2("reason") || question || "\u5B50\u4EE3\u7406\u672A\u7ED9\u51FA\u539F\u56E0",
+    attempted: str2("attempted"),
+    partial: str2("partial") || block.before,
     question,
     ...recommend !== "" ? { recommend } : {}
   };
@@ -996,16 +996,16 @@ var GraphStore = class _GraphStore {
   /** Summaries sorted by most recently updated first. Unreadable records are skipped. */
   list() {
     const out = [];
-    for (const [, record] of this.deps.table.entries()) {
-      const graph = readRecord(record);
+    for (const [, record2] of this.deps.table.entries()) {
+      const graph = readRecord(record2);
       if (graph === void 0) continue;
-      out.push({ id: graph.id, name: graph.name, nodeCount: graph.nodes.length, updatedAt: record.updatedAt });
+      out.push({ id: graph.id, name: graph.name, nodeCount: graph.nodes.length, updatedAt: record2.updatedAt });
     }
     return out.sort((a, b) => b.updatedAt - a.updatedAt);
   }
   get(id) {
-    const record = this.deps.table.get(id);
-    return record === void 0 ? void 0 : readRecord(record);
+    const record2 = this.deps.table.get(id);
+    return record2 === void 0 ? void 0 : readRecord(record2);
   }
   /** Normalize (lenient round trip), stamp `updatedAt`, persist. Drafts with issues are allowed. */
   async save(graph) {
@@ -1025,9 +1025,9 @@ var GraphStore = class _GraphStore {
     return (await this.save(seedGraph((this.deps.now ?? Date.now)()))).id;
   }
 };
-function readRecord(record) {
+function readRecord(record2) {
   try {
-    return fromJSON(record.graph);
+    return fromJSON(record2.graph);
   } catch {
     return void 0;
   }
@@ -1185,8 +1185,8 @@ var RunStore = class _RunStore {
   }
   /** Mark runs that were live when the process stopped as paused (S6-3 completes recovery). */
   loadAll() {
-    for (const [id, record] of this.deps.table.entries()) {
-      const run = record.run;
+    for (const [id, record2] of this.deps.table.entries()) {
+      const run = record2.run;
       if (typeof run !== "object" || run === null) continue;
       const parsed = run;
       if (parsed.status === "running") parsed.status = "paused";
@@ -2210,11 +2210,11 @@ var Runner = class {
   /** What an interrupted earlier attempt left on a node record, as a continuation prompt (S6-3). */
   priorFromRecord(state) {
     if (state === void 0) return void 0;
-    const partial = state.output ?? [...state.escalations].reverse().find((record) => record.packet?.partialOutput)?.packet?.partialOutput;
+    const partial = state.output ?? [...state.escalations].reverse().find((record2) => record2.packet?.partialOutput)?.packet?.partialOutput;
     if (partial === void 0 || partial === "") return void 0;
     const lastReason = [...state.escalations].reverse()[0]?.reason;
     return {
-      question: [...state.escalations].reverse().find((record) => record.packet?.question)?.packet?.question ?? "",
+      question: [...state.escalations].reverse().find((record2) => record2.packet?.question)?.packet?.question ?? "",
       reason: lastReason ?? "",
       partial,
       answer: "\u3010\u7CFB\u7EDF\u63D0\u793A\u3011\u4E0A\u4E00\u6B21\u6267\u884C\u88AB\u4E2D\u65AD\uFF08\u6682\u505C\u6216\u670D\u52A1\u91CD\u542F\uFF09\uFF0C\u8BF7\u57FA\u4E8E\u4F60\u5DF2\u6709\u7684\u4EA7\u51FA\u7EE7\u7EED\u5B8C\u6210\u539F\u4EFB\u52A1\uFF0C\u4E0D\u8981\u4ECE\u5934\u91CD\u590D\u5DF2\u5B8C\u6210\u7684\u90E8\u5206\u3002"
@@ -2276,7 +2276,7 @@ var Runner = class {
         const name = attempt2 === 1 ? childName(node.id, suffix, takenNames) : childName(`${node.id}-${attempt2}`, suffix, takenNames);
         takenNames.add(name);
         const worklogSoFar = this.runs.get(runId)?.worklog ?? [];
-        const nodeTitle = node.title.trim() || node.id;
+        const nodeTitle2 = node.title.trim() || node.id;
         handle = await spawner.spawn({
           sessionId: this.runs.get(runId)?.sessionId ?? "",
           nodeId: node.id,
@@ -2290,7 +2290,7 @@ ${renderWorklog(worklogSoFar)}`,
           maxTokens: node.args.budget.maxTokens,
           preset: node.args.preset,
           maxSteps: node.args.budget.maxSteps,
-          worklog: { soFar: worklogSoFar, by: { nodeId: node.id, nodeTitle } }
+          worklog: { soFar: worklogSoFar, by: { nodeId: node.id, nodeTitle: nodeTitle2 } }
         }, {
           onStep: (step) => this.mark(runId, node.id, { steps: step }),
           onTool: (tool) => this.mark(runId, node.id, { lastTool: tool }),
@@ -2416,16 +2416,16 @@ ${decision.guidance}` : "" };
     return this.runs.get(runId)?.nodes[nodeId]?.escalations.length ?? 0;
   }
   /** Append an escalation record and set the node status in one immediate write. */
-  recordEscalation(runId, nodeId, record, status) {
+  recordEscalation(runId, nodeId, record2, status) {
     const current2 = this.runs.get(runId)?.nodes[nodeId];
     if (current2 === void 0) return;
-    this.mark(runId, nodeId, { status, escalations: [...current2.escalations, record], error: void 0, lastTool: void 0 }, true);
+    this.mark(runId, nodeId, { status, escalations: [...current2.escalations, record2], error: void 0, lastTool: void 0 }, true);
   }
   /** Write the supervisor's decision onto its escalation record. */
   recordDecision(runId, nodeId, layer, decision, supervisorSessionId) {
     const current2 = this.runs.get(runId)?.nodes[nodeId];
     if (current2 === void 0) return;
-    const escalations = current2.escalations.map((record) => record.layer === layer && record.decision === void 0 ? { ...record, decision, ...supervisorSessionId === void 0 ? {} : { supervisorSessionId } } : record);
+    const escalations = current2.escalations.map((record2) => record2.layer === layer && record2.decision === void 0 ? { ...record2, decision, ...supervisorSessionId === void 0 ? {} : { supervisorSessionId } } : record2);
     this.mark(runId, nodeId, { escalations }, true);
   }
   /** Register the node as parked and hand back the slot `answer()` resolves. */
@@ -2451,7 +2451,7 @@ ${decision.guidance}` : "" };
       return { ok: false, code: "NOT_WAITING", message: `node ${nodeId} is not waiting for a decision` };
     }
     if (text.trim() === "") return { ok: false, code: "BAD_ANSWER", message: "answer is empty" };
-    const escalations = node.escalations.map((record, index) => index === node.escalations.length - 1 ? { ...record, decision: { action: "answer", answer: text } } : record);
+    const escalations = node.escalations.map((record2, index) => index === node.escalations.length - 1 ? { ...record2, decision: { action: "answer", answer: text } } : record2);
     slot.answer = text;
     this.mark(runId, nodeId, { status: "running", escalations, lastTool: void 0, error: void 0 }, true);
     slot.resolve("answered");
@@ -2524,9 +2524,9 @@ function validateConfig(raw) {
   if (raw === void 0 || raw === null) return [];
   if (typeof raw !== "object") return ["config \u5FC5\u987B\u662F\u5BF9\u8C61"];
   const problems = [];
-  const record = raw;
-  if (record.escalationChain !== void 0) {
-    const chain = record.escalationChain;
+  const record2 = raw;
+  if (record2.escalationChain !== void 0) {
+    const chain = record2.escalationChain;
     if (!Array.isArray(chain.layers) || chain.layers.length === 0) problems.push("escalationChain.layers \u81F3\u5C11\u9700\u8981\u4E00\u5C42");
     (chain.layers ?? []).forEach((layer, index) => {
       if (layer === null || typeof layer !== "object") {
@@ -2541,17 +2541,17 @@ function validateConfig(raw) {
     if (last !== void 0 && last.kind !== "human") problems.push("escalationChain \u6700\u540E\u4E00\u5C42\u5FC5\u987B\u662F human");
     if (!Number.isInteger(chain.maxEscalations) || chain.maxEscalations < 1) problems.push("escalationChain.maxEscalations \u5FC5\u987B\u662F\u4E0D\u5C0F\u4E8E 1 \u7684\u6574\u6570");
   }
-  if (record.parallelCap !== void 0 && (!Number.isInteger(record.parallelCap) || record.parallelCap < 1)) {
+  if (record2.parallelCap !== void 0 && (!Number.isInteger(record2.parallelCap) || record2.parallelCap < 1)) {
     problems.push("parallelCap \u5FC5\u987B\u662F\u4E0D\u5C0F\u4E8E 1 \u7684\u6574\u6570");
   }
-  for (const key of Object.keys(record)) {
+  for (const key of Object.keys(record2)) {
     if (key !== "escalationChain" && key !== "parallelCap") problems.push(`\u672A\u77E5\u7684\u914D\u7F6E\u9879\uFF1A${key}`);
   }
   return problems;
 }
 function normalizeConfig(raw) {
-  const record = typeof raw === "object" && raw !== null ? raw : {};
-  const chain = record.escalationChain ?? DEFAULT_CONFIG.escalationChain;
+  const record2 = typeof raw === "object" && raw !== null ? raw : {};
+  const chain = record2.escalationChain ?? DEFAULT_CONFIG.escalationChain;
   const rawLayers = Array.isArray(chain.layers) ? chain.layers : [...DEFAULT_CONFIG.escalationChain.layers];
   const layers = rawLayers.flatMap((layer) => {
     if (layer === null || typeof layer !== "object") return [];
@@ -2560,7 +2560,7 @@ function normalizeConfig(raw) {
     if (l.kind === "ai") return [{ kind: "ai", model: typeof l.model === "string" ? l.model : "", role: typeof l.role === "string" ? l.role : "" }];
     return [];
   });
-  const cap = record.parallelCap;
+  const cap = record2.parallelCap;
   return {
     escalationChain: {
       maxEscalations: Number.isInteger(chain.maxEscalations) && chain.maxEscalations >= 1 ? chain.maxEscalations : DEFAULT_CONFIG.escalationChain.maxEscalations,
@@ -2589,10 +2589,12 @@ var Config = {
 };
 
 // src/shared/protocol.ts
+var AI_NODE_VERSION = "0.1.0";
 var DIAG_PATH = "D:/works2/ai-node/.spike/host-diag.log";
 var REMOTE_NAMESPACE = "aiNode";
 
 // src/host/remote.ts
+var WECHAT_UNAVAILABLE = "wechat module not mounted";
 function fail(code, message) {
   return { ok: false, code, message };
 }
@@ -2727,6 +2729,31 @@ var AiNodeService = class {
   async ping(request) {
     return { ok: true, data: { text: request.text ?? "pong", at: (/* @__PURE__ */ new Date()).toISOString() } };
   }
+  // WeChat ClawBot (S9-1): the logic lives in `WechatModule`; each method is one delegation.
+  async wechatStatus(_request) {
+    return this.deps.wechat === void 0 ? fail("UNAVAILABLE", WECHAT_UNAVAILABLE) : { ok: true, data: this.deps.wechat.status() };
+  }
+  async wechatLoginStart(_request) {
+    return this.deps.wechat?.loginStart() ?? fail("UNAVAILABLE", WECHAT_UNAVAILABLE);
+  }
+  async wechatLoginPoll(request) {
+    return this.deps.wechat?.loginPoll(request) ?? fail("UNAVAILABLE", WECHAT_UNAVAILABLE);
+  }
+  async wechatUnbind(_request) {
+    const wechat = this.deps.wechat;
+    if (wechat === void 0) return fail("UNAVAILABLE", WECHAT_UNAVAILABLE);
+    await wechat.unbind();
+    return { ok: true, data: { ok: true } };
+  }
+  async wechatSendTest(_request) {
+    const wechat = this.deps.wechat;
+    if (wechat === void 0) return fail("UNAVAILABLE", WECHAT_UNAVAILABLE);
+    try {
+      return { ok: true, data: await wechat.sendTest() };
+    } catch (error) {
+      return fail("WECHAT", String(error?.message ?? error));
+    }
+  }
 };
 function makeRemoteClass(Base, Remote) {
   const extra = [];
@@ -2742,7 +2769,7 @@ function makeRemoteClass(Base, Remote) {
   };
   const AiNodeRemote = class AiNodeRemote extends Base {
     static {
-      for (const name of ["graphList", "graphGet", "graphSave", "graphDelete", "runStart", "runStop", "runPause", "runResume", "runAnswer", "runGet", "runListBySession", "configGet", "ping"]) {
+      for (const name of ["graphList", "graphGet", "graphSave", "graphDelete", "runStart", "runStop", "runPause", "runResume", "runAnswer", "runGet", "runListBySession", "configGet", "ping", "wechatStatus", "wechatLoginStart", "wechatLoginPoll", "wechatUnbind", "wechatSendTest"]) {
         decorate(this, name);
       }
       decorate(this, "watchRun", "stream");
@@ -2796,6 +2823,21 @@ function makeRemoteClass(Base, Remote) {
     ping(request) {
       return this.service.ping(request);
     }
+    wechatStatus(request) {
+      return this.service.wechatStatus(request);
+    }
+    wechatLoginStart(request) {
+      return this.service.wechatLoginStart(request);
+    }
+    wechatLoginPoll(request) {
+      return this.service.wechatLoginPoll(request);
+    }
+    wechatUnbind(request) {
+      return this.service.wechatUnbind(request);
+    }
+    wechatSendTest(request) {
+      return this.service.wechatSendTest(request);
+    }
   };
   return AiNodeRemote;
 }
@@ -2824,6 +2866,1065 @@ function diag(line) {
   }
 }
 
+// src/host/wechat/wechat-store.ts
+var WECHAT_DOMAIN_NAME = "ai_node_wechat";
+var WECHAT_DOMAIN_VERSION = 1;
+var WECHAT_DOMAIN_TABLE = "state";
+var WECHAT_STATE_KEY = "state";
+var WECHAT_RECORD_SCHEMA = "ai-node.wechat/1";
+var WECHAT_DEDUPE_LIMIT = 1e3;
+function emptyWechatState() {
+  return { cursor: "", dedupe: [], pending: [] };
+}
+function record(value) {
+  return typeof value === "object" && value !== null && !Array.isArray(value) ? value : void 0;
+}
+function str(value) {
+  return typeof value === "string" && value !== "" ? value : void 0;
+}
+function num(value) {
+  return typeof value === "number" && Number.isFinite(value) ? value : void 0;
+}
+function normalizeWechatState(raw) {
+  const source = record(raw);
+  if (source === void 0) return emptyWechatState();
+  const creds = record(source.credentials);
+  const botToken = creds === void 0 ? void 0 : str(creds.bot_token);
+  const botId = creds === void 0 ? void 0 : str(creds.ilink_bot_id);
+  const userId = creds === void 0 ? void 0 : str(creds.ilink_user_id);
+  const uin = str(source.uin);
+  const contextToken = str(source.contextToken);
+  const activatedAt = num(source.activatedAt);
+  const lastInboundAt = num(source.lastInboundAt);
+  const lastOutboundAt = num(source.lastOutboundAt);
+  const lastError = str(source.lastError);
+  const recommendOf = (item) => str(record(item)?.recommend);
+  const pending = Array.isArray(source.pending) ? source.pending.flatMap((item) => {
+    const entry = record(item);
+    const runId = entry === void 0 ? void 0 : str(entry.runId);
+    const nodeId = entry === void 0 ? void 0 : str(entry.nodeId);
+    const question = entry === void 0 ? void 0 : str(entry.question);
+    const at = entry === void 0 ? void 0 : num(entry.at);
+    const recommend = recommendOf(item);
+    if (runId === void 0 || nodeId === void 0 || question === void 0 || at === void 0) return [];
+    return [{ runId, nodeId, question, at, ...recommend === void 0 ? {} : { recommend } }];
+  }) : [];
+  return {
+    ...botToken !== void 0 && botId !== void 0 && userId !== void 0 ? { credentials: { bot_token: botToken, ilink_bot_id: botId, ilink_user_id: userId, baseurl: str(creds?.baseurl) ?? "" } } : {},
+    ...uin === void 0 ? {} : { uin },
+    cursor: typeof source.cursor === "string" ? source.cursor : "",
+    ...contextToken === void 0 ? {} : { contextToken },
+    ...activatedAt === void 0 ? {} : { activatedAt },
+    ...lastInboundAt === void 0 ? {} : { lastInboundAt },
+    ...lastOutboundAt === void 0 ? {} : { lastOutboundAt },
+    dedupe: Array.isArray(source.dedupe) ? source.dedupe.filter((id) => typeof id === "number" && Number.isFinite(id)) : [],
+    pending,
+    ...lastError === void 0 ? {} : { lastError }
+  };
+}
+var WechatStore = class _WechatStore {
+  deps;
+  state = emptyWechatState();
+  /** Writes run in call order: each `put` waits for the previous one. */
+  tail = Promise.resolve();
+  constructor(deps) {
+    this.deps = deps;
+  }
+  /** Open the `ai_node_wechat` domain through the running installation's storage-domain facility. */
+  static async open(storageDomain, log) {
+    const [domain, zod] = await Promise.all([
+      loadDshModule("@deepseek-ai/dsh-storage-domain"),
+      loadDshModule("zod")
+    ]);
+    const spec = domain.defineDomain({
+      name: WECHAT_DOMAIN_NAME,
+      version: WECHAT_DOMAIN_VERSION,
+      tables: {
+        [WECHAT_DOMAIN_TABLE]: domain.domainTable(zod.z.object({
+          schema: zod.z.string(),
+          updatedAt: zod.z.number(),
+          state: zod.z.record(zod.z.string(), zod.z.unknown())
+        }))
+      }
+    });
+    const handle = await storageDomain.open(spec);
+    return _WechatStore.fromTable({ table: handle.table(WECHAT_DOMAIN_TABLE), close: () => handle.close() }, log);
+  }
+  /** Construct over an existing table (tests, probes); loads the record like `open` does. */
+  static fromTable(deps, log) {
+    const store = new _WechatStore(deps);
+    store.state = normalizeWechatState(record(deps.table.get(WECHAT_STATE_KEY))?.state);
+    log?.(`domain ${WECHAT_DOMAIN_NAME} v${WECHAT_DOMAIN_VERSION} opened (bound=${store.state.credentials === void 0 ? "no" : "yes"} pending=${store.state.pending.length})`);
+    return store;
+  }
+  close() {
+    return this.deps.close();
+  }
+  /** The current state (a copy; patch through `patch()`). */
+  load() {
+    return structuredClone(this.state);
+  }
+  /** What is on disk right now, read leniently (tests / diagnostics). */
+  persisted() {
+    return normalizeWechatState(record(this.deps.table.get(WECHAT_STATE_KEY))?.state);
+  }
+  /** Replace the whole state. */
+  save(state) {
+    return this.patch(state, true);
+  }
+  /**
+   * Shallow-merge `patch` into the state (an `undefined` value clears its field; `dedupe` /
+   * `pending` are replaced wholesale) and write it through. Memory updates synchronously, so
+   * a later `load()` never misses a patch even while the disk write is pending.
+   */
+  async patch(patch, replace = false) {
+    const next = replace ? normalizeWechatState(patch) : normalizeWechatState({ ...this.state, ...patch });
+    this.state = next;
+    await this.write(next);
+    return structuredClone(next);
+  }
+  /** Remove the record entirely (unbind keeps the state record; this is for tests / resets). */
+  async clear() {
+    this.state = emptyWechatState();
+    await this.enqueue(() => this.deps.table.delete(WECHAT_STATE_KEY).then(() => void 0));
+  }
+  write(state) {
+    const value = { schema: WECHAT_RECORD_SCHEMA, updatedAt: (this.deps.now ?? Date.now)(), state: structuredClone(state) };
+    return this.enqueue(() => this.deps.table.put(WECHAT_STATE_KEY, value));
+  }
+  enqueue(write) {
+    const run = this.tail.then(write);
+    this.tail = run.catch(() => void 0);
+    return run;
+  }
+};
+
+// src/host/wechat/index.ts
+import { randomUUID as randomUUID3 } from "node:crypto";
+
+// src/host/wechat/ilinkClient.ts
+import { randomInt, randomUUID as randomUUID2 } from "node:crypto";
+var ILINK_DEFAULT_BASE_URL = "https://ilinkai.weixin.qq.com";
+var ILINK_CHANNEL_VERSION_PREFIX = "3.0.1";
+var ILINK_APP_ID = "bot";
+var ILINK_QR_TTL_MS = 12e4;
+var ILINK_QR_POLL_TIMEOUT_MS = 8e3;
+var ILINK_UPDATES_TIMEOUT_MS = 4e4;
+var ILINK_SEND_TIMEOUT_MS = 15e3;
+var ILINK_NOTIFY_TIMEOUT_MS = 1e4;
+var IlinkError = class extends Error {
+  code;
+  ret;
+  errcode;
+  status;
+  constructor(code, message, extra = {}) {
+    super(message);
+    this.name = "IlinkError";
+    this.code = code;
+    this.ret = extra.ret;
+    this.errcode = extra.errcode;
+    this.status = extra.status;
+  }
+};
+function ilinkCode(error) {
+  if (!(error instanceof IlinkError)) return void 0;
+  if (error.ret !== void 0 && error.ret !== 0) return error.ret;
+  return error.errcode;
+}
+function isAccountPaused(error) {
+  const code = ilinkCode(error);
+  return code === -14;
+}
+function isThrottled(error) {
+  return error instanceof IlinkError && error.ret === -2;
+}
+function redactToken(token) {
+  return token === void 0 || token === "" ? "(none)" : `${token.slice(0, 6)}\u2026`;
+}
+function encodeClientVersion(version) {
+  const match = /^v?(\d+)\.(\d+)\.(\d+)/.exec(version);
+  if (match === null) return "0";
+  const value = (Number(match[1]) & 255) << 16 | (Number(match[2]) & 255) << 8 | Number(match[3]) & 255;
+  return String(value);
+}
+function encodeUin(uint32) {
+  return Buffer.from(String(uint32 >>> 0), "utf8").toString("base64");
+}
+function randomUint32(random) {
+  return Math.floor(random() * 4294967296) >>> 0;
+}
+function describe(error) {
+  return error instanceof Error ? error.message : String(error);
+}
+function isRecord2(value) {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+function nonEmptyString(value) {
+  return typeof value === "string" && value !== "" ? value : void 0;
+}
+var IlinkClient = class {
+  fetchFn;
+  version;
+  agentVersion;
+  random;
+  now;
+  timeouts;
+  uinValue;
+  botToken;
+  /** The origin the bind QR always comes from (protocol: the QR flow starts at the fixed base URL). */
+  fixedBaseUrl;
+  /** Origin of the authenticated bot API: the credentials' `baseurl`, else the fixed base. */
+  baseUrl;
+  constructor(options = {}) {
+    this.fetchFn = options.fetch ?? ((url, init) => globalThis.fetch(url, init));
+    this.fixedBaseUrl = (options.baseUrl ?? ILINK_DEFAULT_BASE_URL).replace(/\/+$/, "");
+    this.baseUrl = this.fixedBaseUrl;
+    this.version = options.version ?? ILINK_CHANNEL_VERSION_PREFIX;
+    this.agentVersion = options.agentVersion ?? AI_NODE_VERSION;
+    this.random = options.random ?? (() => randomInt(0, 4294967296) / 4294967296);
+    this.now = options.now ?? Date.now;
+    this.timeouts = {
+      qr: ILINK_QR_POLL_TIMEOUT_MS,
+      qrPoll: ILINK_QR_POLL_TIMEOUT_MS,
+      updates: ILINK_UPDATES_TIMEOUT_MS,
+      send: ILINK_SEND_TIMEOUT_MS,
+      notify: ILINK_NOTIFY_TIMEOUT_MS,
+      ...options.timeouts
+    };
+    this.uinValue = options.uin ?? encodeUin(randomUint32(this.random));
+  }
+  /** The stable `X-WECHAT-UIN` of this client (persist it in the wechat store). */
+  get uin() {
+    return this.uinValue;
+  }
+  get hasCredentials() {
+    return this.botToken !== void 0;
+  }
+  /** Install / clear the bot token; a `baseurl` of the form `https://host[/path]` also moves the bot API origin. */
+  setCredentials(credentials) {
+    this.botToken = credentials === void 0 ? void 0 : credentials.bot_token;
+    const base = credentials === void 0 ? void 0 : nonEmptyString(credentials.baseurl);
+    this.baseUrl = base !== void 0 && /^https?:\/\/\S+$/.test(base) ? base.replace(/\/+$/, "") : this.fixedBaseUrl;
+  }
+  /** `base_info` of every authenticated POST: `"<openclaw-weixin generation>/ai-node-<package>"` and `ai-node/<package>`. */
+  baseInfo() {
+    return { channel_version: `${this.version}/ai-node-${this.agentVersion}`, bot_agent: `ai-node/${this.agentVersion}` };
+  }
+  headers(kind) {
+    const app = { "iLink-App-Id": ILINK_APP_ID, "iLink-App-ClientVersion": encodeClientVersion(this.version) };
+    if (kind === "app-only") return app;
+    const headers = { "Content-Type": "application/json", AuthorizationType: "ilink_bot_token", "X-WECHAT-UIN": this.uinValue, ...app };
+    if (kind === "full" && this.botToken !== void 0) headers.Authorization = `Bearer ${this.botToken}`;
+    return headers;
+  }
+  async request(path, init) {
+    const controller = new AbortController();
+    let timedOut = false;
+    const onAbort = () => controller.abort();
+    if (init.signal?.aborted) onAbort();
+    else init.signal?.addEventListener("abort", onAbort, { once: true });
+    const timer = setTimeout(() => {
+      timedOut = true;
+      controller.abort();
+    }, init.timeoutMs);
+    const url = `${init.host ?? this.baseUrl}${path}`;
+    try {
+      const response = await this.fetchFn(url, { method: init.method, headers: init.headers, body: init.body === void 0 ? void 0 : JSON.stringify(init.body), signal: controller.signal });
+      const text = await response.text();
+      const ok3 = response.ok ?? (response.status >= 200 && response.status < 300);
+      if (!ok3) throw new IlinkError("HTTP", `HTTP ${response.status} from ${path}`, { status: response.status });
+      try {
+        return JSON.parse(text);
+      } catch {
+        throw new IlinkError("BAD_REPLY", `non-JSON reply from ${path}: ${text.slice(0, 80)}`);
+      }
+    } catch (error) {
+      if (timedOut) throw new IlinkError("TIMEOUT", `${path} timed out after ${init.timeoutMs}ms`);
+      if (error instanceof IlinkError) throw error;
+      throw new IlinkError("NETWORK", `${path}: ${describe(error)}`);
+    } finally {
+      clearTimeout(timer);
+      init.signal?.removeEventListener("abort", onAbort);
+    }
+  }
+  /** Step 1 of binding: `POST get_bot_qrcode?bot_type=3` with ONLY `local_token_list` (self bind); always the fixed base URL. */
+  async getBotQrcode() {
+    const reply = await this.request("/ilink/bot/get_bot_qrcode?bot_type=3", { method: "POST", body: { local_token_list: [] }, headers: this.headers("json-noauth"), timeoutMs: this.timeouts.qr, host: this.fixedBaseUrl });
+    const record2 = isRecord2(reply) ? reply : {};
+    const qrcode = nonEmptyString(record2.qrcode);
+    if (qrcode === void 0) throw new IlinkError("BAD_REPLY", "get_bot_qrcode: missing qrcode");
+    return { qrcode, content: typeof record2.qrcode_img_content === "string" ? record2.qrcode_img_content : "", expiresAt: this.now() + ILINK_QR_TTL_MS };
+  }
+  /**
+   * One long poll of the bind status (`GET get_qrcode_status?qrcode=…[&verify_code=…]`), capped at
+   * `qrPoll` ms. A timeout, network error or bad reply resolves to `wait` (protocol rule), so the
+   * caller simply polls again. `host` overrides the origin after `scaned_but_redirect` (else the fixed base URL).
+   */
+  async pollQrcodeStatus(qrcode, verifyCode, host) {
+    const query = `qrcode=${encodeURIComponent(qrcode)}${verifyCode === void 0 || verifyCode === "" ? "" : `&verify_code=${encodeURIComponent(verifyCode)}`}`;
+    let reply;
+    try {
+      reply = await this.request(`/ilink/bot/get_qrcode_status?${query}`, { method: "GET", headers: this.headers("app-only"), timeoutMs: this.timeouts.qrPoll, host: host ?? this.fixedBaseUrl });
+    } catch {
+      return { status: "wait", needVerifyCode: false };
+    }
+    const record2 = isRecord2(reply) ? reply : {};
+    const status = nonEmptyString(record2.status) ?? "wait";
+    return {
+      status,
+      needVerifyCode: status.includes("need_verifycode"),
+      botToken: nonEmptyString(record2.bot_token),
+      botId: nonEmptyString(record2.ilink_bot_id),
+      baseUrl: nonEmptyString(record2.baseurl),
+      userId: nonEmptyString(record2.ilink_user_id),
+      redirectHost: nonEmptyString(record2.redirect_host)
+    };
+  }
+  /**
+   * Inbound long poll. A timeout resolves to an EMPTY result (`timedOut: true`, no cursor); any
+   * other failure (HTTP, network, non-zero `ret` / `errcode` such as `-14`) throws `IlinkError`.
+   */
+  async getUpdates(cursor, signal) {
+    let reply;
+    try {
+      reply = await this.request("/ilink/bot/getupdates", { method: "POST", body: { get_updates_buf: cursor, base_info: this.baseInfo() }, headers: this.headers("full"), timeoutMs: this.timeouts.updates, signal });
+    } catch (error) {
+      if (error instanceof IlinkError && error.code === "TIMEOUT") return { ret: 0, errcode: void 0, errmsg: void 0, msgs: [], cursor: "", longpollingTimeoutMs: void 0, timedOut: true };
+      throw error;
+    }
+    const record2 = isRecord2(reply) ? reply : {};
+    const ret = typeof record2.ret === "number" ? record2.ret : 0;
+    const errcode = typeof record2.errcode === "number" ? record2.errcode : void 0;
+    if (ret !== 0 || errcode !== void 0 && errcode !== 0) {
+      const detail = typeof record2.errmsg === "string" && record2.errmsg !== "" ? record2.errmsg : errcode !== void 0 && errcode !== 0 ? `errcode ${errcode}` : `ret ${ret}`;
+      throw new IlinkError("ILINK", `getupdates: ${detail}`, { ret, errcode });
+    }
+    return {
+      ret,
+      errcode,
+      errmsg: typeof record2.errmsg === "string" ? record2.errmsg : void 0,
+      msgs: Array.isArray(record2.msgs) ? record2.msgs.filter(isRecord2) : [],
+      cursor: typeof record2.get_updates_buf === "string" ? record2.get_updates_buf : "",
+      longpollingTimeoutMs: typeof record2.longpolling_timeout_ms === "number" ? record2.longpolling_timeout_ms : void 0,
+      timedOut: false
+    };
+  }
+  /** Outbound text (`POST sendmessage`); `context_token` is included only when known (it is absent before the first inbound message). */
+  async sendMessage(input) {
+    const msg = {
+      from_user_id: "",
+      to_user_id: input.toUserId,
+      client_id: input.clientId ?? randomUUID2(),
+      message_type: 2,
+      message_state: 2,
+      item_list: [{ type: 1, text_item: { text: input.text } }]
+    };
+    if (input.contextToken !== void 0 && input.contextToken !== "") msg.context_token = input.contextToken;
+    return this.send("/ilink/bot/sendmessage", { msg, base_info: this.baseInfo() }, this.timeouts.send);
+  }
+  /** Client started (`POST msg/notifystart`): failure is logged by the caller, never blocks. */
+  notifyStart() {
+    return this.send("/ilink/bot/msg/notifystart", { base_info: this.baseInfo() }, this.timeouts.notify);
+  }
+  /** Client stopped (`POST msg/notifystop`), sent by the poller's `stop()`. */
+  notifyStop() {
+    return this.send("/ilink/bot/msg/notifystop", { base_info: this.baseInfo() }, this.timeouts.notify);
+  }
+  async send(path, body, timeoutMs) {
+    const reply = await this.request(path, { method: "POST", body, headers: this.headers("full"), timeoutMs });
+    const record2 = isRecord2(reply) ? reply : {};
+    const ret = typeof record2.ret === "number" ? record2.ret : 0;
+    if (ret !== 0) throw new IlinkError("ILINK", `${path}: ${typeof record2.errmsg === "string" && record2.errmsg !== "" ? record2.errmsg : `ret ${ret}`}`, { ret });
+    return { ret, errmsg: typeof record2.errmsg === "string" ? record2.errmsg : void 0 };
+  }
+};
+
+// src/host/wechat/poller.ts
+function defaultWait(ms, signal) {
+  return new Promise((resolve) => {
+    const done = () => {
+      clearTimeout(timer);
+      signal.removeEventListener("abort", done);
+      resolve();
+    };
+    const timer = setTimeout(done, ms);
+    if (signal.aborted) done();
+    else signal.addEventListener("abort", done, { once: true });
+  });
+}
+function textOf2(message) {
+  const items = Array.isArray(message.item_list) ? message.item_list : [];
+  const parts = [];
+  for (const item of items) {
+    if (item !== null && typeof item === "object" && item.type === 1 && typeof item.text_item?.text === "string") parts.push(item.text_item.text);
+  }
+  return parts.join("");
+}
+function isOwnText(message, userId) {
+  return message.from_user_id === userId && message.message_type === 1;
+}
+function dedupeKey(message) {
+  const id = message.message_id;
+  if (typeof id === "number" && Number.isFinite(id)) return id;
+  if (typeof id === "string" && id !== "" && Number.isFinite(Number(id))) return Number(id);
+  return typeof message.seq === "number" && Number.isFinite(message.seq) ? message.seq : void 0;
+}
+function describe2(error) {
+  return error instanceof Error ? error.message : String(error);
+}
+function errorCode(error) {
+  const code = ilinkCode(error);
+  if (code !== void 0) return String(code);
+  return error instanceof IlinkError ? error.code : "ERROR";
+}
+function redactId(id) {
+  return typeof id === "string" && id !== "" ? `${id.slice(0, 4)}\u2026` : "(none)";
+}
+var WechatPoller = class {
+  deps;
+  now;
+  log;
+  wait;
+  pauseMs;
+  backoffMs;
+  maxBackoffMs;
+  runningFlag = false;
+  loop;
+  aborter;
+  pausedUntilValue;
+  lastErrorCode;
+  constructor(deps) {
+    this.deps = deps;
+    this.now = deps.now ?? Date.now;
+    this.log = deps.log ?? (() => void 0);
+    this.wait = deps.wait ?? defaultWait;
+    this.pauseMs = deps.pauseMs ?? 36e5;
+    this.backoffMs = deps.backoffMs ?? 1e3;
+    this.maxBackoffMs = deps.maxBackoffMs ?? 6e4;
+  }
+  get running() {
+    return this.runningFlag;
+  }
+  /** While paused by `-14`: when polling resumes (epoch ms). */
+  get pausedUntil() {
+    return this.pausedUntilValue;
+  }
+  /** Short code of the last failure (`-14`, `NETWORK`, …); undefined while healthy. */
+  get lastError() {
+    return this.lastErrorCode;
+  }
+  /** Idempotent. `notifystart` first (failure only logged), then the loop runs in the background. */
+  async start() {
+    if (this.runningFlag) return;
+    this.runningFlag = true;
+    this.pausedUntilValue = void 0;
+    this.lastErrorCode = void 0;
+    this.aborter = new AbortController();
+    try {
+      await this.deps.client.notifyStart();
+      this.log("poller: notifystart sent");
+    } catch (error) {
+      this.log(`poller: notifystart failed: ${describe2(error)}`);
+    }
+    if (!this.runningFlag) return;
+    const signal = this.aborter.signal;
+    this.loop = this.run(signal).catch((error) => {
+      this.runningFlag = false;
+      this.log(`poller: loop crashed: ${describe2(error)}`);
+    });
+  }
+  /** Idempotent. Aborts the in-flight request, waits for the loop to settle, then `notifystop`. */
+  async stop() {
+    if (!this.runningFlag) return;
+    this.runningFlag = false;
+    this.pausedUntilValue = void 0;
+    this.aborter?.abort();
+    await (this.loop ?? Promise.resolve());
+    this.aborter = void 0;
+    this.loop = void 0;
+    try {
+      await this.deps.client.notifyStop();
+      this.log("poller: notifystop sent");
+    } catch (error) {
+      this.log(`poller: notifystop failed: ${describe2(error)}`);
+    }
+  }
+  async run(signal) {
+    let backoff = this.backoffMs;
+    while (this.runningFlag) {
+      if (this.pausedUntilValue !== void 0) {
+        const remaining = this.pausedUntilValue - this.now();
+        if (remaining > 0) {
+          await this.wait(remaining, signal);
+          continue;
+        }
+        this.pausedUntilValue = void 0;
+        this.log("poller: pause over, polling again");
+      }
+      try {
+        const result = await this.deps.client.getUpdates(this.deps.store.load().cursor, signal);
+        if (!this.runningFlag) break;
+        backoff = this.backoffMs;
+        if (this.lastErrorCode !== void 0) {
+          this.lastErrorCode = void 0;
+          await this.deps.store.patch({ lastError: void 0 });
+        }
+        await this.ingest(result);
+      } catch (error) {
+        if (!this.runningFlag) break;
+        if (isAccountPaused(error)) {
+          this.pausedUntilValue = this.now() + this.pauseMs;
+          await this.noteError("-14", `account session paused (-14); polling resumes at ${new Date(this.pausedUntilValue).toISOString()}`);
+          continue;
+        }
+        await this.noteError(errorCode(error), `getupdates failed: ${describe2(error)}; retry in ${backoff}ms`);
+        await this.wait(backoff, signal);
+        backoff = Math.min(backoff * 2, this.maxBackoffMs);
+      }
+    }
+  }
+  async noteError(code, line) {
+    this.lastErrorCode = code;
+    this.log(`poller: ${line}`);
+    try {
+      await this.deps.store.patch({ lastError: code });
+    } catch (error) {
+      this.log(`poller: could not persist lastError: ${describe2(error)}`);
+    }
+  }
+  /** Filter → de-dupe → persist cursor / token / timestamps → dispatch each accepted message. */
+  async ingest(result) {
+    const state = this.deps.store.load();
+    const dedupe = [...state.dedupe];
+    const accepted = [];
+    for (const message of result.msgs) {
+      if (!isOwnText(message, this.deps.userId)) {
+        this.log(`poller: ignored message from=${redactId(message.from_user_id)} type=${String(message.message_type)}`);
+        continue;
+      }
+      const key = dedupeKey(message);
+      if (key !== void 0) {
+        if (dedupe.includes(key)) {
+          this.log(`poller: duplicate message ${key} skipped`);
+          continue;
+        }
+        dedupe.push(key);
+      }
+      accepted.push(message);
+    }
+    while (dedupe.length > WECHAT_DEDUPE_LIMIT) dedupe.shift();
+    const patch = {};
+    if (result.cursor !== "") patch.cursor = result.cursor;
+    if (accepted.length > 0) {
+      const latest = accepted[accepted.length - 1];
+      if (typeof latest.context_token === "string" && latest.context_token !== "") patch.contextToken = latest.context_token;
+      patch.lastInboundAt = this.now();
+      patch.dedupe = dedupe;
+    }
+    if (Object.keys(patch).length > 0) await this.deps.store.patch(patch);
+    for (const message of accepted) {
+      const inbound = {
+        messageId: dedupeKey(message),
+        text: textOf2(message),
+        fromUserId: this.deps.userId,
+        contextToken: typeof message.context_token === "string" && message.context_token !== "" ? message.context_token : void 0,
+        at: this.now()
+      };
+      try {
+        await this.deps.onMessage(inbound);
+      } catch (error) {
+        this.log(`poller: onMessage failed: ${describe2(error)}`);
+      }
+    }
+  }
+};
+
+// src/host/wechat/index.ts
+var ACTIVATED_REPLY = "\u5FAE\u4FE1\u9065\u63A7\u5DF2\u6FC0\u6D3B\u3002\u53D1\u300C\u72B6\u6001\u300D\u770B\u8FD0\u884C\u4E2D\u7684\u56FE\uFF0C\u56DE\u590D\u6570\u5B57\u9009\u4E00\u4E2A\uFF1B\u6709\u9700\u8981\u4F60\u62CD\u677F\u7684\u4E8B\u6211\u4F1A\u53D1\u5728\u8FD9\u91CC\uFF0C\u76F4\u63A5\u56DE\u590D\u5C31\u662F\u7B54\u590D\u3002\u53D1\u300C\u5E2E\u52A9\u300D\u770B\u5168\u90E8\u547D\u4EE4\u3002";
+var TEST_MESSAGE = "\u3010ai-node\u3011\u5FAE\u4FE1\u901A\u9053\u6D4B\u8BD5\uFF1A\u6536\u5230\u8FD9\u6761\u8BF4\u660E \u7535\u8111 \u2192 \u5FAE\u4FE1 \u65B9\u5411\u6B63\u5E38\u3002\u5728\u5FAE\u4FE1\u91CC\u56DE\u4E00\u6761\u6D88\u606F\uFF0C\u53EF\u4EE5\u9A8C\u8BC1 \u5FAE\u4FE1 \u2192 \u7535\u8111\u3002";
+var MAX_LOGIN_REFRESHES = 3;
+var SEND_CHUNK_LIMIT = 1500;
+function fail2(code, message) {
+  return { ok: false, code, message };
+}
+function describe3(error) {
+  return error instanceof Error ? error.message : String(error);
+}
+function sendCode(error) {
+  const code = ilinkCode(error);
+  if (code !== void 0) return String(code);
+  return error instanceof IlinkError ? error.code : "ERROR";
+}
+function redactId2(id) {
+  return `${id.slice(0, 4)}\u2026`;
+}
+function splitText(text, limit = SEND_CHUNK_LIMIT) {
+  const chars = Array.from(text);
+  const out = [];
+  for (let i = 0; i < chars.length; i += limit) out.push(chars.slice(i, i + limit).join(""));
+  return out;
+}
+var WechatModule = class {
+  client;
+  store;
+  log;
+  now;
+  wait;
+  newClientId;
+  poller;
+  login;
+  handler;
+  constructor(deps) {
+    this.store = deps.store;
+    this.log = deps.log ?? (() => void 0);
+    this.now = deps.now ?? Date.now;
+    this.wait = deps.wait;
+    this.newClientId = deps.newClientId ?? randomUUID3;
+    const state = deps.store.load();
+    this.client = new IlinkClient({ fetch: deps.fetch, uin: state.uin, random: deps.random, now: this.now });
+    this.client.setCredentials(state.credentials);
+    if (state.uin === void 0) void deps.store.patch({ uin: this.client.uin }).catch((error) => this.log(`wechat: could not persist uin: ${describe3(error)}`));
+  }
+  /** Snapshot for the dialog. `polling` reflects the live poller; `lastError` is its last failure code. */
+  status() {
+    const state = this.store.load();
+    const pausedUntil = this.poller?.pausedUntil;
+    return {
+      bound: state.credentials !== void 0,
+      polling: this.poller?.running === true,
+      ...pausedUntil === void 0 ? {} : { pausedUntil },
+      ...state.lastInboundAt === void 0 ? {} : { lastInboundAt: state.lastInboundAt },
+      ...state.lastError === void 0 ? {} : { lastError: state.lastError },
+      pendingCount: state.pending.length,
+      activated: state.activatedAt !== void 0
+    };
+  }
+  /** Plugin load: with saved credentials the poller starts by itself (no re-scan after a reload). */
+  async autostart() {
+    const state = this.sync();
+    if (state.credentials === void 0) {
+      this.log("wechat: not bound, poller idle");
+      return;
+    }
+    await this.startPoller(state.credentials.ilink_user_id);
+  }
+  /** Stop the poller; credentials stay (a reload must not ask for a new scan). */
+  async dispose() {
+    this.login = void 0;
+    await this.stopPoller();
+  }
+  /** Later cards: S9-2 routes texts into its bridge, S9-3 flushes pending notifications first. */
+  setOnMessage(handler) {
+    this.handler = handler;
+  }
+  /** Fetch a bind QR (self bind: `local_token_list` only). Refused while bound — unbind first. */
+  async loginStart() {
+    const state = this.sync();
+    if (state.credentials !== void 0) return fail2("ALREADY_BOUND", "already bound; unbind first");
+    try {
+      const qr = await this.client.getBotQrcode();
+      this.login = { qrcode: qr.qrcode, expiresAt: qr.expiresAt, refreshes: 0 };
+      this.log("wechat: bind qr fetched");
+      return { ok: true, data: qr };
+    } catch (error) {
+      return fail2("ILINK", describe3(error));
+    }
+  }
+  /** One `get_qrcode_status` long poll (≤ 8 s). `confirmed` saves the credentials and starts the poller. */
+  async loginPoll(request) {
+    const session = this.login;
+    if (session === void 0 || typeof request.qrcode !== "string" || request.qrcode !== session.qrcode) {
+      return fail2("BAD_REQUEST", "no login session for this qrcode; call wechatLoginStart");
+    }
+    const status = await this.client.pollQrcodeStatus(session.qrcode, request.verifyCode, session.host);
+    switch (status.status) {
+      case "confirmed": {
+        if (status.botToken === void 0 || status.botId === void 0 || status.userId === void 0) return fail2("BAD_REPLY", "confirmed without credentials");
+        const credentials = { bot_token: status.botToken, ilink_bot_id: status.botId, ilink_user_id: status.userId, baseurl: status.baseUrl ?? "" };
+        this.client.setCredentials(credentials);
+        this.login = void 0;
+        await this.store.patch({ credentials, uin: this.client.uin, cursor: "", contextToken: void 0, activatedAt: void 0, lastInboundAt: void 0, lastOutboundAt: void 0, lastError: void 0, dedupe: [] });
+        this.log(`wechat: bound user=${redactId2(credentials.ilink_user_id)} token=${redactToken(credentials.bot_token)}`);
+        await this.startPoller(credentials.ilink_user_id);
+        return { ok: true, data: { status: "confirmed" } };
+      }
+      case "expired":
+      case "verify_code_blocked": {
+        if (session.refreshes >= MAX_LOGIN_REFRESHES) return { ok: true, data: { status: status.status, attemptsLeft: 0 } };
+        try {
+          const qr = await this.client.getBotQrcode();
+          session.refreshes += 1;
+          session.qrcode = qr.qrcode;
+          session.expiresAt = qr.expiresAt;
+          session.host = void 0;
+          this.log(`wechat: bind qr refreshed (${session.refreshes}/${MAX_LOGIN_REFRESHES}) after ${status.status}`);
+          return { ok: true, data: { status: status.status, attemptsLeft: MAX_LOGIN_REFRESHES - session.refreshes, qrcode: qr.qrcode, content: qr.content, expiresAt: qr.expiresAt } };
+        } catch (error) {
+          return fail2("ILINK", describe3(error));
+        }
+      }
+      case "scaned_but_redirect":
+        if (status.redirectHost !== void 0) session.host = `https://${status.redirectHost}`;
+        return { ok: true, data: { status: status.status } };
+      default:
+        return { ok: true, data: { status: status.status, ...status.needVerifyCode ? { needVerifyCode: true } : {} } };
+    }
+  }
+  /** Stop the poller and forget the credentials (and the cursor / token that belong to them). */
+  async unbind() {
+    await this.stopPoller();
+    this.login = void 0;
+    this.client.setCredentials(void 0);
+    await this.store.patch({ credentials: void 0, cursor: "", contextToken: void 0, activatedAt: void 0, lastInboundAt: void 0, lastOutboundAt: void 0, lastError: void 0, dedupe: [] });
+    this.log("wechat: unbound");
+  }
+  /** The dialog's test: one message through the normal outbound path. */
+  async sendTest() {
+    const outcome = await this.sendText(TEST_MESSAGE);
+    return outcome.ok ? { ok: true } : { ok: false, error: outcome.code };
+  }
+  /**
+   * Send `text` (split into ≤ `SEND_CHUNK_LIMIT`-char messages, in order) to the bound user using
+   * `contextToken` (default: the latest stored one). `-2` (throttled or stale token) is reported
+   * as `throttled` — the caller keeps the text for after the next inbound message.
+   */
+  async sendText(text, contextToken) {
+    const state = this.sync();
+    const credentials = state.credentials;
+    if (credentials === void 0) return { ok: false, code: "NOT_BOUND", error: "not bound", throttled: false, sent: 0 };
+    const token = contextToken ?? state.contextToken;
+    if (token === void 0 || token === "") return { ok: false, code: "NO_CONTEXT", error: "no context_token yet: the user has not sent a message since binding", throttled: false, sent: 0 };
+    let sent = 0;
+    for (const chunk2 of splitText(text)) {
+      try {
+        await this.client.sendMessage({ toUserId: credentials.ilink_user_id, text: chunk2, contextToken: token, clientId: this.newClientId() });
+        sent += 1;
+      } catch (error) {
+        this.log(`wechat: sendmessage failed (${sendCode(error)}): ${describe3(error)}`);
+        return { ok: false, code: sendCode(error), error: describe3(error), throttled: isThrottled(error), sent };
+      }
+    }
+    if (sent > 0) await this.store.patch({ lastOutboundAt: this.now() });
+    return { ok: true, sent };
+  }
+  /** Re-read the store into the client: the store is the source of truth for credentials. */
+  sync() {
+    const state = this.store.load();
+    this.client.setCredentials(state.credentials);
+    return state;
+  }
+  async startPoller(userId) {
+    if (this.poller?.running === true) return;
+    this.poller = new WechatPoller({ client: this.client, store: this.store, userId, onMessage: (message) => this.handleMessage(message), log: (line) => this.log(`wechat ${line}`), now: this.now, wait: this.wait });
+    await this.poller.start();
+  }
+  async stopPoller() {
+    const poller = this.poller;
+    this.poller = void 0;
+    if (poller !== void 0) await poller.stop();
+  }
+  /** First message after binding → activation reply (and `activatedAt`); then the installed handler, if any. */
+  async handleMessage(message) {
+    const state = this.store.load();
+    if (state.activatedAt === void 0) {
+      const outcome = await this.sendText(ACTIVATED_REPLY, message.contextToken ?? state.contextToken);
+      if (outcome.ok) {
+        await this.store.patch({ activatedAt: this.now() });
+        this.log("wechat: activation reply sent");
+      } else {
+        this.log(`wechat: activation reply failed (${outcome.code})`);
+      }
+    }
+    if (this.handler !== void 0) await this.handler(message);
+  }
+};
+function mountWechat(scoped, wechat) {
+  scoped.effect(() => {
+    void wechat.autostart();
+    return () => wechat.dispose();
+  }, "ai-node: wechat");
+}
+
+// src/host/wechat/activeRuns.ts
+var RUNNING_TITLE_LIMIT = 3;
+function nodeTitle(node) {
+  const title = node.title.trim();
+  return title === "" ? node.id : title;
+}
+function isActive(run) {
+  return run.status === "running" || run.status === "paused";
+}
+function toActiveRun(run) {
+  const running = [];
+  const waitingTitles = [];
+  const waitingNodeIds = [];
+  for (const node of run.graphSnapshot.nodes) {
+    const status = run.nodes[node.id]?.status;
+    if (status === "running") running.push(nodeTitle(node));
+    else if (status === "waiting_human") {
+      waitingTitles.push(nodeTitle(node));
+      waitingNodeIds.push(node.id);
+    }
+  }
+  return {
+    runId: run.id,
+    graphName: run.graphName,
+    status: run.status,
+    progress: summarizeRun(run).progress,
+    runningTitles: running.slice(0, RUNNING_TITLE_LIMIT),
+    moreRunning: Math.max(0, running.length - RUNNING_TITLE_LIMIT),
+    waitingTitles,
+    waitingNodeIds
+  };
+}
+function listActive(runs) {
+  return runs.listAll().filter(isActive).sort((a, b) => b.startedAt - a.startedAt).map(toActiveRun);
+}
+
+// src/host/wechat/texts.ts
+var NAME_LIMIT = 20;
+function clip(text, limit = NAME_LIMIT) {
+  const trimmed = text.trim();
+  return trimmed.length <= limit ? trimmed : `${trimmed.slice(0, limit)}\u2026`;
+}
+function statusWord(status) {
+  return status === "running" ? "\u8FD0\u884C\u4E2D" : "\u5DF2\u6682\u505C";
+}
+var NO_RUNS = "\u5F53\u524D\u6CA1\u6709\u8FD0\u884C\u4E2D\u7684\u56FE\u3002";
+var NO_MENU = "\u5148\u53D1\u300C\u72B6\u6001\u300D\u67E5\u770B\u8FD0\u884C\u4E2D\u7684\u56FE\u3002";
+var NO_QUESTION = "\u5F53\u524D\u6CA1\u6709\u7B49\u4F60\u62CD\u677F\u7684\u95EE\u9898\u3002";
+var CANCELLED = "\u5DF2\u53D6\u6D88\u3002";
+var LATER = "\u597D\uFF0C\u7A0D\u540E\u5728\u7535\u8111\u4E0A\u5904\u7406\u3002";
+var SHORT_HELP = "\u53D1\u300C\u72B6\u6001\u300D\u770B\u8FD0\u884C\u4E2D\u7684\u56FE\uFF1B\u53D1\u300C\u5E2E\u52A9\u300D\u770B\u5168\u90E8\u547D\u4EE4\u3002";
+var HELP = [
+  "\u5FAE\u4FE1\u9065\u63A7 \xB7 \u547D\u4EE4\uFF1A",
+  "\u72B6\u6001 / \u8FD0\u884C / status \u2014 \u8FD0\u884C\u4E2D\u7684\u56FE\uFF0C\u56DE\u590D\u6570\u5B57\u67E5\u770B",
+  "\u770B / \u95EE\u9898 \u2014 \u67E5\u770B\u5F85\u4F60\u62CD\u677F\u7684\u95EE\u9898",
+  "0 / \u53D6\u6D88 \u2014 \u9000\u51FA\u5F53\u524D\u83DC\u5355\u6216\u7B54\u590D",
+  "\u5E2E\u52A9 / help \u2014 \u672C\u8BF4\u660E"
+].join("\n");
+var ANSWER_PENDING = "\uFF08\u7B54\u590D\u529F\u80FD\u4E0B\u4E00\u5361\u63A5\u5165\uFF09";
+var OVERVIEW_HINT = "\u53D1\u300C\u770B\u300D\u67E5\u770B\u95EE\u9898\uFF1B\u300C\u7EE7\u7EED\u300D\u300C\u6682\u505C\u300D\u300C\u505C\u6B62\u300D\u63A7\u5236\u8FD0\u884C\u3002";
+function notInMenu(n) {
+  return `\u6CA1\u6709\u7B2C ${n} \u9879\u3002\u56DE\u590D\u5217\u8868\u91CC\u7684\u6570\u5B57\uFF1B0 \u53D6\u6D88\u3002`;
+}
+function runGone() {
+  return "\u8FD9\u4E2A\u56FE\u5DF2\u4E0D\u5728\u8FD0\u884C\u4E2D\u3002\u53D1\u300C\u72B6\u6001\u300D\u5237\u65B0\u5217\u8868\u3002";
+}
+function notSupported(word) {
+  return `\u300C${word}\u300D\u8FD8\u6CA1\u63A5\u5165\uFF0C\u6682\u65F6\u8BF7\u5728\u7535\u8111\u4E0A\u64CD\u4F5C\u3002`;
+}
+function answeringHint(nodeTitle2) {
+  return nodeTitle2 === void 0 ? "\uFF08\u4F60\u6B63\u5728\u7B54\u590D\u4E00\u4E2A\u95EE\u9898\uFF1A\u76F4\u63A5\u56DE\u590D\u6587\u5B57\u6216\u6570\u5B57\u5373\u4F5C\u4E3A\u7B54\u590D\uFF1B\u53D1 0 \u9000\u51FA\u540E\u518D\u9009\u56FE\uFF09" : `\uFF08\u4F60\u6B63\u5728\u7B54\u590D\u300C${clip(nodeTitle2)}\u300D\uFF1A\u76F4\u63A5\u56DE\u590D\u6587\u5B57\u6216\u6570\u5B57\u5373\u4F5C\u4E3A\u7B54\u590D\uFF1B\u53D1 0 \u9000\u51FA\u540E\u518D\u9009\u56FE\uFF09`;
+}
+function runningText(run) {
+  if (run.runningTitles.length === 0) return "\u2014";
+  return `${run.runningTitles.map((title) => clip(title)).join("\u3001")}${run.moreRunning > 0 ? "\u2026" : ""}`;
+}
+function waitingText(run) {
+  return run.waitingTitles.map((title) => clip(title)).join("\u3001");
+}
+function listText(active) {
+  if (active.length === 0) return NO_RUNS;
+  const lines = [`\u8FD0\u884C\u4E2D\u7684\u56FE\uFF08${active.length}\uFF09\uFF1A`];
+  active.forEach((run, index) => {
+    let line = `${index + 1}. ${clip(run.graphName)} \u2014 ${statusWord(run.status)} ${run.progress}`;
+    if (run.runningTitles.length > 0) line += `\uFF0C\u6B63\u5728\uFF1A${runningText(run)}`;
+    if (run.waitingTitles.length > 0) line += `\uFF0C\u5F85\u4F60\u62CD\u677F\uFF1A${waitingText(run)}`;
+    lines.push(line);
+  });
+  lines.push("\u56DE\u590D\u6570\u5B57\u67E5\u770B\uFF1B0 \u53D6\u6D88\u3002");
+  return lines.join("\n");
+}
+function overviewText(run) {
+  const lines = [`\u300C${clip(run.graphName)}\u300D ${statusWord(run.status)} \xB7 \u5B8C\u6210 ${run.progress}`, `\u6B63\u5728\uFF1A${runningText(run)}`];
+  if (run.waitingTitles.length > 0) lines.push(`\u5F85\u4F60\u62CD\u677F\uFF1A${waitingText(run)}`);
+  lines.push(OVERVIEW_HINT);
+  return lines.join("\n");
+}
+function questionText(question, progress) {
+  const hasRecommend = question.recommend !== void 0 && question.recommend.trim() !== "";
+  const lines = [
+    `\u26A0\u300C${clip(question.graphName)}\u300D${clip(question.nodeTitle)} \u9700\u8981\u4F60\u62CD\u677F${progress === void 0 ? "" : `\uFF08\u5B8C\u6210 ${progress}\uFF09`}\uFF1A`,
+    question.question.trim() !== "" ? question.question.trim() : "\uFF08\u5B50\u4EE3\u7406\u6CA1\u6709\u5199\u51FA\u5177\u4F53\u95EE\u9898\uFF0C\u8BF7\u5230\u7535\u8111\u4E0A\u67E5\u770B\u3002\uFF09"
+  ];
+  if (hasRecommend) lines.push(`\u63A8\u8350\uFF1A${(question.recommend ?? "").trim()}`);
+  lines.push(hasRecommend ? "\u76F4\u63A5\u56DE\u590D = \u7B54\u590D\u5E76\u7EE7\u7EED\uFF1B\u56DE\u590D\u300C\u63A8\u8350\u300D= \u6309\u63A8\u8350\u7EE7\u7EED\uFF1B0 = \u7A0D\u540E\u5728\u7535\u8111\u4E0A\u5904\u7406\u3002" : "\u76F4\u63A5\u56DE\u590D = \u7B54\u590D\u5E76\u7EE7\u7EED\uFF1B0 = \u7A0D\u540E\u5728\u7535\u8111\u4E0A\u5904\u7406\u3002");
+  return lines.join("\n");
+}
+
+// src/host/wechat/bridge.ts
+var CHUNK_LIMIT = 1500;
+var COMMAND_WORDS = {
+  status: ["\u72B6\u6001", "\u8FD0\u884C", "status"],
+  help: ["\u5E2E\u52A9", "help"],
+  look: ["\u770B", "\u95EE\u9898"],
+  cancel: ["0", "\u53D6\u6D88"],
+  recommend: ["\u63A8\u8350"],
+  resume: ["\u7EE7\u7EED", "resume"],
+  pause: ["\u6682\u505C", "pause"],
+  stop: ["\u505C\u6B62", "stop"],
+  confirmStop: ["\u786E\u8BA4\u505C\u6B62"]
+};
+var COMMAND_ORDER = ["cancel", "status", "help", "look", "recommend", "resume", "pause", "stop", "confirmStop"];
+function initialState() {
+  return { menuIds: [], focused: null, ask: null, confirmStop: false };
+}
+function chunk(text, max = CHUNK_LIMIT) {
+  if (text === "") return [];
+  const limit = Math.max(1, Math.floor(max));
+  const out = [];
+  let current2 = "";
+  for (const token of text.split(/(?<=\n)/)) {
+    if (token.length <= limit) {
+      if (current2 !== "" && current2.length + token.length > limit) {
+        out.push(current2);
+        current2 = "";
+      }
+      current2 += token;
+      continue;
+    }
+    let rest = token;
+    while (rest.length > limit) {
+      const room = limit - current2.length;
+      if (room > 0) {
+        current2 += rest.slice(0, room);
+        rest = rest.slice(room);
+      }
+      if (current2 !== "") {
+        out.push(current2);
+        current2 = "";
+      }
+    }
+    current2 = rest;
+  }
+  if (current2 !== "") out.push(current2);
+  return out;
+}
+function classify(text) {
+  const input = text.trim().toLowerCase();
+  for (const name of COMMAND_ORDER) {
+    if (COMMAND_WORDS[name].includes(input)) return name;
+  }
+  return /^\d+$/.test(input) ? "number" : "other";
+}
+function finish(state, replies, actions) {
+  return { state, replies: replies.flatMap((reply) => chunk(reply)), actions };
+}
+function reduce(state, text, deps) {
+  const raw = text.trim();
+  const kind = classify(raw);
+  switch (kind) {
+    case "status": {
+      const list = listText(deps.active);
+      if (state.ask !== null) {
+        const title = deps.question(state.ask.runId, state.ask.nodeId)?.nodeTitle;
+        return finish({ ...state, menuIds: [] }, [`${list}
+${answeringHint(title)}`], []);
+      }
+      return finish({ ...state, menuIds: deps.active.map((run) => run.runId) }, [list], []);
+    }
+    case "help":
+      return finish(state, [HELP], []);
+    case "cancel":
+      return cancel(state);
+    case "look":
+      return look(state, deps);
+    case "number":
+      if (state.ask !== null) return Number(raw) === 0 ? cancel(state) : answer(state, raw);
+      return pick(state, Number(raw), deps);
+    case "other":
+      if (state.ask !== null && raw !== "") return answer(state, raw);
+      return finish(state, [SHORT_HELP], []);
+    default:
+      return finish(state, [notSupported(raw)], []);
+  }
+}
+function answer(state, text) {
+  const ask = state.ask;
+  if (ask === null) return finish(state, [SHORT_HELP], []);
+  return finish(state, [ANSWER_PENDING], [{ kind: "answer", runId: ask.runId, nodeId: ask.nodeId, text }]);
+}
+function cancel(state) {
+  return finish(initialState(), [state.ask === null ? CANCELLED : LATER], []);
+}
+function pick(state, n, deps) {
+  if (n === 0) return cancel(state);
+  if (state.menuIds.length === 0) return finish(state, [NO_MENU], []);
+  const runId = state.menuIds[n - 1];
+  if (runId === void 0) return finish(state, [notInMenu(n)], []);
+  const run = deps.active.find((item) => item.runId === runId);
+  if (run === void 0) {
+    return finish({ ...state, menuIds: [], focused: null }, [runGone()], []);
+  }
+  return finish(
+    { ...state, focused: runId, ask: null },
+    [overviewText(run)],
+    [{ kind: "overview", runId }]
+  );
+}
+function look(state, deps) {
+  const focusedId = state.ask?.runId ?? state.focused;
+  const nodeId = state.ask?.nodeId ?? deps.active.find((run) => run.runId === focusedId)?.waitingNodeIds[0];
+  const question = focusedId === null || nodeId === void 0 ? void 0 : deps.question(focusedId, nodeId);
+  if (question === void 0) return finish({ ...state, ask: null }, [NO_QUESTION], []);
+  const progress = deps.active.find((run) => run.runId === question.runId)?.progress;
+  return finish(
+    { ...state, menuIds: [], ask: { runId: question.runId, nodeId: question.nodeId } },
+    [questionText(question, progress)],
+    [{ kind: "question", runId: question.runId, nodeId: question.nodeId }]
+  );
+}
+
+// src/host/wechat/bridgeService.ts
+function pendingQuestionOf(run, nodeId) {
+  if (run === void 0) return void 0;
+  const state = run.nodes[nodeId];
+  if (state === void 0 || state.status !== "waiting_human") return void 0;
+  const last = state.escalations[state.escalations.length - 1];
+  if (last === void 0 || last.decision !== void 0 || last.packet === void 0) return void 0;
+  const packet = last.packet;
+  return {
+    runId: run.id,
+    graphName: run.graphName,
+    nodeId,
+    nodeTitle: packet.nodeTitle,
+    question: packet.question !== void 0 && packet.question !== "" ? packet.question : packet.reason,
+    ...packet.recommend === void 0 ? {} : { recommend: packet.recommend }
+  };
+}
+async function logOnly(action, log) {
+  log(`wechat: action ${action.kind} not wired yet (S9-3 / S9-4)`);
+  return void 0;
+}
+function attachBridge(wechat, runs, log = () => void 0, execute = (action) => logOnly(action, log)) {
+  let state = initialState();
+  const handler = async (message) => {
+    const result = reduce(state, message.text, {
+      active: listActive(runs),
+      question: (runId, nodeId) => pendingQuestionOf(runs.get(runId), nodeId)
+    });
+    state = result.state;
+    let extra;
+    for (const action of result.actions) {
+      try {
+        extra = await execute(action, message) ?? extra;
+      } catch (error) {
+        log(`wechat: action ${action.kind} failed: ${error instanceof Error ? error.message : String(error)}`);
+      }
+    }
+    for (const reply of extra === void 0 ? result.replies : [...result.replies, extra]) {
+      const outcome = await wechat.sendText(reply, message.contextToken);
+      if (!outcome.ok) {
+        log(`wechat: reply not sent (${outcome.code}): ${outcome.error}`);
+        break;
+      }
+    }
+  };
+  wechat.setOnMessage(handler);
+  return () => wechat.setOnMessage(void 0);
+}
+
 // src/host/index.ts
 var mounted;
 var currentRunner;
@@ -2845,17 +3946,20 @@ function apply(ctx, config) {
     }, "ai-node: storage scope alive");
     void (async () => {
       try {
-        const [graphs, runs] = await Promise.all([
+        const [graphs, runs, wechatStore] = await Promise.all([
           GraphStore.open(scoped.storageDomain, (line) => diag(line)),
-          RunStore.open(scoped.storageDomain, (line) => diag(line))
+          RunStore.open(scoped.storageDomain, (line) => diag(line)),
+          WechatStore.open(scoped.storageDomain, (line) => diag(line))
         ]);
         if (!alive) {
+          await wechatStore.close();
           await runs.close();
           await graphs.close();
           return;
         }
         const seeded = await graphs.ensureSeed();
         if (!alive) {
+          await wechatStore.close();
           await runs.close();
           await graphs.close();
           return;
@@ -2877,15 +3981,19 @@ function apply(ctx, config) {
           clearGraphStore();
           return (async () => {
             await runs.flushAll();
-            await Promise.all([runs.close(), graphs.close()]);
+            await Promise.all([runs.close(), graphs.close(), wechatStore.close()]);
           })();
         }, "ai-node: stores");
+        const wechat = new WechatModule({ store: wechatStore, log: (line) => diag(line) });
+        mountWechat(scoped, wechat);
+        diag(`wechat ready bound=${wechat.status().bound}`);
+        scoped.effect(() => attachBridge(wechat, runs, (line) => diag(line)), "ai-node: wechat bridge");
         const pluginMount = scoped.plugin;
         if (typeof pluginMount === "function") {
           try {
             const protocol = await loadDshModule("@deepseek-ai/dsh-typert-protocol");
             if (!alive) return;
-            const deps = { graphs, runs, runner };
+            const deps = { graphs, runs, runner, wechat };
             const RemoteClass = makeRemoteClass(protocol.TypertRemoteService, protocol.Remote);
             const fiber = pluginMount.call(scoped, RemoteClass, deps);
             const service = fiber.service ?? fiber;

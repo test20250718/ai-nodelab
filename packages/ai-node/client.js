@@ -430,7 +430,57 @@ window.__ModuleLoader__.load({
       "status.unsaved": "\u672A\u4FDD\u5B58",
       "status.selected": "\u5DF2\u9009\u4E2D {name}",
       "status.selectedMany": "\u5DF2\u9009\u4E2D {count} \u4E2A\u8282\u70B9",
-      "status.zoom": "\u7F29\u653E {percent}%"
+      "status.zoom": "\u7F29\u653E {percent}%",
+      "wechat.title": "\u5FAE\u4FE1\u9065\u63A7",
+      "wechat.toolbar": "\u5FAE\u4FE1\u9065\u63A7\uFF1A\u7ED1\u5B9A / \u72B6\u6001 / \u89E3\u7ED1",
+      "wechat.close": "\u5173\u95ED",
+      "wechat.intro": "\u628A DSH \u7ED1\u5B9A\u6210\u4F60\u5FAE\u4FE1\u53F7\u552F\u4E00\u7684\u300C\u5FAE\u4FE1ClawBot\u300D\uFF1A\u5728\u5FAE\u4FE1\u91CC\u770B\u8FD0\u884C\u72B6\u6001\u3001\u62CD\u677F\u5192\u6CE1\u3002\u4E00\u4E2A\u5FAE\u4FE1\u53F7\u540C\u4E00\u65F6\u95F4\u53EA\u80FD\u8FDE\u4E00\u4E2A OpenClaw\uFF0C\u7ED1\u5B9A\u4F1A\u9876\u6389\u539F\u6765\u7684\u8FDE\u63A5\u3002",
+      "wechat.step1": "\u6253\u5F00\u5FAE\u4FE1 \u203A \u6211 \u203A \u8BBE\u7F6E \u203A \u63D2\u4EF6 \u203A \u5FAE\u4FE1ClawBot",
+      "wechat.step2": "\u626B\u63CF\u4E8C\u7EF4\u7801\uFF0C\u5728\u624B\u673A\u4E0A\u70B9\u300C\u8FDE\u63A5\u300D",
+      "wechat.step3": "\u7ED1\u5B9A\u540E\uFF0C\u5728\u5FAE\u4FE1\u91CC\u7ED9\u300C\u5FAE\u4FE1ClawBot\u300D\u53D1\u4EFB\u610F\u4E00\u6761\u6D88\u606F\u5B8C\u6210\u6FC0\u6D3B",
+      "wechat.status.loading": "\u6B63\u5728\u8BFB\u53D6\u8FDE\u63A5\u72B6\u6001\u2026",
+      "wechat.status.fetching": "\u6B63\u5728\u83B7\u53D6\u4E8C\u7EF4\u7801\u2026",
+      "wechat.status.wait": "\u7B49\u5F85\u626B\u7801\u2026",
+      "wechat.status.scaned": "\u5DF2\u626B\u7801\uFF0C\u8BF7\u5728\u624B\u673A\u4E0A\u70B9\u300C\u8FDE\u63A5\u300D",
+      "wechat.status.needVerifyCode": "\u8BF7\u8F93\u5165\u624B\u673A\u4E0A\u663E\u793A\u7684\u6570\u5B57",
+      "wechat.status.verifyRetry": "\u6570\u5B57\u4E0D\u5BF9\uFF0C\u8BF7\u91CD\u65B0\u8F93\u5165\u624B\u673A\u4E0A\u663E\u793A\u7684\u6570\u5B57",
+      "wechat.status.expired": "\u4E8C\u7EF4\u7801\u5DF2\u8FC7\u671F\uFF0C\u5DF2\u81EA\u52A8\u91CD\u65B0\u751F\u6210",
+      "wechat.status.expiredFinal": "\u4E8C\u7EF4\u7801\u8FC7\u671F\u6B21\u6570\u8FC7\u591A\uFF0C\u8BF7\u70B9\u300C\u91CD\u65B0\u751F\u6210\u300D",
+      "wechat.status.bindedRedirect": "\u8BE5\u5FAE\u4FE1\u53F7\u5DF2\u7ED1\u5B9A\u5728\u522B\u5904\uFF1A\u8BF7\u5230\u5FAE\u4FE1\u300C\u6211 \u203A \u8BBE\u7F6E \u203A \u63D2\u4EF6 \u203A \u5FAE\u4FE1ClawBot \u203A \u8BE6\u60C5\u300D\u68C0\u67E5\u540E\u518D\u8BD5",
+      "wechat.status.unknown": "\u672A\u77E5\u72B6\u6001\uFF1A{status}",
+      "wechat.verifyPlaceholder": "\u624B\u673A\u4E0A\u663E\u793A\u7684\u6570\u5B57",
+      "wechat.verifySubmit": "\u786E\u5B9A",
+      "wechat.regenerate": "\u91CD\u65B0\u751F\u6210",
+      "wechat.bound.polling": "\u957F\u8F6E\u8BE2\u8FD0\u884C\u4E2D",
+      "wechat.bound.paused": "\u5DF2\u6682\u505C\u5230 {time}",
+      "wechat.bound.stopped": "\u957F\u8F6E\u8BE2\u672A\u8FD0\u884C",
+      "wechat.bound.lastInbound": "\u6700\u8FD1\u6536\u5230\u6D88\u606F\uFF1A{time}",
+      "wechat.bound.lastInboundLabel": "\u6700\u8FD1\u6536\u5230\u6D88\u606F",
+      "wechat.bound.never": "\u5C1A\u672A\u6536\u5230\u6D88\u606F",
+      "wechat.bound.pending": "\u5F85\u53D1\u901A\u77E5\uFF1A{count} \u6761",
+      "wechat.bound.pendingLabel": "\u5F85\u53D1\u901A\u77E5",
+      "wechat.bound.notActivated": "\u8FD8\u6CA1\u6FC0\u6D3B\uFF1A\u5728\u5FAE\u4FE1\u91CC\u7ED9\u300C\u5FAE\u4FE1ClawBot\u300D\u53D1\u4E00\u6761\u6D88\u606F\u5373\u53EF",
+      "wechat.sendTest": "\u53D1\u9001\u6D4B\u8BD5\u6D88\u606F",
+      "wechat.sendTest.busy": "\u53D1\u9001\u4E2D\u2026",
+      "wechat.sendTest.ok": "\u5DF2\u53D1\u9001\uFF0C\u8BF7\u5230\u5FAE\u4FE1\u91CC\u67E5\u770B",
+      "wechat.sendTest.failed": "\u53D1\u9001\u5931\u8D25\uFF1A{reason}",
+      "wechat.unbind": "\u89E3\u7ED1",
+      "wechat.unbind.title": "\u89E3\u9664\u5FAE\u4FE1\u7ED1\u5B9A\uFF1F",
+      "wechat.unbind.body": "\u4F1A\u505C\u6B62\u957F\u8F6E\u8BE2\u5E76\u6E05\u9664\u51ED\u8BC1\uFF0C\u5FAE\u4FE1\u91CC\u7684\u6D88\u606F\u4E0D\u518D\u6536\u5230\uFF1B\u518D\u6B21\u7ED1\u5B9A\u9700\u8981\u91CD\u65B0\u626B\u7801\u3002",
+      "wechat.unbind.confirm": "\u89E3\u7ED1",
+      "wechat.loadFailed": "\u8BFB\u53D6\u5FAE\u4FE1\u72B6\u6001\u5931\u8D25\uFF1A{reason}",
+      "wechat.startFailed": "\u83B7\u53D6\u4E8C\u7EF4\u7801\u5931\u8D25\uFF1A{reason}",
+      "wechat.error.-14": "\u8D26\u53F7\u4F1A\u8BDD\u5DF2\u6682\u505C\uFF08-14\uFF09\uFF0C\u4E00\u5C0F\u65F6\u540E\u81EA\u52A8\u6062\u590D",
+      "wechat.error.-2": "\u53D1\u9001\u53D7\u9650\uFF08-2\uFF09\uFF1A\u7A0D\u540E\u518D\u8BD5\uFF0C\u6216\u5148\u5728\u5FAE\u4FE1\u91CC\u53D1\u4E00\u6761\u6D88\u606F",
+      "wechat.error.NOT_BOUND": "\u5C1A\u672A\u7ED1\u5B9A\u5FAE\u4FE1",
+      "wechat.error.NO_CONTEXT": "\u8FD8\u6CA1\u6709\u4F1A\u8BDD\u4E0A\u4E0B\u6587\uFF1A\u5148\u5728\u5FAE\u4FE1\u91CC\u53D1\u4E00\u6761\u6D88\u606F",
+      "wechat.error.NETWORK": "\u7F51\u7EDC\u9519\u8BEF\uFF0C\u7A0D\u540E\u81EA\u52A8\u91CD\u8BD5",
+      "wechat.error.HTTP": "\u5FAE\u4FE1\u670D\u52A1\u5668\u8FD4\u56DE\u9519\u8BEF",
+      "wechat.error.TIMEOUT": "\u8BF7\u6C42\u8D85\u65F6\uFF0C\u7A0D\u540E\u81EA\u52A8\u91CD\u8BD5",
+      "wechat.error.BAD_REPLY": "\u5FAE\u4FE1\u670D\u52A1\u5668\u8FD4\u56DE\u4E86\u65E0\u6CD5\u89E3\u6790\u7684\u5185\u5BB9",
+      "wechat.error.ILINK": "\u5FAE\u4FE1\u670D\u52A1\u5668\u62D2\u7EDD\u4E86\u8BF7\u6C42",
+      "wechat.error.UNAVAILABLE": "\u5FAE\u4FE1\u6A21\u5757\u672A\u52A0\u8F7D",
+      "wechat.error.generic": "\u64CD\u4F5C\u6CA1\u6709\u5B8C\u6210\uFF08{code}\uFF09"
     };
     var en = {
       "view.graph": "Node graph",
@@ -815,11 +865,61 @@ window.__ModuleLoader__.load({
       "status.unsaved": "Unsaved",
       "status.selected": "Selected {name}",
       "status.selectedMany": "{count} nodes selected",
-      "status.zoom": "Zoom {percent}%"
+      "status.zoom": "Zoom {percent}%",
+      "wechat.title": "WeChat remote",
+      "wechat.toolbar": "WeChat remote: bind / status / unbind",
+      "wechat.close": "Close",
+      "wechat.intro": "Make DSH the single WeChat ClawBot of your WeChat account: see run status and answer escalations from WeChat. An account can be connected to one OpenClaw at a time; binding here replaces the previous connection.",
+      "wechat.step1": "Open WeChat \u203A Me \u203A Settings \u203A Plugins \u203A WeChat ClawBot",
+      "wechat.step2": 'Scan the QR code and tap "Connect" on your phone',
+      "wechat.step3": 'After binding, send any message to "WeChat ClawBot" in WeChat to activate the channel',
+      "wechat.status.loading": "Reading connection status\u2026",
+      "wechat.status.fetching": "Fetching the QR code\u2026",
+      "wechat.status.wait": "Waiting for the scan\u2026",
+      "wechat.status.scaned": 'Scanned \u2014 tap "Connect" on your phone',
+      "wechat.status.needVerifyCode": "Enter the digits shown on your phone",
+      "wechat.status.verifyRetry": "Those digits did not match \u2014 enter the digits shown on your phone again",
+      "wechat.status.expired": "The QR code expired; a new one was generated",
+      "wechat.status.expiredFinal": 'The QR code expired too many times \u2014 press "Regenerate"',
+      "wechat.status.bindedRedirect": "This WeChat account is already bound elsewhere: check WeChat \u203A Me \u203A Settings \u203A Plugins \u203A WeChat ClawBot \u203A Details, then try again",
+      "wechat.status.unknown": "Unknown status: {status}",
+      "wechat.verifyPlaceholder": "Digits shown on the phone",
+      "wechat.verifySubmit": "Submit",
+      "wechat.regenerate": "Regenerate",
+      "wechat.bound.polling": "Long-polling running",
+      "wechat.bound.paused": "Paused until {time}",
+      "wechat.bound.stopped": "Long-polling is not running",
+      "wechat.bound.lastInbound": "Last message received: {time}",
+      "wechat.bound.lastInboundLabel": "Last message received",
+      "wechat.bound.never": "No message received yet",
+      "wechat.bound.pending": "Pending notifications: {count}",
+      "wechat.bound.pendingLabel": "Pending notifications",
+      "wechat.bound.notActivated": 'Not activated yet: send a message to "WeChat ClawBot" in WeChat',
+      "wechat.sendTest": "Send test message",
+      "wechat.sendTest.busy": "Sending\u2026",
+      "wechat.sendTest.ok": "Sent \u2014 check WeChat",
+      "wechat.sendTest.failed": "Send failed: {reason}",
+      "wechat.unbind": "Unbind",
+      "wechat.unbind.title": "Unbind WeChat?",
+      "wechat.unbind.body": "Stops the long poll and clears the credentials; messages from WeChat will no longer arrive. Binding again needs a new scan.",
+      "wechat.unbind.confirm": "Unbind",
+      "wechat.loadFailed": "Could not read the WeChat status: {reason}",
+      "wechat.startFailed": "Could not fetch the QR code: {reason}",
+      "wechat.error.-14": "Account session paused (-14); resumes automatically in an hour",
+      "wechat.error.-2": "Throttled (-2): try again later, or send a message from WeChat first",
+      "wechat.error.NOT_BOUND": "WeChat is not bound",
+      "wechat.error.NO_CONTEXT": "No conversation context yet: send a message from WeChat first",
+      "wechat.error.NETWORK": "Network error; retried automatically",
+      "wechat.error.HTTP": "The WeChat server returned an error",
+      "wechat.error.TIMEOUT": "The request timed out; retried automatically",
+      "wechat.error.BAD_REPLY": "The WeChat server sent something unreadable",
+      "wechat.error.ILINK": "The WeChat server refused the request",
+      "wechat.error.UNAVAILABLE": "The WeChat module is not loaded",
+      "wechat.error.generic": "The operation did not complete ({code})"
     };
     
     // src/client/view/NodeGraphView.tsx
-    var React47 = __toESM(require("react"), 1);
+    var React48 = __toESM(require("react"), 1);
     
     // ../graph-model/src/types.ts
     var GRAPH_SCHEMA = "ai-node.graph/1";
@@ -1757,6 +1857,20 @@ window.__ModuleLoader__.load({
     };
     var configApi = {
       get: (rpc) => callRemote(rpc, "configGet", {})
+    };
+    function isWechatStatus(value) {
+      if (typeof value !== "object" || value === null) return false;
+      const v = value;
+      return typeof v.bound === "boolean" && typeof v.polling === "boolean" && typeof v.pendingCount === "number";
+    }
+    var wechatApi = {
+      status: (rpc, signal) => callRemote(rpc, "wechatStatus", {}, signal),
+      /** Fetch a bind QR; the dialog draws `content` and polls `wechatLoginPoll` with `qrcode`. */
+      loginStart: (rpc, signal) => callRemote(rpc, "wechatLoginStart", {}, signal),
+      /** One status long poll (the Host caps it at 8 s; timeouts come back as `wait`). */
+      loginPoll: (rpc, request, signal) => callRemote(rpc, "wechatLoginPoll", request, signal),
+      unbind: (rpc) => callRemote(rpc, "wechatUnbind", {}),
+      sendTest: (rpc) => callRemote(rpc, "wechatSendTest", {})
     };
     function waitingNodes(run, graph) {
       if (run === null || run === void 0 || graph === null) return [];
@@ -4684,11 +4798,937 @@ window.__ModuleLoader__.load({
     @media (prefers-reduced-motion: reduce) { .an-material-chevron { transition: none; } }
     `;
     
+    // src/client/panels/WechatDialog.tsx
+    var React32 = __toESM(require("react"), 1);
+    
+    // src/client/vendor/qrcodegen/qrcodegen.ts
+    var QrCode = class _QrCode {
+      /*-- Static factory functions (high level) --*/
+      // Returns a QR Code representing the given Unicode text string at the given error correction level.
+      // As a conservative upper bound, this function is guaranteed to succeed for strings that have 738 or fewer
+      // Unicode code points (not UTF-16 code units) if the low error correction level is used. The smallest possible
+      // QR Code version is automatically chosen for the output. The ECC level of the result may be higher than
+      // the ecl argument if it can be done without increasing the version.
+      static encodeText(text, ecl) {
+        const segs = QrSegment.makeSegments(text);
+        return _QrCode.encodeSegments(segs, ecl);
+      }
+      // Returns a QR Code representing the given binary data at the given error correction level.
+      // This function always encodes using the binary segment mode, not any text mode. The maximum number of
+      // bytes allowed is 2953. The smallest possible QR Code version is automatically chosen for the output.
+      // The ECC level of the result may be higher than the ecl argument if it can be done without increasing the version.
+      static encodeBinary(data, ecl) {
+        const seg = QrSegment.makeBytes(data);
+        return _QrCode.encodeSegments([seg], ecl);
+      }
+      /*-- Static factory functions (mid level) --*/
+      // Returns a QR Code representing the given segments with the given encoding parameters.
+      // The smallest possible QR Code version within the given range is automatically
+      // chosen for the output. Iff boostEcl is true, then the ECC level of the result
+      // may be higher than the ecl argument if it can be done without increasing the
+      // version. The mask number is either between 0 to 7 (inclusive) to force that
+      // mask, or -1 to automatically choose an appropriate mask (which may be slow).
+      // This function allows the user to create a custom sequence of segments that switches
+      // between modes (such as alphanumeric and byte) to encode text in less space.
+      // This is a mid-level API; the high-level API is encodeText() and encodeBinary().
+      static encodeSegments(segs, ecl, minVersion = 1, maxVersion = 40, mask = -1, boostEcl = true) {
+        if (!(_QrCode.MIN_VERSION <= minVersion && minVersion <= maxVersion && maxVersion <= _QrCode.MAX_VERSION) || mask < -1 || mask > 7) throw new RangeError("Invalid value");
+        let version;
+        let dataUsedBits;
+        for (version = minVersion; ; version++) {
+          const dataCapacityBits2 = _QrCode.getNumDataCodewords(version, ecl) * 8;
+          const usedBits = QrSegment.getTotalBits(segs, version);
+          if (usedBits <= dataCapacityBits2) {
+            dataUsedBits = usedBits;
+            break;
+          }
+          if (version >= maxVersion) throw new RangeError("Data too long");
+        }
+        for (const newEcl of [Ecc.MEDIUM, Ecc.QUARTILE, Ecc.HIGH]) {
+          if (boostEcl && dataUsedBits <= _QrCode.getNumDataCodewords(version, newEcl) * 8) ecl = newEcl;
+        }
+        const bb = [];
+        for (const seg of segs) {
+          appendBits(seg.mode.modeBits, 4, bb);
+          appendBits(seg.numChars, seg.mode.numCharCountBits(version), bb);
+          for (const b of seg.getData()) bb.push(b);
+        }
+        assert(bb.length == dataUsedBits);
+        const dataCapacityBits = _QrCode.getNumDataCodewords(version, ecl) * 8;
+        assert(bb.length <= dataCapacityBits);
+        appendBits(0, Math.min(4, dataCapacityBits - bb.length), bb);
+        appendBits(0, (8 - bb.length % 8) % 8, bb);
+        assert(bb.length % 8 == 0);
+        for (let padByte = 236; bb.length < dataCapacityBits; padByte ^= 236 ^ 17) appendBits(padByte, 8, bb);
+        const dataCodewords = [];
+        while (dataCodewords.length * 8 < bb.length) dataCodewords.push(0);
+        bb.forEach((b, i) => {
+          dataCodewords[i >>> 3] = dataCodewords[i >>> 3] | b << 7 - (i & 7);
+        });
+        return new _QrCode(version, ecl, dataCodewords, mask);
+      }
+      /*-- Fields --*/
+      // The width and height of this QR Code, measured in modules, between
+      // 21 and 177 (inclusive). This is equal to version * 4 + 17.
+      size;
+      // The index of the mask pattern used in this QR Code, which is between 0 and 7 (inclusive).
+      // Even if a QR Code is created with automatic masking requested (mask = -1),
+      // the resulting object still has a mask value between 0 and 7.
+      mask;
+      // The version number of this QR Code, which is between 1 and 40 (inclusive).
+      // This determines the size of this barcode.
+      version;
+      // The error correction level used in this QR Code.
+      errorCorrectionLevel;
+      // The modules of this QR Code (false = light, true = dark).
+      // Immutable after constructor finishes. Accessed through getModule().
+      modules = [];
+      // Indicates function modules that are not subjected to masking. Discarded when constructor finishes.
+      isFunction = [];
+      /*-- Constructor (low level) and fields --*/
+      // Creates a new QR Code with the given version number,
+      // error correction level, data codeword bytes, and mask number.
+      // This is a low-level API that most users should not use directly.
+      // A mid-level API is the encodeSegments() function.
+      constructor(version, errorCorrectionLevel, dataCodewords, msk) {
+        if (version < _QrCode.MIN_VERSION || version > _QrCode.MAX_VERSION) throw new RangeError("Version value out of range");
+        if (msk < -1 || msk > 7) throw new RangeError("Mask value out of range");
+        this.version = version;
+        this.errorCorrectionLevel = errorCorrectionLevel;
+        this.size = version * 4 + 17;
+        const row = [];
+        for (let i = 0; i < this.size; i++) row.push(false);
+        for (let i = 0; i < this.size; i++) {
+          this.modules.push(row.slice());
+          this.isFunction.push(row.slice());
+        }
+        this.drawFunctionPatterns();
+        const allCodewords = this.addEccAndInterleave(dataCodewords);
+        this.drawCodewords(allCodewords);
+        if (msk == -1) {
+          let minPenalty = 1e9;
+          for (let i = 0; i < 8; i++) {
+            this.applyMask(i);
+            this.drawFormatBits(i);
+            const penalty = this.getPenaltyScore();
+            if (penalty < minPenalty) {
+              msk = i;
+              minPenalty = penalty;
+            }
+            this.applyMask(i);
+          }
+        }
+        assert(0 <= msk && msk <= 7);
+        this.mask = msk;
+        this.applyMask(msk);
+        this.drawFormatBits(msk);
+        this.isFunction = [];
+      }
+      /*-- Accessor methods --*/
+      // Returns the color of the module (pixel) at the given coordinates, which is false
+      // for light or true for dark. The top left corner has the coordinates (x=0, y=0).
+      // If the given coordinates are out of bounds, then false (light) is returned.
+      getModule(x, y) {
+        return 0 <= x && x < this.size && 0 <= y && y < this.size && this.modules[y][x] === true;
+      }
+      // The width and height of this symbol in modules (added for ai-node: the SVG renderer's viewBox).
+      getModuleCount() {
+        return this.size;
+      }
+      /*-- Private helper methods for constructor: Drawing function modules --*/
+      // Reads this object's version field, and draws and marks all function modules.
+      drawFunctionPatterns() {
+        for (let i = 0; i < this.size; i++) {
+          this.setFunctionModule(6, i, i % 2 == 0);
+          this.setFunctionModule(i, 6, i % 2 == 0);
+        }
+        this.drawFinderPattern(3, 3);
+        this.drawFinderPattern(this.size - 4, 3);
+        this.drawFinderPattern(3, this.size - 4);
+        const alignPatPos = this.getAlignmentPatternPositions();
+        alignPatPos.forEach((x, i) => {
+          alignPatPos.forEach((y, j) => {
+            if (!(i == 0 && j == 0 || i == 0 && j == alignPatPos.length - 1 || i == alignPatPos.length - 1 && j == 0)) this.drawAlignmentPattern(x, y);
+          });
+        });
+        this.drawFormatBits(0);
+        this.drawVersion();
+      }
+      // Draws two copies of the format bits (with its own error correction code)
+      // based on the given mask and this object's error correction level field.
+      drawFormatBits(mask) {
+        const data = this.errorCorrectionLevel.formatBits << 3 | mask;
+        let rem = data;
+        for (let i = 0; i < 10; i++) rem = rem << 1 ^ (rem >>> 9) * 1335;
+        const bits = (data << 10 | rem) ^ 21522;
+        assert(bits >>> 15 == 0);
+        for (let i = 0; i <= 5; i++) this.setFunctionModule(8, i, getBit(bits, i));
+        this.setFunctionModule(8, 7, getBit(bits, 6));
+        this.setFunctionModule(8, 8, getBit(bits, 7));
+        this.setFunctionModule(7, 8, getBit(bits, 8));
+        for (let i = 9; i < 15; i++) this.setFunctionModule(14 - i, 8, getBit(bits, i));
+        for (let i = 0; i < 8; i++) this.setFunctionModule(this.size - 1 - i, 8, getBit(bits, i));
+        for (let i = 8; i < 15; i++) this.setFunctionModule(8, this.size - 15 + i, getBit(bits, i));
+        this.setFunctionModule(8, this.size - 8, true);
+      }
+      // Draws two copies of the version bits (with its own error correction code),
+      // based on this object's version field, iff 7 <= version <= 40.
+      drawVersion() {
+        if (this.version < 7) return;
+        let rem = this.version;
+        for (let i = 0; i < 12; i++) rem = rem << 1 ^ (rem >>> 11) * 7973;
+        const bits = this.version << 12 | rem;
+        assert(bits >>> 18 == 0);
+        for (let i = 0; i < 18; i++) {
+          const color = getBit(bits, i);
+          const a = this.size - 11 + i % 3;
+          const b = Math.floor(i / 3);
+          this.setFunctionModule(a, b, color);
+          this.setFunctionModule(b, a, color);
+        }
+      }
+      // Draws a 9*9 finder pattern including the border separator,
+      // with the center module at (x, y). Modules can be out of bounds.
+      drawFinderPattern(x, y) {
+        for (let dy = -4; dy <= 4; dy++) {
+          for (let dx = -4; dx <= 4; dx++) {
+            const dist2 = Math.max(Math.abs(dx), Math.abs(dy));
+            const xx = x + dx;
+            const yy = y + dy;
+            if (0 <= xx && xx < this.size && 0 <= yy && yy < this.size) this.setFunctionModule(xx, yy, dist2 != 2 && dist2 != 4);
+          }
+        }
+      }
+      // Draws a 5*5 alignment pattern, with the center module
+      // at (x, y). All modules must be in bounds.
+      drawAlignmentPattern(x, y) {
+        for (let dy = -2; dy <= 2; dy++) {
+          for (let dx = -2; dx <= 2; dx++) this.setFunctionModule(x + dx, y + dy, Math.max(Math.abs(dx), Math.abs(dy)) != 1);
+        }
+      }
+      // Sets the color of a module and marks it as a function module.
+      // Only used by the constructor. Coordinates must be in bounds.
+      setFunctionModule(x, y, isDark) {
+        this.modules[y][x] = isDark;
+        this.isFunction[y][x] = true;
+      }
+      /*-- Private helper methods for constructor: Codewords and masking --*/
+      // Returns a new byte string representing the given data with the appropriate error correction
+      // codewords appended to it, based on this object's version and error correction level.
+      addEccAndInterleave(data) {
+        const ver = this.version;
+        const ecl = this.errorCorrectionLevel;
+        if (data.length != _QrCode.getNumDataCodewords(ver, ecl)) throw new RangeError("Invalid argument");
+        const numBlocks = _QrCode.NUM_ERROR_CORRECTION_BLOCKS[ecl.ordinal][ver];
+        const blockEccLen = _QrCode.ECC_CODEWORDS_PER_BLOCK[ecl.ordinal][ver];
+        const rawCodewords = Math.floor(_QrCode.getNumRawDataModules(ver) / 8);
+        const numShortBlocks = numBlocks - rawCodewords % numBlocks;
+        const shortBlockLen = Math.floor(rawCodewords / numBlocks);
+        const blocks = [];
+        const rsDiv = _QrCode.reedSolomonComputeDivisor(blockEccLen);
+        for (let i = 0, k = 0; i < numBlocks; i++) {
+          const dat = data.slice(k, k + shortBlockLen - blockEccLen + (i < numShortBlocks ? 0 : 1));
+          k += dat.length;
+          const ecc = _QrCode.reedSolomonComputeRemainder(dat, rsDiv);
+          if (i < numShortBlocks) dat.push(0);
+          blocks.push(dat.concat(ecc));
+        }
+        const result = [];
+        for (let i = 0; i < blocks[0].length; i++) {
+          blocks.forEach((block, j) => {
+            if (i != shortBlockLen - blockEccLen || j >= numShortBlocks) result.push(block[i]);
+          });
+        }
+        assert(result.length == rawCodewords);
+        return result;
+      }
+      // Draws the given sequence of 8-bit codewords (data and error correction) onto the entire
+      // data area of this QR Code. Function modules need to be marked off before this is called.
+      drawCodewords(data) {
+        if (data.length != Math.floor(_QrCode.getNumRawDataModules(this.version) / 8)) throw new RangeError("Invalid argument");
+        let i = 0;
+        for (let right = this.size - 1; right >= 1; right -= 2) {
+          if (right == 6) right = 5;
+          for (let vert = 0; vert < this.size; vert++) {
+            for (let j = 0; j < 2; j++) {
+              const x = right - j;
+              const upward = (right + 1 & 2) == 0;
+              const y = upward ? this.size - 1 - vert : vert;
+              if (!this.isFunction[y][x] && i < data.length * 8) {
+                this.modules[y][x] = getBit(data[i >>> 3], 7 - (i & 7));
+                i++;
+              }
+            }
+          }
+        }
+        assert(i == data.length * 8);
+      }
+      // XORs the codeword modules in this QR Code with the given mask pattern.
+      // The function modules must be marked and the codeword bits must be drawn
+      // before masking. Due to the arithmetic of XOR, calling applyMask() with
+      // the same mask value a second time will undo the mask. A final well-formed
+      // QR Code needs exactly one (not zero, two, etc.) mask applied.
+      applyMask(mask) {
+        if (mask < 0 || mask > 7) throw new RangeError("Mask value out of range");
+        for (let y = 0; y < this.size; y++) {
+          for (let x = 0; x < this.size; x++) {
+            let invert;
+            switch (mask) {
+              case 0:
+                invert = (x + y) % 2 == 0;
+                break;
+              case 1:
+                invert = y % 2 == 0;
+                break;
+              case 2:
+                invert = x % 3 == 0;
+                break;
+              case 3:
+                invert = (x + y) % 3 == 0;
+                break;
+              case 4:
+                invert = (Math.floor(x / 3) + Math.floor(y / 2)) % 2 == 0;
+                break;
+              case 5:
+                invert = x * y % 2 + x * y % 3 == 0;
+                break;
+              case 6:
+                invert = (x * y % 2 + x * y % 3) % 2 == 0;
+                break;
+              case 7:
+                invert = ((x + y) % 2 + x * y % 3) % 2 == 0;
+                break;
+              default:
+                throw new Error("Unreachable");
+            }
+            if (!this.isFunction[y][x] && invert) {
+              const row = this.modules[y];
+              row[x] = !row[x];
+            }
+          }
+        }
+      }
+      // Calculates and returns the penalty score based on state of this QR Code's current modules.
+      // This is used by the automatic mask choice algorithm to find the mask pattern that yields the lowest score.
+      getPenaltyScore() {
+        let result = 0;
+        for (let y = 0; y < this.size; y++) {
+          const row = this.modules[y];
+          let runColor = false;
+          let runX = 0;
+          const runHistory = [0, 0, 0, 0, 0, 0, 0];
+          for (let x = 0; x < this.size; x++) {
+            if (row[x] == runColor) {
+              runX++;
+              if (runX == 5) result += _QrCode.PENALTY_N1;
+              else if (runX > 5) result++;
+            } else {
+              this.finderPenaltyAddHistory(runX, runHistory);
+              if (!runColor) result += this.finderPenaltyCountPatterns(runHistory) * _QrCode.PENALTY_N3;
+              runColor = row[x];
+              runX = 1;
+            }
+          }
+          result += this.finderPenaltyTerminateAndCount(runColor, runX, runHistory) * _QrCode.PENALTY_N3;
+        }
+        for (let x = 0; x < this.size; x++) {
+          let runColor = false;
+          let runY = 0;
+          const runHistory = [0, 0, 0, 0, 0, 0, 0];
+          for (let y = 0; y < this.size; y++) {
+            if (this.modules[y][x] == runColor) {
+              runY++;
+              if (runY == 5) result += _QrCode.PENALTY_N1;
+              else if (runY > 5) result++;
+            } else {
+              this.finderPenaltyAddHistory(runY, runHistory);
+              if (!runColor) result += this.finderPenaltyCountPatterns(runHistory) * _QrCode.PENALTY_N3;
+              runColor = this.modules[y][x];
+              runY = 1;
+            }
+          }
+          result += this.finderPenaltyTerminateAndCount(runColor, runY, runHistory) * _QrCode.PENALTY_N3;
+        }
+        for (let y = 0; y < this.size - 1; y++) {
+          for (let x = 0; x < this.size - 1; x++) {
+            const row0 = this.modules[y];
+            const row1 = this.modules[y + 1];
+            const color = row0[x];
+            if (color == row0[x + 1] && color == row1[x] && color == row1[x + 1]) result += _QrCode.PENALTY_N2;
+          }
+        }
+        let dark = 0;
+        for (const row of this.modules) dark = row.reduce((sum, color) => sum + (color ? 1 : 0), dark);
+        const total = this.size * this.size;
+        const k = Math.ceil(Math.abs(dark * 20 - total * 10) / total) - 1;
+        assert(0 <= k && k <= 9);
+        result += k * _QrCode.PENALTY_N4;
+        assert(0 <= result && result <= 2568888);
+        return result;
+      }
+      /*-- Private helper functions --*/
+      // Returns an ascending list of positions of alignment patterns for this version number.
+      // Each position is in the range [0,177), and are used on both the x and y axes.
+      // This could be implemented as lookup table of 40 variable-length lists of integers.
+      getAlignmentPatternPositions() {
+        if (this.version == 1) return [];
+        const numAlign = Math.floor(this.version / 7) + 2;
+        const step = Math.floor((this.version * 8 + numAlign * 3 + 5) / (numAlign * 4 - 4)) * 2;
+        const result = [6];
+        for (let pos = this.size - 7; result.length < numAlign; pos -= step) result.splice(1, 0, pos);
+        return result;
+      }
+      // Returns the number of data bits that can be stored in a QR Code of the given version number, after
+      // all function modules are excluded. This includes remainder bits, so it might not be a multiple of 8.
+      // The result is in the range [208, 29648]. This could be implemented as a 40-entry lookup table.
+      static getNumRawDataModules(ver) {
+        if (ver < _QrCode.MIN_VERSION || ver > _QrCode.MAX_VERSION) throw new RangeError("Version number out of range");
+        let result = (16 * ver + 128) * ver + 64;
+        if (ver >= 2) {
+          const numAlign = Math.floor(ver / 7) + 2;
+          result -= (25 * numAlign - 10) * numAlign - 55;
+          if (ver >= 7) result -= 36;
+        }
+        assert(208 <= result && result <= 29648);
+        return result;
+      }
+      // Returns the number of 8-bit data (i.e. not error correction) codewords contained in any
+      // QR Code of the given version number and error correction level, with remainder bits discarded.
+      // This stateless pure function could be implemented as a (40*4)-cell lookup table.
+      static getNumDataCodewords(ver, ecl) {
+        return Math.floor(_QrCode.getNumRawDataModules(ver) / 8) - _QrCode.ECC_CODEWORDS_PER_BLOCK[ecl.ordinal][ver] * _QrCode.NUM_ERROR_CORRECTION_BLOCKS[ecl.ordinal][ver];
+      }
+      // Returns a Reed-Solomon ECC generator polynomial for the given degree. This could be
+      // implemented as a lookup table over all possible parameter values, instead of as an algorithm.
+      static reedSolomonComputeDivisor(degree) {
+        if (degree < 1 || degree > 255) throw new RangeError("Degree out of range");
+        const result = [];
+        for (let i = 0; i < degree - 1; i++) result.push(0);
+        result.push(1);
+        let root = 1;
+        for (let i = 0; i < degree; i++) {
+          for (let j = 0; j < result.length; j++) {
+            result[j] = _QrCode.reedSolomonMultiply(result[j], root);
+            if (j + 1 < result.length) result[j] = result[j] ^ result[j + 1];
+          }
+          root = _QrCode.reedSolomonMultiply(root, 2);
+        }
+        return result;
+      }
+      // Returns the Reed-Solomon error correction codeword for the given data and divisor polynomials.
+      static reedSolomonComputeRemainder(data, divisor) {
+        const result = divisor.map(() => 0);
+        for (const b of data) {
+          const factor = b ^ result.shift();
+          result.push(0);
+          divisor.forEach((coef, i) => {
+            result[i] = result[i] ^ _QrCode.reedSolomonMultiply(coef, factor);
+          });
+        }
+        return result;
+      }
+      // Returns the product of the two given field elements modulo GF(2^8/0x11D). The arguments and result
+      // are unsigned 8-bit integers. This could be implemented as a lookup table of 256*256 entries of uint8.
+      static reedSolomonMultiply(x, y) {
+        if (x >>> 8 != 0 || y >>> 8 != 0) throw new RangeError("Byte out of range");
+        let z = 0;
+        for (let i = 7; i >= 0; i--) {
+          z = z << 1 ^ (z >>> 7) * 285;
+          z ^= (y >>> i & 1) * x;
+        }
+        assert(z >>> 8 == 0);
+        return z;
+      }
+      // Can only be called immediately after a light run is added, and
+      // returns either 0, 1, or 2. A helper function for getPenaltyScore().
+      finderPenaltyCountPatterns(runHistory) {
+        const n = runHistory[1];
+        assert(n <= this.size * 3);
+        const core = n > 0 && runHistory[2] == n && runHistory[3] == n * 3 && runHistory[4] == n && runHistory[5] == n;
+        return (core && runHistory[0] >= n * 4 && runHistory[6] >= n ? 1 : 0) + (core && runHistory[6] >= n * 4 && runHistory[0] >= n ? 1 : 0);
+      }
+      // Must be called at the end of a line (row or column) of modules. A helper function for getPenaltyScore().
+      finderPenaltyTerminateAndCount(currentRunColor, currentRunLength, runHistory) {
+        if (currentRunColor) {
+          this.finderPenaltyAddHistory(currentRunLength, runHistory);
+          currentRunLength = 0;
+        }
+        currentRunLength += this.size;
+        this.finderPenaltyAddHistory(currentRunLength, runHistory);
+        return this.finderPenaltyCountPatterns(runHistory);
+      }
+      // Pushes the given value to the front and drops the last value. A helper function for getPenaltyScore().
+      finderPenaltyAddHistory(currentRunLength, runHistory) {
+        if (runHistory[0] == 0) currentRunLength += this.size;
+        runHistory.pop();
+        runHistory.unshift(currentRunLength);
+      }
+      /*-- Constants and tables --*/
+      // The minimum version number supported in the QR Code Model 2 standard.
+      static MIN_VERSION = 1;
+      // The maximum version number supported in the QR Code Model 2 standard.
+      static MAX_VERSION = 40;
+      // For use in getPenaltyScore(), when evaluating which mask is best.
+      static PENALTY_N1 = 3;
+      static PENALTY_N2 = 3;
+      static PENALTY_N3 = 40;
+      static PENALTY_N4 = 10;
+      static ECC_CODEWORDS_PER_BLOCK = [
+        // Version: (note that index 0 is for padding, and is set to an illegal value)
+        //0,  1,  2,  3,  4,  5,  6,  7,  8,  9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40    Error correction level
+        [-1, 7, 10, 15, 20, 26, 18, 20, 24, 30, 18, 20, 24, 26, 30, 22, 24, 28, 30, 28, 28, 28, 28, 30, 30, 26, 28, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30],
+        // Low
+        [-1, 10, 16, 26, 18, 24, 16, 18, 22, 22, 26, 30, 22, 22, 24, 24, 28, 28, 26, 26, 26, 26, 28, 28, 28, 28, 28, 28, 28, 28, 28, 28, 28, 28, 28, 28, 28, 28, 28, 28],
+        // Medium
+        [-1, 13, 22, 18, 26, 18, 24, 18, 22, 20, 24, 28, 26, 24, 20, 30, 24, 28, 28, 26, 30, 28, 30, 30, 30, 30, 28, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30],
+        // Quartile
+        [-1, 17, 28, 22, 16, 22, 28, 26, 26, 24, 28, 24, 28, 22, 24, 24, 30, 28, 28, 26, 28, 30, 24, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30]
+        // High
+      ];
+      static NUM_ERROR_CORRECTION_BLOCKS = [
+        // Version: (note that index 0 is for padding, and is set to an illegal value)
+        //0, 1, 2, 3, 4, 5, 6, 7, 8, 9,10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40    Error correction level
+        [-1, 1, 1, 1, 1, 1, 2, 2, 2, 2, 4, 4, 4, 4, 4, 6, 6, 6, 6, 7, 8, 8, 9, 9, 10, 12, 12, 12, 13, 14, 15, 16, 17, 18, 19, 19, 20, 21, 22, 24, 25],
+        // Low
+        [-1, 1, 1, 1, 2, 2, 4, 4, 4, 5, 5, 5, 8, 9, 9, 10, 10, 11, 13, 14, 16, 17, 17, 18, 20, 21, 23, 25, 26, 28, 29, 31, 33, 35, 37, 38, 40, 43, 45, 47, 49],
+        // Medium
+        [-1, 1, 1, 2, 2, 4, 4, 6, 6, 8, 8, 8, 10, 12, 16, 12, 17, 16, 18, 21, 20, 23, 23, 25, 27, 29, 34, 34, 35, 38, 40, 43, 45, 48, 51, 53, 56, 59, 62, 65, 68],
+        // Quartile
+        [-1, 1, 1, 2, 4, 4, 4, 5, 6, 8, 8, 11, 11, 16, 16, 18, 16, 19, 21, 25, 25, 25, 34, 30, 32, 35, 37, 40, 42, 45, 48, 51, 54, 57, 60, 63, 66, 70, 74, 77, 81]
+        // High
+      ];
+    };
+    function appendBits(val, len, bb) {
+      if (len < 0 || len > 31 || val >>> len != 0) throw new RangeError("Value out of range");
+      for (let i = len - 1; i >= 0; i--) bb.push(val >>> i & 1);
+    }
+    function getBit(x, i) {
+      return (x >>> i & 1) != 0;
+    }
+    function assert(cond) {
+      if (!cond) throw new Error("Assertion error");
+    }
+    var QrSegment = class _QrSegment {
+      /*-- Static factory functions (mid level) --*/
+      // Returns a segment representing the given binary data encoded in
+      // byte mode. All input byte arrays are acceptable. Any text string
+      // can be converted to UTF-8 bytes and encoded as a byte mode segment.
+      static makeBytes(data) {
+        const bb = [];
+        for (const b of data) appendBits(b, 8, bb);
+        return new _QrSegment(Mode.BYTE, data.length, bb);
+      }
+      // Returns a segment representing the given string of decimal digits encoded in numeric mode.
+      static makeNumeric(digits) {
+        if (!_QrSegment.isNumeric(digits)) throw new RangeError("String contains non-numeric characters");
+        const bb = [];
+        for (let i = 0; i < digits.length; ) {
+          const n = Math.min(digits.length - i, 3);
+          appendBits(parseInt(digits.substring(i, i + n), 10), n * 3 + 1, bb);
+          i += n;
+        }
+        return new _QrSegment(Mode.NUMERIC, digits.length, bb);
+      }
+      // Returns a segment representing the given text string encoded in alphanumeric mode.
+      // The characters allowed are: 0 to 9, A to Z (uppercase only), space,
+      // dollar, percent, asterisk, plus, hyphen, period, slash, colon.
+      static makeAlphanumeric(text) {
+        if (!_QrSegment.isAlphanumeric(text)) throw new RangeError("String contains unencodable characters in alphanumeric mode");
+        const bb = [];
+        let i;
+        for (i = 0; i + 2 <= text.length; i += 2) {
+          let temp = _QrSegment.ALPHANUMERIC_CHARSET.indexOf(text.charAt(i)) * 45;
+          temp += _QrSegment.ALPHANUMERIC_CHARSET.indexOf(text.charAt(i + 1));
+          appendBits(temp, 11, bb);
+        }
+        if (i < text.length) appendBits(_QrSegment.ALPHANUMERIC_CHARSET.indexOf(text.charAt(i)), 6, bb);
+        return new _QrSegment(Mode.ALPHANUMERIC, text.length, bb);
+      }
+      // Returns a new mutable list of zero or more segments to represent the given Unicode text string.
+      // The result may use various segment modes and switch modes to optimize the length of the bit stream.
+      static makeSegments(text) {
+        if (text == "") return [];
+        else if (_QrSegment.isNumeric(text)) return [_QrSegment.makeNumeric(text)];
+        else if (_QrSegment.isAlphanumeric(text)) return [_QrSegment.makeAlphanumeric(text)];
+        else return [_QrSegment.makeBytes(_QrSegment.toUtf8ByteArray(text))];
+      }
+      // Returns a segment representing an Extended Channel Interpretation
+      // (ECI) designator with the given assignment value.
+      static makeEci(assignVal) {
+        const bb = [];
+        if (assignVal < 0) throw new RangeError("ECI assignment value out of range");
+        else if (assignVal < 1 << 7) appendBits(assignVal, 8, bb);
+        else if (assignVal < 1 << 14) {
+          appendBits(2, 2, bb);
+          appendBits(assignVal, 14, bb);
+        } else if (assignVal < 1e6) {
+          appendBits(6, 3, bb);
+          appendBits(assignVal, 21, bb);
+        } else throw new RangeError("ECI assignment value out of range");
+        return new _QrSegment(Mode.ECI, 0, bb);
+      }
+      // Tests whether the given string can be encoded as a segment in numeric mode.
+      // A string is encodable iff each character is in the range 0 to 9.
+      static isNumeric(text) {
+        return _QrSegment.NUMERIC_REGEX.test(text);
+      }
+      // Tests whether the given string can be encoded as a segment in alphanumeric mode.
+      // A string is encodable iff each character is in the following set: 0 to 9, A to Z
+      // (uppercase only), space, dollar, percent, asterisk, plus, hyphen, period, slash, colon.
+      static isAlphanumeric(text) {
+        return _QrSegment.ALPHANUMERIC_REGEX.test(text);
+      }
+      /*-- Constructor (low level) and fields --*/
+      // The mode indicator of this segment.
+      mode;
+      // The length of this segment's unencoded data. Measured in characters for
+      // numeric/alphanumeric/kanji mode, bytes for byte mode, and 0 for ECI mode.
+      // Always zero or positive. Not the same as the data's bit length.
+      numChars;
+      // The data bits of this segment. Accessed through getData().
+      bitData;
+      // Creates a new QR Code segment with the given attributes and data.
+      // The character count (numChars) must agree with the mode and the bit buffer length,
+      // but the constraint isn't checked. The given bit buffer is cloned and stored.
+      constructor(mode, numChars, bitData) {
+        this.mode = mode;
+        this.numChars = numChars;
+        this.bitData = bitData.slice();
+        if (numChars < 0) throw new RangeError("Invalid argument");
+      }
+      /*-- Methods --*/
+      // Returns a new copy of the data bits of this segment.
+      getData() {
+        return this.bitData.slice();
+      }
+      // (Package-private) Calculates and returns the number of bits needed to encode the given segments at
+      // the given version. The result is infinity if a segment has too many characters to fit its length field.
+      static getTotalBits(segs, version) {
+        let result = 0;
+        for (const seg of segs) {
+          const ccbits = seg.mode.numCharCountBits(version);
+          if (seg.numChars >= 1 << ccbits) return Infinity;
+          result += 4 + ccbits + seg.bitData.length;
+        }
+        return result;
+      }
+      // Returns a new array of bytes representing the given string encoded in UTF-8.
+      static toUtf8ByteArray(str) {
+        const encoded = encodeURI(str);
+        const result = [];
+        for (let i = 0; i < encoded.length; i++) {
+          if (encoded.charAt(i) != "%") result.push(encoded.charCodeAt(i));
+          else {
+            result.push(parseInt(encoded.substring(i + 1, i + 3), 16));
+            i += 2;
+          }
+        }
+        return result;
+      }
+      /*-- Constants --*/
+      // Describes precisely all strings that are encodable in numeric mode.
+      static NUMERIC_REGEX = /^[0-9]*$/;
+      // Describes precisely all strings that are encodable in alphanumeric mode.
+      static ALPHANUMERIC_REGEX = /^[A-Z0-9 $%*+.\/:-]*$/;
+      // The set of all legal characters in alphanumeric mode,
+      // where each character value maps to the index in the string.
+      static ALPHANUMERIC_CHARSET = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ $%*+-./:";
+    };
+    var Ecc = class _Ecc {
+      /*-- Constants --*/
+      static LOW = new _Ecc(0, 1);
+      // The QR Code can tolerate about  7% erroneous codewords
+      static MEDIUM = new _Ecc(1, 0);
+      // The QR Code can tolerate about 15% erroneous codewords
+      static QUARTILE = new _Ecc(2, 3);
+      // The QR Code can tolerate about 25% erroneous codewords
+      static HIGH = new _Ecc(3, 2);
+      // The QR Code can tolerate about 30% erroneous codewords
+      /*-- Constructor and fields --*/
+      // In the range 0 to 3 (unsigned 2-bit integer).
+      ordinal;
+      // (Package-private) In the range 0 to 3 (unsigned 2-bit integer).
+      formatBits;
+      constructor(ordinal, formatBits) {
+        this.ordinal = ordinal;
+        this.formatBits = formatBits;
+      }
+    };
+    var Mode = class _Mode {
+      /*-- Constants --*/
+      static NUMERIC = new _Mode(1, [10, 12, 14]);
+      static ALPHANUMERIC = new _Mode(2, [9, 11, 13]);
+      static BYTE = new _Mode(4, [8, 16, 16]);
+      static KANJI = new _Mode(8, [8, 10, 12]);
+      static ECI = new _Mode(7, [0, 0, 0]);
+      /*-- Constructor and fields --*/
+      // The mode indicator bits, which is a uint4 value (range 0 to 15).
+      modeBits;
+      // Number of character count bits for three different version ranges.
+      numBitsCharCount;
+      constructor(modeBits, numBitsCharCount) {
+        this.modeBits = modeBits;
+        this.numBitsCharCount = numBitsCharCount;
+      }
+      /*-- Method --*/
+      // (Package-private) Returns the bit width of the character count field for a segment in
+      // this mode in a QR Code at the given version number. The result is in the range [0, 16].
+      numCharCountBits(ver) {
+        return this.numBitsCharCount[Math.floor((ver + 7) / 17)];
+      }
+    };
+    
+    // src/client/panels/WechatDialog.tsx
+    var CONTINUING = /* @__PURE__ */ new Set(["wait", "scaned", "scaned_but_redirect"]);
+    var POLL_DELAY_MS = 1500;
+    var QR_SIZE = 200;
+    var ERROR_KEYS = /* @__PURE__ */ new Set(["-14", "-2", "NOT_BOUND", "NO_CONTEXT", "NETWORK", "HTTP", "TIMEOUT", "BAD_REPLY", "ILINK", "UNAVAILABLE", "ALREADY_BOUND", "BAD_REQUEST", "TRANSPORT", "WECHAT"]);
+    function describeWechatError(code, t, message) {
+      if (code !== void 0 && ERROR_KEYS.has(code)) return t(`wechat.error.${code}`);
+      if (code !== void 0 && message !== void 0 && message !== "" && code !== "UNKNOWN") return t("wechat.error.generic", { code: `${code}: ${message}` });
+      return t("wechat.error.generic", { code: code ?? "UNKNOWN" });
+    }
+    function loginText(login, t) {
+      if (login.needVerifyCode) return t(login.verifyFailed ? "wechat.status.verifyRetry" : "wechat.status.needVerifyCode");
+      switch (login.status) {
+        case "wait":
+          return t("wechat.status.wait");
+        case "scaned":
+        case "scaned_but_redirect":
+          return t("wechat.status.scaned");
+        case "expired":
+        case "verify_code_blocked":
+          return t(login.attemptsLeft === 0 ? "wechat.status.expiredFinal" : "wechat.status.expired");
+        case "binded_redirect":
+          return t("wechat.status.bindedRedirect");
+        default:
+          return t("wechat.status.unknown", { status: login.status });
+      }
+    }
+    function pollTarget(phase) {
+      if (phase.kind !== "unbound" || phase.qr === null || phase.busy) return null;
+      const login = phase.login;
+      if (login === null) return { qrcode: phase.qr.qrcode };
+      if (login.needVerifyCode) return phase.submittedCode !== null && phase.submittedCode !== "" ? { qrcode: phase.qr.qrcode, verifyCode: phase.submittedCode } : null;
+      return CONTINUING.has(login.status) ? { qrcode: phase.qr.qrcode } : null;
+    }
+    function QrSvg({ content, size, label }) {
+      const qr = React32.useMemo(() => {
+        try {
+          const matrix = QrCode.encodeText(content, Ecc.MEDIUM);
+          return { count: matrix.getModuleCount(), dark: (x, y) => matrix.getModule(x, y) };
+        } catch {
+          return null;
+        }
+      }, [content]);
+      if (qr === null) {
+        return /* @__PURE__ */ React32.createElement("div", { className: "an-wechat-qr-placeholder", "data-ai-node-wechat-qr": "broken" }, label);
+      }
+      const cells = [];
+      for (let y = 0; y < qr.count; y += 1) {
+        for (let x = 0; x < qr.count; x += 1) {
+          if (qr.dark(x, y)) cells.push(/* @__PURE__ */ React32.createElement("rect", { key: `${x},${y}`, x, y, width: 1, height: 1 }));
+        }
+      }
+      return /* @__PURE__ */ React32.createElement("svg", { className: "an-wechat-qr", "data-ai-node-wechat-qr": qr.count, width: size, height: size, viewBox: `0 0 ${qr.count} ${qr.count}`, shapeRendering: "crispEdges", role: "img", "aria-label": label, fill: "currentColor" }, cells);
+    }
+    function WechatDialog({ rpc, confirm, onClose, onStatusChange, t }) {
+      const titleId = React32.useId();
+      const [phase, setPhase] = React32.useState({ kind: "loading" });
+      const [code, setCode] = React32.useState("");
+      const alive = React32.useRef(true);
+      const phaseRef = React32.useRef(phase);
+      phaseRef.current = phase;
+      const changed = onStatusChange;
+      const tRef = React32.useRef(t);
+      tRef.current = t;
+      const startLoginRef = React32.useRef(async () => void 0);
+      const refresh = React32.useCallback(async () => {
+        if (rpc === void 0) {
+          setPhase({ kind: "error", message: tRef.current("wechat.loadFailed", { reason: "rpc" }) });
+          return;
+        }
+        const result = await wechatApi.status(rpc);
+        if (!alive.current) return;
+        if (result.ok && isWechatStatus(result.value)) {
+          if (result.value.bound) {
+            setPhase({ kind: "bound", status: result.value, busy: false, notice: null });
+            return;
+          }
+          await startLoginRef.current();
+          return;
+        }
+        setPhase({ kind: "error", message: tRef.current("wechat.loadFailed", { reason: result.ok ? "?" : describeWechatError(result.code, tRef.current, result.message) }) });
+      }, [rpc]);
+      const startLogin = React32.useCallback(async () => {
+        if (rpc === void 0) {
+          setPhase({ kind: "error", message: tRef.current("wechat.startFailed", { reason: "rpc" }) });
+          return;
+        }
+        setPhase((p) => p.kind === "unbound" ? { ...p, busy: true, error: null } : { kind: "unbound", qr: null, login: null, submittedCode: null, busy: true, error: null });
+        const result = await wechatApi.loginStart(rpc);
+        if (!alive.current) return;
+        if (result.ok) {
+          setPhase({ kind: "unbound", qr: result.value, login: null, submittedCode: null, busy: false, error: null });
+          return;
+        }
+        if (result.code === "ALREADY_BOUND") {
+          void refresh();
+          return;
+        }
+        setPhase((p) => p.kind === "unbound" ? { ...p, busy: false, error: tRef.current("wechat.startFailed", { reason: describeWechatError(result.code, tRef.current, result.message) }) } : p);
+      }, [rpc, refresh]);
+      startLoginRef.current = startLogin;
+      React32.useEffect(() => {
+        alive.current = true;
+        void refresh();
+        return () => {
+          alive.current = false;
+        };
+      }, [refresh]);
+      const target = pollTarget(phase);
+      const targetQr = target?.qrcode;
+      const targetCode = target?.verifyCode;
+      React32.useEffect(() => {
+        if (rpc === void 0 || targetQr === void 0) return void 0;
+        let cancelled = false;
+        let timer;
+        const tick = async () => {
+          const result = await wechatApi.loginPoll(rpc, { qrcode: targetQr, ...targetCode === void 0 ? {} : { verifyCode: targetCode } });
+          if (cancelled) return;
+          if (!result.ok) {
+            setPhase((p) => p.kind === "unbound" ? { ...p, login: p.login === null ? null : { ...p.login, status: "wait" }, error: tRef.current("wechat.loadFailed", { reason: describeWechatError(result.code, tRef.current, result.message) }) } : p);
+            return;
+          }
+          const reply = result.value;
+          const translate = tRef.current;
+          if (reply.status === "confirmed") {
+            void refresh();
+            return;
+          }
+          if (reply.status === "expired" || reply.status === "verify_code_blocked") {
+            if (reply.qrcode !== void 0 && reply.content !== void 0) {
+              const qr = { qrcode: reply.qrcode, content: reply.content, expiresAt: reply.expiresAt ?? 0 };
+              setPhase((p) => p.kind === "unbound" ? { ...p, qr, login: { status: reply.status, attemptsLeft: reply.attemptsLeft ?? null, needVerifyCode: false, verifyFailed: false }, submittedCode: null, error: null } : p);
+              return;
+            }
+            setPhase((p) => p.kind === "unbound" ? { ...p, login: { status: reply.status, attemptsLeft: reply.attemptsLeft ?? 0, needVerifyCode: false, verifyFailed: false }, submittedCode: null } : p);
+            return;
+          }
+          if (reply.needVerifyCode === true) {
+            setPhase((p) => p.kind === "unbound" ? { ...p, login: { status: reply.status, attemptsLeft: null, needVerifyCode: true, verifyFailed: p.login?.needVerifyCode === true && p.submittedCode !== null && p.submittedCode !== "" }, submittedCode: null, error: null } : p);
+            return;
+          }
+          setPhase((p) => p.kind === "unbound" ? { ...p, login: { status: reply.status, attemptsLeft: null, needVerifyCode: false, verifyFailed: false }, submittedCode: null, error: null } : p);
+          if (CONTINUING.has(reply.status)) timer = window.setTimeout(() => void tick(), POLL_DELAY_MS);
+        };
+        void tick();
+        return () => {
+          cancelled = true;
+          if (timer !== void 0) window.clearTimeout(timer);
+        };
+      }, [rpc, targetQr, targetCode, refresh]);
+      const submitCode = () => {
+        const digits = code.trim();
+        if (digits === "") return;
+        setCode("");
+        setPhase((p) => p.kind === "unbound" ? { ...p, submittedCode: digits } : p);
+      };
+      const sendTest = async () => {
+        if (rpc === void 0 || phase.kind !== "bound") return;
+        setPhase({ ...phase, busy: true, notice: null });
+        const result = await wechatApi.sendTest(rpc);
+        if (!alive.current) return;
+        const translate = tRef.current;
+        setPhase((p) => p.kind === "bound" ? { ...p, busy: false, notice: result.ok && result.value.ok ? { text: translate("wechat.sendTest.ok"), tone: "ok" } : { text: translate("wechat.sendTest.failed", { reason: describeWechatError(result.ok ? result.value.error : result.code, translate, result.ok ? void 0 : result.message) }), tone: "error" } } : p);
+        changed?.();
+      };
+      const unbind = async () => {
+        if (rpc === void 0 || phase.kind !== "bound") return;
+        const yes = await confirm({
+          title: t("wechat.unbind.title"),
+          body: t("wechat.unbind.body"),
+          confirmLabel: t("wechat.unbind.confirm"),
+          cancelLabel: t("confirm.cancel"),
+          danger: true
+        });
+        if (!yes) return;
+        setPhase({ kind: "loading" });
+        await wechatApi.unbind(rpc);
+        changed?.();
+        if (alive.current) await refresh();
+      };
+      const header = /* @__PURE__ */ React32.createElement("div", { className: "an-dialog-header an-wechat-header" }, /* @__PURE__ */ React32.createElement("span", { className: "an-wechat-title-icon", "aria-hidden": "true" }, /* @__PURE__ */ React32.createElement("svg", { width: "16", height: "16", viewBox: "0 0 16 16" }, /* @__PURE__ */ React32.createElement("path", { d: "M2.5 3.5h11v7h-6l-3 2.5v-2.5h-2z", fill: "none", stroke: "currentColor", strokeWidth: "1.4", strokeLinejoin: "round" }), /* @__PURE__ */ React32.createElement("circle", { cx: "5.5", cy: "7", r: "0.9", fill: "currentColor" }), /* @__PURE__ */ React32.createElement("circle", { cx: "8", cy: "7", r: "0.9", fill: "currentColor" }), /* @__PURE__ */ React32.createElement("circle", { cx: "10.5", cy: "7", r: "0.9", fill: "currentColor" }))), /* @__PURE__ */ React32.createElement("h2", { id: titleId, className: "an-wechat-title" }, t("wechat.title")), /* @__PURE__ */ React32.createElement("button", { type: "button", className: "an-modal-x", onClick: onClose, "aria-label": t("wechat.close"), title: t("wechat.close"), "data-ai-node-modal-close": "" }, /* @__PURE__ */ React32.createElement("svg", { width: "14", height: "14", viewBox: "0 0 14 14", "aria-hidden": "true" }, /* @__PURE__ */ React32.createElement("path", { d: "M2 2l10 10M12 2L2 12", stroke: "currentColor", strokeWidth: "1.6", strokeLinecap: "round", fill: "none" }))));
+      let body;
+      if (phase.kind === "loading" || phase.kind === "error") {
+        body = /* @__PURE__ */ React32.createElement("div", { className: "an-dialog-body an-wechat-body" }, /* @__PURE__ */ React32.createElement("p", { className: "an-wechat-intro", role: "status" }, phase.kind === "error" ? phase.message : t("wechat.status.loading")));
+      } else if (phase.kind === "unbound") {
+        const { qr, login, busy, error } = phase;
+        body = /* @__PURE__ */ React32.createElement("div", { className: "an-dialog-body an-wechat-body" }, /* @__PURE__ */ React32.createElement("p", { className: "an-wechat-intro" }, t("wechat.intro")), /* @__PURE__ */ React32.createElement("div", { className: "an-wechat-bind" }, /* @__PURE__ */ React32.createElement("div", { className: "an-wechat-qr-box", "data-ai-node-wechat-qr-box": qr === null ? "loading" : "ready" }, qr === null ? /* @__PURE__ */ React32.createElement("div", { className: "an-wechat-qr-placeholder", "data-ai-node-wechat-qr": "loading" }, error === null ? t("wechat.status.fetching") : "\u2014") : /* @__PURE__ */ React32.createElement(QrSvg, { content: qr.content, size: QR_SIZE, label: t("wechat.title") })), /* @__PURE__ */ React32.createElement("div", { className: "an-wechat-bind-side" }, /* @__PURE__ */ React32.createElement("ol", { className: "an-wechat-steps" }, /* @__PURE__ */ React32.createElement("li", null, t("wechat.step1")), /* @__PURE__ */ React32.createElement("li", null, t("wechat.step2")), /* @__PURE__ */ React32.createElement("li", null, t("wechat.step3"))), /* @__PURE__ */ React32.createElement("div", { className: "an-wechat-login-status", role: "status", "data-ai-node-wechat-login-status": login === null ? qr === null ? "fetching" : "wait" : login.status }, login === null ? qr === null ? t("wechat.status.fetching") : t("wechat.status.wait") : loginText(login, t)), login !== null && login.needVerifyCode ? /* @__PURE__ */ React32.createElement("form", { className: "an-wechat-verify", "data-ai-node-wechat-verify": "", onSubmit: (event) => {
+          event.preventDefault();
+          submitCode();
+        } }, /* @__PURE__ */ React32.createElement(TextInput, { value: code, onChange: setCode, placeholder: t("wechat.verifyPlaceholder"), ariaLabel: t("wechat.status.needVerifyCode"), mono: true }), /* @__PURE__ */ React32.createElement(Button, { type: "submit", data: { "data-ai-node-wechat-verify-submit": "" } }, t("wechat.verifySubmit"))) : null, error === null ? null : /* @__PURE__ */ React32.createElement("div", { className: "an-wechat-error", role: "alert" }, error))));
+      } else {
+        const { status, busy, notice } = phase;
+        const tone = status.polling ? "polling" : status.pausedUntil !== void 0 ? "paused" : "stopped";
+        const line = status.polling ? t("wechat.bound.polling") : status.pausedUntil !== void 0 ? t("wechat.bound.paused", { time: new Date(status.pausedUntil).toLocaleString() }) : t("wechat.bound.stopped");
+        body = /* @__PURE__ */ React32.createElement("div", { className: "an-dialog-body an-wechat-body" }, /* @__PURE__ */ React32.createElement("div", { className: "an-wechat-status", role: "status", "data-ai-node-wechat-bound-status": tone }, /* @__PURE__ */ React32.createElement("span", { className: `an-wechat-dot an-wechat-dot--${tone}`, "aria-hidden": "true" }), /* @__PURE__ */ React32.createElement("span", null, line)), status.lastError === void 0 ? null : /* @__PURE__ */ React32.createElement("div", { className: "an-wechat-error", role: "alert", "data-ai-node-wechat-last-error": status.lastError }, describeWechatError(status.lastError, t)), /* @__PURE__ */ React32.createElement("dl", { className: "an-wechat-facts" }, /* @__PURE__ */ React32.createElement("dt", null, t("wechat.bound.lastInboundLabel")), /* @__PURE__ */ React32.createElement("dd", { "data-ai-node-wechat-last-inbound": status.lastInboundAt ?? "never" }, status.lastInboundAt === void 0 ? t("wechat.bound.never") : t("wechat.bound.lastInbound", { time: new Date(status.lastInboundAt).toLocaleString() })), /* @__PURE__ */ React32.createElement("dt", null, t("wechat.bound.pendingLabel")), /* @__PURE__ */ React32.createElement("dd", { "data-ai-node-wechat-pending": status.pendingCount }, t("wechat.bound.pending", { count: status.pendingCount }))), status.activated ? null : /* @__PURE__ */ React32.createElement("p", { className: "an-wechat-hint" }, t("wechat.bound.notActivated")), notice === null ? null : /* @__PURE__ */ React32.createElement("div", { className: `an-wechat-notice an-wechat-notice--${notice.tone}`, role: "status", "data-ai-node-wechat-notice": notice.tone }, notice.text));
+      }
+      const footer = phase.kind === "bound" ? /* @__PURE__ */ React32.createElement("div", { className: "an-dialog-footer an-wechat-footer" }, /* @__PURE__ */ React32.createElement("span", { className: "an-wechat-footer-spacer" }), /* @__PURE__ */ React32.createElement(Button, { data: { "data-ai-node-wechat-send-test": "" }, busy: phase.busy, onClick: () => void sendTest() }, phase.busy ? t("wechat.sendTest.busy") : t("wechat.sendTest")), /* @__PURE__ */ React32.createElement(Button, { className: "an-btn--danger", data: { "data-ai-node-wechat-unbind": "" }, disabled: phase.busy, onClick: () => void unbind() }, t("wechat.unbind"))) : phase.kind === "unbound" ? /* @__PURE__ */ React32.createElement("div", { className: "an-dialog-footer an-wechat-footer" }, /* @__PURE__ */ React32.createElement(Button, { className: "an-btn--ghost", data: { "data-ai-node-wechat-regenerate": "" }, disabled: phase.busy, onClick: () => void startLogin() }, t("wechat.regenerate")), /* @__PURE__ */ React32.createElement("span", { className: "an-wechat-footer-spacer" }), /* @__PURE__ */ React32.createElement(Button, { data: { "data-ai-node-wechat-close": "" }, onClick: onClose }, t("wechat.close"))) : /* @__PURE__ */ React32.createElement("div", { className: "an-dialog-footer an-wechat-footer" }, /* @__PURE__ */ React32.createElement("span", { className: "an-wechat-footer-spacer" }), /* @__PURE__ */ React32.createElement(Button, { data: { "data-ai-node-wechat-close": "" }, onClick: onClose }, t("wechat.close")));
+      return /* @__PURE__ */ React32.createElement(React32.Fragment, null, /* @__PURE__ */ React32.createElement(Style, { css: AN_CSS }), /* @__PURE__ */ React32.createElement(Style, { css: WECHAT_CSS }), /* @__PURE__ */ React32.createElement(
+        Modal,
+        {
+          bare: true,
+          size: "wide",
+          persistKey: "wechat",
+          submitOnEnter: false,
+          title: t("wechat.title"),
+          confirmLabel: t("wechat.close"),
+          cancelLabel: t("wechat.close"),
+          onConfirm: onClose,
+          onCancel: onClose,
+          body: /* @__PURE__ */ React32.createElement("div", { className: "an-wechat-root", "data-ai-node-wechat-dialog": phase.kind }, header, body, footer)
+        }
+      ));
+    }
+    var WECHAT_CSS = `
+    .an-wechat-root { display: flex; flex-direction: column; color: var(--dsw-alias-label-primary); font: var(--dsw-font-xs-13); }
+    .an-wechat-header { display: flex; align-items: center; gap: 8px; padding: 16px 22px 0; }
+    .an-wechat-title-icon { flex: none; display: inline-flex; width: 18px; height: 18px; color: var(--dsw-alias-brand-primary); }
+    .an-wechat-title { flex: 1 1 auto; min-width: 0; margin: 0; font: var(--dsw-font-base-strong-16); line-height: 24px; }
+    .an-wechat-body { padding: 12px 22px 16px; }
+    .an-wechat-footer { display: flex; align-items: center; gap: 8px; padding: 12px 22px 16px; border-top: 1px solid var(--dsw-alias-border-l1); }
+    .an-wechat-footer-spacer { flex: 1 1 auto; }
+    .an-wechat-intro { margin: 0 0 12px; color: var(--dsw-alias-label-secondary); line-height: 18px; }
+    .an-wechat-bind { display: flex; gap: 20px; align-items: flex-start; }
+    .an-wechat-qr-box { flex: none; box-sizing: border-box; width: 200px; height: 200px; padding: 8px; border: 1px solid var(--dsw-alias-border-l1); border-radius: var(--dsw-radius-sm); background: var(--dsw-alias-bg-layer-1); color: var(--dsw-alias-label-primary); }
+    .an-wechat-qr { display: block; width: 100%; height: 100%; }
+    .an-wechat-qr-placeholder { display: flex; align-items: center; justify-content: center; height: 100%; color: var(--dsw-alias-label-secondary); font: var(--dsw-font-xxs-12); }
+    .an-wechat-bind-side { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 10px; }
+    .an-wechat-steps { margin: 0; padding: 0 0 0 18px; color: var(--dsw-alias-label-primary); line-height: 20px; }
+    .an-wechat-login-status { color: var(--dsw-alias-label-primary); font: var(--dsw-font-xs-strong-13); }
+    .an-wechat-verify { display: flex; gap: 8px; }
+    .an-wechat-verify .an-input { flex: 1 1 auto; width: auto; }
+    .an-wechat-status { display: flex; align-items: center; gap: 8px; color: var(--dsw-alias-label-primary); font: var(--dsw-font-xs-strong-13); }
+    .an-wechat-dot { flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--dsw-alias-state-idle-primary); }
+    .an-wechat-dot--polling { background: var(--dsw-alias-state-success-primary); }
+    .an-wechat-dot--paused { background: var(--dsw-alias-state-warn-primary); }
+    .an-wechat-error { margin: 8px 0 0; color: var(--dsw-alias-state-error-primary); line-height: 18px; }
+    .an-wechat-facts { display: grid; grid-template-columns: auto 1fr; gap: 4px 12px; margin: 10px 0 0; }
+    .an-wechat-facts dt { color: var(--dsw-alias-label-secondary); }
+    .an-wechat-facts dd { margin: 0; color: var(--dsw-alias-label-primary); }
+    .an-wechat-hint { margin: 10px 0 0; padding: 8px 10px; border-radius: var(--dsw-radius-xs); background: var(--dsw-alias-state-warn-tertiary); color: var(--dsw-alias-label-primary); line-height: 18px; }
+    .an-wechat-notice { margin: 10px 0 0; line-height: 18px; }
+    .an-wechat-notice--ok { color: var(--dsw-alias-state-success-primary); }
+    .an-wechat-notice--error { color: var(--dsw-alias-state-error-primary); }
+    @media (max-width: 520px) { .an-wechat-bind { flex-direction: column; align-items: center; } }
+    `;
+    
     // src/client/panels/Toolbar.tsx
-    var React33 = __toESM(require("react"), 1);
+    var React34 = __toESM(require("react"), 1);
     
     // src/client/panels/LibraryMenu.tsx
-    var React32 = __toESM(require("react"), 1);
+    var React33 = __toESM(require("react"), 1);
     function relativeTime(at, now, t) {
       const diff = Math.max(0, now - at);
       const min = Math.round(diff / 6e4);
@@ -4700,7 +5740,7 @@ window.__ModuleLoader__.load({
       return t("picker.daysAgo", { count: days });
     }
     function LibraryMenu({ summaries, graph, openingId, loading, dirty, error, open, anchorRef, onOpen, onCreate, onImport, onRetry, onClose, t }) {
-      const listRef = React32.useRef(null);
+      const listRef = React33.useRef(null);
       const currentId = openingId ?? graph?.id ?? "";
       const failedEmpty = error !== null && graph === null && summaries.length === 0;
       const now = Date.now();
@@ -4739,9 +5779,9 @@ window.__ModuleLoader__.load({
             break;
         }
       };
-      return /* @__PURE__ */ React32.createElement(React32.Fragment, null, /* @__PURE__ */ React32.createElement(Style, { css: LIBRARY_CSS }), /* @__PURE__ */ React32.createElement(Popover, { anchorRef, open, onClose, label: t("picker.label"), className: "an-library", align: "start", data: { "ai-node-library": open ? "open" : void 0 } }, /* @__PURE__ */ React32.createElement("div", { className: "an-library-body", onKeyDown, "data-popover-focus": true, tabIndex: -1 }, /* @__PURE__ */ React32.createElement("div", { className: "an-library-section" }, t("picker.saved")), loading && summaries.length === 0 ? /* @__PURE__ */ React32.createElement("div", { className: "an-library-empty", "data-ai-node-library-state": "loading" }, t("picker.loading")) : failedEmpty ? /* @__PURE__ */ React32.createElement("div", { className: "an-library-empty an-library-error", role: "alert", "data-ai-node-library-state": "error" }, /* @__PURE__ */ React32.createElement("span", null, t("error.load", { message: error.message })), /* @__PURE__ */ React32.createElement("button", { type: "button", className: "an-link", onClick: onRetry }, t("picker.retry"))) : summaries.length === 0 ? /* @__PURE__ */ React32.createElement("div", { className: "an-library-empty", "data-ai-node-library-state": "empty" }, t("picker.empty")) : /* @__PURE__ */ React32.createElement("ul", { ref: listRef, role: "menu", className: "an-library-list", "aria-label": t("picker.saved") }, graph !== null && !summaries.some((item) => item.id === graph.id) && openingId === null ? /* @__PURE__ */ React32.createElement("li", { role: "none" }, /* @__PURE__ */ React32.createElement("div", { className: "an-library-row an-library-row--current an-library-row--unsaved", "data-ai-node-library-current": "unsaved" }, /* @__PURE__ */ React32.createElement("span", { className: "an-library-mark", "aria-hidden": "true" }, "\u2713"), /* @__PURE__ */ React32.createElement("span", { className: "an-library-name" }, dirty ? t("picker.unsavedOption", { name: graph.name }) : graph.name), /* @__PURE__ */ React32.createElement("span", { className: "an-library-meta" }, t("picker.unsaved")))) : null, summaries.map((item) => {
+      return /* @__PURE__ */ React33.createElement(React33.Fragment, null, /* @__PURE__ */ React33.createElement(Style, { css: LIBRARY_CSS }), /* @__PURE__ */ React33.createElement(Popover, { anchorRef, open, onClose, label: t("picker.label"), className: "an-library", align: "start", data: { "ai-node-library": open ? "open" : void 0 } }, /* @__PURE__ */ React33.createElement("div", { className: "an-library-body", onKeyDown, "data-popover-focus": true, tabIndex: -1 }, /* @__PURE__ */ React33.createElement("div", { className: "an-library-section" }, t("picker.saved")), loading && summaries.length === 0 ? /* @__PURE__ */ React33.createElement("div", { className: "an-library-empty", "data-ai-node-library-state": "loading" }, t("picker.loading")) : failedEmpty ? /* @__PURE__ */ React33.createElement("div", { className: "an-library-empty an-library-error", role: "alert", "data-ai-node-library-state": "error" }, /* @__PURE__ */ React33.createElement("span", null, t("error.load", { message: error.message })), /* @__PURE__ */ React33.createElement("button", { type: "button", className: "an-link", onClick: onRetry }, t("picker.retry"))) : summaries.length === 0 ? /* @__PURE__ */ React33.createElement("div", { className: "an-library-empty", "data-ai-node-library-state": "empty" }, t("picker.empty")) : /* @__PURE__ */ React33.createElement("ul", { ref: listRef, role: "menu", className: "an-library-list", "aria-label": t("picker.saved") }, graph !== null && !summaries.some((item) => item.id === graph.id) && openingId === null ? /* @__PURE__ */ React33.createElement("li", { role: "none" }, /* @__PURE__ */ React33.createElement("div", { className: "an-library-row an-library-row--current an-library-row--unsaved", "data-ai-node-library-current": "unsaved" }, /* @__PURE__ */ React33.createElement("span", { className: "an-library-mark", "aria-hidden": "true" }, "\u2713"), /* @__PURE__ */ React33.createElement("span", { className: "an-library-name" }, dirty ? t("picker.unsavedOption", { name: graph.name }) : graph.name), /* @__PURE__ */ React33.createElement("span", { className: "an-library-meta" }, t("picker.unsaved")))) : null, summaries.map((item) => {
         const isCurrent = item.id === currentId;
-        return /* @__PURE__ */ React32.createElement("li", { role: "none", key: item.id }, /* @__PURE__ */ React32.createElement(
+        return /* @__PURE__ */ React33.createElement("li", { role: "none", key: item.id }, /* @__PURE__ */ React33.createElement(
           "button",
           {
             type: "button",
@@ -4755,14 +5795,14 @@ window.__ModuleLoader__.load({
               onOpen(item.id);
             }
           },
-          /* @__PURE__ */ React32.createElement("span", { className: "an-library-mark", "aria-hidden": "true" }, isCurrent ? "\u2713" : ""),
-          /* @__PURE__ */ React32.createElement("span", { className: "an-library-name" }, item.name),
-          /* @__PURE__ */ React32.createElement("span", { className: "an-library-meta" }, t("picker.meta", { nodes: item.nodeCount, time: relativeTime(item.updatedAt, now, t) }))
+          /* @__PURE__ */ React33.createElement("span", { className: "an-library-mark", "aria-hidden": "true" }, isCurrent ? "\u2713" : ""),
+          /* @__PURE__ */ React33.createElement("span", { className: "an-library-name" }, item.name),
+          /* @__PURE__ */ React33.createElement("span", { className: "an-library-meta" }, t("picker.meta", { nodes: item.nodeCount, time: relativeTime(item.updatedAt, now, t) }))
         ));
-      })), error !== null && !failedEmpty ? /* @__PURE__ */ React32.createElement("div", { className: "an-library-error", role: "alert" }, t("error.load", { message: error.message })) : null), /* @__PURE__ */ React32.createElement("div", { className: "an-library-footer" }, /* @__PURE__ */ React32.createElement("button", { type: "button", className: "an-btn", onClick: () => {
+      })), error !== null && !failedEmpty ? /* @__PURE__ */ React33.createElement("div", { className: "an-library-error", role: "alert" }, t("error.load", { message: error.message })) : null), /* @__PURE__ */ React33.createElement("div", { className: "an-library-footer" }, /* @__PURE__ */ React33.createElement("button", { type: "button", className: "an-btn", onClick: () => {
         onClose();
         onCreate();
-      }, "data-ai-node-library-new": "" }, t("picker.new")), /* @__PURE__ */ React32.createElement("button", { type: "button", className: "an-btn an-btn--ghost", onClick: () => {
+      }, "data-ai-node-library-new": "" }, t("picker.new")), /* @__PURE__ */ React33.createElement("button", { type: "button", className: "an-btn an-btn--ghost", onClick: () => {
         onClose();
         onImport();
       }, "data-ai-node-library-import": "" }, t("picker.import")))));
@@ -4788,20 +5828,20 @@ window.__ModuleLoader__.load({
     `;
     
     // src/client/panels/Toolbar.tsx
-    function Toolbar({ graph, name, dirty, saving, runDisabledReason, starting, runLabel, runState, summaries, openingId, loading, error, librarySignal = 0, menuActions, onRename, onNew, onOpen, onRetry, onSave, onRun, t }) {
-      const [libraryOpen, setLibraryOpen] = React33.useState(false);
-      const lastSignal = React33.useRef(0);
-      React33.useEffect(() => {
+    function Toolbar({ graph, name, dirty, saving, runDisabledReason, starting, runLabel, runState, summaries, openingId, loading, error, librarySignal = 0, wechatBound = false, onWechat, menuActions, onRename, onNew, onOpen, onRetry, onSave, onRun, t }) {
+      const [libraryOpen, setLibraryOpen] = React34.useState(false);
+      const lastSignal = React34.useRef(0);
+      React34.useEffect(() => {
         if (librarySignal !== lastSignal.current) {
           lastSignal.current = librarySignal;
           if (librarySignal > 0) setLibraryOpen(true);
         }
       }, [librarySignal]);
-      const [moreOpen, setMoreOpen] = React33.useState(false);
-      const chevronRef = React33.useRef(null);
-      const moreRef = React33.useRef(null);
-      const closeLibrary = React33.useCallback(() => setLibraryOpen(false), []);
-      const closeMore = React33.useCallback(() => setMoreOpen(false), []);
+      const [moreOpen, setMoreOpen] = React34.useState(false);
+      const chevronRef = React34.useRef(null);
+      const moreRef = React34.useRef(null);
+      const closeLibrary = React34.useCallback(() => setLibraryOpen(false), []);
+      const closeMore = React34.useCallback(() => setMoreOpen(false), []);
       const items = [
         { id: "saveAs", label: t("menu.saveAs"), disabled: graph === null || saving, run: menuActions.saveAs },
         { id: "import", label: t("menu.import"), run: menuActions.importJson },
@@ -4810,7 +5850,7 @@ window.__ModuleLoader__.load({
         { id: "tidy", label: t("menu.tidy"), disabled: menuActions.tidyDisabled, run: menuActions.tidy },
         { id: "delete", label: t("menu.delete"), danger: true, disabled: menuActions.removeDisabledReason !== null, disabledReason: menuActions.removeDisabledReason ?? void 0, separatorBefore: true, run: menuActions.remove }
       ];
-      return /* @__PURE__ */ React33.createElement(React33.Fragment, null, /* @__PURE__ */ React33.createElement(Style, { css: TOOLBAR_CSS }), /* @__PURE__ */ React33.createElement("div", { className: "an-toolbar", role: "toolbar", "aria-label": t("toolbar.label"), "data-ai-node-toolbar": "" }, /* @__PURE__ */ React33.createElement("div", { className: "an-toolbar-left" }, /* @__PURE__ */ React33.createElement("span", { className: "an-toolbar-mark", "aria-hidden": "true" }, /* @__PURE__ */ React33.createElement("svg", { width: "20", height: "20", viewBox: "0 0 20 20" }, /* @__PURE__ */ React33.createElement("path", { d: "M10 4.5 4.5 15.5M10 4.5l5.5 11M4.5 15.5h11", fill: "none", stroke: "currentColor", strokeWidth: "1.6", strokeLinecap: "round", strokeLinejoin: "round" }), /* @__PURE__ */ React33.createElement("circle", { cx: "10", cy: "4.5", r: "2.2", fill: "currentColor" }), /* @__PURE__ */ React33.createElement("circle", { cx: "4.5", cy: "15.5", r: "2.2", fill: "currentColor" }), /* @__PURE__ */ React33.createElement("circle", { cx: "15.5", cy: "15.5", r: "2.2", fill: "currentColor" }))), /* @__PURE__ */ React33.createElement(
+      return /* @__PURE__ */ React34.createElement(React34.Fragment, null, /* @__PURE__ */ React34.createElement(Style, { css: TOOLBAR_CSS }), /* @__PURE__ */ React34.createElement("div", { className: "an-toolbar", role: "toolbar", "aria-label": t("toolbar.label"), "data-ai-node-toolbar": "" }, /* @__PURE__ */ React34.createElement("div", { className: "an-toolbar-left" }, /* @__PURE__ */ React34.createElement("span", { className: "an-toolbar-mark", "aria-hidden": "true" }, /* @__PURE__ */ React34.createElement("svg", { width: "20", height: "20", viewBox: "0 0 20 20" }, /* @__PURE__ */ React34.createElement("path", { d: "M10 4.5 4.5 15.5M10 4.5l5.5 11M4.5 15.5h11", fill: "none", stroke: "currentColor", strokeWidth: "1.6", strokeLinecap: "round", strokeLinejoin: "round" }), /* @__PURE__ */ React34.createElement("circle", { cx: "10", cy: "4.5", r: "2.2", fill: "currentColor" }), /* @__PURE__ */ React34.createElement("circle", { cx: "4.5", cy: "15.5", r: "2.2", fill: "currentColor" }), /* @__PURE__ */ React34.createElement("circle", { cx: "15.5", cy: "15.5", r: "2.2", fill: "currentColor" }))), /* @__PURE__ */ React34.createElement(
         "input",
         {
           className: "an-toolbar-title",
@@ -4822,7 +5862,7 @@ window.__ModuleLoader__.load({
           onChange: (event) => onRename(event.target.value),
           "data-ai-node-graph-name": ""
         }
-      ), /* @__PURE__ */ React33.createElement(
+      ), /* @__PURE__ */ React34.createElement(
         "button",
         {
           ref: chevronRef,
@@ -4835,8 +5875,22 @@ window.__ModuleLoader__.load({
           onClick: () => setLibraryOpen((v) => !v),
           "data-ai-node-library-toggle": ""
         },
-        /* @__PURE__ */ React33.createElement("svg", { width: "12", height: "12", viewBox: "0 0 12 12", "aria-hidden": "true" }, /* @__PURE__ */ React33.createElement("path", { d: "M2.5 4.5 6 8l3.5-3.5", fill: "none", stroke: "currentColor", strokeWidth: "1.5", strokeLinecap: "round", strokeLinejoin: "round" }))
-      )), /* @__PURE__ */ React33.createElement("span", { className: "an-toolbar-spacer" }), /* @__PURE__ */ React33.createElement("div", { className: "an-toolbar-right" }, dirty && graph !== null ? /* @__PURE__ */ React33.createElement("span", { className: "an-unsaved", role: "status", "aria-label": t("toolbar.unsaved"), "data-ai-node-unsaved": "" }, /* @__PURE__ */ React33.createElement("span", { className: "an-unsaved-dot", "aria-hidden": "true" }), t("toolbar.unsaved")) : null, /* @__PURE__ */ React33.createElement("button", { type: "button", className: "an-btn an-toolbar-save", disabled: !dirty || graph === null || saving, onClick: onSave, title: t("save.label"), "data-ai-node-save": "" }, /* @__PURE__ */ React33.createElement("span", { className: "an-toolbar-label" }, saving ? t("picker.loading") : t("save.label"))), /* @__PURE__ */ React33.createElement(
+        /* @__PURE__ */ React34.createElement("svg", { width: "12", height: "12", viewBox: "0 0 12 12", "aria-hidden": "true" }, /* @__PURE__ */ React34.createElement("path", { d: "M2.5 4.5 6 8l3.5-3.5", fill: "none", stroke: "currentColor", strokeWidth: "1.5", strokeLinecap: "round", strokeLinejoin: "round" }))
+      )), /* @__PURE__ */ React34.createElement("span", { className: "an-toolbar-spacer" }), /* @__PURE__ */ React34.createElement("div", { className: "an-toolbar-right" }, dirty && graph !== null ? /* @__PURE__ */ React34.createElement("span", { className: "an-unsaved", role: "status", "aria-label": t("toolbar.unsaved"), "data-ai-node-unsaved": "" }, /* @__PURE__ */ React34.createElement("span", { className: "an-unsaved-dot", "aria-hidden": "true" }), t("toolbar.unsaved")) : null, onWechat === void 0 ? null : /* @__PURE__ */ React34.createElement(
+        "button",
+        {
+          type: "button",
+          className: "an-btn an-btn--ghost an-btn--icon an-toolbar-wechat",
+          "aria-label": t("wechat.toolbar"),
+          "aria-haspopup": "dialog",
+          title: t("wechat.toolbar"),
+          onClick: onWechat,
+          "data-ai-node-wechat": "",
+          "data-ai-node-wechat-bound": wechatBound ? "true" : void 0
+        },
+        /* @__PURE__ */ React34.createElement("svg", { width: "16", height: "16", viewBox: "0 0 16 16", "aria-hidden": "true" }, /* @__PURE__ */ React34.createElement("path", { d: "M2.5 3.5h11v7h-6l-3 2.5v-2.5h-2z", fill: "none", stroke: "currentColor", strokeWidth: "1.4", strokeLinejoin: "round" }), /* @__PURE__ */ React34.createElement("circle", { cx: "5.5", cy: "7", r: "0.9", fill: "currentColor" }), /* @__PURE__ */ React34.createElement("circle", { cx: "8", cy: "7", r: "0.9", fill: "currentColor" }), /* @__PURE__ */ React34.createElement("circle", { cx: "10.5", cy: "7", r: "0.9", fill: "currentColor" })),
+        wechatBound ? /* @__PURE__ */ React34.createElement("span", { className: "an-toolbar-wechat-dot", "aria-hidden": "true" }) : null
+      ), /* @__PURE__ */ React34.createElement("button", { type: "button", className: "an-btn an-toolbar-save", disabled: !dirty || graph === null || saving, onClick: onSave, title: t("save.label"), "data-ai-node-save": "" }, /* @__PURE__ */ React34.createElement("span", { className: "an-toolbar-label" }, saving ? t("picker.loading") : t("save.label"))), /* @__PURE__ */ React34.createElement(
         "button",
         {
           type: "button",
@@ -4848,9 +5902,9 @@ window.__ModuleLoader__.load({
           "data-run-state": runState,
           "data-ai-node-run": ""
         },
-        starting || runState === "running" ? /* @__PURE__ */ React33.createElement("span", { className: "an-btn__spinner", "aria-hidden": "true" }) : /* @__PURE__ */ React33.createElement("svg", { width: "12", height: "12", viewBox: "0 0 12 12", "aria-hidden": "true" }, /* @__PURE__ */ React33.createElement("path", { d: "M3 2l7 4-7 4z", fill: "currentColor" })),
-        /* @__PURE__ */ React33.createElement("span", null, starting ? t("run.starting") : runState === "running" ? t("toolbar.running") : runLabel)
-      ), /* @__PURE__ */ React33.createElement(
+        starting || runState === "running" ? /* @__PURE__ */ React34.createElement("span", { className: "an-btn__spinner", "aria-hidden": "true" }) : /* @__PURE__ */ React34.createElement("svg", { width: "12", height: "12", viewBox: "0 0 12 12", "aria-hidden": "true" }, /* @__PURE__ */ React34.createElement("path", { d: "M3 2l7 4-7 4z", fill: "currentColor" })),
+        /* @__PURE__ */ React34.createElement("span", null, starting ? t("run.starting") : runState === "running" ? t("toolbar.running") : runLabel)
+      ), /* @__PURE__ */ React34.createElement(
         "button",
         {
           ref: moreRef,
@@ -4863,8 +5917,8 @@ window.__ModuleLoader__.load({
           onClick: () => setMoreOpen((v) => !v),
           "data-ai-node-more": ""
         },
-        /* @__PURE__ */ React33.createElement("svg", { width: "16", height: "16", viewBox: "0 0 16 16", "aria-hidden": "true" }, /* @__PURE__ */ React33.createElement("circle", { cx: "3", cy: "8", r: "1.4", fill: "currentColor" }), /* @__PURE__ */ React33.createElement("circle", { cx: "8", cy: "8", r: "1.4", fill: "currentColor" }), /* @__PURE__ */ React33.createElement("circle", { cx: "13", cy: "8", r: "1.4", fill: "currentColor" }))
-      ))), /* @__PURE__ */ React33.createElement(
+        /* @__PURE__ */ React34.createElement("svg", { width: "16", height: "16", viewBox: "0 0 16 16", "aria-hidden": "true" }, /* @__PURE__ */ React34.createElement("circle", { cx: "3", cy: "8", r: "1.4", fill: "currentColor" }), /* @__PURE__ */ React34.createElement("circle", { cx: "8", cy: "8", r: "1.4", fill: "currentColor" }), /* @__PURE__ */ React34.createElement("circle", { cx: "13", cy: "8", r: "1.4", fill: "currentColor" }))
+      ))), /* @__PURE__ */ React34.createElement(
         LibraryMenu,
         {
           summaries,
@@ -4882,7 +5936,7 @@ window.__ModuleLoader__.load({
           onClose: closeLibrary,
           t
         }
-      ), /* @__PURE__ */ React33.createElement(Popover, { anchorRef: moreRef, open: moreOpen, onClose: closeMore, label: t("toolbar.more"), className: "an-more", data: { "ai-node-more-menu": moreOpen ? "open" : void 0 } }, /* @__PURE__ */ React33.createElement(Menu, { items, onClose: closeMore })));
+      ), /* @__PURE__ */ React34.createElement(Popover, { anchorRef: moreRef, open: moreOpen, onClose: closeMore, label: t("toolbar.more"), className: "an-more", data: { "ai-node-more-menu": moreOpen ? "open" : void 0 } }, /* @__PURE__ */ React34.createElement(Menu, { items, onClose: closeMore })));
     }
     var TOOLBAR_CSS = `
     .an-toolbar { display: flex; align-items: center; gap: 8px; height: 48px; padding: 0 12px; border-bottom: 1px solid var(--dsw-alias-border-l1); background: var(--dsw-alias-bg-layer-1); }
@@ -4897,6 +5951,9 @@ window.__ModuleLoader__.load({
     .an-toolbar-chevron { color: var(--dsw-alias-label-secondary); }
     .an-toolbar-chevron[aria-expanded="true"] { background: var(--dsw-alias-interactive-bg-active); }
     .an-toolbar-more[aria-expanded="true"] { background: var(--dsw-alias-interactive-bg-active); }
+    /* WeChat remote (S9-1): a chat bubble; a small success dot marks a bound channel. */
+    .an-toolbar-wechat { position: relative; }
+    .an-toolbar-wechat-dot { position: absolute; top: 4px; right: 4px; width: 6px; height: 6px; border-radius: 50%; background: var(--dsw-alias-state-success-primary); }
     .an-toolbar-run { min-width: 96px; }
     .an-toolbar-run[aria-disabled="true"] { cursor: default; }
     /* Unsaved chip next to Save (design \xA74.2): warn-tertiary background, label-primary text for contrast. */
@@ -4912,9 +5969,9 @@ window.__ModuleLoader__.load({
     `;
     
     // src/client/panels/CanvasOverlay.tsx
-    var React34 = __toESM(require("react"), 1);
+    var React35 = __toESM(require("react"), 1);
     function CanvasOverlay({ zoom, canTidy, pendingLabel, onTidy, onZoomIn, onZoomOut, onFit, t }) {
-      return /* @__PURE__ */ React34.createElement(React34.Fragment, null, /* @__PURE__ */ React34.createElement(Style, { css: OVERLAY_CSS }), pendingLabel !== null ? /* @__PURE__ */ React34.createElement("div", { className: "an-canvas-banner", role: "status", "data-ai-node-place-banner": "" }, /* @__PURE__ */ React34.createElement("span", null, t("palette.placeBanner", { name: pendingLabel })), /* @__PURE__ */ React34.createElement("span", { className: "an-canvas-banner-esc" }, t("palette.placeEsc"))) : null, /* @__PURE__ */ React34.createElement("div", { className: "an-canvas-float an-canvas-float--tr" }, /* @__PURE__ */ React34.createElement("button", { type: "button", className: "an-btn an-btn--ghost an-btn--icon an-canvas-tool", disabled: !canTidy, onClick: onTidy, title: t("layout.tidy"), "aria-label": t("layout.tidy"), "data-ai-node-tidy": "" }, /* @__PURE__ */ React34.createElement("svg", { width: "16", height: "16", viewBox: "0 0 16 16", "aria-hidden": "true" }, /* @__PURE__ */ React34.createElement("path", { d: "M3 4h10M3 8h6M3 12h8", fill: "none", stroke: "currentColor", strokeWidth: "1.5", strokeLinecap: "round" })))), /* @__PURE__ */ React34.createElement("div", { className: "an-canvas-float an-canvas-float--br an-zoom", role: "group", "aria-label": t("canvas.zoom"), "data-ai-node-zoom-strip": "" }, /* @__PURE__ */ React34.createElement("button", { type: "button", className: "an-btn an-btn--ghost an-btn--sm an-btn--icon", onClick: onZoomOut, "aria-label": t("canvas.zoomOut"), title: t("canvas.zoomOut"), "data-ai-node-zoom-out": "" }, "\u2212"), /* @__PURE__ */ React34.createElement("span", { className: "an-zoom-readout", "data-ai-node-zoom-readout": "" }, Math.round(zoom * 100), "%"), /* @__PURE__ */ React34.createElement("button", { type: "button", className: "an-btn an-btn--ghost an-btn--sm an-btn--icon", onClick: onZoomIn, "aria-label": t("canvas.zoomIn"), title: t("canvas.zoomIn"), "data-ai-node-zoom-in": "" }, "+"), /* @__PURE__ */ React34.createElement("button", { type: "button", className: "an-btn an-btn--ghost an-btn--sm an-btn--icon", onClick: onFit, "aria-label": t("canvas.fit"), title: t("canvas.fit"), "data-ai-node-zoom-fit": "" }, /* @__PURE__ */ React34.createElement("svg", { width: "14", height: "14", viewBox: "0 0 14 14", "aria-hidden": "true" }, /* @__PURE__ */ React34.createElement("path", { d: "M2 5V2h3M12 5V2H9M2 9v3h3M12 9v3H9", fill: "none", stroke: "currentColor", strokeWidth: "1.4", strokeLinecap: "round", strokeLinejoin: "round" })))));
+      return /* @__PURE__ */ React35.createElement(React35.Fragment, null, /* @__PURE__ */ React35.createElement(Style, { css: OVERLAY_CSS }), pendingLabel !== null ? /* @__PURE__ */ React35.createElement("div", { className: "an-canvas-banner", role: "status", "data-ai-node-place-banner": "" }, /* @__PURE__ */ React35.createElement("span", null, t("palette.placeBanner", { name: pendingLabel })), /* @__PURE__ */ React35.createElement("span", { className: "an-canvas-banner-esc" }, t("palette.placeEsc"))) : null, /* @__PURE__ */ React35.createElement("div", { className: "an-canvas-float an-canvas-float--tr" }, /* @__PURE__ */ React35.createElement("button", { type: "button", className: "an-btn an-btn--ghost an-btn--icon an-canvas-tool", disabled: !canTidy, onClick: onTidy, title: t("layout.tidy"), "aria-label": t("layout.tidy"), "data-ai-node-tidy": "" }, /* @__PURE__ */ React35.createElement("svg", { width: "16", height: "16", viewBox: "0 0 16 16", "aria-hidden": "true" }, /* @__PURE__ */ React35.createElement("path", { d: "M3 4h10M3 8h6M3 12h8", fill: "none", stroke: "currentColor", strokeWidth: "1.5", strokeLinecap: "round" })))), /* @__PURE__ */ React35.createElement("div", { className: "an-canvas-float an-canvas-float--br an-zoom", role: "group", "aria-label": t("canvas.zoom"), "data-ai-node-zoom-strip": "" }, /* @__PURE__ */ React35.createElement("button", { type: "button", className: "an-btn an-btn--ghost an-btn--sm an-btn--icon", onClick: onZoomOut, "aria-label": t("canvas.zoomOut"), title: t("canvas.zoomOut"), "data-ai-node-zoom-out": "" }, "\u2212"), /* @__PURE__ */ React35.createElement("span", { className: "an-zoom-readout", "data-ai-node-zoom-readout": "" }, Math.round(zoom * 100), "%"), /* @__PURE__ */ React35.createElement("button", { type: "button", className: "an-btn an-btn--ghost an-btn--sm an-btn--icon", onClick: onZoomIn, "aria-label": t("canvas.zoomIn"), title: t("canvas.zoomIn"), "data-ai-node-zoom-in": "" }, "+"), /* @__PURE__ */ React35.createElement("button", { type: "button", className: "an-btn an-btn--ghost an-btn--sm an-btn--icon", onClick: onFit, "aria-label": t("canvas.fit"), title: t("canvas.fit"), "data-ai-node-zoom-fit": "" }, /* @__PURE__ */ React35.createElement("svg", { width: "14", height: "14", viewBox: "0 0 14 14", "aria-hidden": "true" }, /* @__PURE__ */ React35.createElement("path", { d: "M2 5V2h3M12 5V2H9M2 9v3h3M12 9v3H9", fill: "none", stroke: "currentColor", strokeWidth: "1.4", strokeLinecap: "round", strokeLinejoin: "round" })))));
     }
     var OVERLAY_CSS = `
     .an-canvas-float { position: absolute; display: flex; align-items: center; gap: 2px; padding: 2px; border: 1px solid var(--dsw-alias-border-l1); border-radius: var(--dsw-radius-md); background: var(--dsw-alias-bg-layer-1); box-shadow: var(--dsw-shadow-lv1); z-index: 3; }
@@ -4928,9 +5985,9 @@ window.__ModuleLoader__.load({
     `;
     
     // src/client/panels/EmptyState.tsx
-    var React35 = __toESM(require("react"), 1);
+    var React36 = __toESM(require("react"), 1);
     function EmptyState({ noGraph, onOpenLibrary, onImport, t }) {
-      return /* @__PURE__ */ React35.createElement(React35.Fragment, null, /* @__PURE__ */ React35.createElement(Style, { css: EMPTY_CSS }), /* @__PURE__ */ React35.createElement("div", { className: "an-empty", "data-ai-node-empty-state": noGraph ? "no-graph" : "empty-graph", role: "region", "aria-label": t("empty.title") }, /* @__PURE__ */ React35.createElement("div", { className: "an-empty-art", "aria-hidden": "true" }, /* @__PURE__ */ React35.createElement("svg", { width: "120", height: "56", viewBox: "0 0 120 56" }, /* @__PURE__ */ React35.createElement("rect", { x: "4", y: "18", width: "28", height: "20", rx: "5", fill: "none", stroke: "var(--dsw-alias-border-l2)", strokeWidth: "1.4" }), /* @__PURE__ */ React35.createElement("rect", { x: "46", y: "6", width: "28", height: "20", rx: "5", fill: "none", stroke: "var(--dsw-alias-brand-primary)", strokeWidth: "1.4" }), /* @__PURE__ */ React35.createElement("rect", { x: "88", y: "30", width: "28", height: "20", rx: "5", fill: "none", stroke: "var(--dsw-alias-border-l2)", strokeWidth: "1.4" }), /* @__PURE__ */ React35.createElement("path", { d: "M32 28 C 38 28, 40 16, 46 16 M74 16 C 80 16, 82 40, 88 40", fill: "none", stroke: "var(--dsw-alias-border-l2)", strokeWidth: "1.4", strokeDasharray: "3 3" }))), /* @__PURE__ */ React35.createElement("div", { className: "an-empty-title" }, t("empty.title")), /* @__PURE__ */ React35.createElement("p", { className: "an-empty-body" }, t("empty.body")), /* @__PURE__ */ React35.createElement("ol", { className: "an-empty-steps" }, /* @__PURE__ */ React35.createElement("li", null, /* @__PURE__ */ React35.createElement("span", { className: "an-empty-step-n" }, "1"), /* @__PURE__ */ React35.createElement("span", { className: "an-empty-step-title" }, t("empty.step.pick")), /* @__PURE__ */ React35.createElement("span", { className: "an-empty-step-body" }, t("empty.step.pickBody"))), /* @__PURE__ */ React35.createElement("li", null, /* @__PURE__ */ React35.createElement("span", { className: "an-empty-step-n" }, "2"), /* @__PURE__ */ React35.createElement("span", { className: "an-empty-step-title" }, t("empty.step.place")), /* @__PURE__ */ React35.createElement("span", { className: "an-empty-step-body" }, t("empty.step.placeBody"))), /* @__PURE__ */ React35.createElement("li", null, /* @__PURE__ */ React35.createElement("span", { className: "an-empty-step-n" }, "3"), /* @__PURE__ */ React35.createElement("span", { className: "an-empty-step-title" }, t("empty.step.connect")), /* @__PURE__ */ React35.createElement("span", { className: "an-empty-step-body" }, t("empty.step.connectBody")))), /* @__PURE__ */ React35.createElement("div", { className: "an-empty-actions" }, /* @__PURE__ */ React35.createElement("button", { type: "button", className: "an-btn", onClick: onOpenLibrary, "data-ai-node-empty-library": "" }, t("empty.openLibrary")), /* @__PURE__ */ React35.createElement("button", { type: "button", className: "an-btn an-btn--ghost", onClick: onImport, "data-ai-node-import": "" }, t("empty.import"))), /* @__PURE__ */ React35.createElement("div", { className: "an-empty-note" }, t("empty.note"))));
+      return /* @__PURE__ */ React36.createElement(React36.Fragment, null, /* @__PURE__ */ React36.createElement(Style, { css: EMPTY_CSS }), /* @__PURE__ */ React36.createElement("div", { className: "an-empty", "data-ai-node-empty-state": noGraph ? "no-graph" : "empty-graph", role: "region", "aria-label": t("empty.title") }, /* @__PURE__ */ React36.createElement("div", { className: "an-empty-art", "aria-hidden": "true" }, /* @__PURE__ */ React36.createElement("svg", { width: "120", height: "56", viewBox: "0 0 120 56" }, /* @__PURE__ */ React36.createElement("rect", { x: "4", y: "18", width: "28", height: "20", rx: "5", fill: "none", stroke: "var(--dsw-alias-border-l2)", strokeWidth: "1.4" }), /* @__PURE__ */ React36.createElement("rect", { x: "46", y: "6", width: "28", height: "20", rx: "5", fill: "none", stroke: "var(--dsw-alias-brand-primary)", strokeWidth: "1.4" }), /* @__PURE__ */ React36.createElement("rect", { x: "88", y: "30", width: "28", height: "20", rx: "5", fill: "none", stroke: "var(--dsw-alias-border-l2)", strokeWidth: "1.4" }), /* @__PURE__ */ React36.createElement("path", { d: "M32 28 C 38 28, 40 16, 46 16 M74 16 C 80 16, 82 40, 88 40", fill: "none", stroke: "var(--dsw-alias-border-l2)", strokeWidth: "1.4", strokeDasharray: "3 3" }))), /* @__PURE__ */ React36.createElement("div", { className: "an-empty-title" }, t("empty.title")), /* @__PURE__ */ React36.createElement("p", { className: "an-empty-body" }, t("empty.body")), /* @__PURE__ */ React36.createElement("ol", { className: "an-empty-steps" }, /* @__PURE__ */ React36.createElement("li", null, /* @__PURE__ */ React36.createElement("span", { className: "an-empty-step-n" }, "1"), /* @__PURE__ */ React36.createElement("span", { className: "an-empty-step-title" }, t("empty.step.pick")), /* @__PURE__ */ React36.createElement("span", { className: "an-empty-step-body" }, t("empty.step.pickBody"))), /* @__PURE__ */ React36.createElement("li", null, /* @__PURE__ */ React36.createElement("span", { className: "an-empty-step-n" }, "2"), /* @__PURE__ */ React36.createElement("span", { className: "an-empty-step-title" }, t("empty.step.place")), /* @__PURE__ */ React36.createElement("span", { className: "an-empty-step-body" }, t("empty.step.placeBody"))), /* @__PURE__ */ React36.createElement("li", null, /* @__PURE__ */ React36.createElement("span", { className: "an-empty-step-n" }, "3"), /* @__PURE__ */ React36.createElement("span", { className: "an-empty-step-title" }, t("empty.step.connect")), /* @__PURE__ */ React36.createElement("span", { className: "an-empty-step-body" }, t("empty.step.connectBody")))), /* @__PURE__ */ React36.createElement("div", { className: "an-empty-actions" }, /* @__PURE__ */ React36.createElement("button", { type: "button", className: "an-btn", onClick: onOpenLibrary, "data-ai-node-empty-library": "" }, t("empty.openLibrary")), /* @__PURE__ */ React36.createElement("button", { type: "button", className: "an-btn an-btn--ghost", onClick: onImport, "data-ai-node-import": "" }, t("empty.import"))), /* @__PURE__ */ React36.createElement("div", { className: "an-empty-note" }, t("empty.note"))));
     }
     var EMPTY_CSS = `
     .an-empty { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); width: min(430px, calc(100% - 24px)); box-sizing: border-box; display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 20px 24px 16px; border: 1px solid var(--dsw-alias-border-l1); border-radius: var(--dsw-radius-md); background: var(--dsw-alias-bg-layer-1); box-shadow: var(--dsw-shadow-lv1); pointer-events: none; z-index: 2; text-align: center; }
@@ -4961,7 +6018,7 @@ window.__ModuleLoader__.load({
     }
     
     // src/client/panels/StatusBar.tsx
-    var React36 = __toESM(require("react"), 1);
+    var React37 = __toESM(require("react"), 1);
     function StatusBar({ graph, loading = false, issues, hint, notice, noticeTone = "error", announcement, run, runHint, onStop, onPause, onResume, onOpenDecisions, waitingCount, t }) {
       const live = run !== void 0 && run !== null && (run.status === "running" || run.status === "paused");
       const running = run?.status === "running";
@@ -4970,7 +6027,7 @@ window.__ModuleLoader__.load({
       const waiting = waitingCount ?? progress?.waiting ?? 0;
       const lead = notice ?? runHint ?? hint ?? (graph === null || graph.nodes.length === 0 ? t("status.emptyLeft") : t("status.hint"));
       const statusWord = run === void 0 || run === null ? "" : t(`run.status.${run.status}`);
-      return /* @__PURE__ */ React36.createElement(React36.Fragment, null, /* @__PURE__ */ React36.createElement(Style, { css: STATUS_CSS }), /* @__PURE__ */ React36.createElement("div", { className: "an-status", role: "group", "aria-label": t("status.title"), "data-ai-node-status-bar": "", "data-ai-node-status-mode": live ? "run" : "design" }, /* @__PURE__ */ React36.createElement("div", { className: "an-status-left" }, announcement === void 0 ? null : /* @__PURE__ */ React36.createElement("span", { className: "an-sr-only", role: "status" }, announcement), live && progress !== null ? /* @__PURE__ */ React36.createElement(React36.Fragment, null, /* @__PURE__ */ React36.createElement("span", { className: `an-status-state an-status-state--${run?.status ?? "running"}`, role: "status", "data-ai-node-status-progress": "" }, running || run?.status === "paused" ? /* @__PURE__ */ React36.createElement("span", { className: "an-btn__spinner an-status-spinner", "aria-hidden": "true" }) : null, /* @__PURE__ */ React36.createElement("span", { className: "an-status-word" }, statusWord), /* @__PURE__ */ React36.createElement("span", { className: "an-status-count" }, progress.done, " / ", progress.total)), /* @__PURE__ */ React36.createElement("span", { className: "an-status-bar", "aria-hidden": "true", "data-ai-node-status-bar-fill": progress.total === 0 ? 0 : Math.round(progress.done / progress.total * 100) }, /* @__PURE__ */ React36.createElement("span", { className: "an-status-bar-fill", style: { width: `${progress.total === 0 ? 0 : Math.round(progress.done / progress.total * 100)}%` } })), waiting > 0 && onOpenDecisions !== void 0 ? /* @__PURE__ */ React36.createElement("button", { type: "button", className: "an-status-waiting", onClick: onOpenDecisions, "data-ai-node-open-decisions": waiting, title: t("run.progress.waitingHint") }, /* @__PURE__ */ React36.createElement("svg", { width: "12", height: "12", viewBox: "0 0 12 12", "aria-hidden": "true" }, /* @__PURE__ */ React36.createElement("path", { d: "M2 2.5h8v5.5H5.5L3 10V8H2z", fill: "none", stroke: "currentColor", strokeWidth: "1.2", strokeLinejoin: "round" })), t("run.progress.waiting", { count: waiting })) : null) : null, /* @__PURE__ */ React36.createElement("span", { className: notice === void 0 ? "an-status-hint" : `an-status-hint ${noticeTone === "ok" ? "an-status-ok" : "an-status-notice"}`, role: "status", title: lead, "data-ai-node-status-lead": "" }, lead)), /* @__PURE__ */ React36.createElement("div", { className: "an-status-right" }, live && paused && onResume !== void 0 ? /* @__PURE__ */ React36.createElement("button", { type: "button", className: "an-btn an-btn--ghost an-btn--sm", onClick: onResume, "data-ai-node-resume": "" }, t("run.resume")) : null, live && running && onPause !== void 0 ? /* @__PURE__ */ React36.createElement("button", { type: "button", className: "an-btn an-btn--ghost an-btn--sm", onClick: onPause, "data-ai-node-pause": "" }, t("run.pause")) : null, live && onStop !== void 0 ? /* @__PURE__ */ React36.createElement("button", { type: "button", className: "an-btn an-btn--ghost an-btn--sm", onClick: onStop, "data-ai-node-stop": "" }, t("run.stop")) : null, !live && progress !== null ? /* @__PURE__ */ React36.createElement("span", { className: `an-status-state an-status-state--${run?.status ?? "done"}` }, statusWord, progress.total > 0 ? /* @__PURE__ */ React36.createElement("span", { className: "an-status-count" }, progress.done, " / ", progress.total) : null) : null, !live && progress === null ? graph === null ? loading ? "" : /* @__PURE__ */ React36.createElement("span", { className: "an-status-state an-status-state--idle", "data-ai-node-status-state": "no-graph" }, t("status.noGraph")) : graph.nodes.length === 0 ? /* @__PURE__ */ React36.createElement("span", { className: "an-status-state an-status-state--idle", "data-ai-node-status-state": "empty" }, t("status.emptyRight")) : issues.length === 0 ? /* @__PURE__ */ React36.createElement("span", { className: "an-status-state an-status-state--ready", "data-ai-node-status-state": "ready" }, t("status.ready")) : /* @__PURE__ */ React36.createElement("span", { className: "an-status-state an-status-state--issues", role: "status", "data-ai-node-status-state": "issues", title: issueText(issues[0], graph, t) }, t("status.issueCount", { count: issues.length }), " \xB7 ", issueText(issues[0], graph, t)) : null)));
+      return /* @__PURE__ */ React37.createElement(React37.Fragment, null, /* @__PURE__ */ React37.createElement(Style, { css: STATUS_CSS }), /* @__PURE__ */ React37.createElement("div", { className: "an-status", role: "group", "aria-label": t("status.title"), "data-ai-node-status-bar": "", "data-ai-node-status-mode": live ? "run" : "design" }, /* @__PURE__ */ React37.createElement("div", { className: "an-status-left" }, announcement === void 0 ? null : /* @__PURE__ */ React37.createElement("span", { className: "an-sr-only", role: "status" }, announcement), live && progress !== null ? /* @__PURE__ */ React37.createElement(React37.Fragment, null, /* @__PURE__ */ React37.createElement("span", { className: `an-status-state an-status-state--${run?.status ?? "running"}`, role: "status", "data-ai-node-status-progress": "" }, running || run?.status === "paused" ? /* @__PURE__ */ React37.createElement("span", { className: "an-btn__spinner an-status-spinner", "aria-hidden": "true" }) : null, /* @__PURE__ */ React37.createElement("span", { className: "an-status-word" }, statusWord), /* @__PURE__ */ React37.createElement("span", { className: "an-status-count" }, progress.done, " / ", progress.total)), /* @__PURE__ */ React37.createElement("span", { className: "an-status-bar", "aria-hidden": "true", "data-ai-node-status-bar-fill": progress.total === 0 ? 0 : Math.round(progress.done / progress.total * 100) }, /* @__PURE__ */ React37.createElement("span", { className: "an-status-bar-fill", style: { width: `${progress.total === 0 ? 0 : Math.round(progress.done / progress.total * 100)}%` } })), waiting > 0 && onOpenDecisions !== void 0 ? /* @__PURE__ */ React37.createElement("button", { type: "button", className: "an-status-waiting", onClick: onOpenDecisions, "data-ai-node-open-decisions": waiting, title: t("run.progress.waitingHint") }, /* @__PURE__ */ React37.createElement("svg", { width: "12", height: "12", viewBox: "0 0 12 12", "aria-hidden": "true" }, /* @__PURE__ */ React37.createElement("path", { d: "M2 2.5h8v5.5H5.5L3 10V8H2z", fill: "none", stroke: "currentColor", strokeWidth: "1.2", strokeLinejoin: "round" })), t("run.progress.waiting", { count: waiting })) : null) : null, /* @__PURE__ */ React37.createElement("span", { className: notice === void 0 ? "an-status-hint" : `an-status-hint ${noticeTone === "ok" ? "an-status-ok" : "an-status-notice"}`, role: "status", title: lead, "data-ai-node-status-lead": "" }, lead)), /* @__PURE__ */ React37.createElement("div", { className: "an-status-right" }, live && paused && onResume !== void 0 ? /* @__PURE__ */ React37.createElement("button", { type: "button", className: "an-btn an-btn--ghost an-btn--sm", onClick: onResume, "data-ai-node-resume": "" }, t("run.resume")) : null, live && running && onPause !== void 0 ? /* @__PURE__ */ React37.createElement("button", { type: "button", className: "an-btn an-btn--ghost an-btn--sm", onClick: onPause, "data-ai-node-pause": "" }, t("run.pause")) : null, live && onStop !== void 0 ? /* @__PURE__ */ React37.createElement("button", { type: "button", className: "an-btn an-btn--ghost an-btn--sm", onClick: onStop, "data-ai-node-stop": "" }, t("run.stop")) : null, !live && progress !== null ? /* @__PURE__ */ React37.createElement("span", { className: `an-status-state an-status-state--${run?.status ?? "done"}` }, statusWord, progress.total > 0 ? /* @__PURE__ */ React37.createElement("span", { className: "an-status-count" }, progress.done, " / ", progress.total) : null) : null, !live && progress === null ? graph === null ? loading ? "" : /* @__PURE__ */ React37.createElement("span", { className: "an-status-state an-status-state--idle", "data-ai-node-status-state": "no-graph" }, t("status.noGraph")) : graph.nodes.length === 0 ? /* @__PURE__ */ React37.createElement("span", { className: "an-status-state an-status-state--idle", "data-ai-node-status-state": "empty" }, t("status.emptyRight")) : issues.length === 0 ? /* @__PURE__ */ React37.createElement("span", { className: "an-status-state an-status-state--ready", "data-ai-node-status-state": "ready" }, t("status.ready")) : /* @__PURE__ */ React37.createElement("span", { className: "an-status-state an-status-state--issues", role: "status", "data-ai-node-status-state": "issues", title: issueText(issues[0], graph, t) }, t("status.issueCount", { count: issues.length }), " \xB7 ", issueText(issues[0], graph, t)) : null)));
     }
     var STATUS_CSS = `
     .an-status { box-sizing: border-box; flex: none; display: flex; align-items: center; justify-content: space-between; gap: 12px; height: 40px; padding: 0 12px; border-top: 1px solid var(--dsw-alias-border-l1); background: var(--dsw-alias-bg-layer-1); color: var(--dsw-alias-label-secondary); font: var(--dsw-font-xxs-12); line-height: 1; white-space: nowrap; }
@@ -5002,7 +6059,7 @@ window.__ModuleLoader__.load({
     `;
     
     // src/client/canvas/GraphCanvas.tsx
-    var React43 = __toESM(require("react"), 1);
+    var React44 = __toESM(require("react"), 1);
     
     // src/client/canvas/ports.ts
     function portAt(nodes, p, cam, kind) {
@@ -5011,10 +6068,10 @@ window.__ModuleLoader__.load({
     }
     
     // src/client/canvas/EdgeLayer.tsx
-    var React38 = __toESM(require("react"), 1);
+    var React39 = __toESM(require("react"), 1);
     
     // src/client/canvas/CanvasSvg.tsx
-    var React37 = __toESM(require("react"), 1);
+    var React38 = __toESM(require("react"), 1);
     var SVG_CSS = `
     .an-canvas-svg {
       position: absolute;
@@ -5026,7 +6083,7 @@ window.__ModuleLoader__.load({
     }
     `;
     function CanvasSvg({ children }) {
-      return /* @__PURE__ */ React37.createElement(React37.Fragment, null, /* @__PURE__ */ React37.createElement(Style, { css: SVG_CSS }), /* @__PURE__ */ React37.createElement("svg", { className: "an-canvas-svg", "data-ai-node-edges": "", "aria-hidden": "true" }, children));
+      return /* @__PURE__ */ React38.createElement(React38.Fragment, null, /* @__PURE__ */ React38.createElement(Style, { css: SVG_CSS }), /* @__PURE__ */ React38.createElement("svg", { className: "an-canvas-svg", "data-ai-node-edges": "", "aria-hidden": "true" }, children));
     }
     
     // src/client/canvas/EdgeLayer.tsx
@@ -5049,8 +6106,8 @@ window.__ModuleLoader__.load({
     function EdgeLayer({ graph, pan, zoom, selectedEdge, runNodes }) {
       const cam = { pan, zoom };
       const nodes = graph?.nodes;
-      const byId = React38.useMemo(() => nodeIndex(nodes), [nodes]);
-      return /* @__PURE__ */ React38.createElement(React38.Fragment, null, /* @__PURE__ */ React38.createElement(Style, { css: EDGE_CSS }), /* @__PURE__ */ React38.createElement(CanvasSvg, null, graph?.edges.map((edge) => {
+      const byId = React39.useMemo(() => nodeIndex(nodes), [nodes]);
+      return /* @__PURE__ */ React39.createElement(React39.Fragment, null, /* @__PURE__ */ React39.createElement(Style, { css: EDGE_CSS }), /* @__PURE__ */ React39.createElement(CanvasSvg, null, graph?.edges.map((edge) => {
         const from = byId.get(edge.from);
         const to = byId.get(edge.to);
         if (from === void 0 || to === void 0) return null;
@@ -5059,7 +6116,7 @@ window.__ModuleLoader__.load({
         const selected = edge.id === selectedEdge;
         const runClass = edgeRunClass(edge.from, edge.to, runNodes);
         const className = ["an-edge", selected ? "an-edge--selected" : "", runClass === "" ? "" : `an-edge--${runClass}`].filter(Boolean).join(" ");
-        return /* @__PURE__ */ React38.createElement("g", { key: edge.id, "data-ai-node-edge": edge.id, "data-ai-node-edge-run": runClass === "" ? void 0 : runClass }, selected ? /* @__PURE__ */ React38.createElement("path", { className: "an-edge-halo", d }) : null, /* @__PURE__ */ React38.createElement("path", { className, d }));
+        return /* @__PURE__ */ React39.createElement("g", { key: edge.id, "data-ai-node-edge": edge.id, "data-ai-node-edge-run": runClass === "" ? void 0 : runClass }, selected ? /* @__PURE__ */ React39.createElement("path", { className: "an-edge-halo", d }) : null, /* @__PURE__ */ React39.createElement("path", { className, d }));
       })));
     }
     function LinkPreviewLayer({ graph, pan, zoom, link }) {
@@ -5069,19 +6126,19 @@ window.__ModuleLoader__.load({
       const cam = { pan, zoom };
       const anchor = borderAnchor(nodeRect(source, cam, ORIGIN_ZERO), link.pointer);
       const handle = outputPortPos(source, cam, ORIGIN_ZERO);
-      return /* @__PURE__ */ React38.createElement(React38.Fragment, null, /* @__PURE__ */ React38.createElement(Style, { css: EDGE_CSS }), /* @__PURE__ */ React38.createElement(CanvasSvg, null, /* @__PURE__ */ React38.createElement("g", { "data-ai-node-link": "preview", "aria-hidden": "true" }, /* @__PURE__ */ React38.createElement("path", { className: "an-link-preview", d: edgePath(anchor.pt, link.pointer, anchor.side, "left") }), /* @__PURE__ */ React38.createElement("circle", { className: "an-link-origin", cx: handle.x, cy: handle.y, r: 4 }))));
+      return /* @__PURE__ */ React39.createElement(React39.Fragment, null, /* @__PURE__ */ React39.createElement(Style, { css: EDGE_CSS }), /* @__PURE__ */ React39.createElement(CanvasSvg, null, /* @__PURE__ */ React39.createElement("g", { "data-ai-node-link": "preview", "aria-hidden": "true" }, /* @__PURE__ */ React39.createElement("path", { className: "an-link-preview", d: edgePath(anchor.pt, link.pointer, anchor.side, "left") }), /* @__PURE__ */ React39.createElement("circle", { className: "an-link-origin", cx: handle.x, cy: handle.y, r: 4 }))));
     }
     
     // src/client/canvas/useDragNodes.ts
-    var React39 = __toESM(require("react"), 1);
+    var React40 = __toESM(require("react"), 1);
     function useDragNodes(onMove) {
-      const [primaryId, setPrimaryId] = React39.useState(null);
-      const primaryRef = React39.useRef(null);
-      const latest = React39.useRef(null);
-      const frame = React39.useRef(null);
-      const onMoveRef = React39.useRef(onMove);
+      const [primaryId, setPrimaryId] = React40.useState(null);
+      const primaryRef = React40.useRef(null);
+      const latest = React40.useRef(null);
+      const frame = React40.useRef(null);
+      const onMoveRef = React40.useRef(onMove);
       onMoveRef.current = onMove;
-      const flush = React39.useCallback(() => {
+      const flush = React40.useCallback(() => {
         frame.current = null;
         const desired = latest.current;
         const id = primaryRef.current;
@@ -5089,20 +6146,20 @@ window.__ModuleLoader__.load({
         latest.current = null;
         onMoveRef.current(id, desired);
       }, []);
-      React39.useEffect(() => () => {
+      React40.useEffect(() => () => {
         if (frame.current !== null) cancelAnimationFrame(frame.current);
       }, []);
-      const begin = React39.useCallback((id) => {
+      const begin = React40.useCallback((id) => {
         primaryRef.current = id;
         latest.current = null;
         setPrimaryId(id);
       }, []);
-      const moveTo = React39.useCallback((desired) => {
+      const moveTo = React40.useCallback((desired) => {
         if (primaryRef.current === null) return;
         latest.current = desired;
         if (frame.current === null) frame.current = requestAnimationFrame(flush);
       }, [flush]);
-      const end = React39.useCallback(() => {
+      const end = React40.useCallback(() => {
         if (frame.current !== null) {
           cancelAnimationFrame(frame.current);
           flush();
@@ -5117,21 +6174,21 @@ window.__ModuleLoader__.load({
     }
     
     // src/client/canvas/useBoxSelect.ts
-    var React40 = __toESM(require("react"), 1);
+    var React41 = __toESM(require("react"), 1);
     function useBoxSelect() {
-      const [box, setBox] = React40.useState(null);
-      const boxRef = React40.useRef(null);
-      const begin = React40.useCallback((p) => {
+      const [box, setBox] = React41.useState(null);
+      const boxRef = React41.useRef(null);
+      const begin = React41.useCallback((p) => {
         boxRef.current = { a: p, b: p };
       }, []);
-      const moveTo = React40.useCallback((p) => {
+      const moveTo = React41.useCallback((p) => {
         const current = boxRef.current;
         if (current === null) return;
         const next = { a: current.a, b: p };
         boxRef.current = next;
         setBox(next);
       }, []);
-      const end = React40.useCallback(() => {
+      const end = React41.useCallback(() => {
         const current = boxRef.current;
         boxRef.current = null;
         setBox(null);
@@ -5141,7 +6198,7 @@ window.__ModuleLoader__.load({
     }
     
     // src/client/canvas/useCanvasKeys.ts
-    var React41 = require("react");
+    var React42 = require("react");
     function isTypingTarget(target) {
       return target instanceof HTMLElement && (target.isContentEditable || target.tagName === "INPUT" || target.tagName === "TEXTAREA" || target.tagName === "SELECT");
     }
@@ -5191,7 +6248,7 @@ window.__ModuleLoader__.load({
     }
     
     // src/client/canvas/BoxSelectRect.tsx
-    var React42 = __toESM(require("react"), 1);
+    var React43 = __toESM(require("react"), 1);
     var MARQUEE_CSS = `
     .an-marquee {
       position: absolute;
@@ -5211,7 +6268,7 @@ window.__ModuleLoader__.load({
         width,
         height
       };
-      return /* @__PURE__ */ React42.createElement(React42.Fragment, null, /* @__PURE__ */ React42.createElement(Style, { css: MARQUEE_CSS }), /* @__PURE__ */ React42.createElement("div", { className: "an-marquee", style, "data-ai-node-marquee": "", "aria-hidden": "true" }));
+      return /* @__PURE__ */ React43.createElement(React43.Fragment, null, /* @__PURE__ */ React43.createElement(Style, { css: MARQUEE_CSS }), /* @__PURE__ */ React43.createElement("div", { className: "an-marquee", style, "data-ai-node-marquee": "", "aria-hidden": "true" }));
     }
     
     // src/client/view/edits.ts
@@ -5361,16 +6418,16 @@ window.__ModuleLoader__.load({
       return event.deltaY * scale;
     }
     function GraphCanvas({ graph, loading = false, camera, selection, pending, link, onPlaceNode, onLinkStart, onUnplugEdge, onLinkFinish, onMoveNodes, onNodeOpen, onOpenDecision, onDeleteSelection, run, childLive, now, flash, fitRequest, onSize, t }) {
-      const rootRef = React43.useRef(null);
-      const dragRef = React43.useRef(null);
-      const [size, setSize] = React43.useState({ w: 0, h: 0 });
-      const [panning, setPanning] = React43.useState(false);
-      const movedRef = React43.useRef(false);
+      const rootRef = React44.useRef(null);
+      const dragRef = React44.useRef(null);
+      const [size, setSize] = React44.useState({ w: 0, h: 0 });
+      const [panning, setPanning] = React44.useState(false);
+      const movedRef = React44.useRef(false);
       const dragNodes = useDragNodes(onMoveNodes);
       const box = useBoxSelect();
-      const cameraRef = React43.useRef(camera);
+      const cameraRef = React44.useRef(camera);
       cameraRef.current = camera;
-      React43.useEffect(() => {
+      React44.useEffect(() => {
         const el = rootRef.current;
         if (el === null) return void 0;
         const measure = () => setSize({ w: el.clientWidth, h: el.clientHeight });
@@ -5380,10 +6437,10 @@ window.__ModuleLoader__.load({
         observer.observe(el);
         return () => observer.disconnect();
       }, []);
-      React43.useEffect(() => {
+      React44.useEffect(() => {
         onSize?.(size);
       }, [size]);
-      React43.useEffect(() => {
+      React44.useEffect(() => {
         if (fitRequest === void 0 || graph === null || graph.nodes.length === 0 || size.w <= 0 || size.h <= 0) return;
         let minX = Number.POSITIVE_INFINITY;
         let minY = Number.POSITIVE_INFINITY;
@@ -5398,7 +6455,7 @@ window.__ModuleLoader__.load({
         }
         camera.fit({ x: minX, y: minY, w: maxX - minX, h: maxY - minY }, size);
       }, [fitRequest]);
-      React43.useEffect(() => {
+      React44.useEffect(() => {
         const el = rootRef.current;
         if (el === null) return void 0;
         const onWheel = (event) => {
@@ -5410,7 +6467,7 @@ window.__ModuleLoader__.load({
       }, []);
       const cancelPending = pending.cancel;
       const pendingActive = pending.active;
-      React43.useEffect(() => {
+      React44.useEffect(() => {
         if (!pendingActive) return void 0;
         const onKey = (event) => {
           if (event.key === "Escape") cancelPending();
@@ -5420,7 +6477,7 @@ window.__ModuleLoader__.load({
       }, [pendingActive, cancelPending]);
       const finishLinkDrag = link.finish;
       const linkActive = link.active;
-      React43.useEffect(() => {
+      React44.useEffect(() => {
         if (!linkActive) return void 0;
         const onKey = (event) => {
           if (event.key !== "Escape") return;
@@ -5430,7 +6487,7 @@ window.__ModuleLoader__.load({
         window.addEventListener("keydown", onKey);
         return () => window.removeEventListener("keydown", onKey);
       }, [linkActive, finishLinkDrag]);
-      const localPoint = React43.useCallback((event) => {
+      const localPoint = React44.useCallback((event) => {
         const el = rootRef.current;
         if (el === null) return { x: event.clientX, y: event.clientY };
         const o = rectOrigin(el);
@@ -5442,9 +6499,9 @@ window.__ModuleLoader__.load({
       const edges = graph?.edges ?? [];
       const current = selection.selection;
       const graphId = graph?.id ?? null;
-      const onLinkFinishRef = React43.useRef(onLinkFinish);
+      const onLinkFinishRef = React44.useRef(onLinkFinish);
       onLinkFinishRef.current = onLinkFinish;
-      const cancelGesture = React43.useCallback(() => {
+      const cancelGesture = React44.useCallback(() => {
         const stale = dragRef.current;
         if (stale === null) return;
         dragRef.current = null;
@@ -5466,11 +6523,11 @@ window.__ModuleLoader__.load({
             box.end();
         }
       }, [link.finish, dragNodes.end, box.end]);
-      React43.useEffect(() => {
+      React44.useEffect(() => {
         window.addEventListener("blur", cancelGesture);
         return () => window.removeEventListener("blur", cancelGesture);
       }, [cancelGesture]);
-      React43.useEffect(() => {
+      React44.useEffect(() => {
         cancelGesture();
       }, [graphId, cancelGesture]);
       const onPointerDown = (event) => {
@@ -5663,7 +6720,7 @@ window.__ModuleLoader__.load({
         backgroundSize: `${GRID_PX * zoom}px ${GRID_PX * zoom}px`,
         backgroundPosition: `${camera.pan.x}px ${camera.pan.y}px`
       };
-      const upstreamCounts = React43.useMemo(() => {
+      const upstreamCounts = React44.useMemo(() => {
         const counts = /* @__PURE__ */ new Map();
         for (const edge of edges) counts.set(edge.to, (counts.get(edge.to) ?? 0) + 1);
         return counts;
@@ -5683,8 +6740,8 @@ window.__ModuleLoader__.load({
       const linkFrom = link.from;
       const linkPointer = link.pointer;
       const marquee = box.box;
-      return /* @__PURE__ */ React43.createElement(React43.Fragment, null, /* @__PURE__ */ React43.createElement(Style, { css: `${CANVAS_CSS}
-    ${CARD_CSS}` }), /* @__PURE__ */ React43.createElement(
+      return /* @__PURE__ */ React44.createElement(React44.Fragment, null, /* @__PURE__ */ React44.createElement(Style, { css: `${CANVAS_CSS}
+    ${CARD_CSS}` }), /* @__PURE__ */ React44.createElement(
         "div",
         {
           ref: rootRef,
@@ -5706,8 +6763,8 @@ window.__ModuleLoader__.load({
           onDoubleClick,
           onKeyDown
         },
-        /* @__PURE__ */ React43.createElement(EdgeLayer, { graph, pan: camera.pan, zoom, selectedEdge: current.edge, runNodes: run === void 0 || run === null ? void 0 : run.nodes }),
-        graph?.nodes.map((node) => /* @__PURE__ */ React43.createElement(
+        /* @__PURE__ */ React44.createElement(EdgeLayer, { graph, pan: camera.pan, zoom, selectedEdge: current.edge, runNodes: run === void 0 || run === null ? void 0 : run.nodes }),
+        graph?.nodes.map((node) => /* @__PURE__ */ React44.createElement(
           NodeCard,
           {
             key: node.id,
@@ -5727,61 +6784,61 @@ window.__ModuleLoader__.load({
             ariaSelected: current.nodes.includes(node.id)
           }
         )),
-        ghost === null ? null : /* @__PURE__ */ React43.createElement(NodeCard, { node: ghost, pan: camera.pan, zoom, selected: false, upstreamCount: 0, ghost: true, opLabel: pendingOp === null ? void 0 : t(`op.${pendingOp}`), t }),
-        /* @__PURE__ */ React43.createElement(LinkPreviewLayer, { graph, pan: camera.pan, zoom, link: link.active && linkFrom !== null ? { from: linkFrom, pointer: linkPointer } : null }),
-        marquee === null ? null : /* @__PURE__ */ React43.createElement(BoxSelectRect, { box: marquee })
+        ghost === null ? null : /* @__PURE__ */ React44.createElement(NodeCard, { node: ghost, pan: camera.pan, zoom, selected: false, upstreamCount: 0, ghost: true, opLabel: pendingOp === null ? void 0 : t(`op.${pendingOp}`), t }),
+        /* @__PURE__ */ React44.createElement(LinkPreviewLayer, { graph, pan: camera.pan, zoom, link: link.active && linkFrom !== null ? { from: linkFrom, pointer: linkPointer } : null }),
+        marquee === null ? null : /* @__PURE__ */ React44.createElement(BoxSelectRect, { box: marquee })
       ));
     }
     
     // src/client/canvas/useCamera.ts
-    var React44 = __toESM(require("react"), 1);
+    var React45 = __toESM(require("react"), 1);
     var DEFAULT_CAMERA = { pan: { x: 0, y: 0 }, zoom: 1 };
     function useCamera(initial = DEFAULT_CAMERA) {
-      const [cam, setCam] = React44.useState({ pan: { ...initial.pan }, zoom: initial.zoom });
-      const toScreen = React44.useCallback((world) => screenOf(cam, ORIGIN_ZERO, world), [cam]);
-      const toWorld = React44.useCallback((screen) => worldOf(cam, ORIGIN_ZERO, screen), [cam]);
-      const zoomAt = React44.useCallback((p, origin, wheelDelta) => {
+      const [cam, setCam] = React45.useState({ pan: { ...initial.pan }, zoom: initial.zoom });
+      const toScreen = React45.useCallback((world) => screenOf(cam, ORIGIN_ZERO, world), [cam]);
+      const toWorld = React45.useCallback((screen) => worldOf(cam, ORIGIN_ZERO, screen), [cam]);
+      const zoomAt = React45.useCallback((p, origin, wheelDelta) => {
         setCam((current) => zoomedCamera(current, origin, p, wheelDelta));
       }, []);
-      const panBy = React44.useCallback((delta) => {
+      const panBy = React45.useCallback((delta) => {
         setCam((current) => ({ ...current, pan: { x: current.pan.x + delta.x, y: current.pan.y + delta.y } }));
       }, []);
-      const reset = React44.useCallback(() => {
+      const reset = React45.useCallback(() => {
         setCam({ pan: { ...initial.pan }, zoom: initial.zoom });
       }, [initial]);
-      const set = React44.useCallback((next) => {
+      const set = React45.useCallback((next) => {
         setCam({ pan: { ...next.pan }, zoom: next.zoom });
       }, []);
-      const fit = React44.useCallback((bounds, viewport, padding = 40) => {
+      const fit = React45.useCallback((bounds, viewport, padding = 40) => {
         const next = fittedCamera(bounds, viewport, padding);
         if (next !== null) setCam(next);
       }, []);
-      const zoomBy = React44.useCallback((factor, viewport) => {
+      const zoomBy = React45.useCallback((factor, viewport) => {
         setCam((current) => zoomedCamera(current, ORIGIN_ZERO, { x: viewport.w / 2, y: viewport.h / 2 }, -Math.log(factor) / WHEEL_FACTOR));
       }, []);
       return { pan: cam.pan, zoom: cam.zoom, toScreen, toWorld, zoomAt, panBy, reset, set, fit, zoomBy };
     }
     
     // src/client/view/useConfirm.tsx
-    var React45 = __toESM(require("react"), 1);
+    var React46 = __toESM(require("react"), 1);
     function useConfirm() {
-      const [pending, setPending] = React45.useState(null);
-      const pendingRef = React45.useRef(null);
+      const [pending, setPending] = React46.useState(null);
+      const pendingRef = React46.useRef(null);
       pendingRef.current = pending;
-      const confirm = React45.useCallback((options) => {
+      const confirm = React46.useCallback((options) => {
         return new Promise((resolve) => {
           const next = { ...options, resolve };
           pendingRef.current = next;
           setPending(next);
         });
       }, []);
-      const close = React45.useCallback((answer) => {
+      const close = React46.useCallback((answer) => {
         const current = pendingRef.current;
         pendingRef.current = null;
         setPending(null);
         current?.resolve(answer);
       }, []);
-      const dialog = pending === null ? null : /* @__PURE__ */ React45.createElement(
+      const dialog = pending === null ? null : /* @__PURE__ */ React46.createElement(
         Modal,
         {
           title: pending.title,
@@ -5797,7 +6854,7 @@ window.__ModuleLoader__.load({
     }
     
     // src/client/view/useGraphState.ts
-    var React46 = __toESM(require("react"), 1);
+    var React47 = __toESM(require("react"), 1);
     
     // src/client/view/drafts.ts
     var DRAFT_PREFIX = "an-draft:";
@@ -5857,30 +6914,30 @@ window.__ModuleLoader__.load({
     }
     function useGraphState(rpc, sessionId, options) {
       const untitledName = options.untitledName;
-      const [summaries, setSummaries] = React46.useState([]);
-      const [graph, setGraphState] = React46.useState(null);
-      const [openingId, setOpeningId] = React46.useState(null);
-      const [loading, setLoading] = React46.useState(true);
-      const [saving, setSaving] = React46.useState(false);
-      const [error, setError] = React46.useState(null);
-      const [pendingDraft, setPendingDraft] = React46.useState(null);
-      const rpcRef = React46.useRef(rpc);
+      const [summaries, setSummaries] = React47.useState([]);
+      const [graph, setGraphState] = React47.useState(null);
+      const [openingId, setOpeningId] = React47.useState(null);
+      const [loading, setLoading] = React47.useState(true);
+      const [saving, setSaving] = React47.useState(false);
+      const [error, setError] = React47.useState(null);
+      const [pendingDraft, setPendingDraft] = React47.useState(null);
+      const rpcRef = React47.useRef(rpc);
       rpcRef.current = rpc;
-      const storageRef = React46.useRef(options.storage === void 0 ? browserDraftStorage() : options.storage);
+      const storageRef = React47.useRef(options.storage === void 0 ? browserDraftStorage() : options.storage);
       storageRef.current = options.storage === void 0 ? browserDraftStorage() : options.storage;
-      const generation = React46.useRef(0);
-      const saveGeneration = React46.useRef(0);
-      const savedRef = React46.useRef(null);
+      const generation = React47.useRef(0);
+      const saveGeneration = React47.useRef(0);
+      const savedRef = React47.useRef(null);
       const dirty = graph !== null && graph !== savedRef.current;
-      const currentRef = React46.useRef(null);
+      const currentRef = React47.useRef(null);
       currentRef.current = graph;
-      const current = React46.useCallback(() => currentRef.current, []);
-      const remember = React46.useCallback((graphId) => {
+      const current = React47.useCallback(() => currentRef.current, []);
+      const remember = React47.useCallback((graphId) => {
         lastOpened.set(sessionId, graphId);
         const store = storageRef.current;
         if (store !== null) rememberLast(store, sessionId, graphId);
       }, [sessionId]);
-      const adoptLoaded = React46.useCallback((loaded) => {
+      const adoptLoaded = React47.useCallback((loaded) => {
         savedRef.current = loaded;
         setPendingDraft(null);
         setGraphState(loaded);
@@ -5890,7 +6947,7 @@ window.__ModuleLoader__.load({
         const draft = readDraft(store, sessionId, loaded.id);
         if (draft !== null && isDraftNewer(draft, loaded)) setPendingDraft({ graph: loaded, draft });
       }, [sessionId, remember]);
-      const startBlank = React46.useCallback(() => {
+      const startBlank = React47.useCallback(() => {
         const created = createGraph(untitledName);
         savedRef.current = created;
         setPendingDraft(null);
@@ -5898,7 +6955,7 @@ window.__ModuleLoader__.load({
         remember(created.id);
         return created;
       }, [untitledName, remember]);
-      const remove = React46.useCallback(async (graphId) => {
+      const remove = React47.useCallback(async (graphId) => {
         const handle = rpcRef.current;
         if (handle === void 0) return { ok: false, message: "ctx.connection.rpc is unavailable" };
         const result = await graphApi.delete(handle, graphId);
@@ -5915,7 +6972,7 @@ window.__ModuleLoader__.load({
         }
         return { ok: true };
       }, [sessionId, startBlank]);
-      const open = React46.useCallback(async (graphId) => {
+      const open = React47.useCallback(async (graphId) => {
         const handle = rpcRef.current;
         if (handle === void 0) return;
         const gen = ++generation.current;
@@ -5932,7 +6989,7 @@ window.__ModuleLoader__.load({
         setError(null);
         adoptLoaded(result.value.graph);
       }, [adoptLoaded]);
-      const reload = React46.useCallback(async () => {
+      const reload = React47.useCallback(async () => {
         const handle = rpcRef.current;
         if (handle === void 0) {
           setLoading(false);
@@ -5970,13 +7027,13 @@ window.__ModuleLoader__.load({
           if (orphan !== null) setPendingDraft({ graph: null, draft: orphan });
         }
       }, [sessionId, adoptLoaded, startBlank]);
-      React46.useEffect(() => {
+      React47.useEffect(() => {
         void reload();
         return () => {
           generation.current += 1;
         };
       }, [reload]);
-      React46.useEffect(() => {
+      React47.useEffect(() => {
         if (graph === null || !dirty) return void 0;
         const timer = setTimeout(() => {
           const store = storageRef.current;
@@ -5984,19 +7041,19 @@ window.__ModuleLoader__.load({
         }, DRAFT_DEBOUNCE_MS);
         return () => clearTimeout(timer);
       }, [graph, dirty, sessionId]);
-      React46.useEffect(() => () => {
+      React47.useEffect(() => () => {
         const g = currentRef.current;
         const store = storageRef.current;
         if (g !== null && g !== savedRef.current && store !== null) writeDraft(store, sessionId, g);
       }, [sessionId]);
       const cleanId = graph !== null && !dirty ? graph.id : null;
       const pendingId = pendingDraft?.draft.graph.id ?? null;
-      React46.useEffect(() => {
+      React47.useEffect(() => {
         if (cleanId === null || cleanId === pendingId) return;
         const store = storageRef.current;
         if (store !== null) clearDraft(store, sessionId, cleanId);
       }, [cleanId, pendingId, sessionId]);
-      const createNew = React46.useCallback((name) => {
+      const createNew = React47.useCallback((name) => {
         const created = createGraph(name);
         generation.current += 1;
         setLoading(false);
@@ -6008,10 +7065,10 @@ window.__ModuleLoader__.load({
         remember(created.id);
         return created;
       }, [remember]);
-      const setGraph = React46.useCallback((updater) => {
+      const setGraph = React47.useCallback((updater) => {
         setGraphState((current2) => current2 === null ? current2 : updater(current2));
       }, []);
-      const persist = React46.useCallback(async (candidate) => {
+      const persist = React47.useCallback(async (candidate) => {
         const handle = rpcRef.current;
         if (handle === void 0) return { ok: false, code: "NO_RPC", message: "ctx.connection.rpc is unavailable" };
         const gen = ++saveGeneration.current;
@@ -6040,30 +7097,30 @@ window.__ModuleLoader__.load({
         }
         return { ok: true, graph: saved, isNew: result.value.isNew };
       }, [sessionId, remember]);
-      const save = React46.useCallback((candidate) => {
+      const save = React47.useCallback((candidate) => {
         const g = candidate ?? currentRef.current;
         if (g === null) return Promise.resolve({ ok: false, code: "NO_GRAPH", message: "no graph is open" });
         return persist(g);
       }, [persist]);
-      const saveAs = React46.useCallback((candidate) => {
+      const saveAs = React47.useCallback((candidate) => {
         const g = candidate ?? currentRef.current;
         if (g === null) return Promise.resolve({ ok: false, code: "NO_GRAPH", message: "no graph is open" });
         const taken = summaries.map((item) => item.name);
         return persist(duplicateGraph(g, copyName(g.name, "\u526F\u672C", taken)));
       }, [persist, summaries]);
-      const restoreGraph = React46.useCallback((next) => {
+      const restoreGraph = React47.useCallback((next) => {
         setGraphState(next);
       }, []);
-      const pendingRef = React46.useRef(pendingDraft);
+      const pendingRef = React47.useRef(pendingDraft);
       pendingRef.current = pendingDraft;
-      const restorePendingDraft = React46.useCallback(() => {
+      const restorePendingDraft = React47.useCallback(() => {
         const current2 = pendingRef.current;
         if (current2 === null) return;
         savedRef.current = current2.graph;
         setGraphState(current2.draft.graph);
         setPendingDraft(null);
       }, []);
-      const discardPendingDraft = React46.useCallback(() => {
+      const discardPendingDraft = React47.useCallback(() => {
         const current2 = pendingRef.current;
         if (current2 !== null) {
           const store = storageRef.current;
@@ -6071,7 +7128,7 @@ window.__ModuleLoader__.load({
         }
         setPendingDraft(null);
       }, [sessionId]);
-      const discardCurrentDraft = React46.useCallback(() => {
+      const discardCurrentDraft = React47.useCallback(() => {
         const g = currentRef.current;
         const store = storageRef.current;
         if (g !== null && store !== null) clearDraft(store, sessionId, g.id);
@@ -6122,7 +7179,7 @@ window.__ModuleLoader__.load({
       min-height: 0;
     }
     `;
-    var VIEW_REV = "s8-3h";
+    var VIEW_REV = "s9-1-a";
     var LINK_ERROR_CODES = ["SELF_LOOP", "NODE_NOT_FOUND", "BAD_TYPE", "DUPLICATE", "CYCLE"];
     function displayTitle(node, t) {
       const custom = node.title.trim();
@@ -6138,31 +7195,31 @@ window.__ModuleLoader__.load({
       const graphId = state.graph?.id ?? null;
       const selection = useSelection(graphId);
       const current = selection.selection;
-      const currentRef = React47.useRef(current);
+      const currentRef = React48.useRef(current);
       currentRef.current = current;
       const resetCamera = camera.reset;
       const setCamera = camera.set;
-      React47.useEffect(() => {
+      React48.useEffect(() => {
         const remembered = graphId === null ? void 0 : loadCamera(graphId);
         if (remembered !== void 0) setCamera(remembered);
         else resetCamera();
         void finishLinkDrag();
       }, [graphId, resetCamera, setCamera, finishLinkDrag]);
-      const latestCamera = React47.useRef({ graphId: null, cam: DEFAULT_CAMERA });
+      const latestCamera = React48.useRef({ graphId: null, cam: DEFAULT_CAMERA });
       latestCamera.current = { graphId, cam: { pan: camera.pan, zoom: camera.zoom } };
       const pan = camera.pan;
       const zoom = camera.zoom;
-      React47.useEffect(() => {
+      React48.useEffect(() => {
         if (graphId === null) return;
         const id = window.setTimeout(() => saveCamera(graphId, { pan, zoom }), 150);
         return () => window.clearTimeout(id);
       }, [graphId, pan, zoom]);
-      React47.useEffect(() => () => {
+      React48.useEffect(() => () => {
         const last = latestCamera.current;
         if (last.graphId !== null) saveCamera(last.graphId, last.cam);
       }, []);
       const dirty = state.dirty;
-      React47.useEffect(() => {
+      React48.useEffect(() => {
         if (!dirty) return void 0;
         const onBeforeUnload = (event) => {
           event.preventDefault();
@@ -6171,20 +7228,20 @@ window.__ModuleLoader__.load({
         window.addEventListener("beforeunload", onBeforeUnload);
         return () => window.removeEventListener("beforeunload", onBeforeUnload);
       }, [dirty]);
-      const [notice, setNotice] = React47.useState(null);
-      const [noticeTone, setNoticeTone] = React47.useState("error");
-      const [starting, setStarting] = React47.useState(false);
-      const startingRef = React47.useRef(false);
+      const [notice, setNotice] = React48.useState(null);
+      const [noticeTone, setNoticeTone] = React48.useState("error");
+      const [starting, setStarting] = React48.useState(false);
+      const startingRef = React48.useRef(false);
       const runState = useRun(rpc, sessionId, graphId);
       const childLive = useChildLive(sessionsList, sessionId, runState.run?.nodes ?? null, runState.now);
       const notify = (text, tone = "error") => {
         setNoticeTone(tone);
         setNotice(text);
       };
-      const nameInputRef = React47.useRef(null);
-      const titleFieldRef = React47.useRef(null);
-      const gestureStart = React47.useRef(null);
-      const canvasSizeRef = React47.useRef({ w: 0, h: 0 });
+      const nameInputRef = React48.useRef(null);
+      const titleFieldRef = React48.useRef(null);
+      const gestureStart = React48.useRef(null);
+      const canvasSizeRef = React48.useRef({ w: 0, h: 0 });
       const pickNode = (op, byKeyboard = false) => {
         setNotice(null);
         if (byKeyboard) {
@@ -6259,9 +7316,9 @@ window.__ModuleLoader__.load({
         const mode = catalogMode(sessionsList?.getSnapshot().projectionsBySession[sessionId]?.values?.subagentCatalog, childSessionId);
         if (!openChildConversation(sidebarRight, sessionId, childSessionId, mode)) notify(t("openChild.failed"));
       };
-      const [flash, setFlash] = React47.useState(null);
-      const flashTimer = React47.useRef(void 0);
-      React47.useEffect(() => () => {
+      const [flash, setFlash] = React48.useState(null);
+      const flashTimer = React48.useRef(void 0);
+      React48.useEffect(() => () => {
         if (flashTimer.current !== void 0) clearTimeout(flashTimer.current);
       }, []);
       const flashOnce = (nodeId) => {
@@ -6326,7 +7383,7 @@ window.__ModuleLoader__.load({
         setNotice(null);
         await state.open(id);
       };
-      const [importDialog, setImportDialog] = React47.useState(false);
+      const [importDialog, setImportDialog] = React48.useState(false);
       const saveImport = async (graphs) => {
         if (rpc === void 0) return { ok: false, message: t("error.load", { message: "rpc" }) };
         const saved = [];
@@ -6359,8 +7416,8 @@ window.__ModuleLoader__.load({
         downloadJson(`${safeName(current2.name)}.ai-node.json`, toJSON(current2));
         notify(t("export.done", { name: current2.name }), "ok");
       };
-      const [fitRequest, setFitRequest] = React47.useState(0);
-      const [librarySignal, setLibrarySignal] = React47.useState(0);
+      const [fitRequest, setFitRequest] = React48.useState(0);
+      const [librarySignal, setLibrarySignal] = React48.useState(0);
       const tidyLayout = () => {
         if (state.graph === null) return;
         let moved = false;
@@ -6383,7 +7440,7 @@ window.__ModuleLoader__.load({
         let value = "";
         const picked = await confirmDialog.confirm({
           title: t("rename.title"),
-          body: /* @__PURE__ */ React47.createElement(NamePrompt, { initial: "", placeholder: untitled, ariaLabel: t("graph.name"), onValue: (next) => {
+          body: /* @__PURE__ */ React48.createElement(NamePrompt, { initial: "", placeholder: untitled, ariaLabel: t("graph.name"), onValue: (next) => {
             value = next;
           } }),
           confirmLabel: t("rename.confirm"),
@@ -6417,16 +7474,16 @@ window.__ModuleLoader__.load({
       const runLive = liveRun !== null && (liveRun.status === "running" || liveRun.status === "paused");
       const sessionActive = sessionRun !== null && (sessionRun.status === "running" || sessionRun.status === "paused");
       const runDisabledReason = state.graph === null ? t("run.disabled.noGraph") : issues.length > 0 ? t("run.disabled.issues", { reason: issueText(issues[0], state.graph, t) }) : starting ? t("run.starting") : sessionActive ? sessionRun.status === "paused" ? t("run.disabled.paused") : t("run.disabled.running") : null;
-      const [runDialog, setRunDialog] = React47.useState(false);
-      const [runDialogError, setRunDialogError] = React47.useState(void 0);
+      const [runDialog, setRunDialog] = React48.useState(false);
+      const [runDialogError, setRunDialogError] = React48.useState(void 0);
       const run = () => {
         if (runDisabledReason !== null || state.current() === null) return;
         setRunDialogError(void 0);
         setRunDialog(true);
       };
       const toolbarModels = useModelOptions(remote);
-      const [chainDialog, setChainDialog] = React47.useState(false);
-      const [defaultChain, setDefaultChain] = React47.useState(null);
+      const [chainDialog, setChainDialog] = React48.useState(false);
+      const [defaultChain, setDefaultChain] = React48.useState(null);
       const openChainEditor = async () => {
         if (state.graph === null) return;
         if (rpc === void 0) {
@@ -6455,7 +7512,7 @@ window.__ModuleLoader__.load({
         setChainDialog(false);
         notify(t("chain.resetDone"), "ok");
       };
-      const stoppedId = React47.useRef(null);
+      const stoppedId = React48.useRef(null);
       const startRun = async (inputs) => {
         const g = state.current();
         if (g === null || rpc === void 0) return;
@@ -6519,13 +7576,13 @@ window.__ModuleLoader__.load({
       const runHint = sessionActive ? liveRun === null ? t("run.hint.otherGraph") : liveRun.status === "paused" ? t("run.hint.paused") : t("run.hint.running") : liveRun === null ? void 0 : t("run.hint.finished");
       const hint = runLive ? void 0 : link.active ? t(linkPickup === null ? "status.hintLink" : "status.hintRelink") : pending.op === null ? current.edge !== null ? t("status.selectedEdge") : void 0 : t("status.hintPending", { name: t(`op.${pending.op}`) });
       const draft = state.pendingDraft;
-      const [resultRun, setResultRun] = React47.useState(null);
+      const [resultRun, setResultRun] = React48.useState(null);
       const waiting = waitingNodes(liveRun, state.graph);
-      const [decisionTarget, setDecisionTarget] = React47.useState(null);
+      const [decisionTarget, setDecisionTarget] = React48.useState(null);
       const decisionItems = decisionTarget === null ? [] : waiting.filter((item) => decisionTarget === "all" || item.nodeId === decisionTarget);
       const effectiveDecisionTarget = decisionTarget !== null && decisionTarget !== "all" && decisionItems.length === 0 ? null : decisionTarget;
-      const [answerBusy, setAnswerBusy] = React47.useState(false);
-      const [answerError, setAnswerError] = React47.useState(void 0);
+      const [answerBusy, setAnswerBusy] = React48.useState(false);
+      const [answerError, setAnswerError] = React48.useState(void 0);
       const answerDecision = async (nodeId, answer) => {
         if (rpc === void 0 || liveRun === null) return;
         setAnswerBusy(true);
@@ -6543,19 +7600,29 @@ window.__ModuleLoader__.load({
         }
       };
       const closeDecisions = () => setDecisionTarget(null);
-      const lastLiveId = React47.useRef(null);
-      const [announced, setAnnounced] = React47.useState(() => /* @__PURE__ */ new Set());
+      const lastLiveId = React48.useRef(null);
+      const [announced, setAnnounced] = React48.useState(() => /* @__PURE__ */ new Set());
       const previousLiveId = lastLiveId.current;
       if (runLive && liveRun !== null) lastLiveId.current = liveRun.id;
       const justFinished = !runLive && liveRun !== null && liveRun.id === previousLiveId && liveRun.id !== stoppedId.current && !announced.has(liveRun.id) ? liveRun : null;
-      React47.useEffect(() => {
+      React48.useEffect(() => {
         if (justFinished !== null) {
           lastLiveId.current = null;
           setAnnounced((all) => new Set(all).add(justFinished.id));
           setResultRun(justFinished);
         }
       }, [justFinished]);
-      return /* @__PURE__ */ React47.createElement(React47.Fragment, null, /* @__PURE__ */ React47.createElement(Style, { css: VIEW_CSS }), /* @__PURE__ */ React47.createElement(Style, { css: AN_CSS }), /* @__PURE__ */ React47.createElement("div", { className: "an-view", "data-ai-node-view": VIEW_REV }, /* @__PURE__ */ React47.createElement(
+      const [wechatOpen, setWechatOpen] = React48.useState(false);
+      const [wechatStatus, setWechatStatus] = React48.useState(null);
+      const refreshWechat = React48.useCallback(async () => {
+        if (rpc === void 0) return;
+        const result = await wechatApi.status(rpc);
+        if (result.ok && isWechatStatus(result.value)) setWechatStatus(result.value);
+      }, [rpc]);
+      React48.useEffect(() => {
+        void refreshWechat();
+      }, [refreshWechat]);
+      return /* @__PURE__ */ React48.createElement(React48.Fragment, null, /* @__PURE__ */ React48.createElement(Style, { css: VIEW_CSS }), /* @__PURE__ */ React48.createElement(Style, { css: AN_CSS }), /* @__PURE__ */ React48.createElement("div", { className: "an-view", "data-ai-node-view": VIEW_REV }, /* @__PURE__ */ React48.createElement(
         Toolbar,
         {
           graph: state.graph,
@@ -6571,6 +7638,8 @@ window.__ModuleLoader__.load({
           loading: state.loading,
           error: state.error,
           librarySignal,
+          wechatBound: wechatStatus?.bound === true,
+          onWechat: () => setWechatOpen(true),
           menuActions: {
             saveAs: () => void saveAs(),
             importJson: () => setImportDialog(true),
@@ -6590,7 +7659,7 @@ window.__ModuleLoader__.load({
           onRun: run,
           t
         }
-      ), /* @__PURE__ */ React47.createElement("div", { className: "an-body" }, /* @__PURE__ */ React47.createElement(Palette, { pendingOp: pending.op, onPick: pickNode, t }), /* @__PURE__ */ React47.createElement("div", { className: "an-canvas-wrap" }, /* @__PURE__ */ React47.createElement(
+      ), /* @__PURE__ */ React48.createElement("div", { className: "an-body" }, /* @__PURE__ */ React48.createElement(Palette, { pendingOp: pending.op, onPick: pickNode, t }), /* @__PURE__ */ React48.createElement("div", { className: "an-canvas-wrap" }, /* @__PURE__ */ React48.createElement(
         GraphCanvas,
         {
           graph: state.graph,
@@ -6617,7 +7686,7 @@ window.__ModuleLoader__.load({
           now: runState.now,
           t
         }
-      ), !state.loading && pending.op === null && (state.graph === null || state.graph.nodes.length === 0) ? /* @__PURE__ */ React47.createElement(EmptyState, { noGraph: state.graph === null, onOpenLibrary: () => setLibrarySignal((n) => n + 1), onImport: () => setImportDialog(true), t }) : null, /* @__PURE__ */ React47.createElement(
+      ), !state.loading && pending.op === null && (state.graph === null || state.graph.nodes.length === 0) ? /* @__PURE__ */ React48.createElement(EmptyState, { noGraph: state.graph === null, onOpenLibrary: () => setLibrarySignal((n) => n + 1), onImport: () => setImportDialog(true), t }) : null, /* @__PURE__ */ React48.createElement(
         CanvasOverlay,
         {
           zoom: camera.zoom,
@@ -6629,7 +7698,7 @@ window.__ModuleLoader__.load({
           onFit: () => setFitRequest((n) => n + 1),
           t
         }
-      )), /* @__PURE__ */ React47.createElement(PropertyPanel, { graph: state.graph, selection: current, remote, run: liveRun, titleInputRef: titleFieldRef, onOpenChild: openNode, onOpenSession: openSession, onOpenDecisions: waiting.length > 0 ? () => setDecisionTarget("all") : void 0, onPatchNode: patchNode, onPatchArgs: patchArgs, onRemoveEdge: removeEdgeById, t })), /* @__PURE__ */ React47.createElement(
+      )), /* @__PURE__ */ React48.createElement(PropertyPanel, { graph: state.graph, selection: current, remote, run: liveRun, titleInputRef: titleFieldRef, onOpenChild: openNode, onOpenSession: openSession, onOpenDecisions: waiting.length > 0 ? () => setDecisionTarget("all") : void 0, onPatchNode: patchNode, onPatchArgs: patchArgs, onRemoveEdge: removeEdgeById, t })), /* @__PURE__ */ React48.createElement(
         StatusBar,
         {
           graph: state.graph,
@@ -6648,7 +7717,7 @@ window.__ModuleLoader__.load({
           waitingCount: waiting.length,
           t
         }
-      )), confirmDialog.dialog, importDialog ? /* @__PURE__ */ React47.createElement(ImportDialog, { onSave: saveImport, onClose: () => setImportDialog(false), t }) : null, chainDialog && state.graph !== null && defaultChain !== null ? /* @__PURE__ */ React47.createElement(
+      )), confirmDialog.dialog, importDialog ? /* @__PURE__ */ React48.createElement(ImportDialog, { onSave: saveImport, onClose: () => setImportDialog(false), t }) : null, chainDialog && state.graph !== null && defaultChain !== null ? /* @__PURE__ */ React48.createElement(
         ChainEditor,
         {
           key: state.graph.id,
@@ -6660,7 +7729,7 @@ window.__ModuleLoader__.load({
           onClose: () => setChainDialog(false),
           t
         }
-      ) : null, runDialog && state.graph !== null ? /* @__PURE__ */ React47.createElement(RunDialog, { graph: state.graph, error: runDialogError, busy: starting, onStart: (inputs) => void startRun(inputs), onCancel: () => setRunDialog(false), t }) : null, resultRun !== null && state.graph !== null ? /* @__PURE__ */ React47.createElement(RunResultDialog, { key: resultRun.id, graph: state.graph, run: resultRun, onOpenChild: openNode, onClose: () => setResultRun(null), t }) : null, effectiveDecisionTarget !== null && decisionItems.length > 0 && !runDialog ? /* @__PURE__ */ React47.createElement(
+      ) : null, runDialog && state.graph !== null ? /* @__PURE__ */ React48.createElement(RunDialog, { graph: state.graph, error: runDialogError, busy: starting, onStart: (inputs) => void startRun(inputs), onCancel: () => setRunDialog(false), t }) : null, resultRun !== null && state.graph !== null ? /* @__PURE__ */ React48.createElement(RunResultDialog, { key: resultRun.id, graph: state.graph, run: resultRun, onOpenChild: openNode, onClose: () => setResultRun(null), t }) : null, effectiveDecisionTarget !== null && decisionItems.length > 0 && !runDialog ? /* @__PURE__ */ React48.createElement(
         DecisionDialog,
         {
           key: `${effectiveDecisionTarget}:${liveRun?.id ?? ""}`,
@@ -6672,7 +7741,7 @@ window.__ModuleLoader__.load({
           onClose: closeDecisions,
           t
         }
-      ) : null, draft === null ? null : /* @__PURE__ */ React47.createElement(
+      ) : null, draft === null ? null : /* @__PURE__ */ React48.createElement(
         Modal,
         {
           title: t("draft.restore.title"),
@@ -6683,7 +7752,19 @@ window.__ModuleLoader__.load({
           onConfirm: state.restorePendingDraft,
           onCancel: state.discardPendingDraft
         }
-      ));
+      ), wechatOpen ? /* @__PURE__ */ React48.createElement(
+        WechatDialog,
+        {
+          rpc,
+          confirm: confirmDialog.confirm,
+          onStatusChange: () => void refreshWechat(),
+          onClose: () => {
+            setWechatOpen(false);
+            void refreshWechat();
+          },
+          t
+        }
+      ) : null);
     }
     function describeStartFailure(code, message, t) {
       const known = /* @__PURE__ */ new Set(["NOT_FOUND", "INVALID_GRAPH", "MISSING_INPUTS", "ALREADY_RUNNING", "UNAVAILABLE"]);
@@ -6694,8 +7775,8 @@ window.__ModuleLoader__.load({
       return titles.length > 0 ? `${label}\uFF1A${titles.join("\u3001")}` : label;
     }
     function NamePrompt({ initial, placeholder, ariaLabel, onValue }) {
-      const [value, setValue] = React47.useState(initial);
-      return /* @__PURE__ */ React47.createElement(
+      const [value, setValue] = React48.useState(initial);
+      return /* @__PURE__ */ React48.createElement(
         "input",
         {
           type: "text",

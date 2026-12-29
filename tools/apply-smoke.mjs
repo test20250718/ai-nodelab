@@ -169,6 +169,23 @@ const storageDomain = {
 const parentAgent = { id: 'session-orch', options: { provider: 'glmxx', model: 'glm-5.4' }, cancel: () => undefined, ctx: new Ctx({}, [], bus, null) };
 const services = { storageDomain, subagents, agents: { get: (id) => (id === parentAgent.id ? parentAgent : undefined) }, llm, tools: { register: () => () => undefined } };
 
+// ---- S9-1: a BOUND WeChat ClawBot state in `ai_node_wechat` + a fake global fetch -------------
+// The poller must start with the plugin (notifystart, then a parked getupdates like the real long
+// poll) and send notifystop when the storage scope is disposed. Nothing here reaches the network.
+memoryTables.set('ai_node_wechat.state', new Map([['state', {
+  schema: 'ai-node.wechat/1', updatedAt: 0,
+  state: { credentials: { bot_token: 'tok_applysmoke', ilink_bot_id: 'bot-smoke', ilink_user_id: 'user-smoke', baseurl: 'https://ilink.example' }, uin: 'MTIz', cursor: '', dedupe: [], pending: [] },
+}]]));
+const wechatCalls = [];
+globalThis.fetch = async (url, init = {}) => {
+  const path = new URL(String(url)).pathname;
+  wechatCalls.push(`${init.method ?? 'GET'} ${path}${init.headers?.Authorization ? ' [auth]' : ''}`);
+  if (path.endsWith('/getupdates')) {
+    return new Promise((_, reject) => init.signal?.addEventListener('abort', () => reject(Object.assign(new Error('aborted'), { name: 'AbortError' })), { once: true }));
+  }
+  return new Response(JSON.stringify({ ret: 0, errmsg: '' }), { status: 200 });
+};
+
 // ---- load the real Host bundle and apply ---------------------------------------------
 const mod = await import(pathToFileURL(bundle).href + `?smoke=${Date.now()}`);
 const rootCtx = new Ctx(services, [], bus, null);
@@ -178,6 +195,20 @@ for (let i = 0; i < 10; i++) await new Promise((r) => setTimeout(r, 5));
 console.log(`scopes: ${rootCtx.disposers.map((d) => d.label).join(' | ')}`);
 const remote = mod.getRemote();
 if (remote === undefined) throw new Error('Remote was not mounted');
+
+// WeChat (S9-1): the poller started with the plugin, the Remote answers, and a test send without a
+// context token is refused with a code (never a crash).
+for (let i = 0; i < 60 && !wechatCalls.some((c) => c.endsWith('/getupdates')); i++) await new Promise((r) => setTimeout(r, 5));
+console.log(`wechat: ${wechatCalls.join(' → ') || '(no calls)'}`);
+if (!wechatCalls.includes('POST /ilink/bot/msg/notifystart [auth]')) throw new Error('the wechat poller did not start with the plugin (notifystart missing)');
+if (!wechatCalls.some((c) => c.endsWith('/getupdates [auth]'))) throw new Error('the wechat poller did not long-poll getupdates');
+const wechatStatus = await remote.wechatStatus({});
+if (!wechatStatus.ok || !wechatStatus.data.bound || !wechatStatus.data.polling) throw new Error(`wechatStatus should report bound + polling: ${JSON.stringify(wechatStatus)}`);
+const wechatTest = await remote.wechatSendTest({});
+if (!wechatTest.ok || wechatTest.data.ok !== false || wechatTest.data.error !== 'NO_CONTEXT') throw new Error(`wechatSendTest before any inbound message should answer NO_CONTEXT: ${JSON.stringify(wechatTest)}`);
+const wechatLogin = await remote.wechatLoginStart({});
+if (wechatLogin.ok || wechatLogin.code !== 'ALREADY_BOUND') throw new Error(`wechatLoginStart while bound must be ALREADY_BOUND: ${JSON.stringify(wechatLogin)}`);
+console.log(`wechat remote: status=${JSON.stringify(wechatStatus.data)} sendTest=${JSON.stringify(wechatTest.data)} loginStart=${wechatLogin.code}`);
 
 // Run the seed graph end to end through the Remote face (what the Client's runStart reaches).
 const graphs = await remote.graphList({});
@@ -198,6 +229,10 @@ const nodes = run.ok ? Object.fromEntries(Object.entries(run.data.run.nodes).map
 console.log(`run ${run.ok ? `${run.data.run.status} ${JSON.stringify(nodes)}` : run.code} · spawned=${JSON.stringify(spawned.map((s) => ({ name: s.name, agentOptions: s.agentOptions })))}`);
 console.log(`threw: ${JSON.stringify(threw)}`);
 rootCtx.disposeAll();
+// The wechat disposer is async: the parked getupdates is aborted, the loop settles, notifystop goes out.
+for (let i = 0; i < 60 && !wechatCalls.includes('POST /ilink/bot/msg/notifystop [auth]'); i++) await new Promise((r) => setTimeout(r, 5));
+if (!wechatCalls.includes('POST /ilink/bot/msg/notifystop [auth]')) throw new Error('disposing the storage scope did not stop the wechat poller (notifystop missing)');
+console.log(`wechat after dispose: ${wechatCalls.join(' → ')}`);
 rmSync(installDir, { recursive: true, force: true });
 if (threw.length > 0) process.exit(1);
 if (!run.ok || run.data.run.status !== 'done') {

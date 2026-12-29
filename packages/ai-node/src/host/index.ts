@@ -2,8 +2,10 @@
  * Host half of @local/ai-node.
  *
  * Wires: graph store (ai_node_graphs) → run store (ai_node_runs) → runner → Remote (`aiNode/*`)
- * and the agent tool, all over the same store methods. Optional dependencies (`storageDomain`,
- * `tools`, `subagents` + `agents`) keep the plugin inactive-but-loaded in profiles without them.
+ * and the agent tool, all over the same store methods; the WeChat ClawBot channel
+ * (ai_node_wechat → WechatModule → poller, S9-1) hangs off the same storage scope and Remote.
+ * Optional dependencies (`storageDomain`, `tools`, `subagents` + `agents`) keep the plugin
+ * inactive-but-loaded in profiles without them.
  * No static `@deepseek-ai/*` imports (docs/03 F36); DSH modules are resolved at runtime.
  */
 import type { AgentLike, Disposer, HostCtx, LlmLike, StorageDomainFacilityLike, SubagentsLike, AgentsLike } from './cordis-types.ts';
@@ -23,6 +25,9 @@ import { DshSpawner, makeLlmModelResolver } from './spawn.ts';
 import { clearGraphStore, getGraphStore, setGraphStore } from './host-registry.ts';
 import { diag } from './diagnostics.ts';
 import { lastDshResolution, loadDshModule } from './dsh-modules.ts';
+import { WechatStore } from './wechat/wechat-store.ts';
+import { WechatModule, mountWechat } from './wechat/index.ts';
+import { attachBridge } from './wechat/bridgeService.ts';
 
 interface TypertProtocol {
   TypertRemoteService: new (ctx: unknown, key: string, options?: unknown) => object;
@@ -62,17 +67,20 @@ export function apply(ctx: HostCtx, config?: unknown): void {
     }, 'ai-node: storage scope alive');
     void (async () => {
       try {
-        const [graphs, runs] = await Promise.all([
+        const [graphs, runs, wechatStore] = await Promise.all([
           GraphStore.open(scoped.storageDomain as StorageDomainFacilityLike, (line) => diag(line)),
           RunStore.open(scoped.storageDomain as StorageDomainFacilityLike, (line) => diag(line)),
+          WechatStore.open(scoped.storageDomain as StorageDomainFacilityLike, (line) => diag(line)),
         ]);
         if (!alive) {
+          await wechatStore.close();
           await runs.close();
           await graphs.close();
           return;
         }
         const seeded = await graphs.ensureSeed();
         if (!alive) {
+          await wechatStore.close();
           await runs.close();
           await graphs.close();
           return;
@@ -100,9 +108,20 @@ export function apply(ctx: HostCtx, config?: unknown): void {
           // a quick off→on hit `already-open` because these were fire-and-forget).
           return (async () => {
             await runs.flushAll();
-            await Promise.all([runs.close(), graphs.close()]);
+            await Promise.all([runs.close(), graphs.close(), wechatStore.close()]);
           })();
         }, 'ai-node: stores');
+
+        // WeChat ClawBot (S9-1): the poller starts by itself when the store holds credentials and
+        // stops with this scope. Registered AFTER the stores' disposer so it runs BEFORE it on
+        // teardown (disposers run in reverse): the poller is stopped before its domain closes.
+        const wechat = new WechatModule({ store: wechatStore, log: (line) => diag(line) });
+        mountWechat(scoped, wechat);
+        diag(`wechat ready bound=${wechat.status().bound}`);
+        // S9-2: every inbound text meets the conversation bridge (「状态」→ numbered list → number →
+        // overview, 「看」→ the open question). Answers and run control plug into the same handler
+        // with S9-3 / S9-4.
+        scoped.effect(() => attachBridge(wechat, runs, (line) => diag(line)), 'ai-node: wechat bridge');
 
         // Remote: needs the Typert protocol module and Cordis `ctx.plugin(Plugin, config)`; the
         // config argument is the deps object the Remote constructor receives as its 2nd parameter.
@@ -111,7 +130,7 @@ export function apply(ctx: HostCtx, config?: unknown): void {
           try {
             const protocol = await loadDshModule<TypertProtocol>('@deepseek-ai/dsh-typert-protocol');
             if (!alive) return;
-            const deps: AiNodeDeps = { graphs, runs, runner };
+            const deps: AiNodeDeps = { graphs, runs, runner, wechat };
             const RemoteClass = makeRemoteClass(protocol.TypertRemoteService, protocol.Remote);
             const fiber = pluginMount.call(scoped, RemoteClass, deps) as RemoteMount;
             const service = (fiber as { service?: RemoteFace }).service ?? (fiber as unknown as RemoteFace);

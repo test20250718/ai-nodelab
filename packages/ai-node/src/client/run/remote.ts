@@ -110,6 +110,55 @@ export const configApi = {
     callRemote<{ config: AiNodeConfigView }>(rpc, 'configGet', {}),
 };
 
+/*
+ * WeChat ClawBot (S9-1). Mirrors `WechatStatusReply` / `WechatLoginStartReply` /
+ * `WechatLoginPollReply` / `WechatSendTestReply` of src/shared/protocol.ts. `lastError` / `error`
+ * are short codes the dialog maps to locale text (`-14`, `-2`, `NETWORK`, …).
+ */
+export interface WechatStatus {
+  bound: boolean;
+  polling: boolean;
+  pausedUntil?: number;
+  lastInboundAt?: number;
+  lastError?: string;
+  pendingCount: number;
+  activated: boolean;
+}
+
+export interface WechatLoginQr { qrcode: string; content: string; expiresAt: number }
+
+export interface WechatLoginPoll {
+  status: string;
+  needVerifyCode?: boolean;
+  attemptsLeft?: number;
+  /** Present when the Host refreshed the QR itself (`expired` / `verify_code_blocked`). */
+  qrcode?: string;
+  content?: string;
+  expiresAt?: number;
+}
+
+/** A malformed reply (older Host, stub transport) reads as "unknown" rather than crashing the view. */
+export function isWechatStatus(value: unknown): value is WechatStatus {
+  if (typeof value !== 'object' || value === null) return false;
+  const v = value as Record<string, unknown>;
+  return typeof v.bound === 'boolean' && typeof v.polling === 'boolean' && typeof v.pendingCount === 'number';
+}
+
+export const wechatApi = {
+  status: (rpc: RpcCall, signal?: AbortSignal): Promise<RemoteResult<WechatStatus>> =>
+    callRemote<WechatStatus>(rpc, 'wechatStatus', {}, signal),
+  /** Fetch a bind QR; the dialog draws `content` and polls `wechatLoginPoll` with `qrcode`. */
+  loginStart: (rpc: RpcCall, signal?: AbortSignal): Promise<RemoteResult<WechatLoginQr>> =>
+    callRemote<WechatLoginQr>(rpc, 'wechatLoginStart', {}, signal),
+  /** One status long poll (the Host caps it at 8 s; timeouts come back as `wait`). */
+  loginPoll: (rpc: RpcCall, request: { qrcode: string; verifyCode?: string }, signal?: AbortSignal): Promise<RemoteResult<WechatLoginPoll>> =>
+    callRemote<WechatLoginPoll>(rpc, 'wechatLoginPoll', request, signal),
+  unbind: (rpc: RpcCall): Promise<RemoteResult<{ ok: true }>> =>
+    callRemote<{ ok: true }>(rpc, 'wechatUnbind', {}),
+  sendTest: (rpc: RpcCall): Promise<RemoteResult<{ ok: boolean; error?: string }>> =>
+    callRemote<{ ok: boolean; error?: string }>(rpc, 'wechatSendTest', {}),
+};
+
 /** The nodes of a run currently waiting for a human decision, in graph order. */
 export function waitingNodes(run: Run | null | undefined, graph: Graph | null): { nodeId: NodeId; node: GraphNode; record: NodeRun }[] {
   if (run === null || run === undefined || graph === null) return [];

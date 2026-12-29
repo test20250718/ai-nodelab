@@ -10,11 +10,12 @@
  */
 import { getConfig, type AiNodeConfig } from './config.ts';
 import { REMOTE_NAMESPACE } from '../shared/protocol.ts';
-import type { GraphDeleteRequest, GraphGetRequest, GraphSaveRequest, PingRequest, RunGetRequest, RunAnswerRequest, RunListBySessionRequest, RunStartRequest, RunStopRequest, RemoteReply, WatchRunRequest } from '../shared/protocol.ts';
+import type { GraphDeleteRequest, GraphGetRequest, GraphSaveRequest, PingRequest, RunGetRequest, RunAnswerRequest, RunListBySessionRequest, RunStartRequest, RunStopRequest, RemoteReply, WatchRunRequest, WechatLoginPollReply, WechatLoginPollRequest, WechatLoginStartReply, WechatLoginStartRequest, WechatSendTestReply, WechatSendTestRequest, WechatStatusReply, WechatStatusRequest, WechatUnbindReply, WechatUnbindRequest } from '../shared/protocol.ts';
 import type { Graph } from '../../../graph-model/src/index.ts';
 import type { GraphStore, GraphSummary } from './graph-store.ts';
 import type { RunStore } from './run-store.ts';
 import type { Runner } from './runner.ts';
+import type { WechatModule } from './wechat/index.ts';
 import type { Run, RunSummary } from '../shared/run-types.ts';
 
 type RemoteDecorator = (options: { name?: string; mode?: 'stream'; resources?: unknown }) => (method: unknown, context: unknown) => unknown;
@@ -26,7 +27,11 @@ export interface AiNodeDeps {
   runner: Runner;
   /** The session a Remote call speaks for. SRC calls carry no identity, so the Client passes `sessionId`; S2-2 records the trust decision. */
   now?: () => number;
+  /** WeChat ClawBot channel (S9-1); absent where the storage scope never opened — the methods then answer `UNAVAILABLE`. */
+  wechat?: WechatModule;
 }
+
+const WECHAT_UNAVAILABLE = 'wechat module not mounted';
 
 function fail<T>(code: string, message: string): RemoteReply<T> {
   return { ok: false, code, message };
@@ -182,6 +187,37 @@ export class AiNodeService {
   async ping(request: PingRequest): Promise<RemoteReply<{ text: string; at: string }>> {
     return { ok: true, data: { text: request.text ?? 'pong', at: new Date().toISOString() } };
   }
+
+  // WeChat ClawBot (S9-1): the logic lives in `WechatModule`; each method is one delegation.
+
+  async wechatStatus(_request: WechatStatusRequest): Promise<RemoteReply<WechatStatusReply>> {
+    return this.deps.wechat === undefined ? fail('UNAVAILABLE', WECHAT_UNAVAILABLE) : { ok: true, data: this.deps.wechat.status() };
+  }
+
+  async wechatLoginStart(_request: WechatLoginStartRequest): Promise<RemoteReply<WechatLoginStartReply>> {
+    return this.deps.wechat?.loginStart() ?? fail('UNAVAILABLE', WECHAT_UNAVAILABLE);
+  }
+
+  async wechatLoginPoll(request: WechatLoginPollRequest): Promise<RemoteReply<WechatLoginPollReply>> {
+    return this.deps.wechat?.loginPoll(request) ?? fail('UNAVAILABLE', WECHAT_UNAVAILABLE);
+  }
+
+  async wechatUnbind(_request: WechatUnbindRequest): Promise<RemoteReply<WechatUnbindReply>> {
+    const wechat = this.deps.wechat;
+    if (wechat === undefined) return fail('UNAVAILABLE', WECHAT_UNAVAILABLE);
+    await wechat.unbind();
+    return { ok: true, data: { ok: true } };
+  }
+
+  async wechatSendTest(_request: WechatSendTestRequest): Promise<RemoteReply<WechatSendTestReply>> {
+    const wechat = this.deps.wechat;
+    if (wechat === undefined) return fail('UNAVAILABLE', WECHAT_UNAVAILABLE);
+    try {
+      return { ok: true, data: await wechat.sendTest() };
+    } catch (error) {
+      return fail('WECHAT', String((error as Error)?.message ?? error));
+    }
+  }
 }
 
 /**
@@ -206,7 +242,7 @@ export function makeRemoteClass(Base: TypertRemoteServiceBase, Remote: RemoteDec
   // 'AiNodeRemote' before initialization"). `this` inside `static {}` IS the constructor.
   const AiNodeRemote = class AiNodeRemote extends (Base as TypertRemoteServiceBase) {
     static {
-      for (const name of ['graphList', 'graphGet', 'graphSave', 'graphDelete', 'runStart', 'runStop', 'runPause', 'runResume', 'runAnswer', 'runGet', 'runListBySession', 'configGet', 'ping'] as const) {
+      for (const name of ['graphList', 'graphGet', 'graphSave', 'graphDelete', 'runStart', 'runStop', 'runPause', 'runResume', 'runAnswer', 'runGet', 'runListBySession', 'configGet', 'ping', 'wechatStatus', 'wechatLoginStart', 'wechatLoginPoll', 'wechatUnbind', 'wechatSendTest'] as const) {
         decorate(this, name);
       }
       decorate(this, 'watchRun', 'stream');
@@ -234,6 +270,11 @@ export function makeRemoteClass(Base: TypertRemoteServiceBase, Remote: RemoteDec
     configGet(request: Record<string, never>) { return this.service.configGet(request); }
     watchRun(request: WatchRunRequest, signal: AbortSignal) { return this.service.watchRun(request, signal); }
     ping(request: PingRequest) { return this.service.ping(request); }
+    wechatStatus(request: WechatStatusRequest) { return this.service.wechatStatus(request); }
+    wechatLoginStart(request: WechatLoginStartRequest) { return this.service.wechatLoginStart(request); }
+    wechatLoginPoll(request: WechatLoginPollRequest) { return this.service.wechatLoginPoll(request); }
+    wechatUnbind(request: WechatUnbindRequest) { return this.service.wechatUnbind(request); }
+    wechatSendTest(request: WechatSendTestRequest) { return this.service.wechatSendTest(request); }
   };
   return AiNodeRemote;
 }
@@ -254,4 +295,9 @@ export interface RemoteFace {
   configGet(request: Record<string, never>): Promise<RemoteReply<{ config: AiNodeConfig }>>;
   watchRun(request: WatchRunRequest, signal: AbortSignal): AsyncIterable<Run>;
   ping(request: PingRequest): Promise<RemoteReply<{ text: string; at: string }>>;
+  wechatStatus(request: WechatStatusRequest): Promise<RemoteReply<WechatStatusReply>>;
+  wechatLoginStart(request: WechatLoginStartRequest): Promise<RemoteReply<WechatLoginStartReply>>;
+  wechatLoginPoll(request: WechatLoginPollRequest): Promise<RemoteReply<WechatLoginPollReply>>;
+  wechatUnbind(request: WechatUnbindRequest): Promise<RemoteReply<WechatUnbindReply>>;
+  wechatSendTest(request: WechatSendTestRequest): Promise<RemoteReply<WechatSendTestReply>>;
 }

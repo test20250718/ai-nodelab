@@ -83,4 +83,99 @@ docs/02 §7（Client）/ §8（Host 入口）、docs/03 新增 F70（iLink 协�
 
 ## 产出记录
 
-（待填）
+**2026-12-29 实现完成，待 lead 评审 + 用户真实扫码验证**（状态未改 ✅）。
+
+### 改动文件
+
+| 文件 | 内容 |
+|---|---|
+| `packages/ai-node/src/host/wechat/ilinkClient.ts`（新） | iLink 协议客户端：`getBotQrcode / pollQrcodeStatus / getUpdates / sendMessage / notifyStart / notifyStop`；`IlinkError`、`isAccountPaused`（-14）、`isThrottled`（-2）、`redactToken`、`encodeClientVersion`、`encodeUin` |
+| `packages/ai-node/src/host/wechat/wechat-store.ts`（新） | storage 域 `ai_node_wechat` v1、表 `state`、单键 `state`；`normalizeWechatState` 逐字段容错 |
+| `packages/ai-node/src/host/wechat/poller.ts`（新） | `WechatPoller`：`start()` / `stop()`、游标、-14 暂停、退避、超时 = 空、去重、鉴权过滤、`contextToken` 刷新 |
+| `packages/ai-node/src/host/wechat/index.ts`（新） | `WechatModule`（登录会话状态机、激活回复、`sendText`、`sendTest`、`unbind`、`autostart` / `dispose`、`setOnMessage`）、`mountWechat`、`splitText`、常量 `ACTIVATED_REPLY` / `TEST_MESSAGE` |
+| `packages/ai-node/src/host/remote.ts` | `AiNodeDeps.wechat?`；`AiNodeService` 与 Remote 类各加五个方法；`decorate` 名单 + `RemoteFace` |
+| `packages/ai-node/src/host/index.ts` | 同一 `storageDomain` 作用域打开 `WechatStore`；`WechatModule` + `mountWechat(scoped)`；`deps.wechat`；disposer 关域 |
+| `packages/ai-node/src/shared/protocol.ts` | `AI_NODE_VERSION`、`CLIENT_REV = s9-1-a`、`RemoteMethodName` +5、`Wechat*Request/Reply` 类型 |
+| `packages/ai-node/src/client/vendor/qrcodegen/{qrcodegen.ts,LICENSE,README.md}`（新） | Nayuki QR 生成器 vendored（MIT；去 namespace / 参数属性；加 `getModuleCount()`） |
+| `packages/ai-node/src/client/panels/WechatDialog.tsx`（新） | 设置弹窗（两张面：未绑定 / 已绑定）、`QrSvg`、`describeWechatError`、`pollTarget` |
+| `packages/ai-node/src/client/panels/Toolbar.tsx` | 「微信遥控」按钮（`wechatBound` / `onWechat` props；已绑定小圆点） |
+| `packages/ai-node/src/client/view/NodeGraphView.tsx` | `wechatOpen` / `wechatStatus` 状态（声明在最后）、挂弹窗、`VIEW_REV = s9-1-a` |
+| `packages/ai-node/src/client/run/remote.ts` | `WechatStatus` 等类型、`isWechatStatus`、`wechatApi.{status,loginStart,loginPoll,unbind,sendTest}` |
+| `packages/ai-node/src/client/locale.ts` | `wechat.*` zh + en（52 键） |
+| `packages/ai-node/test/wechat-{ilink-client,store,poller,service,qrcode}.test.ts`（新） | 53 条 |
+| `tools/render-smoke.mjs` | 微信 19 个状态 + 断言 |
+| `tools/apply-smoke.mjs` | 预置已绑定状态 + fake `globalThis.fetch`，断言 `notifystart → getupdates → notifystop` 与 Remote 三个方法 |
+| `docs/02-架构设计.md` §7 / §8、`docs/03-DSH事实与坑.md` F70 | 见对应条目 |
+
+未碰：`activeRuns.ts` / `bridge.ts` / `texts.ts` / `wechat-bridge.test.ts`（并行工程师的文件）。
+
+### 关键签名
+
+```ts
+// ilinkClient.ts
+new IlinkClient({ fetch?, baseUrl?, version? = '3.0.1', agentVersion? = AI_NODE_VERSION, uin?, random?, now?, timeouts?: { qr, qrPoll(8s), updates(40s), send, notify } })
+  .uin: string                      // X-WECHAT-UIN，构造时抽一次并保持稳定（模块负责落盘）
+  .setCredentials(creds | undefined) // 装载 / 清除 bot_token；baseurl 为 http(s) 时切换 bot API 基址，清除时回到固定基址
+  .baseInfo()                        // { channel_version: '3.0.1/ai-node-0.1.0', bot_agent: 'ai-node/0.1.0' }
+  .getBotQrcode(): Promise<{ qrcode, content, expiresAt }>                 // 始终打固定基址
+  .pollQrcodeStatus(qrcode, verifyCode?, host?): Promise<{ status, needVerifyCode, botToken?, botId?, baseUrl?, userId?, redirectHost? }>  // 超时 / 网络 / HTTP 失败 → wait
+  .getUpdates(cursor, signal?): Promise<{ ret, errcode?, errmsg?, msgs: IlinkMessage[], cursor, longpollingTimeoutMs?, timedOut }>          // 超时 → 空结果；ret / errcode 非 0 抛 IlinkError
+  .sendMessage({ toUserId, text, contextToken?, clientId? }): Promise<{ ret, errmsg? }>   // ret !== 0 抛 IlinkError（.ret = -2 即限流 / token 过期）
+  .notifyStart() / .notifyStop(): Promise<{ ret, errmsg? }>
+
+// wechat-store.ts
+WechatState = { credentials?: { bot_token, ilink_bot_id, ilink_user_id, baseurl }, uin?, cursor: string, contextToken?, activatedAt?, lastInboundAt?, lastOutboundAt?, dedupe: number[], pending: { runId, nodeId, question, recommend?, at }[], lastError?: string }
+WechatStore.open(storageDomain, log?) / fromTable({ table, close, now? }, log?) · load() · persisted() · save(state) · patch(partial) · clear() · close()
+
+// poller.ts
+new WechatPoller({ client: PollerClient, store, userId: ilink_user_id, onMessage: (m: InboundMessage) => void | Promise<void>, log?, now?, wait?, pauseMs? = 3_600_000, backoffMs? = 1_000, maxBackoffMs? = 60_000 })
+  .start(): Promise<void>   // 幂等；notifystart（失败只记日志）→ 后台循环
+  .stop(): Promise<void>    // 幂等；abort 在途请求 → 等循环退出 → notifystop
+  .running / .pausedUntil / .lastError
+InboundMessage = { messageId?: number, text, fromUserId, contextToken?, at }
+
+// wechat/index.ts
+new WechatModule({ store, fetch?, now?, random?, log?, wait?, newClientId? })
+  .status(): WechatStatusReply            .loginStart(): Promise<RemoteReply<WechatLoginStartReply>>
+  .loginPoll({ qrcode, verifyCode? }): Promise<RemoteReply<WechatLoginPollReply>>   // expired / verify_code_blocked 时 Host 自动换码 ≤ 3 次，reply 带 qrcode/content/expiresAt + attemptsLeft
+  .unbind(): Promise<void>                .sendText(text, contextToken?): Promise<{ ok: true, sent } | { ok: false, code, error, throttled, sent }>
+  .sendTest(): Promise<WechatSendTestReply>   .autostart() / .dispose(): Promise<void>
+  .setOnMessage(handler?: (m: InboundMessage) => void | Promise<void>)   // S9-2 / S9-3 接入点（激活逻辑在其之前执行）
+mountWechat(scoped, module)   // ctx.effect：autostart → disposer dispose
+
+// Remote（RemoteFace，均一行委托）：wechatStatus({}) → WechatStatusReply · wechatLoginStart({}) · wechatLoginPoll({ qrcode, verifyCode? }) · wechatUnbind({}) → { ok: true } · wechatSendTest({}) → { ok, error? }
+```
+
+发送函数的调用方式：`await module.sendText(text, message.contextToken)`（不传 token 用 store 里最新的）；返回 `ok:false` 时看 `code`——`-2` 时 `throttled: true`，S9-3 据此把文本放进 `store.pending`，在下一条入站消息（`setOnMessage` 的处理器开头）先 `flush()`。
+
+### 单测：新增 53 条（总 292/292）
+
+- `wechat-ilink-client.test.ts`（13）：请求头三套（绑定前 JSON 头无 Authorization / 状态轮询只有两个 app 头 / 鉴权头带 Bearer + UIN）、`base_info`、`X-WECHAT-UIN` 与 `iLink-App-ClientVersion` 编码、`get_bot_qrcode` 体、`get_qrcode_status` 的 qrcode / verify_code 编码 + 响应映射 + `need_verifycode` 判定 + redirect_host + 超时 / 网络 / HTTP / 非 JSON → `wait`、`getupdates` 游标 + 响应映射 + `-14`（ret 或 errcode）抛且 `isAccountPaused` + 其它码 / HTTP / 网络抛 + 超时 = 空结果 + 外部 abort ≠ 超时、`sendmessage` 体 + `client_id` 唯一 + 无 token 不带 `context_token` + `-2` 抛且 `isThrottled`、notifystart / stop 体与非 0 抛、`setCredentials` 切换 / 复位基址、`redactToken`。
+- `wechat-store.test.ts`（7）：默认值、patch 浅合并 + 落盘结构 + 重载、undefined 清字段 + `save` 替换、坏数据逐字段回退、写串行、`clear`、去重窗口 1000。
+- `wechat-poller.test.ts`（12）：start 幂等 + notifystart 失败只记日志 + stop 中止挂起请求 + notifystop 一次 + 重启续游标；游标仅在非空 buf 时保存；超时 = 空（无退避）；只处理本人 type 1、他人 / bot 回显记日志（脱敏）且不入去重窗口；`textOf` / `isOwnText` / `dedupeKey`；同批与跨批重放去重 + 窗口 1000 滚动；handler 抛错不中断；`-14` 暂停 1h（无请求、`lastError` 持久化、到点恢复并清除）；暂停中重新等待、暂停中 stop 立即返回；退避 1s→2s→4s→5s→5s 封顶、成功后重置；HTTP 错误按码记录。
+- `wechat-service.test.ts`（17）：未绑定 status + uin 落盘 + loginStart；无会话 / 错码 BAD_REQUEST；wait → scaned → need_verifycode（PIN 下一次请求才带）→ confirmed 保存凭证 / 切基址 / 启动 poller / 日志只打 token 前 6 位 / 已绑定再 loginStart = ALREADY_BOUND；首条消息激活回复一次（带该消息 token、唯一 client_id）+ handler 收到每条 + sendTest 先 NO_CONTEXT 后 ok + unbind 停 poller 清字段保留 pending + 再绑定可取码；expired / verify_code_blocked 刷新上限 3（attemptsLeft 2,1,0）；scaned_but_redirect 换状态轮询基址（取码仍固定基址）+ binded_redirect 透传；取码 500 → ILINK、状态轮询 502 → wait；`-2` → `{ ok:false, error:'-2' }` + `throttled`、长文本 1500 分段、空文本 0 条；未绑定 NOT_BOUND 不发请求；autostart 有凭证启动（带存储游标）+ 幂等 + dispose 停且保留凭证；无凭证 autostart 零请求；`AiNodeService` 无模块五个方法 UNAVAILABLE、有模块委托；`makeRemoteClass` 装饰并委托五个方法。
+- `wechat-qrcode.test.ts`（4）：v1 21×21 + 三个探测图案 + 分隔 / 定时图案 + 常黑模块 + 确定性；越界为亮、长 URL 更大版本、ECC 只升不降；超长 RangeError、段助手、二进制模式；**格式信息位与 ISO 表一致**（L / M / Q / H × mask 0 与 M × mask 7，两份拷贝一致）——这是移植忠实性的硬证据。
+
+### 四项检查
+
+- `tsc --noEmit` 两包：通过（移植时 tsc 抓到两处运算符优先级错误 `((data<<10)|rem)^0x5412` 与 `((right+1)&2)==0`，已修——后者会让二维码不可读）。
+- `node --test`：292/292（基线 209 + 并行工程师 S9-2 的 30 + 本卡 53）。
+- `node packages/ai-node/build.mjs`：通过；`client.js` 含 QR 代码（`reedSolomonMultiply` / `getModuleCount`）与 `wechatLoginPoll`；`index.js` 无静态 `@deepseek-ai/*`。
+- `render-smoke`（含 `--presets`）：全部 ok，新增 19 个微信状态（未绑定二维码 / 取码中 / 取码失败 / 已扫码 / 要 PIN / PIN 错 / 过期用尽 / 过期已换码 / binded_redirect / 已绑定轮询中 / 未激活 / 发送中 / 已发送 / 暂停 -14 / 网络错误 / -2 / 未运行 / 加载 / 读取失败）；`apply-smoke`：`apply smoke: done`，并断言 `notifystart → getupdates[auth]`（挂起）→ dispose → `notifystop`，Remote `wechatStatus` = bound+polling、`wechatSendTest` = NO_CONTEXT、`wechatLoginStart` = ALREADY_BOUND；`audit`：`all red lines pass`。
+
+### 未验证项
+
+- **真实扫码**（用户做）：扫码 → 微信发「你好」收到激活回复；弹窗「发送测试消息」微信收到；DSH 重载后不重新扫码、长轮询自动恢复；「解绑」后再绑定的码能重新生成。PIN 流程（`need_verifycode`）只有 fake 验证。
+- `channel_version` 最低版本、`-2` 的真实触发条件、24h / 10 条推送窗口均为社区转引值。
+- 插件进程内 `fetch` 是否受代理环境变量影响（本机 shell 跑测试要先清代理；DSH 进程环境未知）。
+- 视觉未验证（弹窗布局 / 二维码可扫性）。
+
+### 给 S9-2 / S9-3 的集成提醒
+
+- 入口：`module.setOnMessage(handler)`，`handler` 对**每条**本人文本消息调用（激活回复已在其之前处理）；`InboundMessage.contextToken` 即 store 里最新 `contextToken`。
+- 回复：`await module.sendText(text, message.contextToken)`；返回 `ok:false` 时 `code === '-2'` / `throttled === true` → 入 `store.pending`，在 handler 开头先 `flush()`（此时必有新 token）。
+- `store.patch({ pending })` 整体替换 `pending`；`status().pendingCount` 直接给弹窗用。
+- `ACTIVATED_REPLY` / `TEST_MESSAGE` 是 `wechat/index.ts` 的常量；S9-2 要改激活文案（加「状态」提示）直接改这个常量，不要新建 `texts.ts` 之外的副本。
+- 弹窗 1.5s 轮询一次 `wechatLoginPoll`；若 S9-2 改了 Host 的登录会话，请保持 reply 字段（`status / needVerifyCode / attemptsLeft / qrcode? / content? / expiresAt?`）。
+
+**lead 评审（12-29 13:40）**：① vendored QR 编码器用**独立解码器** jsQR 实测：5 种内容 × 4 种纠错等级（版本 1–11，含中文与长 URL）全部正确读回，固化为 `test/wechat-qrcode-decode.test.ts`（`jsqr` 加入根 `devDependencies`，仅测试用，不进产物）；② `ilinkClient.ts` 逐项对照官方 protocol.md——请求头三套（全量 / 仅应用 / 绑定）、`base_info`、`get_bot_qrcode` / `get_qrcode_status` / `getupdates` / `sendmessage` / `notifystart|stop` 的路径与请求体、超时与 `ret`/`errcode` 语义——一致；③ S9-2 的 bridge 已通过 `bridgeService.attachBridge` 接到 `setOnMessage`。Host 改动，**待重载**；真实链路（扫码 / PIN / `-2`）待用户验证。
