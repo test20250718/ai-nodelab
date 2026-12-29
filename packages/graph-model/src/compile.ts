@@ -136,6 +136,7 @@ export const OUTPUT_REQUIREMENT = [
   '若确实无法完成（缺信息、缺权限、反复失败、超出能力范围），或任务要求先与人确认（需求确认、方案选择、需要对方拍板，或任务里有 @ask 标记的事项），**在最终回复的最末尾**追加一个上报块，格式严格如下（一个占位符都不要少）：',
   '<<<ESCALATE',
   '{"question": "要请对方确认的内容与可选项（无法完成时留空）", "attempted": "已经尝试了什么", "partial": "目前已有的产出（可留空）", "reason": "为什么停下来"}',
+  'question 要让看不到上下文的人也能直接拍板：有多项时**每项单独一行**（JSON 字符串里写 \\n），可用「1. 」「2. 」编号并标出推荐项，**不要把多项用①②③连成一段**；无法完成时 question 留空、把原因写进 reason。',
   'ESCALATE>>>',
   '三行缺一不可：第一行 `<<<ESCALATE`、中间一行 JSON、最后一行 `ESCALATE>>>`；JSON 必须完整闭合，闭合标记之后不要再写任何内容。',
   '块之前可以写你已经完成的部分（与拍板无关的探索过程不要写）。上报后本轮结束；对方的答复会作为新消息发给你，届时再继续。**不要**用上报块以外的任何方式提问——写在正文里的「请拍板」不会被人看到。',
@@ -160,7 +161,7 @@ export function parseAsks(task: string): string[] {
 /** The prompt block that turns the task's `@ask` lines into an explicit checklist the child must satisfy. */
 export function asksRequirement(asks: readonly string[]): string {
   if (asks.length === 0) return '';
-  const lines = ['# 必须先问人的事项', '任务里用 @ask 标出了下面这些必须由人拍板的事项。到达对应步骤时，**不要自行决定**：以 outcome 为 escalate 提交，question 原样写该项（可补上必要的上下文与可选项），然后结束本轮；人的答复会作为新消息发给你，届时再继续。'];
+  const lines = ['# 必须先问人的事项', '任务里用 @ask 标出了下面这些必须由人拍板的事项。到达对应步骤时，**不要自行决定**：在最终回复末尾追加上报块（见「产出要求」），question 原样写该项（可补上必要的上下文与可选项；多项时每项单独一行、用「1. 」编号，不要连成一段），然后结束本轮；人的答复会作为新消息发给你，届时再继续。'];
   asks.forEach((ask, index) => lines.push(`${index + 1}. ${ask}`));
   return lines.join('\n');
 }

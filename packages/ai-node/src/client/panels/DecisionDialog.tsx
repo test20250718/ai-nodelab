@@ -16,6 +16,7 @@ import { AN_CSS } from '../ui/an.css.ts';
 import { Style } from '../ui/Style.tsx';
 import { Modal } from '../ui/Modal.tsx';
 import { Markdown, MARKDOWN_CSS } from '../ui/markdown.tsx';
+import { breakEnumerations } from '../ui/markdown.ts';
 import { markdownToText } from '../ui/markdown.ts';
 import { Textarea } from '../ui/TextInput.tsx';
 import type { Translate } from '../locale.ts';
@@ -80,7 +81,7 @@ function MaterialCard({ label, text, mono, open, onToggle, t }: { label: string;
         <span className="an-material-toggle">{open ? t('decision.collapse') : t('decision.expand')}</span>
       </button>
       {open ? (
-        <div className="an-material-full">{mono ? <pre className="an-material-pre">{text}</pre> : <Markdown source={text} softBreaks="br" />}</div>
+        <div className="an-material-full">{mono ? <pre className="an-material-pre">{text}</pre> : <Markdown source={breakEnumerations(text)} softBreaks="br" />}</div>
       ) : (
         <div className={mono ? 'an-material-preview an-material-preview--mono' : 'an-material-preview'}>{preview}</div>
       )}
@@ -126,7 +127,7 @@ export function DecisionDialog({ items, onAnswer, busy, error, onOpenSession, on
         {packet === undefined ? (
           <p className="an-decision-text">{t('decision.noPacket')}</p>
         ) : (
-          <Markdown source={packet.question ?? packet.reason} className="an-md--question" softBreaks="br" />
+          <Markdown source={breakEnumerations(packet.question ?? packet.reason)} className="an-md--question" softBreaks="br" />
         )}
         {packet?.reason.startsWith('[预算]') ? <div className="an-decision-note">{t('decision.budgetNote')}</div> : null}
       </section>

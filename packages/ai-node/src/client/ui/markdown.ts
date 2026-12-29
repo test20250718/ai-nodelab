@@ -107,6 +107,16 @@ export function paragraphLines(text: string, mode: SoftBreaks = 'space'): { text
   return parts.map((part, index) => ({ text: part, br: index > 0 && (mode === 'br' || / {2}$/.test(parts[index - 1] as string)) }));
 }
 
+/**
+ * Readability fallback for model-written questions that ignore the "one item per line" rule
+ * (seen 2026-12-29: a 716-char question on ONE line, items glued together with ①②③): put a line
+ * break before every circled digit that is not already at the start of a line. Only the
+ * unambiguous enumerators are touched; everything else is the model's text.
+ */
+export function breakEnumerations(text: string): string {
+  return (text ?? '').replace(/([^\n])(?=[\u2460-\u2473])/g, '$1\n');
+}
+
 /** Plain-text form of a markdown source (what a screen reader or a 2-line preview shows). */
 export function markdownToText(source: string): string {
   return parseBlocks(source)

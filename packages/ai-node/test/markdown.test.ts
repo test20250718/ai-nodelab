@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
 
-import { markdownToText, paragraphLines, parseBlocks, parseInline } from '../src/client/ui/markdown.ts';
+import { breakEnumerations, markdownToText, paragraphLines, parseBlocks, parseInline } from '../src/client/ui/markdown.ts';
 
 describe('markdown blocks (S8-3)', () => {
   test('paragraphs, headings, lists, fenced code and rules', () => {
@@ -33,6 +33,16 @@ describe('paragraph line breaks (S8-3 feedback 2026-12-29)', () => {
     assert.deepEqual(paragraphLines('D1 范围：A\nD2 base：A\nD3 through：A', 'br').map((l) => l.br), [false, true, true], 'chat style: one item per line');
     assert.deepEqual(paragraphLines('a  \nb', 'space').map((l) => l.br), [false, true], 'two trailing spaces are a hard break in both modes');
     assert.deepEqual(paragraphLines('single', 'br'), [{ text: 'single', br: false }]);
+  });
+});
+
+describe('breakEnumerations (S8-3 feedback 2026-12-29: items glued together with ①②③)', () => {
+  test('a line break goes before every circled digit that is not already at the start of a line', () => {
+    const q = '请确认需求口径（5 项）：①「零件里的 command」= 其余 9 条，对吗？②范围选哪个：A（推荐）本卡做 8 条；B 只做 5 条。③是否连带改 cc-doc？';
+    assert.equal(breakEnumerations(q), '请确认需求口径（5 项）：\n①「零件里的 command」= 其余 9 条，对吗？\n②范围选哪个：A（推荐）本卡做 8 条；B 只做 5 条。\n③是否连带改 cc-doc？');
+    assert.equal(breakEnumerations('①已在行首\n②也在行首'), '①已在行首\n②也在行首', 'nothing inserted at a line start');
+    assert.equal(breakEnumerations('没有圈号的一句话。'), '没有圈号的一句话。');
+    assert.equal(breakEnumerations(''), '');
   });
 });
 
