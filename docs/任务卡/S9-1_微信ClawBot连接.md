@@ -1,0 +1,86 @@
+# S9-1 · 微信 ClawBot 连接（协议客户端、扫码绑定、长轮询、设置弹窗）
+
+- **层**：Host + Client
+- **阶段**：S9（微信遥控）
+- **依赖**：S2-2（Remote · SRC 模式）、S3-3/S3-5（Modal、Button 等控件）、[调研-微信ClawBot接入.md](调研-微信ClawBot接入.md)（§2.2 协议、§2.3 坑、§3 环境、§4.1 组件、§4.4 安全、§7 拍板）
+- **状态**：🔧 12-29 开工
+
+> **来源**：用户 2026-12-29 提议「接微信，只看 high level：选运行中的图 → 看运行到第几步 → 有冒泡接过来回答」，点名通道**微信 ClawBot**（ZCode / WorkBuddy 同款）。拍板（调研 §7）：名额 **ai-node 独占**；答复不二次确认；微信里允许暂停 / 继续 / 停止；入口在工具栏。
+
+## 目标
+
+在 DSH 里扫码，把 ai-node 绑定成你微信号唯一的「微信ClawBot」：Host 长轮询收消息、能发文字；设置弹窗显示二维码 / 连接状态 / 解绑 / 发测试消息；绑定后在微信里发的**第一条**消息收到「已激活」回复；DSH 重载后不用重新扫码。
+
+## 必读
+
+- 协议（实现以此为准）：`https://github.com/Tencent/openclaw-weixin/blob/main/docs/protocol.md`（raw：`https://raw.githubusercontent.com/Tencent/openclaw-weixin/main/docs/protocol.md`）。社区坑见调研 §2.3。
+- `AGENTS.md` 硬规则：Host 不静态 import `@deepseek-ai/*` / zod（用 `src/host/dsh-modules.ts` 的 `loadDshModule`）；Client 不 require 宿主包、不碰 `document.body`、颜色只用 `--dsw-alias-*`、可见文本走 `locale.ts`（zh + en 两段）；不用 enum / namespace / 参数属性。
+- storage 域写法：`src/host/graph-store.ts`、`src/host/run-store.ts`（`RunStore.fromTable` / `loadAll`）与 `src/host/index.ts` 里打开域的方式。
+- Remote 结构：`src/host/remote.ts`（`AiNodeService` 是 plain 逻辑类，`Remote` 一行委托；SRC 模式每个方法一个具名对象参数）、`src/shared/protocol.ts`。
+- 弹窗：`src/client/ui/Modal.tsx`（`size`、`bare`、`persistKey`、拖 / 缩放）、工具栏 `src/client/panels/Toolbar.tsx`。
+
+## 产出
+
+```
+packages/ai-node/src/host/wechat/ilinkClient.ts     协议客户端（fetch 可注入）
+packages/ai-node/src/host/wechat/wechat-store.ts    storage 域 ai_node_wechat（v1）
+packages/ai-node/src/host/wechat/poller.ts          长轮询循环（游标 / 退避 / 去重 / 生命周期）
+packages/ai-node/src/host/wechat/index.ts           在 Host apply 里挂载（ctx.effect）
+packages/ai-node/src/host/remote.ts + service        wechatStatus / wechatLoginStart / wechatLoginPoll / wechatUnbind / wechatSendTest
+packages/ai-node/src/shared/protocol.ts             请求 / 响应类型 + RemoteMethodName
+packages/ai-node/src/client/panels/WechatDialog.tsx 设置弹窗（二维码 SVG / 状态 / 解绑 / 测试）
+packages/ai-node/src/client/panels/Toolbar.tsx      「微信遥控」按钮
+packages/ai-node/src/client/vendor/qrcodegen/       QR 矩阵生成（vendored，MIT，保留许可证）
+packages/ai-node/src/client/locale.ts               wechat.* 文案（zh + en）
+packages/ai-node/test/wechat-*.test.ts
+docs/02 §7（Client）/ §8（Host 入口）、docs/03 新增 F70（iLink 协议事实）
+```
+
+## 实现要点
+
+**协议客户端 `ilinkClient.ts`**（构造参数 `{ fetch?, baseUrl?, version, now?, random? }`，全部端点返回解析后的对象，`ret !== 0` 抛带码的错误）：
+
+| 项 | 规则 |
+|---|---|
+| 头 | `Content-Type: application/json`、`AuthorizationType: ilink_bot_token`、`Authorization: Bearer <bot_token>`（绑定前无）、`X-WECHAT-UIN`（随机 uint32 十进制的 base64，**每个账号固定并持久化**）、`iLink-App-Id: bot`、`iLink-App-ClientVersion`（`0x00MMNNPP` 十进制串） |
+| `base_info` | `{ channel_version: "<官方插件当前 3.x.y>/ai-node-<本包版本>", bot_agent: "ai-node/<本包版本>" }`——必须以三段数字开头 |
+| 绑定 | `POST /ilink/bot/get_bot_qrcode?bot_type=3` body `{ "local_token_list": [] }` → `qrcode`、`qrcode_img_content`；`GET /ilink/bot/get_qrcode_status?qrcode=…[&verify_code=…]]`（每次 Host 侧 8s 超时，超时 / 网络错误 = `wait`）→ `status`：`wait / scaned / confirmed / expired / need_verifycode / verify_code_blocked / scaned_but_redirect / binded_redirect`；`confirmed` 保存 `bot_token, ilink_bot_id, baseurl, ilink_user_id`；`scaned_but_redirect` 后改用 `redirect_host`；二维码约 120s 有效，`expired` / `verify_code_blocked` 重新取码，**最多 3 次**；`need_verifycode` → 弹窗让用户输入手机上显示的数字，下次轮询带 `verify_code` |
+| 收 | `POST /ilink/bot/getupdates` `{ get_updates_buf, base_info }` → `{ ret, msgs, get_updates_buf, longpolling_timeout_ms }`；`ret` 或 `errcode` = `-14` → 暂停 1 小时；其它非 0 → 退避重试（1s→2s→…→60s）；超时 = 空结果；游标仅在非空时保存 |
+| 发 | `POST /ilink/bot/sendmessage` `{ msg: { to_user_id, client_id (唯一), message_type: 2, message_state: 2, context_token, item_list: [{ type: 1, text_item: { text } }] }, base_info }`；`ret !== 0` 抛（`-2` = 限流或 context_token 过期，调用方据此入积压）；长文本由调用方分段（≤ 1500 字 / 条） |
+| 生命周期 | 客户端启动 `POST /msg/notifystart`，停止 `POST /msg/notifystop`（失败只记日志） |
+| 鉴权 | 只处理 `from_user_id === ilink_user_id` 且 `message_type === 1` 的消息，文本 = `item_list[].type === 1` 的 `text_item.text` 拼接 |
+
+**存储 `wechat-store.ts`**：storage 域 `ai_node_wechat`（v1），单键 `state`：`{ credentials?: { bot_token, ilink_bot_id, ilink_user_id, baseurl }, uin?, cursor: string, contextToken?: string, activatedAt?: number, lastInboundAt?: number, lastOutboundAt?: number, dedupe: number[] (最近 1000 个 message_id), pending: { runId, nodeId, question, recommend?, at }[] (S9-3 用), lastError?: string }`。`bot_token` 属敏感信息：日志只打前 6 位。
+
+**poller.ts**：`start(creds)` → `notifystart` → 循环 `getupdates`（上一条游标）→ 每条入站消息：去重（`message_id`）→ 更新 `contextToken` / `lastInboundAt` → 调用 `onMessage(text, from)`（S9-1 只做激活回复：`activatedAt` 未设 → 回复激活文案并设 `activatedAt`；S9-2 接管其余消息）。`stop()` → `notifystop`。随 `ctx.effect` 的 disposer 停止；插件加载时若已有凭证则自动启动。绑定后首条消息之前收不到主动推送是正常的（无 `context_token`）。
+
+**Remote**（都是一行委托）：
+
+| 方法 | 入参 | 出参 |
+|---|---|---|
+| `wechatStatus` | `{}` | `{ bound: boolean, polling: boolean, pausedUntil?: number, lastInboundAt?: number, lastError?: string, pendingCount: number }` |
+| `wechatLoginStart` | `{}` | `{ qrcode: string, content: string, expiresAt: number }`（`content` = `qrcode_img_content`，前端画成二维码） |
+| `wechatLoginPoll` | `{ qrcode: string, verifyCode?: string }` | `{ status: string, needVerifyCode?: boolean, attemptsLeft?: number }`；`confirmed` 时 Host 保存凭证并启动 poller |
+| `wechatUnbind` | `{}` | `{ ok: true }`：停 poller、清凭证（保留游标无意义，一并清） |
+| `wechatSendTest` | `{}` | `{ ok: boolean, error?: string }` |
+
+**设置弹窗 `WechatDialog.tsx`**：`Modal size="wide" bare`，`persistKey="wechat"`。未绑定：二维码（SVG 矩阵，≥ 180px）+ 步骤说明 + 状态（等待扫码 / 已扫码，请在手机上点「连接」/ 已过期，点「重新生成」/ 请输入手机上显示的数字）/ 刷新按钮。已绑定：状态行（长轮询运行中 / 已暂停到 xx / 错误）、最近收到消息时间、待发通知数、「发送测试消息」、危险按钮「解绑」（走 `useConfirm`）。错误码文案（`-14` 账号会话暂停、`-2` 稍后再试）。工具栏加「微信遥控」按钮（图标 + tooltip），已绑定时按钮上有小圆点。
+
+**QR 生成**：vendor `nayuki-qrcode-generator`（MIT，`QrCode.encodeText(text, Ecc.MEDIUM)` → `getModuleCount()` / `getModule(x, y)`），放 `src/client/vendor/qrcodegen/`，保留许可证头；或 `pnpm add`（esbuild 会内联进 client.js）。产物**不得**运行时访问外网。
+
+## 验收
+
+- [ ] 单测（fake `fetch`，断言请求头 / 体 / 响应映射）：`get_bot_qrcode` → `get_qrcode_status` 状态机全分支（含 redirect_host、PIN、刷新上限 3）；`getupdates` 游标推进、`-14` 暂停、其它错误退避、超时空；去重；非本人 / 非 `message_type 1` 忽略；`contextToken` 更新；`sendmessage` 体、`-2` 抛出可识别；store 读写与坏数据；service 五个方法。
+- [ ] tsc 两包、build、`render-smoke`（新状态：未绑定二维码 / 等待扫码 / 已绑定 / 错误）、`apply-smoke`（apply 后 wechat 模块随 effect 挂载、dispose 时 notifystop 被调）、audit。
+- [ ] 真实：扫码 → 微信发「你好」收到激活回复；弹窗「发送测试消息」微信收到；DSH 重载后不用重新扫码、长轮询自动恢复；「解绑」后再绑定的码能重新生成。
+
+## 风险与退路
+
+- 协议由腾讯调整：只改 `ilinkClient.ts`；`channel_version` 沿用官方插件当前版本号 + 后缀。
+- 扫码提示「暂不支持连接多个 OpenClaw」而详情页为空：iLink 侧残留绑定，提示用户到微信「我 › 设置 › 插件 › 微信ClawBot › 详情」检查或提工单。
+- 下行「发成功但收不到」：设置页提示重新扫码或换号（调研 §2.3）。
+- PIN 流程若过于冷门做不全：至少把 `need_verifycode` 状态与输入透传做出来。
+
+## 产出记录
+
+（待填）
