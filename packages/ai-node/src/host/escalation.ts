@@ -4,8 +4,8 @@
  * Bounded on purpose: a supervisor (S5-2) or the human dialog (S6-1) reads this, not the child's
  * whole transcript. Every upstream output and the partial output are truncated head+tail.
  */
-import type { Graph, GraphNode, NodeId } from '../../../graph-model/src/index.ts';
-import type { EscalationPacket, Run } from '../shared/run-types.ts';
+import type { EscalationChain, Graph, GraphNode, NodeId } from '../../../graph-model/src/index.ts';
+import type { EscalationPacket, EscalationRecord, NodeRun, Run } from '../shared/run-types.ts';
 
 /** Longest run of an upstream/partial output kept verbatim in a packet. */
 export const PACKET_FIELD_LIMIT = 4000;
@@ -46,4 +46,19 @@ export function buildPacket(run: Run, node: GraphNode, outputs: Record<NodeId, s
     ...(submission.partial !== '' ? { partialOutput: truncate(submission.partial) } : {}),
     layer,
   };
+}
+
+/**
+ * The escalation a node is still waiting on a HUMAN answer for: its LAST record, undecided, parked
+ * on a `human` layer (S6-3 fix, 2026-12-29). A reload or a pause turns such a node `paused`; on
+ * resume it is re-parked on this question instead of being re-run from scratch. Seen 2026-12-29:
+ * the re-run child decided its own question was "non-blocking" and finished without asking again,
+ * so the human never got the decision. An undecided `ai` layer is a supervisor that was cut short,
+ * not a human question: the node is simply re-run.
+ */
+export function unansweredHumanRecord(state: NodeRun | undefined, chain: EscalationChain): EscalationRecord | undefined {
+  if (state === undefined) return undefined;
+  const last = state.escalations[state.escalations.length - 1];
+  if (last === undefined || last.decision !== undefined || last.packet === undefined) return undefined;
+  return chain.layers[last.layer]?.kind === 'human' ? last : undefined;
 }

@@ -24,7 +24,7 @@ import { SpawnError, type ChildHandle, type ChildObservers, type ChildOutcome, t
 import { childName, continuationPrompt, nodePrompt, overriddenPrompt, type PriorAttempt } from './prompts.ts';
 import { parseAsks } from '../../../graph-model/src/index.ts';
 import { renderWorklog } from './worklog.ts';
-import { buildPacket } from './escalation.ts';
+import { buildPacket, unansweredHumanRecord } from './escalation.ts';
 import { SUPERVISOR_MAX_STEPS, SUPERVISOR_MAX_TOKENS, supervisorDecide } from './supervisor.ts';
 import { runWithCap } from './parallel.ts';
 
@@ -189,7 +189,9 @@ export class Runner {
    * Resume a paused run (S6-3). Paused nodes go back to `pending` and the loop is re-entered: it
    * skips what is already done and re-runs the paused nodes with a note about the earlier attempt
    * (schema children cannot be resumed once they exist — F65 — so this is a fresh child, not a
-   * continuation). A parked human decision survives: the node is re-parked when it escalates again.
+   * continuation). A parked human decision survives ASKING (2026-12-29): the node goes back to
+   * `waiting_human` on its original question and `execNode` re-parks it — it is not re-run, because
+   * a re-run child may decide its own question was "non-blocking" and never ask again.
    */
   resume(runId: string): RunnerControlResult {
     const run = this.runs.get(runId);
@@ -198,7 +200,11 @@ export class Runner {
     if (this.spawner === undefined) return { ok: false, code: 'UNAVAILABLE', message: 'subagent service unavailable' };
     const nodes: Record<NodeId, NodeRun> = {};
     for (const [id, state] of Object.entries(run.nodes)) {
-      if (state.status === 'paused') nodes[id as NodeId] = { ...state, status: 'pending', error: undefined, warning: undefined };
+      if (state.status === 'paused') {
+        nodes[id as NodeId] = unansweredHumanRecord(state, run.chain) === undefined
+          ? { ...state, status: 'pending', error: undefined, warning: undefined }
+          : { ...state, status: 'waiting_human' };
+      }
     }
     const resumed = this.runs.patch(runId, { status: 'running', ...(Object.keys(nodes).length > 0 ? { nodes } : {}) }, { immediate: true });
     if (resumed === undefined) return { ok: false, code: 'NOT_FOUND', message: `no run ${runId}` };
@@ -438,6 +444,29 @@ export class Runner {
     const live = this.runs.get(runId);
     if (live === undefined || live.status !== 'running') return null;
     if (live.nodes[snapshotNode.id]?.status === 'done') return null; // already finished (resumed run)
+    // S6-3 fix (2026-12-29): a node resumed onto a question the human never answered is RE-PARKED on
+    // that question, not re-run. The loop waits here exactly as it does after a fresh escalation.
+    let resumedAnswer: PriorAttempt | undefined;
+    if (live.nodes[snapshotNode.id]?.status === 'waiting_human' && snapshotNode.op === 'agent') {
+      const pending = unansweredHumanRecord(live.nodes[snapshotNode.id], live.chain);
+      if (pending?.packet !== undefined) {
+        const packet = pending.packet;
+        const wait = this.park(runId, snapshotNode.id);
+        let wake: WakeReason;
+        try {
+          wake = await wait.promise;
+        } finally {
+          // Only our own slot: a resume that re-parked this node in the meantime owns the map entry.
+          if (this.parked.get(`${runId}:${snapshotNode.id}`) === wait) this.parked.delete(`${runId}:${snapshotNode.id}`);
+        }
+        if (wake === 'stopped' || (this.runs.get(runId)?.status ?? 'running') !== 'running') {
+          const current = this.runs.get(runId);
+          if (current !== undefined && current.status !== 'paused' && current.nodes[snapshotNode.id]?.status !== 'failed') this.mark(runId, snapshotNode.id, { status: 'failed', error: NODE_ERROR.stopped, endedAt: this.now() }, true);
+          return null;
+        }
+        resumedAnswer = { question: packet.question ?? '', reason: packet.reason, partial: packet.partialOutput ?? '', answer: wait.answer ?? '' };
+      }
+    }
     // S8-5: the node runs as saved NOW, not as it was when the run started (see resolveLiveNode).
     const resolved = this.resolveLiveNode(runId, snapshotNode);
     const node = resolved.node;
@@ -466,7 +495,7 @@ export class Runner {
       return null;
     }
     if (node.op !== 'agent') return null;
-    const failure = await this.runAgent(runId, node, graph, outputs, spawner, takenNames, suffix);
+    const failure = await this.runAgent(runId, node, graph, outputs, spawner, takenNames, suffix, resumedAnswer);
     if (failure === null) {
       outputs[node.id] = this.runs.get(runId)?.nodes[node.id]?.output ?? '';
       return null;
@@ -497,11 +526,12 @@ export class Runner {
    * attempt escalates WITH a question and the chain has a human layer, the node parks as
    * `waiting_human` (docs/02 §6, F64) until `answer()` wakes the loop.
    */
-  private async runAgent(runId: string, node: GraphNodeOf<'agent'>, graph: Graph, outputs: Record<NodeId, string>, spawner: Spawner, takenNames: Set<string>, suffix: string): Promise<{ nodeId: NodeId; error: string } | null> {
+  private async runAgent(runId: string, node: GraphNodeOf<'agent'>, graph: Graph, outputs: Record<NodeId, string>, spawner: Spawner, takenNames: Set<string>, suffix: string, resumed?: PriorAttempt): Promise<{ nodeId: NodeId; error: string } | null> {
     let base = nodePrompt(graph, node, outputs);
     // A resumed node (S6-3) may carry what an earlier, interrupted attempt left on its record: hand
-    // that to the fresh child so it continues instead of starting from scratch.
-    let prior: PriorAttempt | undefined = this.priorFromRecord(this.runs.get(runId)?.nodes[node.id]);
+    // that to the fresh child so it continues instead of starting from scratch. A node re-parked on
+    // its unanswered question (2026-12-29) starts from the answer the human just gave instead.
+    let prior: PriorAttempt | undefined = resumed ?? this.priorFromRecord(this.runs.get(runId)?.nodes[node.id]);
     const stoppedMeanwhile = (): boolean => (this.runs.get(runId)?.status ?? 'running') !== 'running';
     // A run that was merely paused leaves this node `paused` (resume re-runs it); only a stopped or
     // failed run marks it failed (S6-3). And if the run is already `running` again — the loop was

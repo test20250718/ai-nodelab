@@ -1730,6 +1730,12 @@ function buildPacket(run, node, outputs, submission) {
     layer
   };
 }
+function unansweredHumanRecord(state, chain) {
+  if (state === void 0) return void 0;
+  const last = state.escalations[state.escalations.length - 1];
+  if (last === void 0 || last.decision !== void 0 || last.packet === void 0) return void 0;
+  return chain.layers[last.layer]?.kind === "human" ? last : void 0;
+}
 
 // src/host/supervisor.ts
 var SUPERVISOR_MAX_STEPS = 6;
@@ -1933,7 +1939,9 @@ var Runner = class {
    * Resume a paused run (S6-3). Paused nodes go back to `pending` and the loop is re-entered: it
    * skips what is already done and re-runs the paused nodes with a note about the earlier attempt
    * (schema children cannot be resumed once they exist — F65 — so this is a fresh child, not a
-   * continuation). A parked human decision survives: the node is re-parked when it escalates again.
+   * continuation). A parked human decision survives ASKING (2026-12-29): the node goes back to
+   * `waiting_human` on its original question and `execNode` re-parks it — it is not re-run, because
+   * a re-run child may decide its own question was "non-blocking" and never ask again.
    */
   resume(runId) {
     const run = this.runs.get(runId);
@@ -1942,7 +1950,9 @@ var Runner = class {
     if (this.spawner === void 0) return { ok: false, code: "UNAVAILABLE", message: "subagent service unavailable" };
     const nodes = {};
     for (const [id, state] of Object.entries(run.nodes)) {
-      if (state.status === "paused") nodes[id] = { ...state, status: "pending", error: void 0, warning: void 0 };
+      if (state.status === "paused") {
+        nodes[id] = unansweredHumanRecord(state, run.chain) === void 0 ? { ...state, status: "pending", error: void 0, warning: void 0 } : { ...state, status: "waiting_human" };
+      }
     }
     const resumed = this.runs.patch(runId, { status: "running", ...Object.keys(nodes).length > 0 ? { nodes } : {} }, { immediate: true });
     if (resumed === void 0) return { ok: false, code: "NOT_FOUND", message: `no run ${runId}` };
@@ -2143,6 +2153,26 @@ var Runner = class {
     const live = this.runs.get(runId);
     if (live === void 0 || live.status !== "running") return null;
     if (live.nodes[snapshotNode.id]?.status === "done") return null;
+    let resumedAnswer;
+    if (live.nodes[snapshotNode.id]?.status === "waiting_human" && snapshotNode.op === "agent") {
+      const pending = unansweredHumanRecord(live.nodes[snapshotNode.id], live.chain);
+      if (pending?.packet !== void 0) {
+        const packet = pending.packet;
+        const wait = this.park(runId, snapshotNode.id);
+        let wake;
+        try {
+          wake = await wait.promise;
+        } finally {
+          if (this.parked.get(`${runId}:${snapshotNode.id}`) === wait) this.parked.delete(`${runId}:${snapshotNode.id}`);
+        }
+        if (wake === "stopped" || (this.runs.get(runId)?.status ?? "running") !== "running") {
+          const current2 = this.runs.get(runId);
+          if (current2 !== void 0 && current2.status !== "paused" && current2.nodes[snapshotNode.id]?.status !== "failed") this.mark(runId, snapshotNode.id, { status: "failed", error: NODE_ERROR.stopped, endedAt: this.now() }, true);
+          return null;
+        }
+        resumedAnswer = { question: packet.question ?? "", reason: packet.reason, partial: packet.partialOutput ?? "", answer: wait.answer ?? "" };
+      }
+    }
     const resolved = this.resolveLiveNode(runId, snapshotNode);
     const node = resolved.node;
     this.mark(runId, node.id, {
@@ -2170,7 +2200,7 @@ var Runner = class {
       return null;
     }
     if (node.op !== "agent") return null;
-    const failure = await this.runAgent(runId, node, graph, outputs, spawner, takenNames, suffix);
+    const failure = await this.runAgent(runId, node, graph, outputs, spawner, takenNames, suffix, resumedAnswer);
     if (failure === null) {
       outputs[node.id] = this.runs.get(runId)?.nodes[node.id]?.output ?? "";
       return null;
@@ -2199,9 +2229,9 @@ var Runner = class {
    * attempt escalates WITH a question and the chain has a human layer, the node parks as
    * `waiting_human` (docs/02 §6, F64) until `answer()` wakes the loop.
    */
-  async runAgent(runId, node, graph, outputs, spawner, takenNames, suffix) {
+  async runAgent(runId, node, graph, outputs, spawner, takenNames, suffix, resumed) {
     let base = nodePrompt(graph, node, outputs);
-    let prior = this.priorFromRecord(this.runs.get(runId)?.nodes[node.id]);
+    let prior = resumed ?? this.priorFromRecord(this.runs.get(runId)?.nodes[node.id]);
     const stoppedMeanwhile = () => (this.runs.get(runId)?.status ?? "running") !== "running";
     const failStopped = () => {
       const current2 = this.runs.get(runId);

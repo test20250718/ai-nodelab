@@ -1,18 +1,18 @@
 import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
 
-import { addNode, connect, createGraph, DEFAULT_AGENT_BUDGET, disconnect, parseDecision, removeNode, setChain, updateNode } from '../../graph-model/src/index.ts';
+import { addNode, connect, createGraph, DEFAULT_AGENT_BUDGET, DEFAULT_CHAIN, disconnect, parseDecision, removeNode, setChain, updateNode } from '../../graph-model/src/index.ts';
 import type { EscalationChain, EscalationDecision } from '../../graph-model/src/index.ts';
 import type { Graph, Result } from '../../graph-model/src/index.ts';
 import { GraphStore } from '../src/host/graph-store.ts';
-import type { Run } from '../src/shared/run-types.ts';
+import type { EscalationRecord, NodeRun, Run } from '../src/shared/run-types.ts';
 import type { GraphTable } from '../src/host/graph-store.ts';
 import { RunStore } from '../src/host/run-store.ts';
 import { Runner, isTransientFailure } from '../src/host/runner.ts';
 import { DshSpawner, SpawnError, makeLlmModelResolver, type ChildHandle, type ChildOutcome, type ChildSpec, type ChildObservers, type DecisionOutcome, type DecisionSpec, type Spawner } from '../src/host/spawn.ts';
 import { childName, nodePrompt } from '../src/host/prompts.ts';
 import { describeAgentError } from '../src/host/node-tools.ts';
-import { truncate } from '../src/host/escalation.ts';
+import { truncate, unansweredHumanRecord } from '../src/host/escalation.ts';
 import { runWithCap } from '../src/host/parallel.ts';
 import { SUPERVISOR_MAX_TOKENS, briefFailure } from '../src/host/supervisor.ts';
 import type { AgentCtxLike, AgentLike, SubagentActivationLike, SubagentResultLike } from '../src/host/cordis-types.ts';
@@ -891,7 +891,7 @@ describe('Runner (serial subagent loop)', () => {
     assert.equal(h.runner.resume(started.run.id).ok, false, 'nothing to resume once done');
   });
 
-  test('S6-3: a paused node that had already produced output is re-run with that output as context; a parked human decision survives pause/resume', async () => {
+  test('S6-3 (revised 2026-12-29): a node that had already produced output keeps it as context; a parked human decision comes back ASKING — the same question, no re-run', async () => {
     // n2 escalates → parks on the human (default chain [ai, human] but node opted out of supervisors).
     const spawner = fakeSpawner();
     let asked = false;
@@ -915,12 +915,73 @@ describe('Runner (serial subagent loop)', () => {
     assert.equal(whilePaused.code, 'NOT_WAITING', 'cannot answer while paused');
     assert.ok(h.runner.resume(started.run.id).ok);
     await settle();
-    // Re-run → the child escalates again (asked is already true → it completes this time) → done.
+    // The question comes back exactly as it was; the child is NOT asked again. (Until 2026-12-29 the
+    // node was re-run here, and a re-run child could decide its own question was "non-blocking".)
+    const back = h.runs.get(started.run.id)!;
+    assert.equal(back.status, 'running');
+    assert.equal(back.nodes.n2?.status, 'waiting_human');
+    assert.equal(spawner.calls.length, 1, 'no child was started for the re-parked node');
+    assert.equal(back.nodes.n2?.escalations.length, 1, 'the original escalation record is reused, not duplicated');
+    assert.equal(back.nodes.n2?.escalations[0]?.decision, undefined);
+    assert.equal((await h.runner.answer(started.run.id, 'n2', '选 A 方案')).ok, true, 'the re-parked node accepts the answer');
+    await settle();
+    await settle();
     const run = h.runs.get(started.run.id)!;
-    assert.equal(run.nodes.n2?.status, 'done', `run ${run.status} ${run.error ?? ''} node error ${run.nodes.n2?.error ?? ''} escalations ${JSON.stringify(run.nodes.n2?.escalations.map((e) => [e.layer, e.decision?.action]))} calls ${spawner.calls.map((c) => c.spec.nodeId).join(',')} auto-returned ${JSON.stringify(spawner.calls.map((c) => c.spec.user.slice(-80)))}`);
-    assert.equal(run.nodes.n2?.escalations.length, 1, 'the earlier escalation record is kept');
+    assert.equal(run.nodes.n2?.status, 'done', `run ${run.status} ${run.error ?? ''} node error ${run.nodes.n2?.error ?? ''} escalations ${JSON.stringify(run.nodes.n2?.escalations.map((e) => [e.layer, e.decision?.action]))} calls ${spawner.calls.map((c) => c.spec.nodeId).join(',')}`);
+    assert.equal(run.status, 'done');
+    assert.equal(run.nodes.n2?.escalations.length, 1, 'answering the re-parked question does not add a record');
+    assert.equal(run.nodes.n2?.escalations[0]?.decision?.action, 'answer');
     const rerun = spawner.calls[1]!.spec.user;
-    assert.match(rerun, /draft v1/, 'the re-run prompt carries what the paused attempt had produced');
+    assert.match(rerun, /draft v1/, 'the re-run prompt carries what the parked attempt had produced');
+    assert.match(rerun, /选 A 方案/, 'and the human answer to the original question');
+  });
+
+  test('S6-3 fix (2026-12-29): the same through a reload — dispose, recoverInterrupted, resume on a new Runner', async () => {
+    const spawner = fakeSpawner();
+    let asked = 0;
+    spawner.auto = (spec) => {
+      if (spec.nodeId === 'n2' && asked === 0) {
+        asked += 1;
+        return { stopReason: 'completed', final: { outcome: 'escalate', text: '草稿 v1', reason: '@ask 要求先确认', attempted: '', partial: '', question: 'Q1：做 A 还是 B？' } };
+      }
+      return { stopReason: 'completed', final: { outcome: 'done', text: `o:${spec.nodeId}`, reason: '', attempted: '', partial: '', question: '' } };
+    };
+    const h = harness(spawner, { supervise: false });
+    const graph = await h.graphs.save(seedLikeGraph());
+    const started = await h.runner.start('s', graph.id, { n1: 'x' });
+    assert.ok(started.ok);
+    await settle();
+    h.runner.dispose();
+    assert.equal(h.runs.get(started.run.id)?.status, 'paused');
+    // The new process opens its OWN store over the same table (the old loop keeps the old one and
+    // just sees `paused`); a runner sharing the old store would race the unwinding old loop.
+    const table = (h.runs as unknown as { deps: { table: MemoryTable } }).deps.table;
+    const reopened = RunStore.fromTable({ table, close: async () => {}, now: () => 5, setTimer: () => 0, clearTimer: () => undefined });
+    const runner2 = new Runner({ runs: reopened, graphs: h.graphs, spawner });
+    assert.deepEqual(runner2.recoverInterrupted(), [started.run.id]);
+    assert.equal(reopened.get(started.run.id)?.nodes.n2?.status, 'paused', 'recovery marks the parked node paused');
+    assert.ok(runner2.resume(started.run.id).ok);
+    await settle();
+    assert.equal(reopened.get(started.run.id)?.nodes.n2?.status, 'waiting_human', 'resume brings the question back');
+    assert.equal((await runner2.answer(started.run.id, 'n2', '做 B')).ok, true);
+    await settle();
+    await settle();
+    const afterReload = reopened.get(started.run.id)!;
+    assert.equal(afterReload.status, 'done', `run ${afterReload.status} ${afterReload.error ?? ''} | ${Object.entries(afterReload.nodes).map(([id, n]) => `${id}:${n.status}${n.error ? `(${n.error})` : ''}`).join(' ')} | calls ${spawner.calls.map((c) => `${c.spec.nodeId}:${c.cancelled() ? 'cancelled' : 'ok'}`).join(',')}`);
+    assert.match(spawner.calls[1]!.spec.user, /做 B/, 'the re-run prompt carries the answer');
+  });
+
+  test('unansweredHumanRecord: only the LAST record, undecided, on a human layer counts', () => {
+    const rec = (layer: number, decision?: EscalationRecord['decision']): EscalationRecord => ({ layer, at: 0, reason: 'r', packet: { runId: 'r', nodeId: 'n', nodeTitle: 't', role: '', task: '', upstream: [], attempted: '', reason: 'r', layer }, ...(decision === undefined ? {} : { decision }) });
+    const base: NodeRun = { status: 'paused', steps: 0, escalations: [] };
+    assert.equal(unansweredHumanRecord(undefined, DEFAULT_CHAIN), undefined);
+    assert.equal(unansweredHumanRecord(base, DEFAULT_CHAIN), undefined, 'no escalation at all');
+    const human = DEFAULT_CHAIN.layers.findIndex((layer) => layer.kind === 'human');
+    const ai = DEFAULT_CHAIN.layers.findIndex((layer) => layer.kind === 'ai');
+    assert.equal(unansweredHumanRecord({ ...base, escalations: [rec(human)] }, DEFAULT_CHAIN)?.layer, human, 'parked on the human layer');
+    assert.equal(unansweredHumanRecord({ ...base, escalations: [rec(human, { action: 'answer', answer: 'y' })] }, DEFAULT_CHAIN), undefined, 'already answered');
+    assert.equal(unansweredHumanRecord({ ...base, escalations: [rec(ai), rec(human)] }, DEFAULT_CHAIN)?.layer, human, 'earlier AI layers do not matter');
+    assert.ok(ai >= 0 && unansweredHumanRecord({ ...base, escalations: [rec(human, { action: 'answer', answer: 'y' }), rec(ai)] }, DEFAULT_CHAIN) === undefined, 'an undecided AI layer is a supervisor cut short, not a human question');
   });
 
   test('dispose() mid-run parks the run as `paused` (not failed), so recovery can resume it (2026-12-27 reload incident)', async () => {
@@ -1944,4 +2005,3 @@ describe('DshSpawner + child observers', () => {
     assert.equal(double.disposedCount(), 1, 'the supervisor activation is released');
   });
 });
-
