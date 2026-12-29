@@ -46,7 +46,7 @@ describe('vendored QR encoder reads back in an independent decoder', () => {
   for (const [label, text] of samples) {
     test(label, () => {
       for (const ecl of [Ecc.LOW, Ecc.MEDIUM, Ecc.QUARTILE, Ecc.HIGH]) {
-        assert.ok(decodes(text, ecl), `${label} @ ${ecl.formatBits}/${ecl.mask} did not decode`);
+        assert.ok(decodes(text, ecl), `${label} @ ecl=${ecl.formatBits} did not decode`);
       }
     });
   }

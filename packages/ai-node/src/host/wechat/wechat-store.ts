@@ -19,6 +19,8 @@ export const WECHAT_STATE_KEY = 'state' as const;
 export const WECHAT_RECORD_SCHEMA = 'ai-node.wechat/1';
 /** Recent inbound `message_id`s kept for de-dupe (the server delivers at-least-once). */
 export const WECHAT_DEDUPE_LIMIT = 1000;
+/** Recent pushed question keys (`${runId}:${nodeId}:${escalations.length}`) kept so a reload never re-pushes (S9-3). */
+export const WECHAT_NOTIFIED_LIMIT = 500;
 
 export interface WechatCredentials {
   bot_token: string;
@@ -34,6 +36,11 @@ export interface WechatPending {
   question: string;
   recommend?: string;
   at: number;
+  /** Copied from the run at queue time so the push renders without a RunStore lookup. */
+  graphName?: string;
+  nodeTitle?: string;
+  /** The run's `done/total` when queued. */
+  progress?: string;
 }
 
 export interface WechatState {
@@ -47,6 +54,11 @@ export interface WechatState {
   lastOutboundAt?: number;
   dedupe: number[];
   pending: WechatPending[];
+  /**
+   * Keys of questions already pushed, most recent last, at most WECHAT_NOTIFIED_LIMIT (S9-3).
+   * Optional so records written before S9-3 stay valid: absent while nothing was pushed.
+   */
+  notified?: string[];
   /** Short code of the last poller failure (`-14`, `NETWORK`, …), or undefined while healthy. */
   lastError?: string;
 }
@@ -123,11 +135,21 @@ export function normalizeWechatState(raw: unknown): WechatState {
       const nodeId = entry === undefined ? undefined : str(entry.nodeId);
       const question = entry === undefined ? undefined : str(entry.question);
       const at = entry === undefined ? undefined : num(entry.at);
+      const graphName = entry === undefined ? undefined : str(entry.graphName);
+      const nodeTitle = entry === undefined ? undefined : str(entry.nodeTitle);
+      const progress = entry === undefined ? undefined : str(entry.progress);
       const recommend = recommendOf(item);
       if (runId === undefined || nodeId === undefined || question === undefined || at === undefined) return [];
-      return [{ runId, nodeId, question, at, ...(recommend === undefined ? {} : { recommend }) }];
+      const optional = {
+        ...(recommend === undefined ? {} : { recommend }),
+        ...(graphName === undefined ? {} : { graphName }),
+        ...(nodeTitle === undefined ? {} : { nodeTitle }),
+        ...(progress === undefined ? {} : { progress }),
+      };
+      return [{ runId, nodeId, question, at, ...optional }];
     })
     : [];
+  const notified = Array.isArray(source.notified) ? source.notified.filter((key): key is string => typeof key === 'string' && key !== '') : [];
   return {
     ...(botToken !== undefined && botId !== undefined && userId !== undefined ? { credentials: { bot_token: botToken, ilink_bot_id: botId, ilink_user_id: userId, baseurl: str(creds?.baseurl) ?? '' } } : {}),
     ...(uin === undefined ? {} : { uin }),
@@ -138,6 +160,7 @@ export function normalizeWechatState(raw: unknown): WechatState {
     ...(lastOutboundAt === undefined ? {} : { lastOutboundAt }),
     dedupe: Array.isArray(source.dedupe) ? source.dedupe.filter((id): id is number => typeof id === 'number' && Number.isFinite(id)) : [],
     pending,
+    ...(notified.length === 0 ? {} : { notified: notified.slice(-WECHAT_NOTIFIED_LIMIT) }),
     ...(lastError === undefined ? {} : { lastError }),
   };
 }

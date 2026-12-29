@@ -27,7 +27,8 @@ import { diag } from './diagnostics.ts';
 import { lastDshResolution, loadDshModule } from './dsh-modules.ts';
 import { WechatStore } from './wechat/wechat-store.ts';
 import { WechatModule, mountWechat } from './wechat/index.ts';
-import { attachBridge } from './wechat/bridgeService.ts';
+import { attachBridge, makeRunnerExecutor } from './wechat/bridgeService.ts';
+import { WechatNotifier } from './wechat/notify.ts';
 
 interface TypertProtocol {
   TypertRemoteService: new (ctx: unknown, key: string, options?: unknown) => object;
@@ -119,9 +120,24 @@ export function apply(ctx: HostCtx, config?: unknown): void {
         mountWechat(scoped, wechat);
         diag(`wechat ready bound=${wechat.status().bound}`);
         // S9-2: every inbound text meets the conversation bridge (「状态」→ numbered list → number →
-        // overview, 「看」→ the open question). Answers and run control plug into the same handler
-        // with S9-3 / S9-4.
-        scoped.effect(() => attachBridge(wechat, runs, (line) => diag(line)), 'ai-node: wechat bridge');
+        // overview, 「看」→ the open question); S9-3: a question that parks on the human layer is
+        // pushed (`WechatNotifier`), and what could not be pushed is flushed before the next
+        // inbound text is read — free text after a push is its answer; S9-4: 继续 / 暂停 / 停止 on
+        // the focused run through the same executor as answers.
+        let notifier: WechatNotifier | undefined;
+        const bridge = attachBridge(wechat, runs, (line) => diag(line), makeRunnerExecutor(runner, runs), async () => {
+          await notifier?.flush();
+        });
+        const notify = new WechatNotifier({ store: wechatStore, runs, send: (text) => wechat.sendText(text), log: (line) => diag(line) });
+        notifier = notify;
+        notify.setOpenAsk(bridge.openAsk);
+        scoped.effect(() => {
+          const unwatch = notify.start();
+          return () => {
+            unwatch();
+            bridge.detach();
+          };
+        }, 'ai-node: wechat bridge');
 
         // Remote: needs the Typert protocol module and Cordis `ctx.plugin(Plugin, config)`; the
         // config argument is the deps object the Remote constructor receives as its 2nd parameter.

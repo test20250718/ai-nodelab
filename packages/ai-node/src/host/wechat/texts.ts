@@ -31,12 +31,65 @@ export const HELP = [
   '微信遥控 · 命令：',
   '状态 / 运行 / status — 运行中的图，回复数字查看',
   '看 / 问题 — 查看待你拍板的问题',
+  '推荐 — 问题带推荐做法时，按推荐继续',
+  '继续 / 暂停 / 停止 — 控制选中的图（停止需再回「确认停止」）',
   '0 / 取消 — 退出当前菜单或答复',
   '帮助 / help — 本说明',
 ].join('\n');
-/** S9-3 wires the answer; until then the bridge acknowledges and still emits the action. */
-export const ANSWER_PENDING = '（答复功能下一卡接入）';
 export const OVERVIEW_HINT = '发「看」查看问题；「继续」「暂停」「停止」控制运行。';
+
+/* ── S9-3: answering a pushed question ─────────────────────────────────────────────── */
+
+/** 「推荐」outside the answer state, or with nothing open. */
+export const NOT_ASKING = '现在没有在答复的问题。发「状态」选一个图，再发「看」查看待拍板的问题。';
+export const NO_RECOMMEND = '这个问题没有给出推荐做法，请直接回复你的答复。';
+export const ALREADY_HANDLED = '这个问题已经处理过了。';
+
+/** The receipt after `Runner.answer` succeeded; the node is re-run with the text. */
+export function answeredText(graphName: string | undefined): string {
+  return graphName === undefined ? '已答复，继续运行。' : `已答复，「${clip(graphName)}」继续运行。`;
+}
+
+/** The answer did not reach the node; the question stays open, so say how to retry or leave. */
+export function answerFailedText(message: string): string {
+  return `答复没有送出去：${message}\n请直接回复文字重试；发 0 稍后在电脑上处理。`;
+}
+
+/** Header of a merged push (调研 §4.3: "你不在时有 N 条待拍板"). */
+export function batchHeader(count: number): string {
+  return `你不在时有 ${count} 条待拍板：`;
+}
+
+/* ── S9-4: run control ─────────────────────────────────────────────────────────────── */
+
+export const NOTHING_TO_STOP = '没有待确认的停止。发「停止」开始（先发「状态」选一个图）。';
+export const CANNOT_PAUSE = '当前状态不能暂停：这个图已经是暂停状态。';
+export const CANNOT_RESUME = '当前状态不能继续：这个图正在运行。';
+
+/** 「停止」is destructive, so it asks once (拍板 §7-3: pause / resume do not). */
+export function stopConfirmText(graphName: string): string {
+  return `停止「${clip(graphName)}」？回复「确认停止」执行，0 取消。`;
+}
+
+export function pausedText(graphName: string): string {
+  return `已暂停「${clip(graphName)}」`;
+}
+
+/** After a resume, a question that survived the pause (S6-3) is pointed out: 「看」shows it. */
+export function resumedText(graphName: string, waiting: number): string {
+  const lines = [`已继续「${clip(graphName)}」`];
+  if (waiting > 0) lines.push(`有 ${waiting} 条待你拍板，发「看」查看。`);
+  return lines.join('\n');
+}
+
+export function stoppedText(graphName: string): string {
+  return `已停止「${clip(graphName)}」`;
+}
+
+/** The runner refused (`message` is its own reason, usually `run is <status>`). */
+export function controlFailedText(verb: '暂停' | '继续' | '停止', message: string): string {
+  return `没能${verb}：${message}`;
+}
 
 export function notInMenu(n: number): string {
   return `没有第 ${n} 项。回复列表里的数字；0 取消。`;

@@ -471,7 +471,7 @@ function parseFinalText(text) {
   }
   const str2 = (key) => typeof obj[key] === "string" ? obj[key].trim() : "";
   const question = str2("question");
-  const recommend = str2("recommend");
+  const recommend2 = str2("recommend");
   return {
     outcome: "escalate",
     text: block.before,
@@ -479,7 +479,7 @@ function parseFinalText(text) {
     attempted: str2("attempted"),
     partial: str2("partial") || block.before,
     question,
-    ...recommend !== "" ? { recommend } : {}
+    ...recommend2 !== "" ? { recommend: recommend2 } : {}
   };
 }
 function parseDecisionText(text) {
@@ -2873,6 +2873,7 @@ var WECHAT_DOMAIN_TABLE = "state";
 var WECHAT_STATE_KEY = "state";
 var WECHAT_RECORD_SCHEMA = "ai-node.wechat/1";
 var WECHAT_DEDUPE_LIMIT = 1e3;
+var WECHAT_NOTIFIED_LIMIT = 500;
 function emptyWechatState() {
   return { cursor: "", dedupe: [], pending: [] };
 }
@@ -2905,10 +2906,20 @@ function normalizeWechatState(raw) {
     const nodeId = entry === void 0 ? void 0 : str(entry.nodeId);
     const question = entry === void 0 ? void 0 : str(entry.question);
     const at = entry === void 0 ? void 0 : num(entry.at);
-    const recommend = recommendOf(item);
+    const graphName = entry === void 0 ? void 0 : str(entry.graphName);
+    const nodeTitle2 = entry === void 0 ? void 0 : str(entry.nodeTitle);
+    const progress = entry === void 0 ? void 0 : str(entry.progress);
+    const recommend2 = recommendOf(item);
     if (runId === void 0 || nodeId === void 0 || question === void 0 || at === void 0) return [];
-    return [{ runId, nodeId, question, at, ...recommend === void 0 ? {} : { recommend } }];
+    const optional = {
+      ...recommend2 === void 0 ? {} : { recommend: recommend2 },
+      ...graphName === void 0 ? {} : { graphName },
+      ...nodeTitle2 === void 0 ? {} : { nodeTitle: nodeTitle2 },
+      ...progress === void 0 ? {} : { progress }
+    };
+    return [{ runId, nodeId, question, at, ...optional }];
   }) : [];
+  const notified = Array.isArray(source.notified) ? source.notified.filter((key) => typeof key === "string" && key !== "") : [];
   return {
     ...botToken !== void 0 && botId !== void 0 && userId !== void 0 ? { credentials: { bot_token: botToken, ilink_bot_id: botId, ilink_user_id: userId, baseurl: str(creds?.baseurl) ?? "" } } : {},
     ...uin === void 0 ? {} : { uin },
@@ -2919,6 +2930,7 @@ function normalizeWechatState(raw) {
     ...lastOutboundAt === void 0 ? {} : { lastOutboundAt },
     dedupe: Array.isArray(source.dedupe) ? source.dedupe.filter((id) => typeof id === "number" && Number.isFinite(id)) : [],
     pending,
+    ...notified.length === 0 ? {} : { notified: notified.slice(-WECHAT_NOTIFIED_LIMIT) },
     ...lastError === void 0 ? {} : { lastError }
   };
 }
@@ -3657,13 +3669,13 @@ function isActive(run) {
 function toActiveRun(run) {
   const running = [];
   const waitingTitles = [];
-  const waitingNodeIds = [];
+  const waitingNodeIds2 = [];
   for (const node of run.graphSnapshot.nodes) {
     const status = run.nodes[node.id]?.status;
     if (status === "running") running.push(nodeTitle(node));
     else if (status === "waiting_human") {
       waitingTitles.push(nodeTitle(node));
-      waitingNodeIds.push(node.id);
+      waitingNodeIds2.push(node.id);
     }
   }
   return {
@@ -3674,7 +3686,7 @@ function toActiveRun(run) {
     runningTitles: running.slice(0, RUNNING_TITLE_LIMIT),
     moreRunning: Math.max(0, running.length - RUNNING_TITLE_LIMIT),
     waitingTitles,
-    waitingNodeIds
+    waitingNodeIds: waitingNodeIds2
   };
 }
 function listActive(runs) {
@@ -3700,11 +3712,45 @@ var HELP = [
   "\u5FAE\u4FE1\u9065\u63A7 \xB7 \u547D\u4EE4\uFF1A",
   "\u72B6\u6001 / \u8FD0\u884C / status \u2014 \u8FD0\u884C\u4E2D\u7684\u56FE\uFF0C\u56DE\u590D\u6570\u5B57\u67E5\u770B",
   "\u770B / \u95EE\u9898 \u2014 \u67E5\u770B\u5F85\u4F60\u62CD\u677F\u7684\u95EE\u9898",
+  "\u63A8\u8350 \u2014 \u95EE\u9898\u5E26\u63A8\u8350\u505A\u6CD5\u65F6\uFF0C\u6309\u63A8\u8350\u7EE7\u7EED",
+  "\u7EE7\u7EED / \u6682\u505C / \u505C\u6B62 \u2014 \u63A7\u5236\u9009\u4E2D\u7684\u56FE\uFF08\u505C\u6B62\u9700\u518D\u56DE\u300C\u786E\u8BA4\u505C\u6B62\u300D\uFF09",
   "0 / \u53D6\u6D88 \u2014 \u9000\u51FA\u5F53\u524D\u83DC\u5355\u6216\u7B54\u590D",
   "\u5E2E\u52A9 / help \u2014 \u672C\u8BF4\u660E"
 ].join("\n");
-var ANSWER_PENDING = "\uFF08\u7B54\u590D\u529F\u80FD\u4E0B\u4E00\u5361\u63A5\u5165\uFF09";
 var OVERVIEW_HINT = "\u53D1\u300C\u770B\u300D\u67E5\u770B\u95EE\u9898\uFF1B\u300C\u7EE7\u7EED\u300D\u300C\u6682\u505C\u300D\u300C\u505C\u6B62\u300D\u63A7\u5236\u8FD0\u884C\u3002";
+var NOT_ASKING = "\u73B0\u5728\u6CA1\u6709\u5728\u7B54\u590D\u7684\u95EE\u9898\u3002\u53D1\u300C\u72B6\u6001\u300D\u9009\u4E00\u4E2A\u56FE\uFF0C\u518D\u53D1\u300C\u770B\u300D\u67E5\u770B\u5F85\u62CD\u677F\u7684\u95EE\u9898\u3002";
+var NO_RECOMMEND = "\u8FD9\u4E2A\u95EE\u9898\u6CA1\u6709\u7ED9\u51FA\u63A8\u8350\u505A\u6CD5\uFF0C\u8BF7\u76F4\u63A5\u56DE\u590D\u4F60\u7684\u7B54\u590D\u3002";
+var ALREADY_HANDLED = "\u8FD9\u4E2A\u95EE\u9898\u5DF2\u7ECF\u5904\u7406\u8FC7\u4E86\u3002";
+function answeredText(graphName) {
+  return graphName === void 0 ? "\u5DF2\u7B54\u590D\uFF0C\u7EE7\u7EED\u8FD0\u884C\u3002" : `\u5DF2\u7B54\u590D\uFF0C\u300C${clip(graphName)}\u300D\u7EE7\u7EED\u8FD0\u884C\u3002`;
+}
+function answerFailedText(message) {
+  return `\u7B54\u590D\u6CA1\u6709\u9001\u51FA\u53BB\uFF1A${message}
+\u8BF7\u76F4\u63A5\u56DE\u590D\u6587\u5B57\u91CD\u8BD5\uFF1B\u53D1 0 \u7A0D\u540E\u5728\u7535\u8111\u4E0A\u5904\u7406\u3002`;
+}
+function batchHeader(count) {
+  return `\u4F60\u4E0D\u5728\u65F6\u6709 ${count} \u6761\u5F85\u62CD\u677F\uFF1A`;
+}
+var NOTHING_TO_STOP = "\u6CA1\u6709\u5F85\u786E\u8BA4\u7684\u505C\u6B62\u3002\u53D1\u300C\u505C\u6B62\u300D\u5F00\u59CB\uFF08\u5148\u53D1\u300C\u72B6\u6001\u300D\u9009\u4E00\u4E2A\u56FE\uFF09\u3002";
+var CANNOT_PAUSE = "\u5F53\u524D\u72B6\u6001\u4E0D\u80FD\u6682\u505C\uFF1A\u8FD9\u4E2A\u56FE\u5DF2\u7ECF\u662F\u6682\u505C\u72B6\u6001\u3002";
+var CANNOT_RESUME = "\u5F53\u524D\u72B6\u6001\u4E0D\u80FD\u7EE7\u7EED\uFF1A\u8FD9\u4E2A\u56FE\u6B63\u5728\u8FD0\u884C\u3002";
+function stopConfirmText(graphName) {
+  return `\u505C\u6B62\u300C${clip(graphName)}\u300D\uFF1F\u56DE\u590D\u300C\u786E\u8BA4\u505C\u6B62\u300D\u6267\u884C\uFF0C0 \u53D6\u6D88\u3002`;
+}
+function pausedText(graphName) {
+  return `\u5DF2\u6682\u505C\u300C${clip(graphName)}\u300D`;
+}
+function resumedText(graphName, waiting) {
+  const lines = [`\u5DF2\u7EE7\u7EED\u300C${clip(graphName)}\u300D`];
+  if (waiting > 0) lines.push(`\u6709 ${waiting} \u6761\u5F85\u4F60\u62CD\u677F\uFF0C\u53D1\u300C\u770B\u300D\u67E5\u770B\u3002`);
+  return lines.join("\n");
+}
+function stoppedText(graphName) {
+  return `\u5DF2\u505C\u6B62\u300C${clip(graphName)}\u300D`;
+}
+function controlFailedText(verb, message) {
+  return `\u6CA1\u80FD${verb}\uFF1A${message}`;
+}
 function notInMenu(n) {
   return `\u6CA1\u6709\u7B2C ${n} \u9879\u3002\u56DE\u590D\u5217\u8868\u91CC\u7684\u6570\u5B57\uFF1B0 \u53D6\u6D88\u3002`;
 }
@@ -3814,36 +3860,79 @@ function finish(state, replies, actions) {
 function reduce(state, text, deps) {
   const raw = text.trim();
   const kind = classify(raw);
+  const base = state.confirmStop && kind !== "confirmStop" && kind !== "stop" ? { ...state, confirmStop: false } : state;
   switch (kind) {
     case "status": {
       const list = listText(deps.active);
-      if (state.ask !== null) {
-        const title = deps.question(state.ask.runId, state.ask.nodeId)?.nodeTitle;
-        return finish({ ...state, menuIds: [] }, [`${list}
+      if (base.ask !== null) {
+        const title = deps.question(base.ask.runId, base.ask.nodeId)?.nodeTitle;
+        return finish({ ...base, menuIds: [] }, [`${list}
 ${answeringHint(title)}`], []);
       }
-      return finish({ ...state, menuIds: deps.active.map((run) => run.runId) }, [list], []);
+      return finish({ ...base, menuIds: deps.active.map((run) => run.runId) }, [list], []);
     }
     case "help":
-      return finish(state, [HELP], []);
+      return finish(base, [HELP], []);
     case "cancel":
-      return cancel(state);
+      return cancel(base);
     case "look":
-      return look(state, deps);
+      return look(base, deps);
+    case "recommend":
+      return recommend(base, deps);
+    case "resume":
+      return control(base, deps, "resume");
+    case "pause":
+      return control(base, deps, "pause");
+    case "stop":
+      return stop(base, deps);
+    case "confirmStop":
+      return confirmStop(base, deps);
     case "number":
-      if (state.ask !== null) return Number(raw) === 0 ? cancel(state) : answer(state, raw);
-      return pick(state, Number(raw), deps);
+      if (base.ask !== null) return Number(raw) === 0 ? cancel(base) : answer(base, raw);
+      return pick(base, Number(raw), deps);
     case "other":
-      if (state.ask !== null && raw !== "") return answer(state, raw);
-      return finish(state, [SHORT_HELP], []);
+      if (base.ask !== null && raw !== "") return answer(base, raw);
+      return finish(base, [SHORT_HELP], []);
     default:
-      return finish(state, [notSupported(raw)], []);
+      return finish(base, [notSupported(raw)], []);
   }
 }
 function answer(state, text) {
   const ask = state.ask;
   if (ask === null) return finish(state, [SHORT_HELP], []);
-  return finish(state, [ANSWER_PENDING], [{ kind: "answer", runId: ask.runId, nodeId: ask.nodeId, text }]);
+  return finish(state, [], [{ kind: "answer", runId: ask.runId, nodeId: ask.nodeId, text }]);
+}
+function recommend(state, deps) {
+  const ask = state.ask;
+  if (ask === null) return finish(state, [NOT_ASKING], []);
+  const question = deps.question(ask.runId, ask.nodeId);
+  if (question === void 0) return finish({ ...state, ask: null }, [NO_QUESTION], []);
+  if (question.recommend === void 0 || question.recommend.trim() === "") return finish(state, [NO_RECOMMEND], []);
+  return finish(state, [], [{ kind: "answer", runId: ask.runId, nodeId: ask.nodeId, text: question.recommend }]);
+}
+function control(state, deps, verb) {
+  const run = focusedRun(state, deps);
+  if (run === "no-focus") return finish(state, [NO_MENU], []);
+  if (run === "gone") return finish({ ...state, focused: null }, [runGone()], []);
+  if (verb === "pause" && run.status !== "running") return finish(state, [CANNOT_PAUSE], []);
+  if (verb === "resume" && run.status !== "paused") return finish(state, [CANNOT_RESUME], []);
+  return finish(state, [], [{ kind: verb, runId: run.runId }]);
+}
+function stop(state, deps) {
+  const run = focusedRun(state, deps);
+  if (run === "no-focus") return finish(state, [NO_MENU], []);
+  if (run === "gone") return finish({ ...state, focused: null }, [runGone()], []);
+  return finish({ ...state, confirmStop: true }, [stopConfirmText(run.graphName)], []);
+}
+function confirmStop(state, deps) {
+  if (!state.confirmStop || state.focused === null) return finish(state, [NOTHING_TO_STOP], []);
+  const run = focusedRun(state, deps);
+  if (run === "no-focus" || run === "gone") return finish({ ...state, focused: null, confirmStop: false }, [runGone()], []);
+  return finish({ ...state, confirmStop: false }, [], [{ kind: "stop", runId: run.runId }]);
+}
+function focusedRun(state, deps) {
+  if (state.focused === null) return "no-focus";
+  return deps.active.find((run) => run.runId === state.focused) ?? "gone";
 }
 function cancel(state) {
   return finish(initialState(), [state.ask === null ? CANCELLED : LATER], []);
@@ -3875,6 +3964,14 @@ function look(state, deps) {
     [{ kind: "question", runId: question.runId, nodeId: question.nodeId }]
   );
 }
+function mergePushedAsk(before, pushed, next) {
+  if (pushed === null) return next;
+  const adopt = next.ask === before.ask || next.ask === null;
+  const ask = adopt ? { runId: pushed.runId, nodeId: pushed.nodeId } : next.ask;
+  const focused = adopt && (next.focused === before.focused || next.focused === null) ? pushed.runId : next.focused;
+  if (ask === next.ask && focused === next.focused) return next;
+  return { ...next, ask, focused, menuIds: ask === null ? next.menuIds : [] };
+}
 
 // src/host/wechat/bridgeService.ts
 function pendingQuestionOf(run, nodeId) {
@@ -3893,22 +3990,45 @@ function pendingQuestionOf(run, nodeId) {
     ...packet.recommend === void 0 ? {} : { recommend: packet.recommend }
   };
 }
+function waitingNodeIds(run) {
+  if (run === void 0) return [];
+  return run.graphSnapshot.nodes.filter((node) => pendingQuestionOf(run, node.id) !== void 0).map((node) => node.id);
+}
 async function logOnly(action, log) {
-  log(`wechat: action ${action.kind} not wired yet (S9-3 / S9-4)`);
+  log(`wechat: action ${action.kind} not wired (no executor)`);
   return void 0;
 }
-function attachBridge(wechat, runs, log = () => void 0, execute = (action) => logOnly(action, log)) {
+function attachBridge(wechat, runs, log = () => void 0, execute = (action) => logOnly(action, log), beforeMessage) {
   let state = initialState();
-  const handler = async (message) => {
-    const result = reduce(state, message.text, {
+  const clearAsk = (runId, nodeId) => {
+    const ask = state.ask;
+    if (ask === null) return;
+    if (runId !== void 0 && ask.runId !== runId) return;
+    if (nodeId !== void 0 && ask.nodeId !== nodeId) return;
+    state = { ...state, ask: null };
+  };
+  const openAsk = (runId, nodeId) => {
+    state = { ...state, menuIds: [], focused: runId, ask: { runId, nodeId } };
+  };
+  const messageArrived = async (message) => {
+    const before = state;
+    if (beforeMessage !== void 0) {
+      try {
+        await beforeMessage(message);
+      } catch (error) {
+        log(`wechat: beforeMessage failed: ${error instanceof Error ? error.message : String(error)}`);
+      }
+    }
+    const pushed = state.ask !== null && state.ask !== before.ask ? state.ask : null;
+    const result = reduce(before, message.text, {
       active: listActive(runs),
       question: (runId, nodeId) => pendingQuestionOf(runs.get(runId), nodeId)
     });
-    state = result.state;
+    state = mergePushedAsk(before, pushed, result.state);
     let extra;
     for (const action of result.actions) {
       try {
-        extra = await execute(action, message) ?? extra;
+        extra = await execute(action, { message, clearAsk, openAsk }) ?? extra;
       } catch (error) {
         log(`wechat: action ${action.kind} failed: ${error instanceof Error ? error.message : String(error)}`);
       }
@@ -3921,9 +4041,256 @@ function attachBridge(wechat, runs, log = () => void 0, execute = (action) => lo
       }
     }
   };
-  wechat.setOnMessage(handler);
-  return () => wechat.setOnMessage(void 0);
+  wechat.setOnMessage(messageArrived);
+  return {
+    detach: () => wechat.setOnMessage(void 0),
+    messageArrived,
+    openAsk
+  };
 }
+var CONTROL_VERB = { pause: "\u6682\u505C", resume: "\u7EE7\u7EED", stop: "\u505C\u6B62" };
+function makeRunnerExecutor(runner, runs) {
+  return async (action, ctx) => {
+    switch (action.kind) {
+      case "answer": {
+        const result = await runner.answer(action.runId, action.nodeId, action.text);
+        if (result.ok) {
+          ctx.clearAsk(action.runId, action.nodeId);
+          return answeredText(runs.get(action.runId)?.graphName);
+        }
+        if (result.code === "NOT_WAITING") {
+          ctx.clearAsk(action.runId, action.nodeId);
+          return ALREADY_HANDLED;
+        }
+        return answerFailedText(result.message);
+      }
+      case "pause":
+      case "resume":
+      case "stop": {
+        const result = runner[action.kind](action.runId);
+        if (!result.ok) return controlFailedText(CONTROL_VERB[action.kind], result.message);
+        if (action.kind === "pause") return pausedText(result.run.graphName);
+        if (action.kind === "stop") {
+          ctx.clearAsk(action.runId);
+          return stoppedText(result.run.graphName);
+        }
+        const waiting = waitingNodeIds(result.run);
+        const first = waiting[0];
+        if (first !== void 0) ctx.openAsk(action.runId, first);
+        return resumedText(result.run.graphName, waiting.length);
+      }
+      default:
+        return void 0;
+    }
+  };
+}
+
+// src/host/wechat/notify.ts
+function notifyKey(runId, nodeId, escalations) {
+  return `${runId}:${nodeId}:${escalations}`;
+}
+function pendingText(item) {
+  const question = {
+    runId: item.runId,
+    graphName: item.graphName ?? item.runId,
+    nodeId: item.nodeId,
+    nodeTitle: item.nodeTitle ?? item.nodeId,
+    question: item.question,
+    ...item.recommend === void 0 ? {} : { recommend: item.recommend }
+  };
+  return questionText(question, item.progress);
+}
+function packBatches(items, limit = CHUNK_LIMIT) {
+  const batches = [];
+  let current2 = [];
+  let length = 0;
+  for (const item of items) {
+    const size = pendingText(item).length;
+    if (current2.length > 0 && length + 2 + size > limit) {
+      batches.push(current2);
+      current2 = [];
+      length = 0;
+    }
+    length += (current2.length === 0 ? 0 : 2) + size;
+    current2.push(item);
+  }
+  if (current2.length > 0) batches.push(current2);
+  return batches;
+}
+function pushText(queued, batch, first) {
+  const body = batch.map(pendingText).join("\n\n");
+  return first && queued > 1 ? `${batchHeader(queued)}
+${body}` : body;
+}
+function describe4(error) {
+  return error instanceof Error ? error.message : String(error);
+}
+var WechatNotifier = class {
+  deps;
+  log;
+  now;
+  /** The queue and the pushed keys live here; the store is their persisted copy. */
+  queued;
+  notified = /* @__PURE__ */ new Set();
+  openAskFn;
+  /** The round in flight, if any; re-entrant flushes join it (and ask for one more pass). */
+  current;
+  again = false;
+  /** Set by the unsubscribe `start()` returns: no more scans, no more pushes (a replaced notifier stays quiet). */
+  disposed = false;
+  constructor(deps) {
+    this.deps = deps;
+    this.log = deps.log ?? (() => void 0);
+    this.now = deps.now ?? Date.now;
+    const state = deps.store.load();
+    this.queued = [...state.pending];
+    for (const key of state.notified ?? []) this.notified.add(key);
+  }
+  /** Questions waiting for a push (a copy). */
+  get pending() {
+    return [...this.queued];
+  }
+  /** The bridge's `openAsk`: the last question pushed is the one free text answers. */
+  setOpenAsk(openAsk) {
+    this.openAskFn = openAsk;
+  }
+  /**
+   * Subscribe to the RunStore, sweep the runs that are already parked (the plugin may have been
+   * unloaded when they asked) and flush what is queued. Returns the unsubscribe function.
+   */
+  start() {
+    const unsubscribe = this.deps.runs.subscribe((run) => {
+      try {
+        if (!this.disposed && this.scan(run)) void this.flush();
+      } catch (error) {
+        this.log(`wechat: notify scan failed: ${describe4(error)}`);
+      }
+    });
+    for (const run of this.deps.runs.listAll()) {
+      try {
+        this.scan(run);
+      } catch (error) {
+        this.log(`wechat: notify sweep failed: ${describe4(error)}`);
+      }
+    }
+    void this.flush();
+    return () => {
+      this.disposed = true;
+      unsubscribe();
+    };
+  }
+  /**
+   * One run frame: queue newly asked questions, drop queued ones that were decided or whose run
+   * ended. Returns whether the queue changed (then it is persisted).
+   */
+  scan(run) {
+    if (this.disposed) return false;
+    let changed = false;
+    if (run.status !== "running" && run.status !== "paused") {
+      const dropped = this.dropWhere((item) => item.runId === run.id);
+      if (dropped) void this.persist();
+      return dropped;
+    }
+    for (const node of run.graphSnapshot.nodes) {
+      const question = pendingQuestionOf(run, node.id);
+      const state = run.nodes[node.id];
+      if (question === void 0) {
+        const last = state?.escalations[state.escalations.length - 1];
+        if (last !== void 0 && last.decision !== void 0) changed = this.dropWhere((item) => item.runId === run.id && item.nodeId === node.id) || changed;
+        continue;
+      }
+      const escalations = state?.escalations.length ?? 0;
+      const key = notifyKey(run.id, node.id, escalations);
+      if (this.notified.has(key)) continue;
+      this.notified.add(key);
+      while (this.notified.size > WECHAT_NOTIFIED_LIMIT) {
+        const oldest = this.notified.values().next().value;
+        if (oldest === void 0) break;
+        this.notified.delete(oldest);
+      }
+      this.queued.push({
+        runId: run.id,
+        nodeId: node.id,
+        question: question.question,
+        ...question.recommend === void 0 ? {} : { recommend: question.recommend },
+        at: this.now(),
+        graphName: run.graphName,
+        nodeTitle: question.nodeTitle,
+        progress: summarizeRun(run).progress
+      });
+      changed = true;
+    }
+    if (changed) void this.persist();
+    return changed;
+  }
+  /**
+   * Push the queue in order, as few messages as possible. A message that fails to send keeps its
+   * questions queued (and the rest behind them) and is logged; the queue is persisted after every
+   * message that went out. A call while a round is running joins it (one more pass is made for
+   * what arrived meanwhile) and resolves when the whole round is done. Returns messages sent —
+   * 0 when the round was someone else's.
+   */
+  flush() {
+    if (this.current !== void 0) {
+      this.again = true;
+      return this.current;
+    }
+    const round = Promise.resolve().then(() => this.round());
+    this.current = round;
+    return round.finally(() => {
+      this.current = void 0;
+    });
+  }
+  async round() {
+    let sent = 0;
+    try {
+      do {
+        this.again = false;
+        sent += await this.flushOnce();
+      } while (this.again && this.queued.length > 0);
+    } catch (error) {
+      this.log(`wechat: notify flush failed: ${describe4(error)}`);
+    }
+    return sent;
+  }
+  async flushOnce() {
+    if (this.disposed || this.queued.length === 0) return 0;
+    const token = this.deps.store.load().contextToken;
+    if (token === void 0 || token === "") {
+      this.log(`wechat: ${this.queued.length} push(es) queued, no context_token yet`);
+      return 0;
+    }
+    let sent = 0;
+    const batches = packBatches(this.queued);
+    for (const [index, packed] of batches.entries()) {
+      const batch = packed.filter((item) => this.queued.includes(item));
+      if (batch.length === 0) continue;
+      const outcome = await this.deps.send(pushText(this.queued.length, batch, index === 0));
+      if (!outcome.ok) {
+        this.log(`wechat: push not sent (${outcome.code}): ${outcome.error}; ${this.queued.length} kept`);
+        break;
+      }
+      sent += 1;
+      this.queued = this.queued.filter((item) => !batch.includes(item));
+      const last = batch[batch.length - 1];
+      if (last !== void 0) this.openAskFn?.(last.runId, last.nodeId);
+      await this.persist();
+    }
+    return sent;
+  }
+  dropWhere(predicate) {
+    const before = this.queued.length;
+    this.queued = this.queued.filter((item) => !predicate(item));
+    return this.queued.length !== before;
+  }
+  async persist() {
+    try {
+      await this.deps.store.patch({ pending: [...this.queued], ...this.notified.size === 0 ? {} : { notified: [...this.notified] } });
+    } catch (error) {
+      this.log(`wechat: notify persist failed: ${describe4(error)}`);
+    }
+  }
+};
 
 // src/host/index.ts
 var mounted;
@@ -3987,7 +4354,20 @@ function apply(ctx, config) {
         const wechat = new WechatModule({ store: wechatStore, log: (line) => diag(line) });
         mountWechat(scoped, wechat);
         diag(`wechat ready bound=${wechat.status().bound}`);
-        scoped.effect(() => attachBridge(wechat, runs, (line) => diag(line)), "ai-node: wechat bridge");
+        let notifier;
+        const bridge = attachBridge(wechat, runs, (line) => diag(line), makeRunnerExecutor(runner, runs), async () => {
+          await notifier?.flush();
+        });
+        const notify = new WechatNotifier({ store: wechatStore, runs, send: (text) => wechat.sendText(text), log: (line) => diag(line) });
+        notifier = notify;
+        notify.setOpenAsk(bridge.openAsk);
+        scoped.effect(() => {
+          const unwatch = notify.start();
+          return () => {
+            unwatch();
+            bridge.detach();
+          };
+        }, "ai-node: wechat bridge");
         const pluginMount = scoped.plugin;
         if (typeof pluginMount === "function") {
           try {

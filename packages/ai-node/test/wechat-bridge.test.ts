@@ -7,9 +7,9 @@ import { DEFAULT_CHAIN } from '../../graph-model/src/index.ts';
 import type { NodeRun, NodeStatus, Run, RunStatus } from '../src/shared/run-types.ts';
 import { listActive } from '../src/host/wechat/activeRuns.ts';
 import type { ActiveRun } from '../src/host/wechat/activeRuns.ts';
-import { HELP, NO_QUESTION, NO_RUNS, SHORT_HELP, answeringHint, clip, listText, overviewText, questionText } from '../src/host/wechat/texts.ts';
-import { CHUNK_LIMIT, chunk, classify, initialState, reduce } from '../src/host/wechat/bridge.ts';
-import type { BridgeDeps, BridgeState, PendingQuestion } from '../src/host/wechat/bridge.ts';
+import { CANNOT_PAUSE, CANNOT_RESUME, HELP, NO_MENU, NO_QUESTION, NO_RECOMMEND, NO_RUNS, NOT_ASKING, NOTHING_TO_STOP, SHORT_HELP, answeringHint, clip, listText, overviewText, questionText, stopConfirmText } from '../src/host/wechat/texts.ts';
+import { CHUNK_LIMIT, chunk, classify, initialState, mergePushedAsk, reduce } from '../src/host/wechat/bridge.ts';
+import type { BridgeAction, BridgeDeps, BridgeState, PendingQuestion } from '../src/host/wechat/bridge.ts';
 
 interface NodeSpec {
   title: string;
@@ -282,7 +282,7 @@ describe('bridge.reduce (status → number → 看)', () => {
     assert.ok(r.replies.join('').includes(question), 'sent in order, the pieces rebuild the text');
   });
 
-  test('command words: case-insensitive, trimmed, Chinese = English; later-card commands are recognized, not free text', () => {
+  test('command words: case-insensitive, trimmed, Chinese = English; S9-3 / S9-4 commands are commands, not free text', () => {
     const { d, s } = fresh();
     for (const word of ['状态', '运行', 'status', ' Status ', 'STATUS']) {
       assert.deepEqual(reduce(s, word, d).replies, [DEV_LIST], word);
@@ -290,18 +290,21 @@ describe('bridge.reduce (status → number → 看)', () => {
     for (const word of ['帮助', 'help', 'Help']) {
       assert.deepEqual(reduce(s, word, d).replies, [HELP], word);
     }
-    for (const word of ['推荐', '继续', 'resume', '暂停', 'pause', '停止', 'stop', '确认停止']) {
+    // Out of place (no focus, no open question) they explain themselves; none is free text.
+    const expected: Record<string, string> = { 推荐: NOT_ASKING, 继续: NO_MENU, resume: NO_MENU, 暂停: NO_MENU, pause: NO_MENU, 停止: NO_MENU, stop: NO_MENU, 确认停止: NOTHING_TO_STOP };
+    for (const [word, reply] of Object.entries(expected)) {
       const r = reduce(s, word, d);
-      assert.equal(r.actions.length, 0, `${word} is reserved`);
+      assert.equal(r.actions.length, 0, `${word} does nothing out of place`);
       assert.deepEqual(r.state, s, `${word} leaves the state alone`);
-      assert.notEqual(r.replies[0], SHORT_HELP, `${word} is a command, not free text`);
-      assert.ok(r.replies[0]?.includes(word.trim()), `${word} is echoed back`);
+      assert.deepEqual(r.replies, [reply], `${word} is a command, not free text`);
     }
     assert.equal(classify('确认停止'), 'confirmStop');
     assert.equal(classify('0'), 'cancel', 'the command wins over "number"');
     assert.equal(classify('2'), 'number');
     assert.equal(classify('看看'), 'other');
     assert.equal(classify(''), 'other');
+    assert.match(HELP, /推荐/);
+    assert.match(HELP, /继续 \/ 暂停 \/ 停止/);
   });
 
   test('non-command text → short help, no error, state untouched', () => {
@@ -319,12 +322,36 @@ describe('bridge.reduce (status → number → 看)', () => {
     const asking: BridgeState = { menuIds: ['r_bug', 'r_dev'], focused: 'r_dev', ask: { runId: 'r_dev', nodeId: 'n6' }, confirmStop: false };
     const r = reduce(asking, '  用方案 A，别动测试  ', d);
     assert.deepEqual(r.actions, [{ kind: 'answer', runId: 'r_dev', nodeId: 'n6', text: '用方案 A，别动测试' }]);
-    assert.deepEqual(r.replies, ['（答复功能下一卡接入）']);
-    assert.deepEqual(r.state, asking, 'the answer action is the caller\'s to apply; the bridge keeps asking');
+    assert.deepEqual(r.replies, [], 'the receipt (S9-3 executor) is the reply');
+    assert.deepEqual(r.state, asking, 'the answer action is the caller\'s to apply; the bridge keeps asking until it is settled');
     const status = reduce(asking, '状态', d);
-   assert.deepEqual(reduce(asking, '', d).actions, [], 'empty text is never an answer');
+    assert.deepEqual(reduce(asking, '', d).actions, [], 'empty text is never an answer');
     assert.equal(status.replies[0]?.startsWith(DEV_LIST), true, 'a command is still a command while asking');
     assert.deepEqual(status.state.ask, asking.ask);
+  });
+
+  test('answer state: 「推荐」answers with packet.recommend; no recommendation / no open question → explained, nothing sent to the runner', () => {
+    const { d } = fresh([BUG, DEV], [devQuestion('n6', { recommend: '先确认需求' })]);
+    const asking: BridgeState = { menuIds: [], focused: 'r_dev', ask: { runId: 'r_dev', nodeId: 'n6' }, confirmStop: false };
+    const r = reduce(asking, ' 推荐 ', d);
+    assert.deepEqual(r.actions, [{ kind: 'answer', runId: 'r_dev', nodeId: 'n6', text: '先确认需求' }], 'the recommendation IS the answer');
+    assert.deepEqual(r.replies, []);
+    assert.deepEqual(r.state, asking);
+
+    const plain = deps(listActive(fakeStore([BUG, DEV])), [devQuestion('n6', { recommend: undefined })]);
+    const none = reduce(asking, '推荐', plain);
+    assert.deepEqual(none.replies, [NO_RECOMMEND]);
+    assert.deepEqual(none.actions, []);
+    assert.deepEqual(none.state, asking, 'still asking for the user\'s own words');
+    const blank = reduce(asking, '推荐', deps(listActive(fakeStore([BUG, DEV])), [devQuestion('n6', { recommend: '   ' })]));
+    assert.deepEqual(blank.replies, [NO_RECOMMEND], 'a blank recommendation is none');
+
+    const gone = reduce(asking, '推荐', deps(listActive(fakeStore([BUG, DEV])), []));
+    assert.deepEqual(gone.replies, [NO_QUESTION], 'the store lost the question');
+    assert.equal(gone.state.ask, null);
+    const idle = reduce(initialState(), '推荐', d);
+    assert.deepEqual(idle.replies, [NOT_ASKING]);
+    assert.deepEqual(idle.actions, []);
   });
 
   test('「看」drops the menu; a number afterwards is the answer, not a menu pick', () => {
@@ -336,7 +363,7 @@ describe('bridge.reduce (status → number → 看)', () => {
     for (const digit of ['1', '2', '3']) {
       const r = reduce(asking, digit, d);
       assert.deepEqual(r.actions, [{ kind: 'answer', runId: 'r_dev', nodeId: 'n6', text: digit }], `"${digit}" is a choice among the question's options`);
-      assert.deepEqual(r.replies, ['（答复功能下一卡接入）']);
+      assert.deepEqual(r.replies, []);
       assert.deepEqual(r.state, asking, 'ask is kept; nothing switches to another run');
     }
   });
@@ -368,6 +395,169 @@ describe('bridge.reduce (status → number → 看)', () => {
     const back = reduce(reduce(reduce(asking, '0', d).state, '状态', d).state, '2', d);
     assert.deepEqual(back.actions, [{ kind: 'overview', runId: 'r_dev' }]);
     assert.equal(back.replies[0], DEV_OVERVIEW);
+  });
+});
+
+describe('bridge.reduce (S9-4 run control: 继续 / 暂停 / 停止)', () => {
+  function fresh(runs: Run[] = [BUG, DEV], questions: PendingQuestion[] = []) {
+    return { d: deps(listActive(fakeStore(runs)), questions) };
+  }
+
+  /** menu → picked: `DEV` is paused with a waiting node, `BUG` is running. */
+  function picked(runId: 'r_dev' | 'r_bug') {
+    const { d } = fresh([BUG, DEV], [devQuestion('n6')]);
+    const menu = reduce(initialState(), '状态', d).state;
+    const state = reduce(menu, runId === 'r_dev' ? '2' : '1', d).state;
+    assert.equal(state.focused, runId);
+    return { d, state };
+  }
+
+  test('table: verb × focused run → action or a Chinese reason; the state is untouched', () => {
+    const dev = picked('r_dev');
+    const bug = picked('r_bug');
+    const cases: [text: string, state: BridgeState, action: BridgeAction | null, reply: string][] = [
+      ['继续', dev.state, { kind: 'resume', runId: 'r_dev' }, ''],
+      [' resume ', dev.state, { kind: 'resume', runId: 'r_dev' }, ''],
+      ['暂停', bug.state, { kind: 'pause', runId: 'r_bug' }, ''],
+      ['pause', bug.state, { kind: 'pause', runId: 'r_bug' }, ''],
+      ['resume', bug.state, null, CANNOT_RESUME],
+      ['暂停', dev.state, null, CANNOT_PAUSE],
+      ['继续', initialState(), null, NO_MENU],
+      ['暂停', initialState(), null, NO_MENU],
+      ['停止', initialState(), null, NO_MENU],
+    ];
+    for (const [text, state, action, reply] of cases) {
+      const r = reduce(state, text, dev.d);
+      assert.deepEqual(r.actions, action === null ? [] : [action], `${text} on ${state.focused}`);
+      assert.deepEqual(r.replies, reply === '' ? [] : [reply], `${text} on ${state.focused}`);
+      assert.deepEqual(r.state, state, `${text} leaves the state alone (the receipt is the executor's)`);
+    }
+  });
+
+  test('table: the English words too', () => {
+    const dev = picked('r_dev');
+    const bug = picked('r_bug');
+    for (const word of ['resume', 'RESUME']) assert.deepEqual(reduce(dev.state, word, dev.d).actions, [{ kind: 'resume', runId: 'r_dev' }], word);
+    for (const word of ['pause', 'Pause']) assert.deepEqual(reduce(bug.state, word, dev.d).actions, [{ kind: 'pause', runId: 'r_bug' }], word);
+    for (const word of ['stop', 'STOP']) assert.equal(reduce(dev.state, word, dev.d).state.confirmStop, true, word);
+  });
+
+  test('the focused run ended since → say so, drop the focus, no action (all three verbs + a pending confirmation)', () => {
+    const dev = picked('r_dev');
+    const ended = deps([], []);
+    for (const word of ['继续', '暂停', '停止']) {
+      const r = reduce(dev.state, word, ended);
+      assert.deepEqual(r.actions, [], word);
+      assert.match(r.replies[0] ?? '', /已不在运行中/, word);
+      assert.equal(r.state.focused, null, word);
+      assert.equal(r.state.confirmStop, false, word);
+    }
+    // 「停止」asked while the run was alive, then it ended before 「确认停止」.
+    const asked = reduce(dev.state, '停止', dev.d).state;
+    const late = reduce(asked, '确认停止', ended);
+    assert.deepEqual(late.actions, [], 'nothing to stop any more');
+    assert.match(late.replies[0] ?? '', /已不在运行中/);
+    assert.equal(late.state.focused, null);
+    assert.equal(late.state.confirmStop, false, 'the confirmation is dropped with the run');
+  });
+
+  test('stop needs a confirmation: 「停止」asks, 「确认停止」stops, 0 / any other command cancels', () => {
+    const dev = picked('r_dev');
+    const asked = reduce(dev.state, '停止', dev.d);
+    assert.deepEqual(asked.actions, [], 'nothing stops on the first 「停止」');
+    assert.deepEqual(asked.replies, [stopConfirmText('develop')]);
+    assert.equal(asked.state.confirmStop, true);
+    assert.equal(asked.state.focused, 'r_dev');
+    assert.equal(asked.replies[0], '停止「develop」？回复「确认停止」执行，0 取消。');
+    assert.deepEqual(reduce(asked.state, '停止', dev.d).replies, [stopConfirmText('develop')], 'asking again repeats the question');
+    assert.equal(reduce(asked.state, '停止', dev.d).state.confirmStop, true);
+
+    const confirmed = reduce(asked.state, '确认停止', dev.d);
+    assert.deepEqual(confirmed.actions, [{ kind: 'stop', runId: 'r_dev' }]);
+    assert.deepEqual(confirmed.replies, [], 'the receipt is the executor\'s');
+    assert.equal(confirmed.state.confirmStop, false, 'the confirmation is spent');
+    assert.equal(confirmed.state.focused, 'r_dev', 'the focus stays for the receipt');
+
+    for (const cancel of ['0', '取消', '状态', '帮助', '推荐', '暂停']) {
+      const r = reduce(asked.state, cancel, dev.d);
+      assert.equal(r.state.confirmStop, false, `${cancel} cancels the confirmation`);
+      assert.deepEqual(r.actions, [], `${cancel} performs nothing`);
+    }
+    assert.deepEqual(reduce(asked.state, '0', dev.d).replies, ['已取消。']);
+    const looked = reduce(asked.state, '看', dev.d);
+    assert.equal(looked.state.confirmStop, false, '看 cancels too (and does its own job)');
+    assert.deepEqual(looked.actions, [{ kind: 'question', runId: 'r_dev', nodeId: 'n6' }]);
+    // A verb after 「停止」 cancels the confirmation and runs: 暂停 on the running BUG.
+    const bug = picked('r_bug');
+    const pausedAfterStop = reduce(reduce(bug.state, '停止', bug.d).state, '暂停', bug.d);
+    assert.deepEqual(pausedAfterStop.actions, [{ kind: 'pause', runId: 'r_bug' }]);
+    assert.equal(pausedAfterStop.state.confirmStop, false);
+
+    // 「确认停止」 out of the blue does nothing.
+    const cold = reduce(initialState(), '确认停止', dev.d);
+    assert.deepEqual(cold.replies, [NOTHING_TO_STOP]);
+    assert.deepEqual(cold.actions, []);
+    assert.deepEqual(cold.state, initialState());
+  });
+
+  test('commands win over the answer state: 停止 → 确认停止 works while a question is open', () => {
+    const dev = picked('r_dev');
+    const asking: BridgeState = { ...dev.state, menuIds: [], ask: { runId: 'r_dev', nodeId: 'n6' } };
+    const asked = reduce(asking, '停止', dev.d);
+    assert.equal(asked.state.confirmStop, true);
+    assert.deepEqual(asked.state.ask, asking.ask, 'the open question is kept: a stop may still be refused');
+    const confirmed = reduce(asked.state, '确认停止', dev.d);
+    assert.deepEqual(confirmed.actions, [{ kind: 'stop', runId: 'r_dev' }]);
+    assert.deepEqual(confirmed.state.ask, asking.ask, 'closing the question is the executor\'s call (it knows the stop succeeded)');
+    // Free text is still the answer, not a confirmation.
+    assert.deepEqual(reduce(asked.state, '确认', dev.d).actions, [{ kind: 'answer', runId: 'r_dev', nodeId: 'n6', text: '确认' }]);
+  });
+});
+
+describe('mergePushedAsk (a push lands while the message is on its way)', () => {
+  const pushed = { runId: 'r_bug', nodeId: 'n2' };
+  const askingDev = (): BridgeState => ({ menuIds: [], focused: 'r_dev', ask: { runId: 'r_dev', nodeId: 'n6' }, confirmStop: false });
+
+  test('no push → next as is', () => {
+    const before = initialState();
+    assert.equal(mergePushedAsk(before, null, before), before);
+  });
+
+  test('free text / 0 / 状态 / 停止 left ask and focus as before → the pushed question is what the next text answers', () => {
+    const asking = askingDev();
+    const cases: [before: BridgeState, next: BridgeState][] = [
+      [initialState(), initialState()],                                     // 「在吗」→ short help, nothing changed
+      [initialState(), { menuIds: ['r_bug', 'r_dev'], focused: null, ask: null, confirmStop: false }], // 「状态」built a menu
+      [asking, { ...asking, menuIds: [] }],                                 // 「状态」while asking the old one: ask untouched
+      [asking, initialState()],                                             // 0 left the old question
+      [asking, { ...asking, confirmStop: true }],                           // 停止 while asking: ask untouched
+    ];
+    for (const [before, next] of cases) {
+      const merged = mergePushedAsk(before, pushed, next);
+      assert.deepEqual(merged.ask, pushed);
+      assert.equal(merged.focused, 'r_bug', 'the pushed run is the one 控制 acts on');
+      assert.deepEqual(merged.menuIds, [], 'no usable menu while answering');
+    }
+  });
+
+  test('a question the message opened itself (「看」) wins; a focus it picked stays', () => {
+    const before: BridgeState = { menuIds: [], focused: 'r_dev', ask: null, confirmStop: false };
+    const looked: BridgeState = { menuIds: [], focused: 'r_dev', ask: { runId: 'r_dev', nodeId: 'n6' }, confirmStop: false };
+    assert.deepEqual(mergePushedAsk(before, pushed, looked), looked, '「看」wins, focus untouched');
+
+    const idle: BridgeState = { menuIds: ['r_bug', 'r_dev'], focused: null, ask: null, confirmStop: false };
+    const pickedBug: BridgeState = { menuIds: ['r_bug', 'r_dev'], focused: 'r_bug', ask: null, confirmStop: false };
+    const merged = mergePushedAsk(idle, { runId: 'r_dev', nodeId: 'n6' }, pickedBug);
+    assert.deepEqual(merged.ask, { runId: 'r_dev', nodeId: 'n6' });
+    assert.equal(merged.focused, 'r_bug', 'the pick is the user\'s own choice');
+    assert.deepEqual(merged.menuIds, []);
+  });
+
+  test('before.ask kept by reduce (object identity) means "reduce did not touch it"', () => {
+    const ask = { runId: 'r_dev', nodeId: 'n6' };
+    const before: BridgeState = { menuIds: [], focused: 'r_dev', ask, confirmStop: false };
+    const next: BridgeState = { ...before, menuIds: [] };
+    assert.deepEqual(mergePushedAsk(before, pushed, next).ask, pushed, 'a status list keeps asking the pushed one next');
   });
 });
 
