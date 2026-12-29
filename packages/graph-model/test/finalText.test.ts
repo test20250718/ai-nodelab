@@ -92,6 +92,18 @@ describe('final-text protocol (S8-4: structured_output is gone)', () => {
     assert.match(OUTPUT_REQUIREMENT, /最终回复/);
   });
 
+  test('recommend: the optional answer the human can accept in one click (2026-12-29); blank / non-string / absent → no key', () => {
+    const mk = (obj: unknown): string => [ESCALATE_OPEN, JSON.stringify(obj), ESCALATE_CLOSE].join('\n');
+    const withRec = parseFinalText(mk({ question: 'A 还是 B？', recommend: '按推荐：选 A，只做 8 条。', reason: '@ask' }));
+    assert.equal(withRec.outcome, 'escalate');
+    assert.equal(withRec.recommend, '按推荐：选 A，只做 8 条。');
+    assert.equal(parseFinalText(mk({ question: 'A 还是 B？', recommend: '   ' })).recommend, undefined, 'blank = none');
+    assert.equal(parseFinalText(mk({ question: 'A 还是 B？', recommend: 42 })).recommend, undefined, 'non-string = none');
+    assert.equal('recommend' in parseFinalText(mk({ question: 'A 还是 B？' })), false, 'absent stays absent (no empty key)');
+    assert.match(OUTPUT_REQUIREMENT, /"recommend"/, 'the JSON template names the field');
+    assert.match(OUTPUT_REQUIREMENT, /一键采纳/, 'the rule tells the child why to fill it');
+  });
+
   test('parseDecisionText reads a DECISION block; missing/malformed → undefined', () => {
     const mk = (obj: unknown): string => [DECISION_OPEN, JSON.stringify(obj), DECISION_CLOSE].join('\n');
     assert.deepEqual(parseDecisionText(mk({ action: 'give_up', reason: '需要人拍板' })), { action: 'give_up', reason: '需要人拍板' });

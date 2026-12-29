@@ -47,6 +47,12 @@ export interface EscalationPacket {
   reason: string;
   /** The concrete question the child needs answered (human layer dialog body; F64). */
   question?: string;
+  /**
+   * The child's recommended way forward, written as the answer the human sends to accept it
+   * (2026-12-29 user request: almost every decision is "go with the recommendation", so the
+   * decision dialog offers a one-click 「按推荐继续」). Absent when the child gave none.
+   */
+  recommend?: string;
   partialOutput?: string;
   layer: number;
 }

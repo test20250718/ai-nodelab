@@ -23,7 +23,7 @@ export function truncate(text: string, limit = PACKET_FIELD_LIMIT): string {
  * Build the packet for a node that just escalated. `outputs` are the finished upstream outputs
  * (what the child was given); `layer` is the escalation's index in `node.escalations`.
  */
-export function buildPacket(run: Run, node: GraphNode, outputs: Record<NodeId, string>, submission: { reason: string; attempted: string; partial: string; question: string }): EscalationPacket {
+export function buildPacket(run: Run, node: GraphNode, outputs: Record<NodeId, string>, submission: { reason: string; attempted: string; partial: string; question: string; recommend?: string }): EscalationPacket {
   const graph: Graph | undefined = run.graphSnapshot;
   const upstreamIds = (graph?.edges ?? []).filter((edge) => edge.to === node.id).map((edge) => edge.from);
   const upstream = upstreamIds
@@ -42,6 +42,7 @@ export function buildPacket(run: Run, node: GraphNode, outputs: Record<NodeId, s
     attempted: submission.attempted !== '' ? submission.attempted : '（未说明）',
     reason: submission.reason !== '' ? submission.reason : submission.question,
     ...(submission.question !== '' ? { question: submission.question } : {}),
+    ...(submission.recommend !== undefined && submission.recommend !== '' ? { recommend: truncate(submission.recommend) } : {}),
     ...(submission.partial !== '' ? { partialOutput: truncate(submission.partial) } : {}),
     layer,
   };

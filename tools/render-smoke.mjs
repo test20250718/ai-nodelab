@@ -482,7 +482,7 @@ const waitingRun = {
       escalations: [
         // S5-2: the AI layer first — a supervisor that passed the question up.
         { layer: 0, at: Date.now() - 2000, reason: 'need confirmation', decision: { action: 'give_up', reason: '需求确认需由人拍板' }, supervisorSessionId: 'session-sup-n2', packet: { runId: 'r_smoke', graphId: graph.id, nodeTitle: '分析需求', role: 'r', task: 't', upstream: [], attempted: 'drafted v1', reason: 'need confirmation', question: '确认这份需求？', partialOutput: '草稿…', layer: 0 } },
-        { layer: 1, at: Date.now(), reason: '需求确认需由人拍板', packet: { runId: 'r_smoke', graphId: graph.id, nodeTitle: '分析需求', role: 'r', task: 't', upstream: [], attempted: 'drafted v1', reason: 'need confirmation', question: '确认这份需求？', partialOutput: '草稿…', layer: 1 } },
+        { layer: 1, at: Date.now(), reason: '需求确认需由人拍板', packet: { runId: 'r_smoke', graphId: graph.id, nodeTitle: '分析需求', role: 'r', task: 't', upstream: [], attempted: 'drafted v1', reason: 'need confirmation', question: '确认这份需求？', recommend: '按推荐：本卡只做 A 方案的 8 条纯面/线族，plane_tangent 另立卡。', partialOutput: '草稿…', layer: 1 } },
       ],
     },
   },
@@ -530,7 +530,7 @@ const waitingRun = {
   const openCount = (re) => open.data.filter((d) => re.test(d)).length;
   console.log(`  [decision dialog opened] slot ${slot} — dialog=${openCount(/^div\[data-ai-node-decision=/)} supervisors=${openCount(/^div\[data-ai-node-decision-supervisors=/)}`);
   // Design §5 (S8-3): centred single column, markdown question, collapsed material cards, fixed footer, 1-based layer.
-  for (const needle of ['需要你的决策', '确认这份需求？', '你的答复', '答复并继续', '稍后再答', '第 2 级', '等待你的答复', '上报材料', '监督者交给你决定', '需求确认需由人拍板']) if (!openText.includes(needle)) throw new Error(`decision dialog text lacks "${needle}"`);
+  for (const needle of ['需要你的决策', '确认这份需求？', '你的答复', '答复并继续', '稍后再答', '第 2 级', '等待你的答复', '上报材料', '监督者交给你决定', '需求确认需由人拍板', '推荐做法', '按推荐继续', '按推荐：本卡只做 A']) if (!openText.includes(needle)) throw new Error(`decision dialog text lacks "${needle}"`);
   if (openText.includes('看监督者')) throw new Error('the collapsed supervisor strip must not show "看监督者" before it is expanded');
   if (!open.data.some((d) => /\[data-ai-node-modal="center"\]/.test(d))) throw new Error('decision dialog must be the centred 920 box');
   if (!open.data.some((d) => /^section\[data-ai-node-decision-question=""/.test(d))) throw new Error('decision dialog lacks the question box');
@@ -540,8 +540,10 @@ const waitingRun = {
   if (materials.length !== 3) throw new Error(`expected three material cards (why / attempted / partial), got ${materials.length}`);
   if (!materials.every((d) => /an-material an-material--(?!open)/.test(d) || !/--open/.test(d))) throw new Error('material cards must start collapsed');
   if (!open.data.some((d) => /^button\[data-ai-node-decision-send=""/.test(d))) throw new Error('the footer needs the primary "answer and continue" button');
+  if (!open.data.some((d) => /^section\[data-ai-node-decision-recommend=""/.test(d))) throw new Error('the dialog must show the child recommendation box under the question');
+  if (!open.data.some((d) => /^button\[data-ai-node-decision-recommend-go=""/.test(d))) throw new Error('the footer needs the one-click "continue as recommended" button');
   if (openCount(/^div\[data-ai-node-decision-supervisors=/) !== 1) throw new Error('the dialog should show the supervisor strip that passed the question up');
-  console.log('  decision dialog: centred single column, markdown question, 3 collapsed materials, fixed footer');
+  console.log('  decision dialog: centred single column, markdown question, recommendation + one-click button, 3 collapsed materials, fixed footer');
 }
 // State 6: the view WATCHED a run go live → done: the result dialog pops once (outputs up front,
 // other nodes collapsed under <details>). A run restored on open (no live frame seen) must NOT pop.

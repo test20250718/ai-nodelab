@@ -91,3 +91,5 @@ packages/ai-node/src/host/node-tools.ts 去掉 STRUCTURED_OUTPUT_TOOL 相关（o
 **仍待观察**：模型完全没写开头标记、只在正文里提问（决定 2 的 `ASK_NOT_ESCALATED` 场景）——目前只有 `HUMAN_BYPASSED` 审计兜底。
 
 **复盘补记（20:48）**：重载后第一个新 run 即正常冒泡（n2 需求确认 → 弹窗 → 用户作答 → 带答复重跑），S8-4 验收闭环。
+
+- **2026-12-29 协议扩展 `recommend`**（用户反馈「冒泡加一个按推荐继续按钮，几乎所有回复都是按推荐来，这样不用我输入」）。ESCALATE 块 JSON 新增可选 `recommend`：子代理写明「按推荐继续时对方回复的答复原文」（提示词：有倾向就填、一两句话说清按哪个方案与范围、没有就留空不要编）。`parseFinalText` 读入 `FinalTextResult.recommend`（空白 / 非字符串 / 缺失 → 不带该键），`buildPacket` 透传到 `EscalationPacket.recommend`；决策弹窗在问题下方显示「推荐做法」，页脚一键「按推荐继续」把推荐作为 answer 发出（`Runner.answer`），节点按它重跑，此时「答复并继续」降为次级按钮。单测 +2（`finalText.test.ts` 解析；`runner.test.ts` 透传 + 按推荐答复后 run 跑完），207/207；render-smoke 的决策弹窗状态带推荐并断言推荐卡与按钮。Host 改动（提示词 + buildPacket），**待重载**；重载前已挂起的冒泡没有 recommend，不显示按钮。

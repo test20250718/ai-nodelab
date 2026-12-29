@@ -135,8 +135,9 @@ export const OUTPUT_REQUIREMENT = [
   `若任务里出现「${SELF_OUTPUT_PHRASE}」或 {{me}}，它指的就是这段最终回复：按任务对它描述的形状、范围、格式来写。`,
   '若确实无法完成（缺信息、缺权限、反复失败、超出能力范围），或任务要求先与人确认（需求确认、方案选择、需要对方拍板，或任务里有 @ask 标记的事项），**在最终回复的最末尾**追加一个上报块，格式严格如下（一个占位符都不要少）：',
   '<<<ESCALATE',
-  '{"question": "要请对方确认的内容与可选项（无法完成时留空）", "attempted": "已经尝试了什么", "partial": "目前已有的产出（可留空）", "reason": "为什么停下来"}',
+  '{"question": "要请对方确认的内容与可选项（无法完成时留空）", "recommend": "若你有推荐做法：对方采纳时要回给你的答复原文（没有推荐就留空）", "attempted": "已经尝试了什么", "partial": "目前已有的产出（可留空）", "reason": "为什么停下来"}',
   'question 要让看不到上下文的人也能直接拍板：有多项时**每项单独一行**（JSON 字符串里写 \\n），可用「1. 」「2. 」编号并标出推荐项，**不要把多项用①②③连成一段**；无法完成时 question 留空、把原因写进 reason。',
+  '需要对方在几个方案里选择、或你已有倾向时，**给出推荐并写进 recommend**：写成对方采纳时可以直接发给你的答复（一两句话，说清按哪个方案、范围如何），对方可以一键采纳；没有明确推荐就留空，不要编。',
   'ESCALATE>>>',
   '三行缺一不可：第一行 `<<<ESCALATE`、中间一行 JSON、最后一行 `ESCALATE>>>`；JSON 必须完整闭合，闭合标记之后不要再写任何内容。',
   '块之前可以写你已经完成的部分（与拍板无关的探索过程不要写）。上报后本轮结束；对方的答复会作为新消息发给你，届时再继续。**不要**用上报块以外的任何方式提问——写在正文里的「请拍板」不会被人看到。',
@@ -257,6 +258,12 @@ export interface NodeOutput {
   partial: string;
   /** When the child needs a human (or supervisor) decision: the concrete question (F64). */
   question: string;
+  /**
+   * The child's recommended way forward, written as the answer the human would send to accept it
+   * (2026-12-29 user request: nearly every decision is "go with the recommendation", so the dialog
+   * offers a one-click 「按推荐继续」). Absent when the child gave none.
+   */
+  recommend?: string;
 }
 
 /** Defensive read of a supervisor's decision object (the JSON inside a DECISION block); anything malformed is `undefined` (→ `give_up`). */
@@ -280,7 +287,7 @@ export function parseDecision(structured: unknown): EscalationDecision | undefin
  * (docs/upgrade-guide/v0.3.0-rc.4/subagent-results): the child's LAST assistant text is its
  * result. Escalation and supervisor decisions therefore travel in a trailing block:
  *
- *   <<<ESCALATE\n{ "question": "…", "attempted": "…", "partial": "…", "reason": "…" }\nESCALATE>>>
+ *   <<<ESCALATE\n{ "question": "…", "recommend": "…", "attempted": "…", "partial": "…", "reason": "…" }\nESCALATE>>>
  *   <<<DECISION\n{ "action": "give_up", "reason": "…" }\nDECISION>>>
  *
  * The parser is lenient about case, surrounding whitespace, a markdown code fence and a MISSING
@@ -301,6 +308,8 @@ export interface FinalTextResult {
   attempted: string;
   partial: string;
   question: string;
+  /** The block's optional `recommend`: an answer the human can accept in one click (2026-12-29). */
+  recommend?: string;
   /** The block was found but could not be read as JSON — the raw block text, so the user can see it. */
   malformed?: string;
 }
@@ -360,6 +369,7 @@ export function parseFinalText(text: string): FinalTextResult {
   }
   const str = (key: string): string => (typeof obj[key] === 'string' ? (obj[key] as string).trim() : '');
   const question = str('question');
+  const recommend = str('recommend');
   return {
     outcome: 'escalate',
     text: block.before,
@@ -367,6 +377,7 @@ export function parseFinalText(text: string): FinalTextResult {
     attempted: str('attempted'),
     partial: str('partial') || block.before,
     question,
+    ...(recommend !== '' ? { recommend } : {}),
   };
 }
 

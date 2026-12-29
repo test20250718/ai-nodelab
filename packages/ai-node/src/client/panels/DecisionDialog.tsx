@@ -7,6 +7,8 @@
  * keeps the question: the node keeps its 「待决策」 badge and the dialog can be reopened from the
  * card, the status bar or the result panel. Several parked nodes are paged with ‹ 1 / N ›.
  * A human never talks to the child session directly (F20).
+ * The child's recommendation (packet.recommend, user request 2026-12-29: nearly every answer is
+ * "go with the recommendation") is shown under the question, and one click sends it as the answer.
  */
 import * as React from 'react';
 
@@ -101,9 +103,17 @@ export function DecisionDialog({ items, onAnswer, busy, error, onOpenSession, on
   const supervisors = supervisorLayers(current.record);
   const answer = answers[current.nodeId] ?? '';
   const canSend = answer.trim() !== '' && !busy;
+  const recommend = (packet?.recommend ?? '').trim();
+  const canGo = recommend !== '' && !busy;
   const submit = (): void => {
     if (!canSend) return;
     void onAnswer(current.nodeId, answer);
+  };
+  /** One click sends the child's own recommendation as the answer (it is kept in the box too, as a record). */
+  const goRecommended = (): void => {
+    if (!canGo) return;
+    setAnswers((all) => ({ ...all, [current.nodeId]: recommend }));
+    void onAnswer(current.nodeId, recommend);
   };
   const toggleMaterial = (key: string): void => setOpenMaterials((all) => ({ ...all, [key]: !all[key] }));
   const titleId = React.useId();
@@ -131,6 +141,14 @@ export function DecisionDialog({ items, onAnswer, busy, error, onOpenSession, on
         )}
         {packet?.reason.startsWith('[预算]') ? <div className="an-decision-note">{t('decision.budgetNote')}</div> : null}
       </section>
+
+      {/* The child's recommendation (2026-12-29): shown in full; the filled footer button sends it as the answer. */}
+      {recommend !== '' ? (
+        <section className="an-decision-recommend" data-ai-node-decision-recommend="">
+          <div className="an-decision-label">{t('decision.recommend')}</div>
+          <Markdown source={breakEnumerations(recommend)} className="an-md--question" softBreaks="br" />
+        </section>
+      ) : null}
 
       {/* Materials (design §5.5) */}
       {packet !== undefined ? (
@@ -234,8 +252,15 @@ export function DecisionDialog({ items, onAnswer, busy, error, onOpenSession, on
               <div className="an-decision-actions">
                 <span className="an-decision-shortcut">{t('decision.shortcutHint')}</span>
                 <button type="button" className="an-btn an-btn--ghost an-decision-later" onClick={onClose}>{t('decision.later')}</button>
-                <button type="button" className="an-btn an-btn--primary an-btn--run an-decision-send" disabled={!canSend} onClick={submit} data-ai-node-decision-send="">
-                  {busy ? t('decision.sending') : t('decision.send')} <span aria-hidden="true">→</span>
+                {recommend !== '' ? (
+                  <button type="button" className="an-btn an-btn--primary an-btn--run an-decision-send" disabled={!canGo} onClick={goRecommended} title={t('decision.recommendHint')} data-ai-node-decision-recommend-go="">
+                    {busy ? t('decision.sending') : t('decision.recommendGo')} <span aria-hidden="true">→</span>
+                  </button>
+                ) : null}
+                <button type="button" className={recommend === '' ? 'an-btn an-btn--primary an-btn--run an-decision-send' : 'an-btn an-decision-send an-decision-send--own'} disabled={!canSend} onClick={submit} data-ai-node-decision-send="">
+                  {busy ? t('decision.sending') : t('decision.send')}
+                  {recommend === '' ? ' ' : ''}
+                  {recommend === '' ? <span aria-hidden="true">→</span> : null}
                 </button>
               </div>
             </div>
@@ -316,5 +341,10 @@ const DECISION_CSS = `
 .an-decision-later { flex: none; }
 .an-decision-send { flex: none; min-height: 34px; }
 .an-decision-send:disabled { background: var(--dsw-alias-button-primary-dimmed); border-color: var(--dsw-alias-button-primary-dimmed); color: var(--dsw-alias-label-secondary); }
+/* Recommendation (2026-12-29): what the child suggests; the filled footer button sends it as the answer,
+   and the typed answer becomes the secondary button next to it. */
+.an-decision-recommend { padding: 12px 16px; border-radius: var(--dsw-radius-sm); border-left: 3px solid var(--dsw-alias-state-success-primary); background: var(--dsw-alias-bg-layer-1); }
+.an-decision-recommend .an-decision-label { margin-bottom: 4px; }
+.an-decision-send--own { min-height: 34px; }
 @media (prefers-reduced-motion: reduce) { .an-material-chevron { transition: none; } }
 `;

@@ -578,6 +578,33 @@ describe('Runner (serial subagent loop)', () => {
     assert.deepEqual(await runWithCap([async () => 1], 0), [1], 'cap < 1 is treated as 1');
   });
 
+  test('recommend (2026-12-29): the ESCALATE block\u2019s recommend reaches the packet for the dialog button, and answering with it re-runs the node to completion', async () => {
+    const rec = '按推荐：选 A，本卡只做 8 条纯面/线族。';
+    let asked = 0;
+    const spawner = fakeSpawner();
+    spawner.auto = (spec) => {
+      if (spec.nodeId === 'n2' && asked === 0) {
+        asked += 1;
+        return { stopReason: 'completed', final: { outcome: 'escalate', text: '', reason: '@ask 要求先确认', attempted: '', partial: '', question: 'A 还是 B？', recommend: rec } };
+      }
+      return { stopReason: 'completed', final: { outcome: 'done', text: 'done', reason: '', attempted: '', partial: '', question: '' } };
+    };
+    const h = harness(spawner, { supervise: false });
+    const graph = await h.graphs.save(seedLikeGraph());
+    const started = await h.runner.start('s', graph.id, { n1: 'x' });
+    assert.ok(started.ok);
+    await settle();
+    const parked = h.runs.get(started.run.id)!;
+    assert.equal(parked.nodes.n2?.status, 'waiting_human');
+    assert.equal(parked.nodes.n2?.escalations[0]?.packet?.recommend, rec, 'the recommendation is on the packet for the dialog button');
+    const answered = await h.runner.answer(started.run.id, 'n2', rec);
+    assert.ok(answered.ok);
+    await settle();
+    await settle();
+    assert.equal(h.runs.get(started.run.id)?.nodes.n2?.escalations[0]?.decision?.action, 'answer');
+    assert.equal(h.runs.get(started.run.id)?.status, 'done', 'the node re-ran with the recommendation as its answer and the run finished');
+  });
+
   test('supervisors are opt-in per node (2026-12-25): a node that did not enable one skips every AI layer and escalates straight to the human', async () => {
     const escalate = (spec: ChildSpec): ChildOutcome => spec.nodeId === 'n2'
       ? { stopReason: 'completed', final: { outcome: 'escalate', text: '', reason: 'needs you', attempted: '', partial: '', question: '确认这份需求？' } }
