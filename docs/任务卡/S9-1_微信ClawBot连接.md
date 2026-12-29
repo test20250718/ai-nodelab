@@ -3,7 +3,7 @@
 - **层**：Host + Client
 - **阶段**：S9（微信遥控）
 - **依赖**：S2-2（Remote · SRC 模式）、S3-3/S3-5（Modal、Button 等控件）、[调研-微信ClawBot接入.md](调研-微信ClawBot接入.md)（§2.2 协议、§2.3 坑、§3 环境、§4.1 组件、§4.4 安全、§7 拍板）
-- **状态**：🔧 12-29 开工
+- **状态**：✅ 12-29——代码 / 单测 / build / smoke 完成，13:31 已重载（真实 apply：`ai_node_wechat v1 opened, bound=no`）；**真实链路（扫码 / PIN / 主动推送）待用户验证**
 
 > **来源**：用户 2026-12-29 提议「接微信，只看 high level：选运行中的图 → 看运行到第几步 → 有冒泡接过来回答」，点名通道**微信 ClawBot**（ZCode / WorkBuddy 同款）。拍板（调研 §7）：名额 **ai-node 独占**；答复不二次确认；微信里允许暂停 / 继续 / 停止；入口在工具栏。
 
@@ -178,4 +178,4 @@ mountWechat(scoped, module)   // ctx.effect：autostart → disposer dispose
 - `ACTIVATED_REPLY` / `TEST_MESSAGE` 是 `wechat/index.ts` 的常量；S9-2 要改激活文案（加「状态」提示）直接改这个常量，不要新建 `texts.ts` 之外的副本。
 - 弹窗 1.5s 轮询一次 `wechatLoginPoll`；若 S9-2 改了 Host 的登录会话，请保持 reply 字段（`status / needVerifyCode / attemptsLeft / qrcode? / content? / expiresAt?`）。
 
-**lead 评审（12-29 13:40）**：① vendored QR 编码器用**独立解码器** jsQR 实测：5 种内容 × 4 种纠错等级（版本 1–11，含中文与长 URL）全部正确读回，固化为 `test/wechat-qrcode-decode.test.ts`（`jsqr` 加入根 `devDependencies`，仅测试用，不进产物）；② `ilinkClient.ts` 逐项对照官方 protocol.md——请求头三套（全量 / 仅应用 / 绑定）、`base_info`、`get_bot_qrcode` / `get_qrcode_status` / `getupdates` / `sendmessage` / `notifystart|stop` 的路径与请求体、超时与 `ret`/`errcode` 语义——一致；③ S9-2 的 bridge 已通过 `bridgeService.attachBridge` 接到 `setOnMessage`。Host 改动，**待重载**；真实链路（扫码 / PIN / `-2`）待用户验证。
+**lead 评审（12-29 13:40）**：① vendored QR 编码器用**独立解码器** jsQR 实测：5 种内容 × 4 种纠错等级（版本 1–11，含中文与长 URL）全部正确读回，固化为 `test/wechat-qrcode-decode.test.ts`（`jsqr` 加入根 `devDependencies`，仅测试用，不进产物）；② `ilinkClient.ts` 逐项对照官方 protocol.md——请求头三套（全量 / 仅应用 / 绑定）、`base_info`、`get_bot_qrcode` / `get_qrcode_status` / `getupdates` / `sendmessage` / `notifystart|stop` 的路径与请求体、超时与 `ret`/`errcode` 语义——一致；③ S9-2 的 bridge 已通过 `bridgeService.attachBridge` 接到 `setOnMessage`。Host 改动，**13:31 已重载**；真实链路（扫码 / PIN / `-2`）待用户验证。
