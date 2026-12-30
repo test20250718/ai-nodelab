@@ -89,7 +89,7 @@ export function AgentNodeForm({ node, graph, onArgs, models, presets, t }: Agent
   const inherit = { id: '', label: t('props.agent.modelInherit') };
   const modelName = args.model === '' ? t('props.agent.modelInherit') : models.options.find((o) => o.id === args.model)?.label ?? args.model;
   const presetName = presets.status === 'ready' ? (presets.options.find((o) => o.id === args.preset)?.label ?? t('props.advanced.allTools')) : '';
-  const summary = [modelName, presetName, t('props.advanced.steps', { count: args.budget.maxSteps }), args.parallelSafe ? t('props.agent.parallelSafe') : '', args.supervisor.enabled ? t('props.supervisor.short') : ''].filter(Boolean).join(' · ');
+  const summary = [modelName, presetName, t('props.advanced.steps', { count: args.budget.maxSteps }), args.parallelSafe ? t('props.agent.parallelSafe') : '', args.readOnly ? t('props.agent.readOnlyShort') : '', args.supervisor.enabled ? t('props.supervisor.short') : ''].filter(Boolean).join(' · ');
   return (
     <>
       <Style css={FORM_CSS} />
@@ -159,6 +159,10 @@ export function AgentNodeForm({ node, graph, onArgs, models, presets, t }: Agent
             <p className="an-field-hint an-advanced-note" data-ai-node-budget-note="">{t('props.budget.note')}</p>
             <Field label={t('props.agent.parallel')} trailing={<InfoTip text={t('props.agent.parallelHint')} t={t} />}>
               <Switch label={t('props.agent.parallelSafe')} checked={args.parallelSafe} onChange={(parallelSafe) => onArgs((current) => ({ ...current, parallelSafe }))} />
+            </Field>
+            {/* Read-only (D13): the node is told not to write, so it leaves the changes to its downstream. */}
+            <Field label={t('props.agent.readOnlyTitle')} trailing={<InfoTip text={t('props.agent.readOnlyHint')} t={t} />}>
+              <Switch label={t('props.agent.readOnly')} checked={args.readOnly} onChange={(readOnly) => onArgs((current) => ({ ...current, readOnly }))} />
             </Field>
             <hr className="an-advanced-sep" />
             {/* Supervisor (S5-2): what decides when this node escalates. Off by default (D11). */}

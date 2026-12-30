@@ -55,6 +55,12 @@ export interface AgentArgs {
   budget: AgentBudget;
   /** Declared read-only safe, so the runner may execute it in parallel with siblings. */
   parallelSafe: boolean;
+  /**
+   * Declared read-only (docs/01 D13, 2026-12-30): the node's prompt carries a no-writes requirement
+   * — no file changes, no branches, no commits. For analysis / confirmation / review nodes, so a
+   * capable agent does not do the downstream implementer's job. A prompt-level guard only.
+   */
+  readOnly: boolean;
   /** Supervisor overrides for this node's escalation (model + notes). */
   supervisor: SupervisorConfig;
 }

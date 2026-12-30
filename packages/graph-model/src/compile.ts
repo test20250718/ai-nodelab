@@ -3,9 +3,9 @@
  * output rendering, and the structured-output contract every `agent` node submits to.
  * Pure functions over `Graph`; the runner (Host) consumes `buildPlan` / `buildPrompt`.
  */
-import type { EscalationDecision, Graph, GraphNodeOf, NodeId, Result } from './types.ts';
+import type { EscalationDecision, Graph, GraphNode, GraphNodeOf, NodeId, Result } from './types.ts';
 import { GraphError, err, ok } from './types.ts';
-import { compareIds, upstreamNodes } from './graph.ts';
+import { compareIds, downstreamNodes, upstreamNodes } from './graph.ts';
 
 export type ExecutableOp = 'input' | 'agent' | 'output';
 
@@ -108,6 +108,8 @@ export interface PromptContext {
   upstream: readonly PromptUpstream[];
   /** Optional extra instruction block appended to the user message (S5: escalation guidance). */
   chainHint?: string;
+  /** The「你在这条流程里的位置」block from `flowPosition` (D13); omitted → no such section. */
+  position?: string;
 }
 
 export interface Prompt {
@@ -148,6 +150,77 @@ export const OUTPUT_REQUIREMENT = [
 export const PARALLEL_SAFE_REQUIREMENT = '你与同一波次的其它节点并行运行，共享同一个工作目录：只读取文件，不要创建、修改或删除任何文件。';
 
 /**
+ * Added to the prompt of a `readOnly` node (docs/01 D13). A `parallelSafe` node already carries the
+ * stricter parallel rule, so a node that is both gets only that one.
+ */
+export const READ_ONLY_REQUIREMENT = [
+  '# 只读节点',
+  '本节点只读：不要创建、修改或删除任何文件（源码、文档、配置都算），不要建分支、提交、推送，不要改动工作区。可以读取和分析，可以运行不会改动工作区的检查命令（查询、测试、构建；它们产生的缓存和构建产物不算改动）。',
+  '发现了需要修改的地方：写进你的产出，交给下游节点去做，不要自己动手。',
+].join('\n');
+
+/** One neighbour of a node in the flow, as the node is told about it (docs/01 D13). */
+export interface FlowNeighbour {
+  nodeId: NodeId;
+  title: string;
+  op: ExecutableOp;
+  /** What the neighbour does in its author's words: the first line of its task (an input: its placeholder). */
+  brief: string;
+}
+
+/** The first line of a task that says what the node does: template refs dropped, `@ask` lines skipped. */
+export function taskBrief(task: string, max = 60): string {
+  for (const rawLine of task.split('\n')) {
+    // Markers are dropped, not resolved: a brief says what the node does, not what it was given.
+    const line = rawLine.replace(SELF_REF_RE, '').replace(TEMPLATE_REF_RE, '').replace(/\s+/g, ' ').trim();
+    if (line === '' || line.startsWith('@ask')) continue;
+    return Array.from(line).length <= max ? line : `${Array.from(line).slice(0, max).join('')}…`;
+  }
+  return '';
+}
+
+/**
+ * The direct upstream and downstream executable nodes of `nodeId`, by the graph's edges. Titles and
+ * briefs come from `latest` while it still has a node of that id and op (S8-5: the flow is described
+ * as saved NOW, the topology stays the run's snapshot); otherwise from `graph` itself.
+ */
+export function flowNeighbours(graph: Graph, nodeId: NodeId, latest?: Graph): { upstream: FlowNeighbour[]; downstream: FlowNeighbour[] } {
+  const describe = (node: GraphNodeOf<ExecutableOp>): FlowNeighbour => {
+    const current = latest?.nodes.find((candidate) => candidate.id === node.id && candidate.op === node.op) ?? node;
+    const brief = current.op === 'agent' ? taskBrief(current.args.task) : current.op === 'input' ? taskBrief(current.args.placeholder) : '';
+    return { nodeId: node.id, title: current.title.trim() || node.id, op: node.op, brief };
+  };
+  const executable = (node: GraphNode): node is GraphNodeOf<ExecutableOp> => node.op !== 'note';
+  return {
+    upstream: upstreamNodes(graph, nodeId).filter(executable).map(describe),
+    downstream: downstreamNodes(graph, nodeId).filter(executable).map(describe),
+  };
+}
+
+/**
+ * The「# 你在这条流程里的位置」section (docs/01 D13): who produced the node's inputs and, above all,
+ * who takes its output over — the reason a capable agent stops at its own remit instead of doing
+ * the downstream node's job. A node with no agent downstream (only an `output`, or nothing) is the
+ * last one and is told to finish the job itself.
+ */
+export function flowPosition(graph: Graph, nodeId: NodeId, latest?: Graph): string {
+  const { upstream, downstream } = flowNeighbours(graph, nodeId, latest);
+  const takers = downstream.filter((node) => node.op === 'agent');
+  const lines = ['# 你在这条流程里的位置'];
+  lines.push(upstream.length > 0
+    ? `上游（它们的产出已经提供给你）：${upstream.map((node) => `「${node.title}」`).join('、')}。`
+    : '你没有上游：这条流程从你这里开始。');
+  if (takers.length > 0) {
+    lines.push('下游（它们会接手你的产出）：');
+    for (const node of takers) lines.push(`- 「${node.title}」${node.brief === '' ? '' : `：${node.brief}`}`);
+    lines.push('你只负责本节点的任务，做到你的产出完整，本节点就完成了。属于下游节点的事不要替它做：发现了问题、有额外想法、或看到范围之外的工作，写进你的产出交给下游，不要自己动手。');
+  } else {
+    lines.push('你是这条流程的最后一个节点，没有下游接手你的产出：把本节点的任务做完整、做彻底，不要留一半等别人收尾；需要人拍板的仍然按产出要求上报。');
+  }
+  return lines.join('\n');
+}
+
+/**
  * `@ask <question>` in a task (2026-12-27 user request): an explicit, nameable "ask the human"
  * directive the author can put in a node's task — the counterpart of `{{nX}}` for control instead
  * of data. One per line; runs to the end of the line; Chinese or ASCII colon optional.
@@ -180,10 +253,14 @@ export function buildPrompt(node: GraphNodeOf<'agent'>, ctx: PromptContext): Pro
     }
     sections.push(block.join('\n'));
   }
+  // D13: where the node sits in the flow comes before the output rules — first know what the job is
+  // (and what is NOT), then how to submit it.
+  if (ctx.position !== undefined && ctx.position.trim() !== '') sections.push(ctx.position.trim());
   sections.push(OUTPUT_REQUIREMENT);
   const asks = asksRequirement(parseAsks(task));
   if (asks !== '') sections.push(asks);
   if (node.args.parallelSafe) sections.push(PARALLEL_SAFE_REQUIREMENT);
+  else if (node.args.readOnly) sections.push(READ_ONLY_REQUIREMENT);
   if (ctx.chainHint && ctx.chainHint.trim()) sections.push(ctx.chainHint.trim());
   return { system: resolveSelfRef(node.args.role.trim()) || DEFAULT_ROLE, user: sections.join('\n\n') };
 }

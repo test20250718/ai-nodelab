@@ -13,9 +13,10 @@ describe('format guide (S6-4)', () => {
   test('describes every op from the catalog with its fields and the reference rules', () => {
     const guide = formatGuide();
     for (const op of NODE_OPS) assert.match(guide, new RegExp(`### \\\`${op}\\\``), `op ${op} documented`);
-    for (const needle of ['`role` (string) **必填**', '`task` (string) **必填**', '{{nX}}', 'ai-node.graph/1', '至少有一个 `output`', 'parallelSafe', 'supervisor', 'maxTokens ≤ 65536']) {
+    for (const needle of ['`role` (string) **必填**', '`task` (string) **必填**', '{{nX}}', 'ai-node.graph/1', '至少有一个 `output`', 'parallelSafe', 'readOnly', 'supervisor', 'maxTokens ≤ 65536']) {
       assert.ok(guide.includes(needle), `guide mentions ${needle}`);
     }
+    assert.ok(guide.includes('不替下游做事'), 'the design tips name the remit rule (D13)');
   });
 
   test('the embedded example parses, validates clean, and is laid out by waves', () => {

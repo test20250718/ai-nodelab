@@ -1,9 +1,9 @@
 /**
  * prompts.ts — the prompt handed to a node's subagent, assembled by graph-model's `buildPrompt`
- * (docs/02 §4 layout: task · upstream inputs · output requirement). The role becomes a system
+ * (docs/02 §4 layout: task · upstream inputs · position in the flow · output requirement). The role becomes a system
  * prompt section on the child agent (docs/02 §5); everything else is the user message.
  */
-import { buildPrompt, OUTPUT_REQUIREMENT } from '../../../graph-model/src/compile.ts';
+import { buildPrompt, flowPosition, OUTPUT_REQUIREMENT } from '../../../graph-model/src/compile.ts';
 import type { Graph, GraphNodeOf, NodeId } from '../../../graph-model/src/index.ts';
 import { upstreamNodes } from '../../../graph-model/src/graph.ts';
 
@@ -14,15 +14,22 @@ export interface NodePrompt {
   user: string;
   /** Executable upstream in prompt order. */
   upstream: { nodeId: NodeId; title: string; output: string }[];
+  /** The「你在这条流程里的位置」block (D13), kept so a reassign's rebuilt task keeps it. */
+  position: string;
 }
 
-/** Prompt for an `agent` node given every finished output so far (missing outputs become empty). */
-export function nodePrompt(graph: Graph, node: GraphNodeOf<'agent'>, outputs: Readonly<Record<NodeId, string>>): NodePrompt {
+/**
+ * Prompt for an `agent` node given every finished output so far (missing outputs become empty).
+ * `latest` is the graph as saved NOW: the node is told about its neighbours by their current titles
+ * and tasks, while who is upstream / downstream stays the run's snapshot (S8-5, D13).
+ */
+export function nodePrompt(graph: Graph, node: GraphNodeOf<'agent'>, outputs: Readonly<Record<NodeId, string>>, latest?: Graph): NodePrompt {
   const upstream = upstreamNodes(graph, node.id)
     .filter((up) => up.op !== 'note')
     .map((up) => ({ nodeId: up.id, title: up.title, output: outputs[up.id] ?? '' }));
-  const prompt = buildPrompt(node, { upstream });
-  return { system: prompt.system, user: prompt.user, upstream };
+  const position = flowPosition(graph, node.id, latest);
+  const prompt = buildPrompt(node, { upstream, position });
+  return { system: prompt.system, user: prompt.user, upstream, position };
 }
 
 /** What the previous attempt of a node left behind when it asked for a decision. */
@@ -67,7 +74,9 @@ export function continuationPrompt(base: NodePrompt, prior: PriorAttempt): NodeP
 export function overriddenPrompt(base: NodePrompt, node: GraphNodeOf<'agent'>, override: { role?: string; task?: string }): NodePrompt {
   if (override.role === undefined && override.task === undefined) return base;
   const patched = { ...node, args: { ...node.args, ...(override.role === undefined ? {} : { role: override.role }), ...(override.task === undefined ? {} : { task: override.task }) } };
-  return { ...nodePrompt({ nodes: [patched], edges: [] } as unknown as Graph, patched, {}), upstream: base.upstream, user: override.task === undefined ? base.user : buildPrompt(patched, { upstream: base.upstream }).user };
+  // Only the role / task change: the upstream inputs and the position in the flow are the node's own.
+  const rebuilt = nodePrompt({ nodes: [patched], edges: [] } as unknown as Graph, patched, {});
+  return { ...base, system: rebuilt.system, user: override.task === undefined ? base.user : buildPrompt(patched, { upstream: base.upstream, position: base.position }).user };
 }
 
 /**

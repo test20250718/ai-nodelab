@@ -527,7 +527,12 @@ export class Runner {
    * `waiting_human` (docs/02 §6, F64) until `answer()` wakes the loop.
    */
   private async runAgent(runId: string, node: GraphNodeOf<'agent'>, graph: Graph, outputs: Record<NodeId, string>, spawner: Spawner, takenNames: Set<string>, suffix: string, resumed?: PriorAttempt): Promise<{ nodeId: NodeId; error: string } | null> {
-    let base = nodePrompt(graph, node, outputs);
+    // D13: the node is told who is upstream and downstream, by the graph as saved now (`latest`).
+    const latestGraph = (): Graph | undefined => {
+      const run = this.runs.get(runId);
+      return run === undefined ? undefined : this.graphs.get(run.graphId);
+    };
+    let base = nodePrompt(graph, node, outputs, latestGraph());
     // A resumed node (S6-3) may carry what an earlier, interrupted attempt left on its record: hand
     // that to the fresh child so it continues instead of starting from scratch. A node re-parked on
     // its unanswered question (2026-12-29) starts from the answer the human just gave instead.
@@ -564,7 +569,7 @@ export class Runner {
         const latest = this.resolveLiveNode(runId, node);
         if (latest.edited) {
           node = latest.node as GraphNodeOf<'agent'>;
-          base = nodePrompt(graph, node, outputs);
+          base = nodePrompt(graph, node, outputs, latestGraph());
           promptBase = override === undefined ? base : overriddenPrompt(base, node, override);
           this.mark(runId, node.id, { edited: true, nodeSnapshot: node }, true);
         } else if (latest.ignored) {

@@ -3,7 +3,7 @@ import { describe, test } from 'node:test';
 
 import { addNode, connect, createGraph, DEFAULT_AGENT_BUDGET, DEFAULT_CHAIN, disconnect, parseDecision, removeNode, setChain, updateNode } from '../../graph-model/src/index.ts';
 import type { EscalationChain, EscalationDecision } from '../../graph-model/src/index.ts';
-import type { Graph, Result } from '../../graph-model/src/index.ts';
+import type { Graph, GraphNodeOf, Result } from '../../graph-model/src/index.ts';
 import { GraphStore } from '../src/host/graph-store.ts';
 import type { EscalationRecord, NodeRun, Run } from '../src/shared/run-types.ts';
 import type { GraphTable } from '../src/host/graph-store.ts';
@@ -213,6 +213,26 @@ describe('Runner (serial subagent loop)', () => {
     assert.notEqual(names[1], names[0], 'the resumed child is a new sibling');
     assert.match(names[1]!, /^node-n2-2-[0-9a-z]{1,4}$/, 'attempt 2 is part of the name');
     assert.equal(h.runs.get(started.run.id)?.nodes.n2?.attempts, 2, 'the attempt counter is persisted on the record');
+  });
+
+  test('D13: every child is told its upstream and downstream; a read-only child is told not to write', async () => {
+    const spawner = fakeSpawner();
+    spawner.auto = (spec) => doneOutcome(`out:${spec.nodeId}`);
+    const h = harness(spawner, { supervise: false });
+    let graph = seedLikeGraph();
+    graph = updateNode(graph, 'n2', { args: { ...(graph.nodes[1] as GraphNodeOf<'agent'>).args, readOnly: true } }, 1);
+    graph = await h.graphs.save(graph);
+    const started = await h.runner.start('sess-flow', graph.id, { n1: 'the input' });
+    assert.ok(started.ok);
+    await settle();
+    assert.equal(h.runs.get(started.run.id)?.status, 'done');
+    const [a, b] = spawner.calls;
+    assert.ok(a && b);
+    assert.match(a.spec.user, /# 你在这条流程里的位置\n上游（它们的产出已经提供给你）：「输入」。\n下游（它们会接手你的产出）：\n- 「B」：B task\n/, 'A learns that B takes its output over');
+    assert.match(a.spec.user, /不要替它做/);
+    assert.ok(a.spec.user.includes('# 只读节点'), 'the read-only guard is in the prompt the child got');
+    assert.match(b.spec.user, /上游（它们的产出已经提供给你）：「A」。\n你是这条流程的最后一个节点/, 'B only feeds an output node, so it is the last one');
+    assert.ok(!b.spec.user.includes('# 只读节点'), 'B is an implementer');
   });
 
   test('seed-shaped graph runs node by node: outputs flow down the edges, child ids are recorded, run is done', async () => {

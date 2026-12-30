@@ -56,6 +56,7 @@ function defaultAgentArgs() {
     preset: "",
     budget: { ...DEFAULT_AGENT_BUDGET },
     parallelSafe: false,
+    readOnly: false,
     supervisor: { ...DEFAULT_SUPERVISOR_CONFIG }
   };
 }
@@ -196,6 +197,10 @@ function downstreamOf(graph, nodeId) {
 function upstreamNodes(graph, nodeId) {
   const byId = new Map(graph.nodes.map((node) => [node.id, node]));
   return upstreamOf(graph, nodeId).map((edge) => byId.get(edge.from)).filter((node) => node !== void 0);
+}
+function downstreamNodes(graph, nodeId) {
+  const byId = new Map(graph.nodes.map((node) => [node.id, node]));
+  return downstreamOf(graph, nodeId).map((edge) => byId.get(edge.to)).filter((node) => node !== void 0);
 }
 function reaches(graph, a, b) {
   if (a === b) return true;
@@ -353,6 +358,45 @@ var OUTPUT_REQUIREMENT = [
   "\u4E0D\u8981\u7528 ask_user_question\u3001send_message \u6216 wait_agent \u53BB\u7B49\u4EBA\uFF1A\u5B50\u4F1A\u8BDD\u91CC\u4EBA\u5DE5\u4EA4\u4E92\u4E0D\u53EF\u7528\uFF0C\u7B49\u5F85\u4E0D\u4F1A\u5F97\u5230\u56DE\u5E94\u3002"
 ].join("\n");
 var PARALLEL_SAFE_REQUIREMENT = "\u4F60\u4E0E\u540C\u4E00\u6CE2\u6B21\u7684\u5176\u5B83\u8282\u70B9\u5E76\u884C\u8FD0\u884C\uFF0C\u5171\u4EAB\u540C\u4E00\u4E2A\u5DE5\u4F5C\u76EE\u5F55\uFF1A\u53EA\u8BFB\u53D6\u6587\u4EF6\uFF0C\u4E0D\u8981\u521B\u5EFA\u3001\u4FEE\u6539\u6216\u5220\u9664\u4EFB\u4F55\u6587\u4EF6\u3002";
+var READ_ONLY_REQUIREMENT = [
+  "# \u53EA\u8BFB\u8282\u70B9",
+  "\u672C\u8282\u70B9\u53EA\u8BFB\uFF1A\u4E0D\u8981\u521B\u5EFA\u3001\u4FEE\u6539\u6216\u5220\u9664\u4EFB\u4F55\u6587\u4EF6\uFF08\u6E90\u7801\u3001\u6587\u6863\u3001\u914D\u7F6E\u90FD\u7B97\uFF09\uFF0C\u4E0D\u8981\u5EFA\u5206\u652F\u3001\u63D0\u4EA4\u3001\u63A8\u9001\uFF0C\u4E0D\u8981\u6539\u52A8\u5DE5\u4F5C\u533A\u3002\u53EF\u4EE5\u8BFB\u53D6\u548C\u5206\u6790\uFF0C\u53EF\u4EE5\u8FD0\u884C\u4E0D\u4F1A\u6539\u52A8\u5DE5\u4F5C\u533A\u7684\u68C0\u67E5\u547D\u4EE4\uFF08\u67E5\u8BE2\u3001\u6D4B\u8BD5\u3001\u6784\u5EFA\uFF1B\u5B83\u4EEC\u4EA7\u751F\u7684\u7F13\u5B58\u548C\u6784\u5EFA\u4EA7\u7269\u4E0D\u7B97\u6539\u52A8\uFF09\u3002",
+  "\u53D1\u73B0\u4E86\u9700\u8981\u4FEE\u6539\u7684\u5730\u65B9\uFF1A\u5199\u8FDB\u4F60\u7684\u4EA7\u51FA\uFF0C\u4EA4\u7ED9\u4E0B\u6E38\u8282\u70B9\u53BB\u505A\uFF0C\u4E0D\u8981\u81EA\u5DF1\u52A8\u624B\u3002"
+].join("\n");
+function taskBrief(task, max = 60) {
+  for (const rawLine of task.split("\n")) {
+    const line = rawLine.replace(SELF_REF_RE, "").replace(TEMPLATE_REF_RE, "").replace(/\s+/g, " ").trim();
+    if (line === "" || line.startsWith("@ask")) continue;
+    return Array.from(line).length <= max ? line : `${Array.from(line).slice(0, max).join("")}\u2026`;
+  }
+  return "";
+}
+function flowNeighbours(graph, nodeId, latest) {
+  const describe5 = (node) => {
+    const current2 = latest?.nodes.find((candidate) => candidate.id === node.id && candidate.op === node.op) ?? node;
+    const brief = current2.op === "agent" ? taskBrief(current2.args.task) : current2.op === "input" ? taskBrief(current2.args.placeholder) : "";
+    return { nodeId: node.id, title: current2.title.trim() || node.id, op: node.op, brief };
+  };
+  const executable2 = (node) => node.op !== "note";
+  return {
+    upstream: upstreamNodes(graph, nodeId).filter(executable2).map(describe5),
+    downstream: downstreamNodes(graph, nodeId).filter(executable2).map(describe5)
+  };
+}
+function flowPosition(graph, nodeId, latest) {
+  const { upstream, downstream } = flowNeighbours(graph, nodeId, latest);
+  const takers = downstream.filter((node) => node.op === "agent");
+  const lines = ["# \u4F60\u5728\u8FD9\u6761\u6D41\u7A0B\u91CC\u7684\u4F4D\u7F6E"];
+  lines.push(upstream.length > 0 ? `\u4E0A\u6E38\uFF08\u5B83\u4EEC\u7684\u4EA7\u51FA\u5DF2\u7ECF\u63D0\u4F9B\u7ED9\u4F60\uFF09\uFF1A${upstream.map((node) => `\u300C${node.title}\u300D`).join("\u3001")}\u3002` : "\u4F60\u6CA1\u6709\u4E0A\u6E38\uFF1A\u8FD9\u6761\u6D41\u7A0B\u4ECE\u4F60\u8FD9\u91CC\u5F00\u59CB\u3002");
+  if (takers.length > 0) {
+    lines.push("\u4E0B\u6E38\uFF08\u5B83\u4EEC\u4F1A\u63A5\u624B\u4F60\u7684\u4EA7\u51FA\uFF09\uFF1A");
+    for (const node of takers) lines.push(`- \u300C${node.title}\u300D${node.brief === "" ? "" : `\uFF1A${node.brief}`}`);
+    lines.push("\u4F60\u53EA\u8D1F\u8D23\u672C\u8282\u70B9\u7684\u4EFB\u52A1\uFF0C\u505A\u5230\u4F60\u7684\u4EA7\u51FA\u5B8C\u6574\uFF0C\u672C\u8282\u70B9\u5C31\u5B8C\u6210\u4E86\u3002\u5C5E\u4E8E\u4E0B\u6E38\u8282\u70B9\u7684\u4E8B\u4E0D\u8981\u66FF\u5B83\u505A\uFF1A\u53D1\u73B0\u4E86\u95EE\u9898\u3001\u6709\u989D\u5916\u60F3\u6CD5\u3001\u6216\u770B\u5230\u8303\u56F4\u4E4B\u5916\u7684\u5DE5\u4F5C\uFF0C\u5199\u8FDB\u4F60\u7684\u4EA7\u51FA\u4EA4\u7ED9\u4E0B\u6E38\uFF0C\u4E0D\u8981\u81EA\u5DF1\u52A8\u624B\u3002");
+  } else {
+    lines.push("\u4F60\u662F\u8FD9\u6761\u6D41\u7A0B\u7684\u6700\u540E\u4E00\u4E2A\u8282\u70B9\uFF0C\u6CA1\u6709\u4E0B\u6E38\u63A5\u624B\u4F60\u7684\u4EA7\u51FA\uFF1A\u628A\u672C\u8282\u70B9\u7684\u4EFB\u52A1\u505A\u5B8C\u6574\u3001\u505A\u5F7B\u5E95\uFF0C\u4E0D\u8981\u7559\u4E00\u534A\u7B49\u522B\u4EBA\u6536\u5C3E\uFF1B\u9700\u8981\u4EBA\u62CD\u677F\u7684\u4ECD\u7136\u6309\u4EA7\u51FA\u8981\u6C42\u4E0A\u62A5\u3002");
+  }
+  return lines.join("\n");
+}
 var ASK_RE = /@ask[ \t]*[：:]?[ \t]*([^\n]*)/g;
 function parseAsks(task) {
   return [...task.matchAll(ASK_RE)].map((match) => (match[1] ?? "").trim());
@@ -376,10 +420,12 @@ ${task}`];
     }
     sections.push(block.join("\n"));
   }
+  if (ctx.position !== void 0 && ctx.position.trim() !== "") sections.push(ctx.position.trim());
   sections.push(OUTPUT_REQUIREMENT);
   const asks = asksRequirement(parseAsks(task));
   if (asks !== "") sections.push(asks);
   if (node.args.parallelSafe) sections.push(PARALLEL_SAFE_REQUIREMENT);
+  else if (node.args.readOnly) sections.push(READ_ONLY_REQUIREMENT);
   if (ctx.chainHint && ctx.chainHint.trim()) sections.push(ctx.chainHint.trim());
   return { system: resolveSelfRef(node.args.role.trim()) || DEFAULT_ROLE, user: sections.join("\n\n") };
 }
@@ -694,6 +740,7 @@ var FIELD_DOCS = {
     { name: "model", type: "string", doc: '\u6A21\u578B id\uFF1B"" = \u7EE7\u627F\u7F16\u6392\u4F1A\u8BDD\u7684\u6A21\u578B' },
     { name: "preset", type: "string", doc: '\u5DE5\u5177\u96C6\uFF08agent preset\uFF09id\uFF1B"" = \u7EE7\u627F' },
     { name: "parallelSafe", type: "boolean", doc: "true \u65F6\u53EF\u4E0E\u540C\u5C42\u5176\u5B83 parallelSafe \u8282\u70B9\u5E76\u884C\u8FD0\u884C\uFF08\u53EA\u8BFB\u4EFB\u52A1\u624D\u8BBE true\uFF09" },
+    { name: "readOnly", type: "boolean", doc: "true \u65F6\u672C\u8282\u70B9\u53EA\u8BFB\uFF1A\u63D0\u793A\u8BCD\u8981\u6C42\u5B83\u4E0D\u6539\u4EFB\u4F55\u6587\u4EF6\u3001\u4E0D\u5EFA\u5206\u652F\u3001\u4E0D\u63D0\u4EA4\u3002\u5206\u6790 / \u786E\u8BA4 / \u5BA1\u67E5\u7C7B\u8282\u70B9\u5E94\u8BBE true\uFF0C\u5B9E\u73B0\u7C7B\u8282\u70B9\u4FDD\u6301 false" },
     { name: "budget", type: "object", doc: "{ maxSteps, maxTokens, timeoutMs } \u9884\u7B97\uFF1B\u8D85\u9650\u81EA\u52A8\u4E0A\u62A5\u5230\u5192\u6CE1\u94FE\u3002maxTokens \u2264 65536" },
     { name: "supervisor", type: "object", doc: "{ enabled, model, notes }\uFF1A\u4E0A\u62A5\u65F6\u662F\u5426\u5148\u7531 AI \u76D1\u7763\u8005\u88C1\u51B3\uFF08\u9ED8\u8BA4 false\uFF0C\u76F4\u63A5\u5192\u6CE1\u7ED9\u4EBA\uFF09" }
   ],
@@ -756,6 +803,7 @@ function formatGuide() {
     "- \u7528 `input` \u627F\u63A5\u7528\u6237\u6BCF\u6B21\u8FD0\u884C\u8981\u6539\u7684\u5185\u5BB9\uFF1B\u56FA\u5B9A\u7684\u80CC\u666F\u77E5\u8BC6\u76F4\u63A5\u5199\u8FDB agent \u7684 `task` \u6216 `role`\u3002",
     '- \u4E00\u4E2A agent \u53EA\u505A\u4E00\u4EF6\u4E8B\uFF1B\u628A"\u5206\u6790 / \u51B3\u7B56 / \u6267\u884C / \u5BA1\u6821"\u62C6\u6210\u4E32\u8054\u7684\u8282\u70B9\uFF0C\u6BD4\u4E00\u4E2A\u5927\u8282\u70B9\u7A33\u3002',
     '- \u9700\u8981\u4EBA\u62CD\u677F\u7684\u8282\u70B9\uFF0C\u5728 `task` \u91CC\u660E\u786E\u5199"\u5148\u786E\u8BA4\u518D\u7EE7\u7EED"\u2014\u2014\u5B83\u4F1A\u901A\u8FC7\u5192\u6CE1\u94FE\u5F39\u7A97\u95EE\u4EBA\u3002',
+    "- \u4E00\u4E2A\u8282\u70B9\u53EA\u505A\u4E00\u4EF6\u4E8B\uFF1A\u8FD0\u884C\u65F6\u6BCF\u4E2A\u8282\u70B9\u4F1A\u81EA\u52A8\u88AB\u544A\u77E5\u5B83\u7684\u4E0A\u6E38\u548C\u4E0B\u6E38\u662F\u8C01\uFF0C\u5E76\u88AB\u8981\u6C42\u4E0D\u66FF\u4E0B\u6E38\u505A\u4E8B\u3002\u4EFB\u52A1\u91CC\u5199\u6E05\u300C\u4EA7\u51FA\u662F\u4EC0\u4E48\u3001\u5230\u54EA\u4E3A\u6B62\u300D\uFF08\u7528 `{{me}}` \u63CF\u8FF0\u4EA7\u51FA\u5E76\u9650\u5B9A\u7BC7\u5E45\uFF09\uFF1B\u5206\u6790 / \u786E\u8BA4 / \u5BA1\u67E5\u7C7B\u8282\u70B9\u8BBE `readOnly: true`\uFF0C\u514D\u5F97\u5B83\u987A\u624B\u628A\u5B9E\u73B0\u505A\u4E86\u3002",
     "- \u5E76\u884C\u53EA\u5BF9\u53EA\u8BFB\u4EFB\u52A1\u6709\u610F\u4E49\uFF1A\u5206\u6790\u7C7B\u8282\u70B9\u53EF\u8BBE `parallelSafe: true`\u3002\u5199\u5165/\u4FEE\u6539\u7C7B\u8282\u70B9\u4FDD\u6301 false\u3002"
   );
   return lines.join("\n");
@@ -1661,10 +1709,11 @@ var DshSpawner = class {
 };
 
 // src/host/prompts.ts
-function nodePrompt(graph, node, outputs) {
+function nodePrompt(graph, node, outputs, latest) {
   const upstream = upstreamNodes(graph, node.id).filter((up) => up.op !== "note").map((up) => ({ nodeId: up.id, title: up.title, output: outputs[up.id] ?? "" }));
-  const prompt = buildPrompt(node, { upstream });
-  return { system: prompt.system, user: prompt.user, upstream };
+  const position = flowPosition(graph, node.id, latest);
+  const prompt = buildPrompt(node, { upstream, position });
+  return { system: prompt.system, user: prompt.user, upstream, position };
 }
 function continuationPrompt(base, prior) {
   const sections = [
@@ -1686,7 +1735,8 @@ ${sections.join("\n")}` };
 function overriddenPrompt(base, node, override) {
   if (override.role === void 0 && override.task === void 0) return base;
   const patched = { ...node, args: { ...node.args, ...override.role === void 0 ? {} : { role: override.role }, ...override.task === void 0 ? {} : { task: override.task } } };
-  return { ...nodePrompt({ nodes: [patched], edges: [] }, patched, {}), upstream: base.upstream, user: override.task === void 0 ? base.user : buildPrompt(patched, { upstream: base.upstream }).user };
+  const rebuilt = nodePrompt({ nodes: [patched], edges: [] }, patched, {});
+  return { ...base, system: rebuilt.system, user: override.task === void 0 ? base.user : buildPrompt(patched, { upstream: base.upstream, position: base.position }).user };
 }
 function childName(nodeId, suffix, taken = /* @__PURE__ */ new Set()) {
   const tail = suffix.toLowerCase().replace(/[^a-z0-9]+/g, "").slice(-4).padStart(1, "x");
@@ -2230,7 +2280,11 @@ var Runner = class {
    * `waiting_human` (docs/02 §6, F64) until `answer()` wakes the loop.
    */
   async runAgent(runId, node, graph, outputs, spawner, takenNames, suffix, resumed) {
-    let base = nodePrompt(graph, node, outputs);
+    const latestGraph = () => {
+      const run = this.runs.get(runId);
+      return run === void 0 ? void 0 : this.graphs.get(run.graphId);
+    };
+    let base = nodePrompt(graph, node, outputs, latestGraph());
     let prior = resumed ?? this.priorFromRecord(this.runs.get(runId)?.nodes[node.id]);
     const stoppedMeanwhile = () => (this.runs.get(runId)?.status ?? "running") !== "running";
     const failStopped = () => {
@@ -2254,7 +2308,7 @@ var Runner = class {
         const latest = this.resolveLiveNode(runId, node);
         if (latest.edited) {
           node = latest.node;
-          base = nodePrompt(graph, node, outputs);
+          base = nodePrompt(graph, node, outputs, latestGraph());
           promptBase = override === void 0 ? base : overriddenPrompt(base, node, override);
           this.mark(runId, node.id, { edited: true, nodeSnapshot: node }, true);
         } else if (latest.ignored) {

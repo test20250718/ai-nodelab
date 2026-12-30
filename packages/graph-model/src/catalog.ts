@@ -69,6 +69,7 @@ export function defaultAgentArgs(): AgentArgs {
     preset: '',
     budget: { ...DEFAULT_AGENT_BUDGET },
     parallelSafe: false,
+    readOnly: false,
     supervisor: { ...DEFAULT_SUPERVISOR_CONFIG },
   };
 }

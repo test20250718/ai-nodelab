@@ -19,6 +19,7 @@ const FIELD_DOCS: Record<NodeOp, readonly { name: string; type: string; doc: str
     { name: 'model', type: 'string', doc: '模型 id；"" = 继承编排会话的模型' },
     { name: 'preset', type: 'string', doc: '工具集（agent preset）id；"" = 继承' },
     { name: 'parallelSafe', type: 'boolean', doc: 'true 时可与同层其它 parallelSafe 节点并行运行（只读任务才设 true）' },
+    { name: 'readOnly', type: 'boolean', doc: 'true 时本节点只读：提示词要求它不改任何文件、不建分支、不提交。分析 / 确认 / 审查类节点应设 true，实现类节点保持 false' },
     { name: 'budget', type: 'object', doc: '{ maxSteps, maxTokens, timeoutMs } 预算；超限自动上报到冒泡链。maxTokens ≤ 65536' },
     { name: 'supervisor', type: 'object', doc: '{ enabled, model, notes }：上报时是否先由 AI 监督者裁决（默认 false，直接冒泡给人）' },
   ],
@@ -85,6 +86,7 @@ export function formatGuide(): string {
     '- 用 `input` 承接用户每次运行要改的内容；固定的背景知识直接写进 agent 的 `task` 或 `role`。',
     '- 一个 agent 只做一件事；把"分析 / 决策 / 执行 / 审校"拆成串联的节点，比一个大节点稳。',
     '- 需要人拍板的节点，在 `task` 里明确写"先确认再继续"——它会通过冒泡链弹窗问人。',
+    '- 一个节点只做一件事：运行时每个节点会自动被告知它的上游和下游是谁，并被要求不替下游做事。任务里写清「产出是什么、到哪为止」（用 `{{me}}` 描述产出并限定篇幅）；分析 / 确认 / 审查类节点设 `readOnly: true`，免得它顺手把实现做了。',
     '- 并行只对只读任务有意义：分析类节点可设 `parallelSafe: true`。写入/修改类节点保持 false。',
   );
   return lines.join('\n');
