@@ -38,8 +38,20 @@ export interface DecisionDialogProps {
   error?: string;
   /** Open the supervisor child that decided an earlier AI layer of this node (S5-2). */
   onOpenSession?(sessionId: string): void;
+  /** S11-4: 「再等等」 — this escalation never auto-answers; the node keeps waiting for a typed answer. */
+  onKeepWaiting?(nodeId: NodeId): Promise<void>;
   onClose(): void;
   t: Translate;
+}
+
+/** `m:ss` under an hour, `h:mm:ss` above (the countdown to a timeout auto-answer, S11-4). */
+export function formatCountdown(ms: number): string {
+  const total = Math.max(0, Math.ceil(ms / 1000));
+  const hours = Math.floor(total / 3600);
+  const minutes = Math.floor((total % 3600) / 60);
+  const seconds = total % 60;
+  const pad = (value: number): string => String(value).padStart(2, '0');
+  return hours > 0 ? `${hours}:${pad(minutes)}:${pad(seconds)}` : `${minutes}:${pad(seconds)}`;
 }
 
 /** Earlier AI layers of this node that a supervisor decided, newest first. */
@@ -91,12 +103,20 @@ function MaterialCard({ label, text, mono, open, onToggle, t }: { label: string;
   );
 }
 
-export function DecisionDialog({ items, onAnswer, busy, error, onOpenSession, onClose, t }: DecisionDialogProps): React.ReactElement {
+export function DecisionDialog({ items, onAnswer, busy, error, onOpenSession, onKeepWaiting, onClose, t }: DecisionDialogProps): React.ReactElement {
   const [page, setPage] = React.useState(0);
   const [answers, setAnswers] = React.useState<Record<NodeId, string>>({});
   const [openMaterials, setOpenMaterials] = React.useState<Record<string, boolean>>({});
   const [supervisorOpen, setSupervisorOpen] = React.useState(false);
   const current = items[Math.min(page, items.length - 1)];
+  // S11-4: tick once a second while a countdown is on the record, so the strip stays honest.
+  const countdownTo = current?.record.escalations[current.record.escalations.length - 1]?.autoAnswerAt;
+  const [tick, setTick] = React.useState(() => Date.now());
+  React.useEffect(() => {
+    if (countdownTo === undefined) return;
+    const timer = setInterval(() => setTick(Date.now()), 1000);
+    return () => clearInterval(timer);
+  }, [countdownTo]);
   if (current === undefined) return <></>;
   const packet = latestPacket(current.record);
   const layer = current.record.escalations[current.record.escalations.length - 1]?.layer ?? 0;
@@ -249,6 +269,16 @@ export function DecisionDialog({ items, onAnswer, busy, error, onOpenSession, on
                 autoFocusTarget
               />
               {error === undefined ? null : <p className="an-decision-error" role="alert" data-ai-node-decision-error="">{error}</p>}
+              {/* S11-4: nobody answered in time → the recommendation goes out by itself; 「再等等」 cancels that for this question. */}
+              {countdownTo !== undefined && recommend !== '' ? (
+                <div className="an-decision-countdown" data-ai-node-decision-countdown={formatCountdown(countdownTo - tick)} role="status">
+                  <span className="an-decision-countdown-dot" aria-hidden="true" />
+                  <span className="an-decision-countdown-text">{t('decision.autoAnswerIn', { time: formatCountdown(countdownTo - tick) })}</span>
+                  {onKeepWaiting !== undefined ? (
+                    <button type="button" className="an-btn an-btn--ghost an-btn--sm" disabled={busy} onClick={() => void onKeepWaiting?.(current.nodeId)} data-ai-node-decision-keep-waiting="">{t('decision.keepWaiting')}</button>
+                  ) : null}
+                </div>
+              ) : null}
               <div className="an-decision-actions">
                 <span className="an-decision-shortcut">{t('decision.shortcutHint')}</span>
                 <button type="button" className="an-btn an-btn--ghost an-decision-later" onClick={onClose}>{t('decision.later')}</button>
@@ -346,5 +376,10 @@ const DECISION_CSS = `
 .an-decision-recommend { padding: 12px 16px; border-radius: var(--dsw-radius-sm); border-left: 3px solid var(--dsw-alias-state-success-primary); background: var(--dsw-alias-bg-layer-1); }
 .an-decision-recommend .an-decision-label { margin-bottom: 4px; }
 .an-decision-send--own { min-height: 34px; }
+/* Countdown (S11-4) */
+.an-decision-countdown { display: flex; align-items: center; gap: 8px; min-height: 32px; padding: 0 10px; border-radius: var(--dsw-radius-sm); background: var(--dsw-alias-bg-layer-2); font: var(--dsw-font-xxs-12); color: var(--dsw-alias-label-primary); }
+.an-decision-countdown-dot { flex: none; width: 6px; height: 6px; border-radius: 50%; background: var(--dsw-alias-state-warn-primary); animation: an-decision-pulse 1s ease-in-out infinite; }
+.an-decision-countdown-text { flex: 1 1 auto; min-width: 0; }
+@keyframes an-decision-pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.35; } }
 @media (prefers-reduced-motion: reduce) { .an-material-chevron { transition: none; } }
 `;

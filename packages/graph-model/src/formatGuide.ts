@@ -20,6 +20,7 @@ const FIELD_DOCS: Record<NodeOp, readonly { name: string; type: string; doc: str
     { name: 'preset', type: 'string', doc: '工具集（agent preset）id；"" = 继承' },
     { name: 'parallelSafe', type: 'boolean', doc: 'true 时可与同层其它 parallelSafe 节点并行运行（只读任务才设 true）' },
     { name: 'readOnly', type: 'boolean', doc: 'true 时本节点只读：提示词要求它不改任何文件、不建分支、不提交。分析 / 确认 / 审查类节点应设 true，实现类节点保持 false' },
+    { name: 'autoAnswerMinutes', type: 'number | null', doc: '人多久没答复就按你的推荐继续（分钟）：不写 = 跟随冒泡链的设置；null = 不限时、一直等人；0 = 立即采纳。没有推荐的上报永远等人——所以必须由人拍板的事，不要写 recommend' },
     { name: 'budget', type: 'object', doc: '{ maxSteps, maxTokens, timeoutMs } 预算；超限自动上报到冒泡链。maxTokens ≤ 65536' },
     { name: 'supervisor', type: 'object', doc: '{ enabled, model, notes }：上报时是否先由 AI 监督者裁决（默认 false，直接冒泡给人）' },
   ],

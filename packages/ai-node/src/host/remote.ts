@@ -10,7 +10,7 @@
  */
 import { getConfig, type AiNodeConfig } from './config.ts';
 import { REMOTE_NAMESPACE } from '../shared/protocol.ts';
-import type { GraphDeleteRequest, GraphGetRequest, GraphSaveRequest, PingRequest, RunGetRequest, RunAnswerRequest, RunListBySessionRequest, RunStartRequest, RunStopRequest, RemoteReply, WatchRunRequest, WechatLoginPollReply, WechatLoginPollRequest, WechatLoginStartReply, WechatLoginStartRequest, WechatSendTestReply, WechatSendTestRequest, WechatStatusReply, WechatStatusRequest, WechatUnbindReply, WechatUnbindRequest } from '../shared/protocol.ts';
+import type { GraphDeleteRequest, GraphGetRequest, GraphSaveRequest, PingRequest, RunGetRequest, RunAnswerRequest, RunKeepWaitingRequest, RunListBySessionRequest, RunStartRequest, RunStopRequest, RemoteReply, WatchRunRequest, WechatLoginPollReply, WechatLoginPollRequest, WechatLoginStartReply, WechatLoginStartRequest, WechatSendTestReply, WechatSendTestRequest, WechatStatusReply, WechatStatusRequest, WechatUnbindReply, WechatUnbindRequest } from '../shared/protocol.ts';
 import type { Graph } from '../../../graph-model/src/index.ts';
 import type { GraphStore, GraphSummary } from './graph-store.ts';
 import type { RunStore } from './run-store.ts';
@@ -132,6 +132,13 @@ export class AiNodeService {
     return answered.ok && run !== undefined ? { ok: true, data: { run } } : fail(answered.ok ? 'NOT_FOUND' : answered.code, answered.ok ? `no run ${request.runId}` : answered.message);
   }
 
+  /** S11-4: drop the countdown on a `waiting_human` node; it then waits for a typed answer. */
+  async runKeepWaiting(request: RunKeepWaitingRequest): Promise<RemoteReply<{ run: Run }>> {
+    const kept = this.deps.runner.keepWaiting(request.runId, request.nodeId);
+    const run = this.deps.runs.get(request.runId);
+    return kept.ok && run !== undefined ? { ok: true, data: { run } } : fail(kept.ok ? 'NOT_FOUND' : kept.code, kept.ok ? `no run ${request.runId}` : kept.message);
+  }
+
   async runGet(request: RunGetRequest): Promise<RemoteReply<{ run: Run }>> {
     const run = this.deps.runs.get(request.runId);
     return run === undefined ? fail('NOT_FOUND', `no run ${request.runId}`) : { ok: true, data: { run } };
@@ -242,7 +249,7 @@ export function makeRemoteClass(Base: TypertRemoteServiceBase, Remote: RemoteDec
   // 'AiNodeRemote' before initialization"). `this` inside `static {}` IS the constructor.
   const AiNodeRemote = class AiNodeRemote extends (Base as TypertRemoteServiceBase) {
     static {
-      for (const name of ['graphList', 'graphGet', 'graphSave', 'graphDelete', 'runStart', 'runStop', 'runPause', 'runResume', 'runAnswer', 'runGet', 'runListBySession', 'configGet', 'ping', 'wechatStatus', 'wechatLoginStart', 'wechatLoginPoll', 'wechatUnbind', 'wechatSendTest'] as const) {
+      for (const name of ['graphList', 'graphGet', 'graphSave', 'graphDelete', 'runStart', 'runStop', 'runPause', 'runResume', 'runAnswer', 'runKeepWaiting', 'runGet', 'runListBySession', 'configGet', 'ping', 'wechatStatus', 'wechatLoginStart', 'wechatLoginPoll', 'wechatUnbind', 'wechatSendTest'] as const) {
         decorate(this, name);
       }
       decorate(this, 'watchRun', 'stream');
@@ -265,6 +272,7 @@ export function makeRemoteClass(Base: TypertRemoteServiceBase, Remote: RemoteDec
     runPause(request: RunStopRequest) { return this.service.runPause(request); }
     runResume(request: RunStopRequest) { return this.service.runResume(request); }
     runAnswer(request: RunAnswerRequest) { return this.service.runAnswer(request); }
+    runKeepWaiting(request: RunKeepWaitingRequest) { return this.service.runKeepWaiting(request); }
     runGet(request: RunGetRequest) { return this.service.runGet(request); }
     runListBySession(request: RunListBySessionRequest) { return this.service.runListBySession(request); }
     configGet(request: Record<string, never>) { return this.service.configGet(request); }
@@ -290,6 +298,7 @@ export interface RemoteFace {
   runPause(request: RunStopRequest): Promise<RemoteReply<{ run: Run }>>;
   runResume(request: RunStopRequest): Promise<RemoteReply<{ run: Run }>>;
   runAnswer(request: RunAnswerRequest): Promise<RemoteReply<{ run: Run }>>;
+  runKeepWaiting(request: RunKeepWaitingRequest): Promise<RemoteReply<{ run: Run }>>;
   runGet(request: RunGetRequest): Promise<RemoteReply<{ run: Run }>>;
   runListBySession(request: RunListBySessionRequest): Promise<RemoteReply<{ runs: RunSummary[] }>>;
   configGet(request: Record<string, never>): Promise<RemoteReply<{ config: AiNodeConfig }>>;

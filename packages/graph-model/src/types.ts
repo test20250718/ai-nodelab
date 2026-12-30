@@ -61,6 +61,13 @@ export interface AgentArgs {
    * capable agent does not do the downstream implementer's job. A prompt-level guard only.
    */
   readOnly: boolean;
+  /**
+   * Minutes the human layer waits before answering this node with its own `recommend` (S11-4, D14).
+   * Absent = follow the chain; `null` = never (wait for the human forever); a number = override
+   * (0 = at once). Only applies when the escalation carries a recommendation and the node has not
+   * used up `AUTO_ANSWER_CAP` auto-answers.
+   */
+  autoAnswerMinutes?: number | null;
   /** Supervisor overrides for this node's escalation (model + notes). */
   supervisor: SupervisorConfig;
 }
@@ -140,14 +147,37 @@ export type EscalationLayer = { kind: 'ai'; model: string; role: string } | { ki
 export interface EscalationChain {
   maxEscalations: number;
   layers: EscalationLayer[];
+  /**
+   * Minutes the human layer waits before answering with the child's `recommend` (S11-4, docs/01 D14).
+   * Absent / `null` = wait for the human forever; `0` = answer at once (unattended). Per node,
+   * `AgentArgs.autoAnswerMinutes` overrides it.
+   */
+  autoAnswerMinutes?: number | null;
 }
 
 /** What an escalation layer decides (docs/02 §3, §6). `answer` is the human layer's only move. */
 export type EscalationDecision =
   | { action: 'guide'; guidance: string }
   | { action: 'reassign'; model?: string; role?: string; task?: string }
-  | { action: 'answer'; answer: string }
+  | { action: 'answer'; answer: string; by?: 'human' | 'timeout' }
   | { action: 'give_up'; reason: string };
+
+/**
+ * Auto-answers one node may spend per run (S11-4): past it the human layer waits for the human
+ * again, so a node that keeps asking never burns its budget on a loop of self-approved re-runs.
+ */
+export const AUTO_ANSWER_CAP = 3;
+
+/**
+ * The wait that applies to a node's human-layer escalation (S11-4): the node's own override, else
+ * the chain's; `null` = wait for the human forever.
+ */
+export function effectiveAutoAnswerMinutes(node: Pick<GraphNodeOf<'agent'>, 'args'>, chain: Pick<EscalationChain, 'autoAnswerMinutes'>): number | null {
+  const own = node.args.autoAnswerMinutes;
+  if (own === null) return null;
+  if (own !== undefined) return own;
+  return chain.autoAnswerMinutes ?? null;
+}
 
 /** Built-in default supervisor persona (docs/02 §6); a chain layer's `role` adds to it, never replaces it. */
 export const DEFAULT_SUPERVISOR_ROLE = '你是一名 AI 工作流的监督者。你只拿到下属的上报包，看不到完整对话。你的职责是给出可立即执行的下一步；信息不足时选择 give_up。';
@@ -178,6 +208,9 @@ export function validateChain(chain: EscalationChain): string[] {
   const problems: string[] = [];
   if (!Array.isArray(chain.layers) || chain.layers.length === 0) problems.push('至少需要一层');
   if (!Number.isInteger(chain.maxEscalations) || chain.maxEscalations < 1) problems.push('最大冒泡次数必须是不小于 1 的整数');
+  if (chain.autoAnswerMinutes !== undefined && chain.autoAnswerMinutes !== null && (!Number.isInteger(chain.autoAnswerMinutes) || chain.autoAnswerMinutes < 0)) {
+    problems.push('自动答复的等待分钟数必须是不小于 0 的整数（留空 = 不限时）');
+  }
   chain.layers.forEach((layer, index) => {
     if (layer.kind === 'ai' && layer.role.trim() === '') problems.push(`第 ${index + 1} 层（AI）没有填写角色`);
     if (layer.kind !== 'ai' && layer.kind !== 'human') problems.push(`第 ${index + 1} 层类型未知：${String((layer as { kind: unknown }).kind)}`);

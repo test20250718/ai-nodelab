@@ -16,6 +16,8 @@ export interface AiNodeConfig {
 export interface EscalationChainLike {
   maxEscalations: number;
   layers: EscalationLayerLike[];
+  /** S11-4: minutes the human layer waits before answering with the child's recommend; null = forever. */
+  autoAnswerMinutes?: number | null;
 }
 export type EscalationLayerLike = { kind: 'ai'; model: string; role: string } | { kind: 'human' };
 
@@ -30,6 +32,9 @@ export const DEFAULT_CONFIG: Readonly<AiNodeConfig> = Object.freeze({
       { kind: 'ai' as const, model: '', role: '你是一名 AI 工作流的监督者。你只拿到下属的上报包，看不到完整对话。你的职责是给出可立即执行的下一步；信息不足时选择 give_up。' },
       { kind: 'human' as const },
     ],
+    // S11-4 (user decision 2026-12-31): ask the human, but after 20 minutes go with the child's
+    // recommendation. Escalations without a recommendation still wait forever.
+    autoAnswerMinutes: 20,
   },
   parallelCap: 3,
 });
@@ -55,6 +60,8 @@ export function validateConfig(raw: unknown): string[] {
     const last = (chain.layers ?? [])[(chain.layers ?? []).length - 1] as { kind?: string } | undefined;
     if (last !== undefined && last.kind !== 'human') problems.push('escalationChain 最后一层必须是 human');
     if (!Number.isInteger(chain.maxEscalations) || (chain.maxEscalations as number) < 1) problems.push('escalationChain.maxEscalations 必须是不小于 1 的整数');
+    const minutes = chain.autoAnswerMinutes;
+    if (minutes !== undefined && minutes !== null && (!Number.isInteger(minutes) || (minutes as number) < 0)) problems.push('escalationChain.autoAnswerMinutes 必须是不小于 0 的整数（null = 不限时）');
   }
   if (record.parallelCap !== undefined && (!Number.isInteger(record.parallelCap) || (record.parallelCap as number) < 1)) {
     problems.push('parallelCap 必须是不小于 1 的整数');
@@ -78,10 +85,13 @@ export function normalizeConfig(raw: unknown): AiNodeConfig {
     return [];
   });
   const cap = record.parallelCap;
+  const rawMinutes = chain.autoAnswerMinutes;
+  const autoAnswerMinutes = rawMinutes === null ? null : Number.isInteger(rawMinutes) && (rawMinutes as number) >= 0 ? (rawMinutes as number) : DEFAULT_CONFIG.escalationChain.autoAnswerMinutes;
   return {
     escalationChain: {
       maxEscalations: Number.isInteger(chain.maxEscalations) && (chain.maxEscalations as number) >= 1 ? (chain.maxEscalations as number) : DEFAULT_CONFIG.escalationChain.maxEscalations,
       layers,
+      autoAnswerMinutes,
     },
     parallelCap: Number.isInteger(cap) && (cap as number) >= 1 ? (cap as number) : DEFAULT_CONFIG.parallelCap,
   };

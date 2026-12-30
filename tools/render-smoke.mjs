@@ -482,7 +482,8 @@ const waitingRun = {
       escalations: [
         // S5-2: the AI layer first — a supervisor that passed the question up.
         { layer: 0, at: Date.now() - 2000, reason: 'need confirmation', decision: { action: 'give_up', reason: '需求确认需由人拍板' }, supervisorSessionId: 'session-sup-n2', packet: { runId: 'r_smoke', graphId: graph.id, nodeTitle: '分析需求', role: 'r', task: 't', upstream: [], attempted: 'drafted v1', reason: 'need confirmation', question: '确认这份需求？', partialOutput: '草稿…', layer: 0 } },
-        { layer: 1, at: Date.now(), reason: '需求确认需由人拍板', packet: { runId: 'r_smoke', graphId: graph.id, nodeTitle: '分析需求', role: 'r', task: 't', upstream: [], attempted: 'drafted v1', reason: 'need confirmation', question: '确认这份需求？', recommend: '按推荐：本卡只做 A 方案的 8 条纯面/线族，plane_tangent 另立卡。', partialOutput: '草稿…', layer: 1 } },
+        // S11-4: the question carries a recommendation, so a countdown to "go with it" is on the record.
+        { layer: 1, at: Date.now(), reason: '需求确认需由人拍板', autoAnswerAt: Date.now() + 19 * 60_000 + 30_000, packet: { runId: 'r_smoke', graphId: graph.id, nodeTitle: '分析需求', role: 'r', task: 't', upstream: [], attempted: 'drafted v1', reason: 'need confirmation', question: '确认这份需求？', recommend: '按推荐：本卡只做 A 方案的 8 条纯面/线族，plane_tangent 另立卡。', partialOutput: '草稿…', layer: 1 } },
       ],
     },
   },
@@ -543,7 +544,13 @@ const waitingRun = {
   if (!open.data.some((d) => /^section\[data-ai-node-decision-recommend=""/.test(d))) throw new Error('the dialog must show the child recommendation box under the question');
   if (!open.data.some((d) => /^button\[data-ai-node-decision-recommend-go=""/.test(d))) throw new Error('the footer needs the one-click "continue as recommended" button');
   if (openCount(/^div\[data-ai-node-decision-supervisors=/) !== 1) throw new Error('the dialog should show the supervisor strip that passed the question up');
+  // S11-4: the countdown strip with its 「再等等」 button; the result panel's waiting line names the time too.
+  const countdown = open.data.find((d) => /^div\[data-ai-node-decision-countdown="/.test(d)) ?? '';
+  if (!/^div\[data-ai-node-decision-countdown="\d{1,2}:\d{2}"/.test(countdown)) throw new Error(`the decision dialog needs a m:ss countdown strip, got: ${countdown}`);
+  if (!open.data.some((d) => /^button\[data-ai-node-decision-keep-waiting=""/.test(d))) throw new Error('the countdown strip needs the 「再等等」 button');
+  for (const needle of ['后按推荐继续', '再等等']) if (!openText.includes(needle)) throw new Error(`decision dialog text lacks "${needle}"`);
   console.log('  decision dialog: centred single column, markdown question, recommendation + one-click button, 3 collapsed materials, fixed footer');
+  console.log(`  S11-4 countdown strip: ${countdown}`);
 }
 // State 6: the view WATCHED a run go live → done: the result dialog pops once (outputs up front,
 // other nodes collapsed under <details>). A run restored on open (no live frame seen) must NOT pop.

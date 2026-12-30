@@ -65,6 +65,14 @@ export function parsePositiveInt(draft: string, fallback: number): number {
   return Number.isSafeInteger(value) && value > 0 ? value : fallback;
 }
 
+/** Like `parsePositiveInt` but 0 is a value (S11-4: "answer at once"). */
+export function parseNonNegativeInt(draft: string, fallback: number): number {
+  const text = draft.trim();
+  if (!/^\d+$/.test(text)) return fallback;
+  const value = Number(text);
+  return Number.isSafeInteger(value) && value >= 0 ? value : fallback;
+}
+
 /** Provider groups flattened to one option per model id (first provider wins on duplicate ids). */
 export function modelOptions(catalog: ModelCatalogLike | null): Option[] {
   if (catalog === null) return [];

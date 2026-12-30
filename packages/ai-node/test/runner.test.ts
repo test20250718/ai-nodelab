@@ -1522,7 +1522,7 @@ describe('Runner (serial subagent loop)', () => {
     assert.ok(answered.ok);
     await settle();
     run = h.runs.get(runId)!;
-    assert.deepEqual(run.nodes.n2?.escalations[1]?.decision, { action: 'answer', answer: '确认，按方案 A。' });
+    assert.deepEqual(run.nodes.n2?.escalations[1]?.decision, { action: 'answer', answer: '确认，按方案 A。', by: 'human' }, 'S11-4: the record says the human answered');
     assert.equal(run.status, 'done');
     assert.equal(run.nodes.n2?.status, 'done');
     assert.equal(run.nodes.n2?.output, 'confirmed output');
@@ -1537,6 +1537,133 @@ describe('Runner (serial subagent loop)', () => {
     assert.notEqual(rerun.name, spawner.calls[0]!.spec.name, 'a re-run takes a fresh, unique child name');
     assert.match(spawner.calls[2]!.spec.user, /confirmed output/);
     assert.equal(h.runs.isSessionBusy('s'), false);
+  });
+
+  /** S11-4 tests: fire only the countdown timers (ms 0), never the budget ones. */
+  const fireCountdowns = (h: ReturnType<typeof harness>, ms = 0): void => {
+    for (let i = 0; i < h.timers.length;) {
+      const timer = h.timers[i]!;
+      if (timer.ms === ms) { h.timers.splice(i, 1); timer.fn(); } else i++;
+    }
+  };
+
+  test('S11-4: a parked question with a recommendation is answered by the countdown; one without waits; a human answer still works', async () => {
+    const spawner = fakeSpawner();
+    let asked = 0;
+    spawner.auto = (spec) => {
+      if (spec.nodeId === 'n2' && asked === 0) {
+        asked++;
+        return { stopReason: 'completed', final: { outcome: 'escalate', text: '', reason: 'choose', attempted: '', partial: 'p1', question: 'A or B?', recommend: 'Go with A' } };
+      }
+      if (spec.nodeId === 'n2' && asked === 1) {
+        asked++;
+        return { stopReason: 'completed', final: { outcome: 'escalate', text: '', reason: 'choose again', attempted: '', partial: 'p2', question: 'C or D?', recommend: '' } };
+      }
+      return { stopReason: 'completed', final: { outcome: 'done', text: spec.nodeId === 'n2' ? 'confirmed' : `out:${spec.nodeId}`, reason: '', attempted: '', partial: '', question: '' } };
+    };
+    const chain = { maxEscalations: 4, layers: [{ kind: 'human' as const }, { kind: 'human' as const }, { kind: 'human' as const }, { kind: 'human' as const }], autoAnswerMinutes: 0 };
+    const h = harness(spawner, { supervise: false, defaultChain: chain });
+    const graph = await h.graphs.save(seedLikeGraph());
+    const started = await h.runner.start('s', graph.id, { n1: 'x' });
+    assert.ok(started.ok);
+    await settle();
+    const runId = started.run.id;
+    let run = h.runs.get(runId)!;
+    assert.equal(run.nodes.n2?.status, 'waiting_human');
+    assert.equal(typeof run.nodes.n2?.escalations[0]?.autoAnswerAt, 'number', 'the countdown is on the record');
+    fireCountdowns(h);
+    await settle();
+    run = h.runs.get(runId)!;
+    assert.deepEqual(run.nodes.n2?.escalations[0]?.decision, { action: 'answer', answer: 'Go with A', by: 'timeout' });
+    assert.equal('autoAnswerAt' in (run.nodes.n2?.escalations[0] ?? {}), false, 'the spent countdown leaves the record');
+    assert.match(spawner.calls[1]!.spec.user, /Go with A/, 'the re-run prompt carries the recommendation as the answer');
+    assert.ok((run.worklog ?? []).some((entry) => entry.kind === 'decision' && entry.summary.includes('超时按推荐继续')), 'the worklog says what happened');
+    // The second question has no recommendation: no countdown, the human answers.
+    assert.equal(run.nodes.n2?.status, 'waiting_human');
+    assert.equal('autoAnswerAt' in (run.nodes.n2?.escalations[1] ?? {}), false, 'nothing to auto-answer with');
+    fireCountdowns(h);
+    await settle();
+    assert.equal(h.runs.get(runId)?.nodes.n2?.status, 'waiting_human', 'still waiting');
+    assert.ok((await h.runner.answer(runId, 'n2', 'C')).ok);
+    await settle();
+    run = h.runs.get(runId)!;
+    assert.deepEqual(run.nodes.n2?.escalations[1]?.decision, { action: 'answer', answer: 'C', by: 'human' });
+    assert.equal(run.status, 'done');
+  });
+
+  test('S11-4: pausing freezes the countdown where it stands, resuming re-arms it, 「再等等」 turns it off for that question', async () => {
+    const spawner = fakeSpawner();
+    spawner.auto = (spec) => (spec.nodeId === 'n2'
+      ? { stopReason: 'completed', final: { outcome: 'escalate', text: '', reason: 'choose', attempted: '', partial: '', question: 'A or B?', recommend: 'Go with A' } }
+      : { stopReason: 'completed', final: { outcome: 'done', text: `out:${spec.nodeId}`, reason: '', attempted: '', partial: '', question: '' } });
+    const chain = { maxEscalations: 3, layers: [{ kind: 'human' as const }], autoAnswerMinutes: 20 };
+    const h = harness(spawner, { supervise: false, defaultChain: chain });
+    const graph = await h.graphs.save(seedLikeGraph());
+    const started = await h.runner.start('s', graph.id, { n1: 'x' });
+    assert.ok(started.ok);
+    await settle();
+    const runId = started.run.id;
+    const first = h.runs.get(runId)!.nodes.n2!.escalations[0]!;
+    assert.ok(first.autoAnswerAt !== undefined && first.autoAnswerAt - h.runs.get(runId)!.startedAt < 1_300_000, 'about 20 minutes out');
+    assert.equal(h.timers.filter((timer) => timer.ms === 20 * 60_000).length, 1, 'one countdown timer');
+    // Pause: the time left goes onto the record, the timer is gone.
+    assert.ok(h.runner.pause(runId).ok);
+    await settle();
+    const paused = h.runs.get(runId)!.nodes.n2!;
+    assert.equal(paused.status, 'paused');
+    const frozen = paused.escalations[0]!;
+    assert.equal('autoAnswerAt' in frozen, false);
+    assert.ok((frozen.autoAnswerRemainingMs ?? 0) > 1_100_000, `remaining time kept (${frozen.autoAnswerRemainingMs})`);
+     // A timer that still fires (the harness cannot cancel it) must find the node paused and do nothing.
+    fireCountdowns(h, 20 * 60_000);
+    await settle();
+    assert.equal(h.runs.get(runId)?.nodes.n2?.status, 'paused');
+    assert.equal(h.runs.get(runId)?.nodes.n2?.escalations[0]?.decision, undefined, 'a late timer never answers a paused node');
+    // Resume: re-parked on the same question, countdown re-armed from the time left.
+    assert.ok(h.runner.resume(runId).ok);
+    await settle();
+    const resumed = h.runs.get(runId)!.nodes.n2!;
+    assert.equal(resumed.status, 'waiting_human');
+    assert.equal(typeof resumed.escalations[0]?.autoAnswerAt, 'number', 'countdown back on the record');
+    assert.equal('autoAnswerRemainingMs' in (resumed.escalations[0] ?? {}), false);
+    assert.equal(h.timers.filter((timer) => timer.ms > 1_100_000 && timer.ms <= 20 * 60_000).length, 1, 'one live countdown again, from the time left');
+    // 「再等等」: this question never auto-answers.
+    assert.ok(h.runner.keepWaiting(runId, 'n2').ok);
+    const notParked = h.runner.keepWaiting(runId, 'n3');
+    assert.ok(!notParked.ok && notParked.code === 'NOT_WAITING');
+    const kept = h.runs.get(runId)!.nodes.n2!.escalations[0]!;
+    assert.equal(kept.autoAnswerOff, true);
+    assert.equal('autoAnswerAt' in kept, false);
+    fireCountdowns(h);
+    await settle();
+    assert.equal(h.runs.get(runId)?.nodes.n2?.status, 'waiting_human');
+    assert.equal(h.runs.get(runId)?.nodes.n2?.escalations[0]?.decision, undefined, 'nothing was sent on its behalf');
+  });
+
+  test('S11-4: a node spends at most AUTO_ANSWER_CAP auto-answers per run, then waits for the human', async () => {
+    const spawner = fakeSpawner();
+    spawner.auto = (spec) => (spec.nodeId === 'n2'
+      ? { stopReason: 'completed', final: { outcome: 'escalate', text: '', reason: 'again', attempted: '', partial: '', question: 'A or B?', recommend: 'Go with A' } }
+      : { stopReason: 'completed', final: { outcome: 'done', text: `out:${spec.nodeId}`, reason: '', attempted: '', partial: '', question: '' } });
+    const chain = { maxEscalations: 6, layers: Array.from({ length: 6 }, () => ({ kind: 'human' as const })), autoAnswerMinutes: 0 };
+    const h = harness(spawner, { supervise: false, defaultChain: chain });
+    const graph = await h.graphs.save(seedLikeGraph());
+    const started = await h.runner.start('s', graph.id, { n1: 'x' });
+    assert.ok(started.ok);
+    await settle();
+    const runId = started.run.id;
+    for (let round = 0; round < 3; round++) {
+      fireCountdowns(h);
+      await settle();
+    }
+    const node = h.runs.get(runId)!.nodes.n2!;
+    assert.equal(node.status, 'waiting_human');
+    assert.equal(node.escalations.length, 4, 'asked, auto-answered ×3, asked a fourth time');
+    assert.equal(node.escalations.filter((record) => record.decision?.action === 'answer' && record.decision.by === 'timeout').length, 3);
+    assert.equal('autoAnswerAt' in node.escalations[3]!, false, 'the fourth question gets no countdown');
+    fireCountdowns(h);
+    await settle();
+    assert.equal(h.runs.get(runId)?.nodes.n2?.status, 'waiting_human', 'the cap holds');
   });
 
   test('human layer: a re-run that asks again parks again; past maxEscalations the node fails', async () => {

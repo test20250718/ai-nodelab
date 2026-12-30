@@ -222,6 +222,12 @@ window.__ModuleLoader__.load({
       "props.agent.readOnly": "\u53EA\u8BFB",
       "props.agent.readOnlyHint": "\u6253\u5F00\u540E\uFF0C\u63D0\u793A\u8BCD\u4F1A\u8981\u6C42\u8FD9\u4E2A\u8282\u70B9\u4E0D\u6539\u4EFB\u4F55\u6587\u4EF6\u3001\u4E0D\u5EFA\u5206\u652F\u3001\u4E0D\u63D0\u4EA4\uFF0C\u628A\u8981\u6539\u7684\u5730\u65B9\u5199\u8FDB\u4EA7\u51FA\u4EA4\u7ED9\u4E0B\u6E38\u3002\u9002\u5408\u5206\u6790\u3001\u786E\u8BA4\u3001\u5BA1\u67E5\u7C7B\u8282\u70B9\uFF0C\u9632\u6B62\u5B83\u628A\u4E0B\u6E38\u7684\u6D3B\u4E5F\u5E72\u4E86\u3002",
       "props.agent.readOnlyShort": "\u53EA\u8BFB",
+      "props.agent.autoAnswerTitle": "\u8D85\u65F6\u6309\u63A8\u8350",
+      "props.agent.autoAnswerHint": "\u4E0A\u62A5\u5E26\u63A8\u8350\u65F6\uFF0C\u4EBA\u591A\u4E45\u6CA1\u7B54\u590D\u5C31\u6309\u63A8\u8350\u7EE7\u7EED\u3002\u5FC5\u987B\u7531\u4F60\u62CD\u677F\u7684\u4E8B\uFF0C\u8282\u70B9\u4E0D\u4F1A\u5199\u63A8\u8350\uFF0C\u4E5F\u5C31\u6C38\u8FDC\u4E0D\u4F1A\u81EA\u52A8\u7B54\u590D\u3002",
+      "props.agent.autoAnswerChain": "\u8DDF\u968F\u5192\u6CE1\u94FE",
+      "props.agent.autoAnswerNever": "\u4E0D\u9650\u65F6\uFF0C\u4E00\u76F4\u7B49\u6211",
+      "props.agent.autoAnswerCustom": "\u81EA\u5B9A\u4E49\u5206\u949F\u6570",
+      "props.agent.autoAnswerMinutes": "\u7B49\u5F85\u5206\u949F\u6570",
       "props.supervisor.section": "\u76D1\u7763\u8005\uFF08\u8FD9\u4E2A\u8282\u70B9\u4E0A\u62A5\u65F6\u5148\u7531 AI \u88C1\u51B3\uFF09",
       "props.supervisor.enable": "\u542F\u7528\u76D1\u7763\u8005",
       "props.supervisor.enableHint": "\u9ED8\u8BA4\u5173\u95ED\uFF1A\u8282\u70B9\u4E0A\u62A5\u65F6\u76F4\u63A5\u4EA4\u7ED9\u4F60\u3002\u6253\u5F00\u540E\uFF0C\u5148\u7531\u4E00\u4E2A\u53EA\u770B\u5230\u4E0A\u62A5\u5185\u5BB9\u7684 AI \u76D1\u7763\u8005\u51B3\u5B9A\u7ED9\u6307\u5BFC\u3001\u6362\u914D\u7F6E\uFF0C\u8FD8\u662F\u4EA4\u7ED9\u4F60\u3002",
@@ -340,6 +346,8 @@ window.__ModuleLoader__.load({
       "decision.recommend": "\u63A8\u8350\u505A\u6CD5",
       "decision.recommendGo": "\u6309\u63A8\u8350\u7EE7\u7EED",
       "decision.recommendHint": "\u628A\u63A8\u8350\u505A\u6CD5\u539F\u6837\u4F5C\u4E3A\u7B54\u590D\u53D1\u7ED9\u5B83\uFF0C\u4E0D\u7528\u81EA\u5DF1\u8F93\u5165",
+      "decision.autoAnswerIn": "\u65E0\u4EBA\u7B54\u590D\uFF0C{time} \u540E\u6309\u63A8\u8350\u7EE7\u7EED",
+      "decision.keepWaiting": "\u518D\u7B49\u7B49",
       "openChild.label": "\u6253\u5F00\u5BF9\u8BDD",
       "openChild.failed": "\u6253\u4E0D\u5F00\u8FD9\u4E2A\u8282\u70B9\u7684\u5BF9\u8BDD\uFF08\u8FB9\u680F\u4E0D\u53EF\u7528\u6216\u5B50\u4F1A\u8BDD\u5DF2\u4E0D\u5B58\u5728\uFF09",
       "escalation.count": "\u5192\u6CE1 {count}",
@@ -348,6 +356,8 @@ window.__ModuleLoader__.load({
       "escalation.action.reassign": "\u76D1\u7763\u8005\u6362\u4E86\u914D\u7F6E",
       "escalation.action.give_up": "\u76D1\u7763\u8005\u4EA4\u7ED9\u4F60\u51B3\u5B9A",
       "escalation.action.answer": "\u4F60\u7684\u7B54\u590D",
+      "escalation.action.answerTimeout": "\u8D85\u65F6\u6309\u63A8\u8350",
+      "escalation.autoAnswerAt": "{time} \u6CA1\u4EBA\u7B54\u590D\u5C31\u6309\u63A8\u8350",
       "escalation.action.pending": "\u7B49\u5F85\u4E2D",
       "escalation.openSupervisor": "\u770B\u76D1\u7763\u8005",
       "chain.title": "\u5192\u6CE1\u94FE",
@@ -363,6 +373,10 @@ window.__ModuleLoader__.load({
       "chain.rolePlaceholder": "\u4F8B\u5982\uFF1A\u53EA\u5BF9\u683C\u5F0F\u548C\u65B9\u6CD5\u95EE\u9898\u7ED9\u6307\u5BFC\uFF1B\u6D89\u53CA\u9700\u6C42\u53D6\u820D\u4E00\u5F8B\u4E0A\u5192\u3002",
       "chain.addAi": "+ \u6DFB\u52A0 AI \u5C42",
       "chain.maxEscalations": "\u6700\u5927\u5192\u6CE1\u6B21\u6570",
+      "chain.autoAnswer": "\u4EBA\u6CA1\u7B54\u590D\u5C31\u6309\u63A8\u8350\u7EE7\u7EED",
+      "chain.autoAnswerHint": "\u4E0A\u62A5\u5E26\u63A8\u8350\u65F6\uFF0C\u4EBA N \u5206\u949F\u6CA1\u7B54\u590D\u5C31\u6309\u63A8\u8350\u7EE7\u7EED\uFF1B0 = \u7ACB\u5373\u91C7\u7EB3\uFF08\u65E0\u4EBA\u503C\u5B88\uFF09\uFF1B\u6CA1\u6709\u63A8\u8350\u7684\u4E0A\u62A5\u4E00\u76F4\u7B49\u4EBA\u3002\u8282\u70B9\u53EF\u4EE5\u5728\u5C5E\u6027\u9762\u677F\u5355\u72EC\u8986\u76D6\u3002",
+      "chain.autoAnswerMinutes": "\u7B49\u5F85\u5206\u949F\u6570",
+      "chain.autoAnswerOffHint": "\u4E0D\u9650\u65F6\uFF1A\u6BCF\u6761\u4E0A\u62A5\u90FD\u7B49\u5230\u4F60\u7B54\u590D\u4E3A\u6B62\u3002",
       "chain.moveUp": "\u4E0A\u79FB",
       "chain.moveDown": "\u4E0B\u79FB",
       "chain.remove": "\u5220\u9664\u8FD9\u4E00\u5C42",
@@ -661,6 +675,12 @@ window.__ModuleLoader__.load({
       "props.agent.readOnly": "Read-only",
       "props.agent.readOnlyHint": "When on, the prompt tells the node not to change any file, branch or commit, and to hand the changes to its downstream node in its output. For analysis, confirmation and review nodes, so it does not do the downstream node's work.",
       "props.agent.readOnlyShort": "read-only",
+      "props.agent.autoAnswerTitle": "Timeout auto-answer",
+      "props.agent.autoAnswerHint": "When an escalation carries a recommendation, how long to wait for you before answering with it. A node never writes a recommendation for what you must decide, so those never auto-answer.",
+      "props.agent.autoAnswerChain": "Follow the chain",
+      "props.agent.autoAnswerNever": "Never \u2014 always wait for me",
+      "props.agent.autoAnswerCustom": "Custom minutes",
+      "props.agent.autoAnswerMinutes": "Minutes to wait",
       "props.supervisor.section": "Supervisor (an AI decides first when this node escalates)",
       "props.supervisor.enable": "Enable supervisor",
       "props.supervisor.enableHint": "Off by default: escalations go straight to you. On: an AI supervisor that sees only the escalation packet decides whether to guide, reassign, or hand it to you.",
@@ -779,6 +799,8 @@ window.__ModuleLoader__.load({
       "decision.recommend": "Recommended",
       "decision.recommendGo": "Continue as recommended",
       "decision.recommendHint": "Sends the recommendation as your answer, no typing needed",
+      "decision.autoAnswerIn": "No answer yet \u2014 {time} until it goes with the recommendation",
+      "decision.keepWaiting": "Keep waiting",
       "openChild.label": "Open conversation",
       "openChild.failed": "Could not open this node's conversation (sidebar unavailable or the child session is gone)",
       "escalation.count": "Escalated {count}",
@@ -787,6 +809,8 @@ window.__ModuleLoader__.load({
       "escalation.action.reassign": "Supervisor reassigned",
       "escalation.action.give_up": "Supervisor handed it to you",
       "escalation.action.answer": "Your answer",
+      "escalation.action.answerTimeout": "Auto-answered after timeout",
+      "escalation.autoAnswerAt": "goes with the recommendation at {time} if nobody answers",
       "escalation.action.pending": "Waiting",
       "escalation.openSupervisor": "View supervisor",
       "chain.title": "Escalation chain",
@@ -802,6 +826,10 @@ window.__ModuleLoader__.load({
       "chain.rolePlaceholder": "E.g. guide only on format and method; pass every requirement trade-off up.",
       "chain.addAi": "+ Add AI layer",
       "chain.maxEscalations": "Max escalations",
+      "chain.autoAnswer": "Go with the recommendation when nobody answers",
+      "chain.autoAnswerHint": "With a recommendation on the table, wait N minutes for you, then answer with it; 0 = at once (unattended). Escalations without a recommendation always wait. A node can override this in its properties.",
+      "chain.autoAnswerMinutes": "Minutes to wait",
+      "chain.autoAnswerOffHint": "Off: every escalation waits for your answer.",
       "chain.moveUp": "Move up",
       "chain.moveDown": "Move down",
       "chain.remove": "Remove this layer",
@@ -944,6 +972,9 @@ window.__ModuleLoader__.load({
       const problems = [];
       if (!Array.isArray(chain.layers) || chain.layers.length === 0) problems.push("\u81F3\u5C11\u9700\u8981\u4E00\u5C42");
       if (!Number.isInteger(chain.maxEscalations) || chain.maxEscalations < 1) problems.push("\u6700\u5927\u5192\u6CE1\u6B21\u6570\u5FC5\u987B\u662F\u4E0D\u5C0F\u4E8E 1 \u7684\u6574\u6570");
+      if (chain.autoAnswerMinutes !== void 0 && chain.autoAnswerMinutes !== null && (!Number.isInteger(chain.autoAnswerMinutes) || chain.autoAnswerMinutes < 0)) {
+        problems.push("\u81EA\u52A8\u7B54\u590D\u7684\u7B49\u5F85\u5206\u949F\u6570\u5FC5\u987B\u662F\u4E0D\u5C0F\u4E8E 0 \u7684\u6574\u6570\uFF08\u7559\u7A7A = \u4E0D\u9650\u65F6\uFF09");
+      }
       chain.layers.forEach((layer, index) => {
         if (layer.kind === "ai" && layer.role.trim() === "") problems.push(`\u7B2C ${index + 1} \u5C42\uFF08AI\uFF09\u6CA1\u6709\u586B\u5199\u89D2\u8272`);
         if (layer.kind !== "ai" && layer.kind !== "human") problems.push(`\u7B2C ${index + 1} \u5C42\u7C7B\u578B\u672A\u77E5\uFF1A${String(layer.kind)}`);
@@ -1425,6 +1456,10 @@ window.__ModuleLoader__.load({
           }
           continue;
         }
+        if (op === "agent" && key === "autoAnswerMinutes") {
+          if (value === null || typeof value === "number" && Number.isInteger(value) && value >= 0) merged.autoAnswerMinutes = value;
+          continue;
+        }
         merged[key] = value;
       }
       return merged;
@@ -1497,7 +1532,9 @@ window.__ModuleLoader__.load({
           layers.push({ kind: "human" });
         }
       }
-      const chain = { maxEscalations: typeof raw.maxEscalations === "number" ? raw.maxEscalations : DEFAULT_CHAIN.maxEscalations, layers };
+      const autoAnswerMinutes = raw.autoAnswerMinutes;
+      const minutes = autoAnswerMinutes === null || typeof autoAnswerMinutes === "number" && Number.isInteger(autoAnswerMinutes) && autoAnswerMinutes >= 0 ? autoAnswerMinutes : void 0;
+      const chain = { maxEscalations: typeof raw.maxEscalations === "number" ? raw.maxEscalations : DEFAULT_CHAIN.maxEscalations, layers, ...minutes === void 0 ? {} : { autoAnswerMinutes: minutes } };
       return validateChain(chain).length === 0 ? chain : void 0;
     }
     var BUNDLE_SCHEMA = "ai-node.graphs/1";
@@ -1867,6 +1904,8 @@ window.__ModuleLoader__.load({
       resume: (rpc, runId) => callRemote(rpc, "runResume", { runId }),
       /** Human answer for a `waiting_human` node (docs/02 §6, F64): the Host continues the child with it. */
       answer: (rpc, request) => callRemote(rpc, "runAnswer", request),
+      /** S11-4: 「再等等」 — this escalation never auto-answers; the node keeps waiting for a typed answer. */
+      keepWaiting: (rpc, request) => callRemote(rpc, "runKeepWaiting", request),
       get: (rpc, runId) => callRemote(rpc, "runGet", { runId })
     };
     var configApi = {
@@ -2603,6 +2642,12 @@ window.__ModuleLoader__.load({
       const value = Number(text);
       return Number.isSafeInteger(value) && value > 0 ? value : fallback;
     }
+    function parseNonNegativeInt(draft, fallback) {
+      const text = draft.trim();
+      if (!/^\d+$/.test(text)) return fallback;
+      const value = Number(text);
+      return Number.isSafeInteger(value) && value >= 0 ? value : fallback;
+    }
     function modelOptions(catalog) {
       if (catalog === null) return [];
       const seen = /* @__PURE__ */ new Set();
@@ -2644,7 +2689,7 @@ window.__ModuleLoader__.load({
       if (trailing === void 0) return input;
       return /* @__PURE__ */ React9.createElement("span", { ref: wrapperRef, className: "an-name-field" }, input, trailing);
     }
-    function NumberInput({ value, onCommit, ariaLabel, disabled }) {
+    function NumberInput({ value, onCommit, ariaLabel, disabled, min }) {
       const [draft, setDraft] = React9.useState(String(value));
       const [lastCommitted, setLastCommitted] = React9.useState(value);
       if (lastCommitted !== value) {
@@ -2652,7 +2697,7 @@ window.__ModuleLoader__.load({
         setDraft(String(value));
       }
       const commit = () => {
-        const next = parsePositiveInt(draft, value);
+        const next = (min === 0 ? parseNonNegativeInt : parsePositiveInt)(draft, value);
         setDraft(String(next));
         if (next !== value) onCommit(next);
       };
@@ -3944,7 +3989,26 @@ window.__ModuleLoader__.load({
           options: [{ id: "", label: t("props.agent.presetInherit") }, ...presets.options],
           onChange: (preset) => onArgs((current) => ({ ...current, preset }))
         }
-      )) : null), /* @__PURE__ */ React20.createElement("div", { className: "an-advanced-grid an-advanced-grid--3" }, /* @__PURE__ */ React20.createElement(Field, { label: t("props.agent.maxSteps"), trailing: /* @__PURE__ */ React20.createElement(InfoTip, { text: t("props.agent.maxStepsHint"), t }) }, /* @__PURE__ */ React20.createElement(NumberInput, { ariaLabel: t("props.agent.maxSteps"), value: args.budget.maxSteps, onCommit: (maxSteps) => onArgs((current) => ({ ...current, budget: { ...current.budget, maxSteps } })) })), /* @__PURE__ */ React20.createElement(Field, { label: t("props.agent.maxTokens"), trailing: /* @__PURE__ */ React20.createElement(InfoTip, { text: t("props.agent.maxTokensHint"), t }) }, /* @__PURE__ */ React20.createElement(NumberInput, { ariaLabel: t("props.agent.maxTokens"), value: args.budget.maxTokens, onCommit: (maxTokens) => onArgs((current) => ({ ...current, budget: { ...current.budget, maxTokens } })) })), /* @__PURE__ */ React20.createElement(Field, { label: t("props.agent.timeoutMinutes"), trailing: /* @__PURE__ */ React20.createElement(InfoTip, { text: t("props.agent.timeoutHint"), t }) }, /* @__PURE__ */ React20.createElement(NumberInput, { ariaLabel: t("props.agent.timeoutMinutes"), value: msToMinutes(args.budget.timeoutMs), onCommit: (minutes) => onArgs((current) => ({ ...current, budget: { ...current.budget, timeoutMs: minutesToMs(minutes) } })) }))), /* @__PURE__ */ React20.createElement("p", { className: "an-field-hint an-advanced-note", "data-ai-node-budget-note": "" }, t("props.budget.note")), /* @__PURE__ */ React20.createElement(Field, { label: t("props.agent.parallel"), trailing: /* @__PURE__ */ React20.createElement(InfoTip, { text: t("props.agent.parallelHint"), t }) }, /* @__PURE__ */ React20.createElement(Switch, { label: t("props.agent.parallelSafe"), checked: args.parallelSafe, onChange: (parallelSafe) => onArgs((current) => ({ ...current, parallelSafe })) })), /* @__PURE__ */ React20.createElement(Field, { label: t("props.agent.readOnlyTitle"), trailing: /* @__PURE__ */ React20.createElement(InfoTip, { text: t("props.agent.readOnlyHint"), t }) }, /* @__PURE__ */ React20.createElement(Switch, { label: t("props.agent.readOnly"), checked: args.readOnly, onChange: (readOnly) => onArgs((current) => ({ ...current, readOnly })) })), /* @__PURE__ */ React20.createElement("hr", { className: "an-advanced-sep" }), /* @__PURE__ */ React20.createElement("div", { className: "an-supervisor-config", "data-ai-node-supervisor-config": node.id }, /* @__PURE__ */ React20.createElement(Field, { label: t("props.supervisor.enable"), trailing: /* @__PURE__ */ React20.createElement(InfoTip, { text: t("props.supervisor.enableHint"), t }) }, /* @__PURE__ */ React20.createElement(Switch, { label: t("props.supervisor.enable"), checked: args.supervisor.enabled, onChange: (enabled) => onArgs((current) => ({ ...current, supervisor: { ...current.supervisor, enabled } })) })), args.supervisor.enabled ? /* @__PURE__ */ React20.createElement(React20.Fragment, null, /* @__PURE__ */ React20.createElement(Field, { label: t("props.supervisor.model"), hint: t("props.supervisor.modelHint") }, models.status === "ready" && models.options.length > 0 ? /* @__PURE__ */ React20.createElement(
+      )) : null), /* @__PURE__ */ React20.createElement("div", { className: "an-advanced-grid an-advanced-grid--3" }, /* @__PURE__ */ React20.createElement(Field, { label: t("props.agent.maxSteps"), trailing: /* @__PURE__ */ React20.createElement(InfoTip, { text: t("props.agent.maxStepsHint"), t }) }, /* @__PURE__ */ React20.createElement(NumberInput, { ariaLabel: t("props.agent.maxSteps"), value: args.budget.maxSteps, onCommit: (maxSteps) => onArgs((current) => ({ ...current, budget: { ...current.budget, maxSteps } })) })), /* @__PURE__ */ React20.createElement(Field, { label: t("props.agent.maxTokens"), trailing: /* @__PURE__ */ React20.createElement(InfoTip, { text: t("props.agent.maxTokensHint"), t }) }, /* @__PURE__ */ React20.createElement(NumberInput, { ariaLabel: t("props.agent.maxTokens"), value: args.budget.maxTokens, onCommit: (maxTokens) => onArgs((current) => ({ ...current, budget: { ...current.budget, maxTokens } })) })), /* @__PURE__ */ React20.createElement(Field, { label: t("props.agent.timeoutMinutes"), trailing: /* @__PURE__ */ React20.createElement(InfoTip, { text: t("props.agent.timeoutHint"), t }) }, /* @__PURE__ */ React20.createElement(NumberInput, { ariaLabel: t("props.agent.timeoutMinutes"), value: msToMinutes(args.budget.timeoutMs), onCommit: (minutes) => onArgs((current) => ({ ...current, budget: { ...current.budget, timeoutMs: minutesToMs(minutes) } })) }))), /* @__PURE__ */ React20.createElement("p", { className: "an-field-hint an-advanced-note", "data-ai-node-budget-note": "" }, t("props.budget.note")), /* @__PURE__ */ React20.createElement(Field, { label: t("props.agent.parallel"), trailing: /* @__PURE__ */ React20.createElement(InfoTip, { text: t("props.agent.parallelHint"), t }) }, /* @__PURE__ */ React20.createElement(Switch, { label: t("props.agent.parallelSafe"), checked: args.parallelSafe, onChange: (parallelSafe) => onArgs((current) => ({ ...current, parallelSafe })) })), /* @__PURE__ */ React20.createElement(Field, { label: t("props.agent.readOnlyTitle"), trailing: /* @__PURE__ */ React20.createElement(InfoTip, { text: t("props.agent.readOnlyHint"), t }) }, /* @__PURE__ */ React20.createElement(Switch, { label: t("props.agent.readOnly"), checked: args.readOnly, onChange: (readOnly) => onArgs((current) => ({ ...current, readOnly })) })), /* @__PURE__ */ React20.createElement(Field, { label: t("props.agent.autoAnswerTitle"), trailing: /* @__PURE__ */ React20.createElement(InfoTip, { text: t("props.agent.autoAnswerHint"), t }) }, /* @__PURE__ */ React20.createElement("div", { className: "an-auto-answer", "data-ai-node-auto-answer": node.id }, /* @__PURE__ */ React20.createElement(
+        Select,
+        {
+          ariaLabel: t("props.agent.autoAnswerTitle"),
+          value: args.autoAnswerMinutes === void 0 ? "chain" : args.autoAnswerMinutes === null ? "never" : "custom",
+          onChange: (mode) => onArgs((current) => {
+            if (mode === "chain") {
+              const next = { ...current };
+              delete next.autoAnswerMinutes;
+              return next;
+            }
+            return { ...current, autoAnswerMinutes: mode === "never" ? null : current.autoAnswerMinutes ?? 0 };
+          }),
+          options: [
+            { id: "chain", label: t("props.agent.autoAnswerChain") },
+            { id: "never", label: t("props.agent.autoAnswerNever") },
+            { id: "custom", label: t("props.agent.autoAnswerCustom") }
+          ]
+        }
+      ), typeof args.autoAnswerMinutes === "number" ? /* @__PURE__ */ React20.createElement(NumberInput, { ariaLabel: t("props.agent.autoAnswerMinutes"), value: args.autoAnswerMinutes, min: 0, onCommit: (minutes) => onArgs((current) => ({ ...current, autoAnswerMinutes: minutes })) }) : null)), /* @__PURE__ */ React20.createElement("hr", { className: "an-advanced-sep" }), /* @__PURE__ */ React20.createElement("div", { className: "an-supervisor-config", "data-ai-node-supervisor-config": node.id }, /* @__PURE__ */ React20.createElement(Field, { label: t("props.supervisor.enable"), trailing: /* @__PURE__ */ React20.createElement(InfoTip, { text: t("props.supervisor.enableHint"), t }) }, /* @__PURE__ */ React20.createElement(Switch, { label: t("props.supervisor.enable"), checked: args.supervisor.enabled, onChange: (enabled) => onArgs((current) => ({ ...current, supervisor: { ...current.supervisor, enabled } })) })), args.supervisor.enabled ? /* @__PURE__ */ React20.createElement(React20.Fragment, null, /* @__PURE__ */ React20.createElement(Field, { label: t("props.supervisor.model"), hint: t("props.supervisor.modelHint") }, models.status === "ready" && models.options.length > 0 ? /* @__PURE__ */ React20.createElement(
         Select,
         {
           ariaLabel: t("props.supervisor.model"),
@@ -3986,6 +4050,8 @@ window.__ModuleLoader__.load({
     .an-advanced-note { margin: -4px 0 0; }
     .an-advanced-sep { margin: 2px 0; border: 0; border-top: 1px solid var(--dsw-alias-border-l1); }
     .an-supervisor-config { display: flex; flex-direction: column; gap: 8px; }
+    .an-auto-answer { display: flex; align-items: center; gap: 8px; }
+    .an-auto-answer .an-input { width: 72px; }
     .an-info { display: inline-flex; align-items: center; justify-content: center; width: 16px; height: 16px; border-radius: 50%; color: var(--dsw-alias-label-tertiary); cursor: help; }
     .an-info:hover, .an-info:focus-visible { color: var(--dsw-alias-label-primary); outline: none; }
     .an-info:focus-visible { outline: var(--dsw-focus-ring-width) solid var(--dsw-alias-brand-primary); outline-offset: 1px; }
@@ -4087,8 +4153,10 @@ window.__ModuleLoader__.load({
     }
     function EscalationLine({ record, onOpenSession, t }) {
       const kind = record.decision === void 0 ? "pending" : record.decision.action;
+      const timedOut = record.decision?.action === "answer" && record.decision.by === "timeout";
+      const autoAt = kind === "pending" && record.autoAnswerAt !== void 0 ? record.autoAnswerAt : void 0;
       const text = record.decision === void 0 ? record.packet?.question ?? record.reason : record.decision.action === "give_up" ? record.decision.reason : record.decision.action === "guide" ? record.decision.guidance : record.decision.action === "reassign" ? [record.decision.role, record.decision.task, record.decision.model].filter(Boolean).join(" \xB7 ") : record.decision.answer;
-      return /* @__PURE__ */ React23.createElement("div", { className: "an-esc", "data-ai-node-esc-layer": record.layer }, /* @__PURE__ */ React23.createElement("span", { className: "an-esc-layer" }, t("decision.layer", { layer: record.layer + 1 })), /* @__PURE__ */ React23.createElement("span", { className: `an-esc-action an-esc-action--${kind}` }, t(`escalation.action.${kind}`)), /* @__PURE__ */ React23.createElement("span", { className: "an-esc-detail" }, text), record.supervisorSessionId !== void 0 && onOpenSession !== void 0 ? /* @__PURE__ */ React23.createElement("button", { type: "button", className: "an-link", "data-ai-node-open-supervisor": record.supervisorSessionId, onClick: () => onOpenSession(record.supervisorSessionId) }, t("escalation.openSupervisor")) : null);
+      return /* @__PURE__ */ React23.createElement("div", { className: "an-esc", "data-ai-node-esc-layer": record.layer }, /* @__PURE__ */ React23.createElement("span", { className: "an-esc-layer" }, t("decision.layer", { layer: record.layer + 1 })), /* @__PURE__ */ React23.createElement("span", { className: `an-esc-action an-esc-action--${kind}`, "data-ai-node-esc-by": timedOut ? "timeout" : void 0 }, timedOut ? t("escalation.action.answerTimeout") : t(`escalation.action.${kind}`)), /* @__PURE__ */ React23.createElement("span", { className: "an-esc-detail" }, text), autoAt !== void 0 ? /* @__PURE__ */ React23.createElement("span", { className: "an-esc-auto", "data-ai-node-esc-auto-at": autoAt }, t("escalation.autoAnswerAt", { time: new Date(autoAt).toLocaleTimeString() })) : null, record.supervisorSessionId !== void 0 && onOpenSession !== void 0 ? /* @__PURE__ */ React23.createElement("button", { type: "button", className: "an-link", "data-ai-node-open-supervisor": record.supervisorSessionId, onClick: () => onOpenSession(record.supervisorSessionId) }, t("escalation.openSupervisor")) : null);
     }
     function StatusIcon({ status }) {
       switch (status) {
@@ -4200,6 +4268,7 @@ window.__ModuleLoader__.load({
     .an-esc-action--answer { color: var(--dsw-alias-state-success-primary); }
     .an-esc-action--reassign { color: var(--dsw-alias-brand-primary); }
     .an-esc-action--pending { color: var(--dsw-alias-label-secondary); }
+    .an-esc-auto { flex: none; font: var(--dsw-font-xxxs-11); color: var(--dsw-alias-label-secondary); }
     .an-esc-detail { flex: 1 1 auto; min-width: 0; max-height: 72px; overflow: hidden; color: var(--dsw-alias-label-secondary); white-space: pre-wrap; word-break: break-word; }
     .an-tl-actions { display: flex; gap: 8px; }
     .an-link { padding: 0; border: 0; background: none; color: var(--dsw-alias-brand-primary); font: var(--dsw-font-xxs-12); text-decoration: underline; cursor: pointer; }
@@ -4408,9 +4477,10 @@ window.__ModuleLoader__.load({
       const template = defaultChain.layers.find((layer) => layer.kind === "ai");
       return { kind: "ai", model: "", role: template !== void 0 && template.kind === "ai" ? template.role : "" };
     }
-    function StepCard({ layer, index, isLast, models, onChange, onMove, onRemove, t }) {
+    function StepCard({ layer, index, isLast, models, onChange, onMove, onRemove, autoAnswerMinutes, defaultMinutes, onAutoAnswer, t }) {
       const human = layer.kind === "human";
-      return /* @__PURE__ */ React28.createElement("li", { className: human ? "an-step an-step--human" : "an-step", "data-ai-node-chain-layer": index, "data-ai-node-chain-kind": layer.kind }, /* @__PURE__ */ React28.createElement("div", { className: "an-step-rail" }, /* @__PURE__ */ React28.createElement("span", { className: "an-step-dot", "aria-hidden": "true" }, human ? /* @__PURE__ */ React28.createElement("svg", { width: "12", height: "12", viewBox: "0 0 12 12" }, /* @__PURE__ */ React28.createElement("circle", { cx: "6", cy: "4", r: "2.2", fill: "currentColor" }), /* @__PURE__ */ React28.createElement("path", { d: "M2 10.5c.5-2.4 2-3.5 4-3.5s3.5 1.1 4 3.5", fill: "none", stroke: "currentColor", strokeWidth: "1.4", strokeLinecap: "round" })) : index + 1), isLast ? null : /* @__PURE__ */ React28.createElement("span", { className: "an-step-connector", "aria-hidden": "true" })), /* @__PURE__ */ React28.createElement("div", { className: "an-step-card" }, human ? /* @__PURE__ */ React28.createElement("div", { className: "an-step-human" }, /* @__PURE__ */ React28.createElement("span", { className: "an-step-human-title" }, t("chain.humanLayer")), /* @__PURE__ */ React28.createElement("span", { className: "an-step-human-tag" }, t("chain.humanLast"))) : /* @__PURE__ */ React28.createElement(React28.Fragment, null, /* @__PURE__ */ React28.createElement("div", { className: "an-step-head" }, /* @__PURE__ */ React28.createElement("span", { className: "an-step-title" }, t("chain.aiLayer", { index: index + 1 })), /* @__PURE__ */ React28.createElement("span", { className: "an-step-actions" }, /* @__PURE__ */ React28.createElement("button", { type: "button", className: "an-btn an-btn--ghost an-btn--sm an-btn--icon", disabled: index === 0, onClick: () => onMove(-1), title: t("chain.moveUp"), "aria-label": t("chain.moveUp") }, "\u2191"), /* @__PURE__ */ React28.createElement("button", { type: "button", className: "an-btn an-btn--ghost an-btn--sm an-btn--icon", onClick: () => onMove(1), title: t("chain.moveDown"), "aria-label": t("chain.moveDown") }, "\u2193"), /* @__PURE__ */ React28.createElement("button", { type: "button", className: "an-btn an-btn--ghost an-btn--sm an-btn--icon", onClick: onRemove, title: t("chain.remove"), "aria-label": t("chain.remove") }, "\u2715"))), /* @__PURE__ */ React28.createElement("div", { className: "an-step-grid" }, /* @__PURE__ */ React28.createElement("label", { className: "an-field" }, /* @__PURE__ */ React28.createElement("span", { className: "an-field-label" }, t("chain.model")), models.status === "ready" && models.options.length > 0 ? /* @__PURE__ */ React28.createElement("select", { className: "an-input an-select", "aria-label": t("chain.model"), value: layer.model, onChange: (event) => onChange({ ...layer, model: event.target.value }) }, /* @__PURE__ */ React28.createElement("option", { value: "" }, t("chain.modelInherit")), models.options.map((option) => /* @__PURE__ */ React28.createElement("option", { key: option.id, value: option.id }, option.label))) : /* @__PURE__ */ React28.createElement(TextInput, { ariaLabel: t("chain.model"), value: layer.model, placeholder: t("chain.modelInherit"), mono: true, onChange: (model) => onChange({ ...layer, model }) })), /* @__PURE__ */ React28.createElement("label", { className: "an-field" }, /* @__PURE__ */ React28.createElement("span", { className: "an-field-label" }, t("chain.role")), /* @__PURE__ */ React28.createElement(Textarea, { ariaLabel: t("chain.role"), rows: 2, value: layer.role, placeholder: t("chain.rolePlaceholder"), onChange: (role) => onChange({ ...layer, role }) }))))));
+      const autoOn = autoAnswerMinutes !== null;
+      return /* @__PURE__ */ React28.createElement("li", { className: human ? "an-step an-step--human" : "an-step", "data-ai-node-chain-layer": index, "data-ai-node-chain-kind": layer.kind }, /* @__PURE__ */ React28.createElement("div", { className: "an-step-rail" }, /* @__PURE__ */ React28.createElement("span", { className: "an-step-dot", "aria-hidden": "true" }, human ? /* @__PURE__ */ React28.createElement("svg", { width: "12", height: "12", viewBox: "0 0 12 12" }, /* @__PURE__ */ React28.createElement("circle", { cx: "6", cy: "4", r: "2.2", fill: "currentColor" }), /* @__PURE__ */ React28.createElement("path", { d: "M2 10.5c.5-2.4 2-3.5 4-3.5s3.5 1.1 4 3.5", fill: "none", stroke: "currentColor", strokeWidth: "1.4", strokeLinecap: "round" })) : index + 1), isLast ? null : /* @__PURE__ */ React28.createElement("span", { className: "an-step-connector", "aria-hidden": "true" })), /* @__PURE__ */ React28.createElement("div", { className: "an-step-card" }, human ? /* @__PURE__ */ React28.createElement("div", { className: "an-step-human-wrap" }, /* @__PURE__ */ React28.createElement("div", { className: "an-step-human" }, /* @__PURE__ */ React28.createElement("span", { className: "an-step-human-title" }, t("chain.humanLayer")), /* @__PURE__ */ React28.createElement("span", { className: "an-step-human-tag" }, t("chain.humanLast"))), /* @__PURE__ */ React28.createElement("div", { className: "an-step-auto", "data-ai-node-chain-auto": autoOn ? "on" : "off" }, /* @__PURE__ */ React28.createElement(Switch, { label: t("chain.autoAnswer"), checked: autoOn, onChange: (on) => onAutoAnswer(on ? defaultMinutes : null) }), autoOn ? /* @__PURE__ */ React28.createElement("label", { className: "an-step-auto-minutes" }, /* @__PURE__ */ React28.createElement("span", { className: "an-field-label" }, t("chain.autoAnswerMinutes")), /* @__PURE__ */ React28.createElement(NumberInput, { ariaLabel: t("chain.autoAnswerMinutes"), value: autoAnswerMinutes ?? defaultMinutes, min: 0, onCommit: onAutoAnswer })) : null), /* @__PURE__ */ React28.createElement("p", { className: "an-field-hint" }, autoOn ? t("chain.autoAnswerHint") : t("chain.autoAnswerOffHint"))) : /* @__PURE__ */ React28.createElement(React28.Fragment, null, /* @__PURE__ */ React28.createElement("div", { className: "an-step-head" }, /* @__PURE__ */ React28.createElement("span", { className: "an-step-title" }, t("chain.aiLayer", { index: index + 1 })), /* @__PURE__ */ React28.createElement("span", { className: "an-step-actions" }, /* @__PURE__ */ React28.createElement("button", { type: "button", className: "an-btn an-btn--ghost an-btn--sm an-btn--icon", disabled: index === 0, onClick: () => onMove(-1), title: t("chain.moveUp"), "aria-label": t("chain.moveUp") }, "\u2191"), /* @__PURE__ */ React28.createElement("button", { type: "button", className: "an-btn an-btn--ghost an-btn--sm an-btn--icon", onClick: () => onMove(1), title: t("chain.moveDown"), "aria-label": t("chain.moveDown") }, "\u2193"), /* @__PURE__ */ React28.createElement("button", { type: "button", className: "an-btn an-btn--ghost an-btn--sm an-btn--icon", onClick: onRemove, title: t("chain.remove"), "aria-label": t("chain.remove") }, "\u2715"))), /* @__PURE__ */ React28.createElement("div", { className: "an-step-grid" }, /* @__PURE__ */ React28.createElement("label", { className: "an-field" }, /* @__PURE__ */ React28.createElement("span", { className: "an-field-label" }, t("chain.model")), models.status === "ready" && models.options.length > 0 ? /* @__PURE__ */ React28.createElement("select", { className: "an-input an-select", "aria-label": t("chain.model"), value: layer.model, onChange: (event) => onChange({ ...layer, model: event.target.value }) }, /* @__PURE__ */ React28.createElement("option", { value: "" }, t("chain.modelInherit")), models.options.map((option) => /* @__PURE__ */ React28.createElement("option", { key: option.id, value: option.id }, option.label))) : /* @__PURE__ */ React28.createElement(TextInput, { ariaLabel: t("chain.model"), value: layer.model, placeholder: t("chain.modelInherit"), mono: true, onChange: (model) => onChange({ ...layer, model }) })), /* @__PURE__ */ React28.createElement("label", { className: "an-field" }, /* @__PURE__ */ React28.createElement("span", { className: "an-field-label" }, t("chain.role")), /* @__PURE__ */ React28.createElement(Textarea, { ariaLabel: t("chain.role"), rows: 2, value: layer.role, placeholder: t("chain.rolePlaceholder"), onChange: (role) => onChange({ ...layer, role }) }))))));
     }
     function ChainEditor({ chain, defaultChain, models, onSave, onReset, onClose, t }) {
       const isDefault = chain === void 0;
@@ -4437,6 +4507,9 @@ window.__ModuleLoader__.load({
           onChange: (next) => update(draft.layers.map((item, i) => i === index ? next : item)),
           onMove: (delta) => moveAi(index, delta),
           onRemove: () => update(draft.layers.filter((_, i) => i !== index)),
+          autoAnswerMinutes: draft.autoAnswerMinutes ?? null,
+          defaultMinutes: defaultChain.autoAnswerMinutes ?? 20,
+          onAutoAnswer: (minutes) => setDraft((current) => ({ ...current, autoAnswerMinutes: minutes })),
           t
         }
       ))), /* @__PURE__ */ React28.createElement("div", { className: "an-chain-footer" }, /* @__PURE__ */ React28.createElement(Button, { className: "an-btn--ghost", onClick: () => update(humanLast ? [...draft.layers.slice(0, -1), newAiLayer(defaultChain), { kind: "human" }] : [...draft.layers, newAiLayer(defaultChain)]), "data-ai-node-chain-add": "" }, t("chain.addAi")), /* @__PURE__ */ React28.createElement("label", { className: "an-chain-max" }, /* @__PURE__ */ React28.createElement("span", { className: "an-field-label" }, t("chain.maxEscalations")), /* @__PURE__ */ React28.createElement(NumberInput, { ariaLabel: t("chain.maxEscalations"), value: draft.maxEscalations, onCommit: (maxEscalations) => setDraft((current) => ({ ...current, maxEscalations })) }))), problems.length > 0 ? /* @__PURE__ */ React28.createElement("ul", { className: "an-chain-problems", role: "alert", "data-ai-node-chain-problems": problems.length }, problems.map((problem) => /* @__PURE__ */ React28.createElement("li", { key: problem }, problem))) : null);
@@ -4477,6 +4550,11 @@ window.__ModuleLoader__.load({
     .an-step-human { display: flex; align-items: center; gap: 10px; min-height: 40px; }
     .an-step-human-title { font: var(--dsw-font-xs-strong-13); color: var(--dsw-alias-label-primary); }
     .an-step-human-tag { padding: 1px 8px; border-radius: var(--dsw-radius-xs); background: var(--dsw-alias-state-warn-tertiary); color: var(--dsw-alias-label-primary); font: var(--dsw-font-xxxs-11); }
+    /* S11-4: the human layer's "go with the recommendation after N minutes" switch. */
+    .an-step-human-wrap { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+    .an-step-auto { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; padding-top: 8px; border-top: 1px dashed var(--dsw-alias-border-l2); }
+    .an-step-auto-minutes { display: flex; align-items: center; gap: 6px; }
+    .an-step-auto-minutes .an-input { width: 72px; }
     .an-chain-footer { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; }
     .an-chain-max { display: flex; flex-direction: column; gap: 2px; }
     .an-chain-max .an-input { width: 80px; }
@@ -4647,6 +4725,14 @@ window.__ModuleLoader__.load({
     
     // src/client/panels/DecisionDialog.tsx
     var React31 = __toESM(require("react"), 1);
+    function formatCountdown(ms) {
+      const total = Math.max(0, Math.ceil(ms / 1e3));
+      const hours = Math.floor(total / 3600);
+      const minutes = Math.floor(total % 3600 / 60);
+      const seconds = total % 60;
+      const pad = (value) => String(value).padStart(2, "0");
+      return hours > 0 ? `${hours}:${pad(minutes)}:${pad(seconds)}` : `${minutes}:${pad(seconds)}`;
+    }
     function supervisorLayers(record) {
       const out = [];
       for (const escalation of record.escalations) {
@@ -4679,12 +4765,19 @@ window.__ModuleLoader__.load({
       const preview = React31.useMemo(() => markdownToText(text), [text]);
       return /* @__PURE__ */ React31.createElement("section", { className: open ? "an-material an-material--open" : "an-material", "data-ai-node-decision-material": label }, /* @__PURE__ */ React31.createElement("button", { type: "button", className: "an-material-head", "aria-expanded": open, onClick: onToggle }, /* @__PURE__ */ React31.createElement("span", { className: "an-material-chevron", "aria-hidden": "true" }, "\u203A"), /* @__PURE__ */ React31.createElement("span", { className: "an-material-label" }, label), /* @__PURE__ */ React31.createElement("span", { className: "an-material-toggle" }, open ? t("decision.collapse") : t("decision.expand"))), open ? /* @__PURE__ */ React31.createElement("div", { className: "an-material-full" }, mono ? /* @__PURE__ */ React31.createElement("pre", { className: "an-material-pre" }, text) : /* @__PURE__ */ React31.createElement(Markdown, { source: breakEnumerations(text), softBreaks: "br" })) : /* @__PURE__ */ React31.createElement("div", { className: mono ? "an-material-preview an-material-preview--mono" : "an-material-preview" }, preview));
     }
-    function DecisionDialog({ items, onAnswer, busy, error, onOpenSession, onClose, t }) {
+    function DecisionDialog({ items, onAnswer, busy, error, onOpenSession, onKeepWaiting, onClose, t }) {
       const [page, setPage] = React31.useState(0);
       const [answers, setAnswers] = React31.useState({});
       const [openMaterials, setOpenMaterials] = React31.useState({});
       const [supervisorOpen, setSupervisorOpen] = React31.useState(false);
       const current = items[Math.min(page, items.length - 1)];
+      const countdownTo = current?.record.escalations[current.record.escalations.length - 1]?.autoAnswerAt;
+      const [tick, setTick] = React31.useState(() => Date.now());
+      React31.useEffect(() => {
+        if (countdownTo === void 0) return;
+        const timer = setInterval(() => setTick(Date.now()), 1e3);
+        return () => clearInterval(timer);
+      }, [countdownTo]);
       if (current === void 0) return /* @__PURE__ */ React31.createElement(React31.Fragment, null);
       const packet = latestPacket(current.record);
       const layer = current.record.escalations[current.record.escalations.length - 1]?.layer ?? 0;
@@ -4730,7 +4823,7 @@ window.__ModuleLoader__.load({
               onChange: (value) => setAnswers((all) => ({ ...all, [current.nodeId]: value })),
               autoFocusTarget: true
             }
-          ), error === void 0 ? null : /* @__PURE__ */ React31.createElement("p", { className: "an-decision-error", role: "alert", "data-ai-node-decision-error": "" }, error), /* @__PURE__ */ React31.createElement("div", { className: "an-decision-actions" }, /* @__PURE__ */ React31.createElement("span", { className: "an-decision-shortcut" }, t("decision.shortcutHint")), /* @__PURE__ */ React31.createElement("button", { type: "button", className: "an-btn an-btn--ghost an-decision-later", onClick: onClose }, t("decision.later")), recommend !== "" ? /* @__PURE__ */ React31.createElement("button", { type: "button", className: "an-btn an-btn--primary an-btn--run an-decision-send", disabled: !canGo, onClick: goRecommended, title: t("decision.recommendHint"), "data-ai-node-decision-recommend-go": "" }, busy ? t("decision.sending") : t("decision.recommendGo"), " ", /* @__PURE__ */ React31.createElement("span", { "aria-hidden": "true" }, "\u2192")) : null, /* @__PURE__ */ React31.createElement("button", { type: "button", className: recommend === "" ? "an-btn an-btn--primary an-btn--run an-decision-send" : "an-btn an-decision-send an-decision-send--own", disabled: !canSend, onClick: submit, "data-ai-node-decision-send": "" }, busy ? t("decision.sending") : t("decision.send"), recommend === "" ? " " : "", recommend === "" ? /* @__PURE__ */ React31.createElement("span", { "aria-hidden": "true" }, "\u2192") : null))))
+          ), error === void 0 ? null : /* @__PURE__ */ React31.createElement("p", { className: "an-decision-error", role: "alert", "data-ai-node-decision-error": "" }, error), countdownTo !== void 0 && recommend !== "" ? /* @__PURE__ */ React31.createElement("div", { className: "an-decision-countdown", "data-ai-node-decision-countdown": formatCountdown(countdownTo - tick), role: "status" }, /* @__PURE__ */ React31.createElement("span", { className: "an-decision-countdown-dot", "aria-hidden": "true" }), /* @__PURE__ */ React31.createElement("span", { className: "an-decision-countdown-text" }, t("decision.autoAnswerIn", { time: formatCountdown(countdownTo - tick) })), onKeepWaiting !== void 0 ? /* @__PURE__ */ React31.createElement("button", { type: "button", className: "an-btn an-btn--ghost an-btn--sm", disabled: busy, onClick: () => void onKeepWaiting?.(current.nodeId), "data-ai-node-decision-keep-waiting": "" }, t("decision.keepWaiting")) : null) : null, /* @__PURE__ */ React31.createElement("div", { className: "an-decision-actions" }, /* @__PURE__ */ React31.createElement("span", { className: "an-decision-shortcut" }, t("decision.shortcutHint")), /* @__PURE__ */ React31.createElement("button", { type: "button", className: "an-btn an-btn--ghost an-decision-later", onClick: onClose }, t("decision.later")), recommend !== "" ? /* @__PURE__ */ React31.createElement("button", { type: "button", className: "an-btn an-btn--primary an-btn--run an-decision-send", disabled: !canGo, onClick: goRecommended, title: t("decision.recommendHint"), "data-ai-node-decision-recommend-go": "" }, busy ? t("decision.sending") : t("decision.recommendGo"), " ", /* @__PURE__ */ React31.createElement("span", { "aria-hidden": "true" }, "\u2192")) : null, /* @__PURE__ */ React31.createElement("button", { type: "button", className: recommend === "" ? "an-btn an-btn--primary an-btn--run an-decision-send" : "an-btn an-decision-send an-decision-send--own", disabled: !canSend, onClick: submit, "data-ai-node-decision-send": "" }, busy ? t("decision.sending") : t("decision.send"), recommend === "" ? " " : "", recommend === "" ? /* @__PURE__ */ React31.createElement("span", { "aria-hidden": "true" }, "\u2192") : null))))
         }
       ));
     }
@@ -4809,6 +4902,11 @@ window.__ModuleLoader__.load({
     .an-decision-recommend { padding: 12px 16px; border-radius: var(--dsw-radius-sm); border-left: 3px solid var(--dsw-alias-state-success-primary); background: var(--dsw-alias-bg-layer-1); }
     .an-decision-recommend .an-decision-label { margin-bottom: 4px; }
     .an-decision-send--own { min-height: 34px; }
+    /* Countdown (S11-4) */
+    .an-decision-countdown { display: flex; align-items: center; gap: 8px; min-height: 32px; padding: 0 10px; border-radius: var(--dsw-radius-sm); background: var(--dsw-alias-bg-layer-2); font: var(--dsw-font-xxs-12); color: var(--dsw-alias-label-primary); }
+    .an-decision-countdown-dot { flex: none; width: 6px; height: 6px; border-radius: 50%; background: var(--dsw-alias-state-warn-primary); animation: an-decision-pulse 1s ease-in-out infinite; }
+    .an-decision-countdown-text { flex: 1 1 auto; min-width: 0; }
+    @keyframes an-decision-pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.35; } }
     @media (prefers-reduced-motion: reduce) { .an-material-chevron { transition: none; } }
     `;
     
@@ -7614,6 +7712,21 @@ window.__ModuleLoader__.load({
         }
       };
       const closeDecisions = () => setDecisionTarget(null);
+      const keepWaitingDecision = async (nodeId) => {
+        if (rpc === void 0 || liveRun === null) return;
+        setAnswerBusy(true);
+        setAnswerError(void 0);
+        try {
+          const result = await runApi.keepWaiting(rpc, { runId: liveRun.id, nodeId });
+          if (!result.ok) {
+            setAnswerError(describeStartFailure(result.code, "", t));
+            return;
+          }
+          if (isRun(result.value?.run)) runState.track(result.value.run);
+        } finally {
+          setAnswerBusy(false);
+        }
+      };
       const lastLiveId = React48.useRef(null);
       const [announced, setAnnounced] = React48.useState(() => /* @__PURE__ */ new Set());
       const previousLiveId = lastLiveId.current;
@@ -7752,6 +7865,7 @@ window.__ModuleLoader__.load({
           busy: answerBusy,
           error: answerError,
           onOpenSession: openSession,
+          onKeepWaiting: keepWaitingDecision,
           onClose: closeDecisions,
           t
         }

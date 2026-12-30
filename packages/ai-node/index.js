@@ -3,6 +3,13 @@
 // ../graph-model/src/types.ts
 var GRAPH_SCHEMA = "ai-node.graph/1";
 var NODE_OPS = ["input", "agent", "output", "note"];
+var AUTO_ANSWER_CAP = 3;
+function effectiveAutoAnswerMinutes(node, chain) {
+  const own = node.args.autoAnswerMinutes;
+  if (own === null) return null;
+  if (own !== void 0) return own;
+  return chain.autoAnswerMinutes ?? null;
+}
 var DEFAULT_SUPERVISOR_ROLE = "\u4F60\u662F\u4E00\u540D AI \u5DE5\u4F5C\u6D41\u7684\u76D1\u7763\u8005\u3002\u4F60\u53EA\u62FF\u5230\u4E0B\u5C5E\u7684\u4E0A\u62A5\u5305\uFF0C\u770B\u4E0D\u5230\u5B8C\u6574\u5BF9\u8BDD\u3002\u4F60\u7684\u804C\u8D23\u662F\u7ED9\u51FA\u53EF\u7ACB\u5373\u6267\u884C\u7684\u4E0B\u4E00\u6B65\uFF1B\u4FE1\u606F\u4E0D\u8DB3\u65F6\u9009\u62E9 give_up\u3002";
 var DEFAULT_CHAIN = {
   maxEscalations: 3,
@@ -15,6 +22,9 @@ function validateChain(chain) {
   const problems = [];
   if (!Array.isArray(chain.layers) || chain.layers.length === 0) problems.push("\u81F3\u5C11\u9700\u8981\u4E00\u5C42");
   if (!Number.isInteger(chain.maxEscalations) || chain.maxEscalations < 1) problems.push("\u6700\u5927\u5192\u6CE1\u6B21\u6570\u5FC5\u987B\u662F\u4E0D\u5C0F\u4E8E 1 \u7684\u6574\u6570");
+  if (chain.autoAnswerMinutes !== void 0 && chain.autoAnswerMinutes !== null && (!Number.isInteger(chain.autoAnswerMinutes) || chain.autoAnswerMinutes < 0)) {
+    problems.push("\u81EA\u52A8\u7B54\u590D\u7684\u7B49\u5F85\u5206\u949F\u6570\u5FC5\u987B\u662F\u4E0D\u5C0F\u4E8E 0 \u7684\u6574\u6570\uFF08\u7559\u7A7A = \u4E0D\u9650\u65F6\uFF09");
+  }
   chain.layers.forEach((layer, index) => {
     if (layer.kind === "ai" && layer.role.trim() === "") problems.push(`\u7B2C ${index + 1} \u5C42\uFF08AI\uFF09\u6CA1\u6709\u586B\u5199\u89D2\u8272`);
     if (layer.kind !== "ai" && layer.kind !== "human") problems.push(`\u7B2C ${index + 1} \u5C42\u7C7B\u578B\u672A\u77E5\uFF1A${String(layer.kind)}`);
@@ -652,6 +662,10 @@ function mergeDefaultArgs(op, raw) {
       }
       continue;
     }
+    if (op === "agent" && key === "autoAnswerMinutes") {
+      if (value === null || typeof value === "number" && Number.isInteger(value) && value >= 0) merged.autoAnswerMinutes = value;
+      continue;
+    }
     merged[key] = value;
   }
   return merged;
@@ -724,7 +738,9 @@ function parseChain(raw) {
       layers.push({ kind: "human" });
     }
   }
-  const chain = { maxEscalations: typeof raw.maxEscalations === "number" ? raw.maxEscalations : DEFAULT_CHAIN.maxEscalations, layers };
+  const autoAnswerMinutes = raw.autoAnswerMinutes;
+  const minutes = autoAnswerMinutes === null || typeof autoAnswerMinutes === "number" && Number.isInteger(autoAnswerMinutes) && autoAnswerMinutes >= 0 ? autoAnswerMinutes : void 0;
+  const chain = { maxEscalations: typeof raw.maxEscalations === "number" ? raw.maxEscalations : DEFAULT_CHAIN.maxEscalations, layers, ...minutes === void 0 ? {} : { autoAnswerMinutes: minutes } };
   return validateChain(chain).length === 0 ? chain : void 0;
 }
 
@@ -741,6 +757,7 @@ var FIELD_DOCS = {
     { name: "preset", type: "string", doc: '\u5DE5\u5177\u96C6\uFF08agent preset\uFF09id\uFF1B"" = \u7EE7\u627F' },
     { name: "parallelSafe", type: "boolean", doc: "true \u65F6\u53EF\u4E0E\u540C\u5C42\u5176\u5B83 parallelSafe \u8282\u70B9\u5E76\u884C\u8FD0\u884C\uFF08\u53EA\u8BFB\u4EFB\u52A1\u624D\u8BBE true\uFF09" },
     { name: "readOnly", type: "boolean", doc: "true \u65F6\u672C\u8282\u70B9\u53EA\u8BFB\uFF1A\u63D0\u793A\u8BCD\u8981\u6C42\u5B83\u4E0D\u6539\u4EFB\u4F55\u6587\u4EF6\u3001\u4E0D\u5EFA\u5206\u652F\u3001\u4E0D\u63D0\u4EA4\u3002\u5206\u6790 / \u786E\u8BA4 / \u5BA1\u67E5\u7C7B\u8282\u70B9\u5E94\u8BBE true\uFF0C\u5B9E\u73B0\u7C7B\u8282\u70B9\u4FDD\u6301 false" },
+    { name: "autoAnswerMinutes", type: "number | null", doc: "\u4EBA\u591A\u4E45\u6CA1\u7B54\u590D\u5C31\u6309\u4F60\u7684\u63A8\u8350\u7EE7\u7EED\uFF08\u5206\u949F\uFF09\uFF1A\u4E0D\u5199 = \u8DDF\u968F\u5192\u6CE1\u94FE\u7684\u8BBE\u7F6E\uFF1Bnull = \u4E0D\u9650\u65F6\u3001\u4E00\u76F4\u7B49\u4EBA\uFF1B0 = \u7ACB\u5373\u91C7\u7EB3\u3002\u6CA1\u6709\u63A8\u8350\u7684\u4E0A\u62A5\u6C38\u8FDC\u7B49\u4EBA\u2014\u2014\u6240\u4EE5\u5FC5\u987B\u7531\u4EBA\u62CD\u677F\u7684\u4E8B\uFF0C\u4E0D\u8981\u5199 recommend" },
     { name: "budget", type: "object", doc: "{ maxSteps, maxTokens, timeoutMs } \u9884\u7B97\uFF1B\u8D85\u9650\u81EA\u52A8\u4E0A\u62A5\u5230\u5192\u6CE1\u94FE\u3002maxTokens \u2264 65536" },
     { name: "supervisor", type: "object", doc: "{ enabled, model, notes }\uFF1A\u4E0A\u62A5\u65F6\u662F\u5426\u5148\u7531 AI \u76D1\u7763\u8005\u88C1\u51B3\uFF08\u9ED8\u8BA4 false\uFF0C\u76F4\u63A5\u5192\u6CE1\u7ED9\u4EBA\uFF09" }
   ],
@@ -1980,7 +1997,9 @@ var Runner = class {
     this.cancelChildren(runId, NODE_ERROR.paused, "paused");
     const nodes = {};
     for (const [id, state] of Object.entries(this.runs.get(runId)?.nodes ?? {})) {
-      if (state.status === "running" || state.status === "escalated" || state.status === "waiting_human") nodes[id] = { ...state, status: "paused" };
+      if (state.status === "running" || state.status === "escalated" || state.status === "waiting_human") {
+        nodes[id] = state.status === "waiting_human" ? this.freezeAutoAnswer(state) : { ...state, status: "paused" };
+      }
     }
     const paused = Object.keys(nodes).length > 0 ? this.runs.patch(runId, { nodes }, { immediate: true }) : this.runs.get(runId);
     return paused === void 0 ? { ok: false, code: "NOT_FOUND", message: `no run ${runId}` } : { ok: true, run: paused };
@@ -2053,8 +2072,12 @@ var Runner = class {
     }
     for (const run of this.runs.listAll()) {
       if (run.status !== "running") continue;
+      for (const [id, state] of Object.entries(run.nodes)) {
+        if (state.status === "waiting_human") this.runs.patchNode(run.id, id, { escalations: this.freezeAutoAnswer(state).escalations }, { immediate: true });
+      }
       this.runs.patch(run.id, { status: "paused" }, { immediate: true });
     }
+    this.clearAllAutoAnswerTimers();
   }
   resolvedInputs(graph, inputs) {
     const resolved = { ...inputs };
@@ -2063,6 +2086,7 @@ var Runner = class {
   }
   /** Cancel every live child of a run (`paused` nodes keep their state; failed ones get `reason`). */
   cancelChildren(runId, reason, nodeStatus = "failed") {
+    this.clearAutoAnswerTimers(runId);
     const live = this.children.get(runId);
     if (live !== void 0) {
       for (const [nodeId, handle] of [...live]) {
@@ -2213,7 +2237,10 @@ var Runner = class {
         try {
           wake = await wait.promise;
         } finally {
-          if (this.parked.get(`${runId}:${snapshotNode.id}`) === wait) this.parked.delete(`${runId}:${snapshotNode.id}`);
+          if (this.parked.get(`${runId}:${snapshotNode.id}`) === wait) {
+            this.parked.delete(`${runId}:${snapshotNode.id}`);
+            this.clearAutoAnswerTimer(`${runId}:${snapshotNode.id}`);
+          }
         }
         if (wake === "stopped" || (this.runs.get(runId)?.status ?? "running") !== "running") {
           const current2 = this.runs.get(runId);
@@ -2437,7 +2464,10 @@ ${renderWorklog(worklogSoFar)}`,
         try {
           wake = await wait.promise;
         } finally {
-          this.parked.delete(`${runId}:${node.id}`);
+          if (this.parked.get(`${runId}:${node.id}`) === wait) {
+            this.parked.delete(`${runId}:${node.id}`);
+            this.clearAutoAnswerTimer(`${runId}:${node.id}`);
+          }
         }
         if (wake === "stopped" || stoppedMeanwhile()) return { kind: "stopped" };
         return { kind: "rerun", prior: { question: packet.question ?? "", reason: packet.reason, partial: packet.partialOutput ?? "", answer: wait.answer ?? "" } };
@@ -2489,6 +2519,7 @@ ${decision.guidance}` : "" };
       slot.resolve = done;
     });
     this.parked.set(`${runId}:${nodeId}`, slot);
+    this.armAutoAnswer(runId, nodeId);
     return slot;
   }
   /**
@@ -2505,14 +2536,117 @@ ${decision.guidance}` : "" };
       return { ok: false, code: "NOT_WAITING", message: `node ${nodeId} is not waiting for a decision` };
     }
     if (text.trim() === "") return { ok: false, code: "BAD_ANSWER", message: "answer is empty" };
-    const escalations = node.escalations.map((record2, index) => index === node.escalations.length - 1 ? { ...record2, decision: { action: "answer", answer: text } } : record2);
+    this.settleAnswer(runId, nodeId, node, slot, text, "human");
+    return { ok: true };
+  }
+  /**
+   * S11-4: the human pressed 「再等等」 — this escalation never auto-answers; the node keeps waiting
+   * for a typed answer. The countdown is dropped from the record so the dialog stops showing it.
+   */
+  keepWaiting(runId, nodeId) {
+    const run = this.runs.get(runId);
+    const node = run?.nodes[nodeId];
+    if (run === void 0) return { ok: false, code: "NOT_FOUND", message: `no run ${runId}` };
+    if (node === void 0 || node.status !== "waiting_human" || !this.parked.has(`${runId}:${nodeId}`)) {
+      return { ok: false, code: "NOT_WAITING", message: `node ${nodeId} is not waiting for a decision` };
+    }
+    this.clearAutoAnswerTimer(`${runId}:${nodeId}`);
+    const escalations = node.escalations.map((record2, index) => {
+      if (index !== node.escalations.length - 1) return record2;
+      const next = { ...record2, autoAnswerOff: true };
+      delete next.autoAnswerAt;
+      delete next.autoAnswerRemainingMs;
+      return next;
+    });
+    this.mark(runId, nodeId, { escalations }, true);
+    return { ok: true };
+  }
+  /** Write one answer (human or timeout) onto the node, wake the parked loop. */
+  settleAnswer(runId, nodeId, node, slot, text, by) {
+    this.clearAutoAnswerTimer(`${runId}:${nodeId}`);
+    const escalations = node.escalations.map((record2, index) => {
+      if (index !== node.escalations.length - 1) return record2;
+      const next = { ...record2, decision: { action: "answer", answer: text, by } };
+      delete next.autoAnswerAt;
+      delete next.autoAnswerRemainingMs;
+      return next;
+    });
     slot.answer = text;
     this.mark(runId, nodeId, { status: "running", escalations, lastTool: void 0, error: void 0 }, true);
     slot.resolve("answered");
-    return { ok: true };
+  }
+  /**
+   * S11-4: arm the human layer's countdown for a node just parked. Only when the node's effective
+   * wait is finite, the question carries a recommendation, this escalation was not switched off by
+   * 「再等等」, and the node has not spent its `AUTO_ANSWER_CAP` auto-answers. After a pause the
+   * time left (`autoAnswerRemainingMs`) is used instead of the full wait.
+   */
+  armAutoAnswer(runId, nodeId) {
+    const run = this.runs.get(runId);
+    const state = run?.nodes[nodeId];
+    if (run === void 0 || state === void 0) return;
+    const snapshotNode = run.graphSnapshot.nodes.find((node) => node.id === nodeId && node.op === "agent");
+    if (snapshotNode === void 0 || snapshotNode.op !== "agent") return;
+    const minutes = effectiveAutoAnswerMinutes(snapshotNode, run.chain);
+    if (minutes === null) return;
+    const last = state.escalations[state.escalations.length - 1];
+    if (last === void 0 || last.decision !== void 0 || last.autoAnswerOff === true) return;
+    if ((last.packet?.recommend ?? "").trim() === "") return;
+    const spent = state.escalations.filter((record2) => record2.decision !== void 0 && record2.decision.action === "answer" && record2.decision.by === "timeout").length;
+    if (spent >= AUTO_ANSWER_CAP) return;
+    const remaining = last.autoAnswerRemainingMs ?? minutes * 6e4;
+    const autoAnswerAt = this.now() + remaining;
+    const escalations = state.escalations.map((record2, index) => {
+      if (index !== state.escalations.length - 1) return record2;
+      const next = { ...record2, autoAnswerAt };
+      delete next.autoAnswerRemainingMs;
+      return next;
+    });
+    this.mark(runId, nodeId, { escalations }, true);
+    const key = `${runId}:${nodeId}`;
+    this.clearAutoAnswerTimer(key);
+    this.autoAnswerTimers.set(key, this.setTimer(() => {
+      this.autoAnswerTimers.delete(key);
+      void this.autoAnswer(runId, nodeId);
+    }, Math.max(0, remaining)));
+  }
+  /** S11-4: the countdown ran out — answer with the child's own recommendation, the same move as the 「按推荐继续」 button. */
+  autoAnswer(runId, nodeId) {
+    const run = this.runs.get(runId);
+    const node = run?.nodes[nodeId];
+    const slot = this.parked.get(`${runId}:${nodeId}`);
+    if (run === void 0 || run.status !== "running" || node === void 0 || node.status !== "waiting_human" || slot === void 0) return;
+    const recommend2 = (node.escalations[node.escalations.length - 1]?.packet?.recommend ?? "").trim();
+    if (recommend2 === "") return;
+    this.settleAnswer(runId, nodeId, node, slot, recommend2, "timeout");
+    const title = run.graphSnapshot.nodes.find((candidate) => candidate.id === nodeId)?.title.trim() || nodeId;
+    this.runs.patch(runId, { worklog: [...run.worklog ?? [], { at: this.now(), by: nodeId, byTitle: title, kind: "decision", summary: `\u8D85\u65F6\u6309\u63A8\u8350\u7EE7\u7EED\uFF1A${recommend2.slice(0, 80)}` }] }, { immediate: true });
+  }
+  /** S11-4: stop a countdown where it stands; the time left goes onto the record for the re-park after `resume()`. */
+  freezeAutoAnswer(state) {
+    const escalations = state.escalations.map((record2, index) => {
+      if (index !== state.escalations.length - 1 || record2.autoAnswerAt === void 0) return record2;
+      const next = { ...record2, autoAnswerRemainingMs: Math.max(0, record2.autoAnswerAt - this.now()) };
+      delete next.autoAnswerAt;
+      return next;
+    });
+    return { ...state, status: "paused", escalations };
+  }
+  clearAutoAnswerTimer(key) {
+    const timer = this.autoAnswerTimers.get(key);
+    if (timer !== void 0) this.clearTimer(timer);
+    this.autoAnswerTimers.delete(key);
+  }
+  clearAutoAnswerTimers(runId) {
+    for (const key of [...this.autoAnswerTimers.keys()]) if (key.startsWith(`${runId}:`)) this.clearAutoAnswerTimer(key);
+  }
+  clearAllAutoAnswerTimers() {
+    for (const key of [...this.autoAnswerTimers.keys()]) this.clearAutoAnswerTimer(key);
   }
   /** Nodes parked for a human answer, keyed `${runId}:${nodeId}`. */
   parked = /* @__PURE__ */ new Map();
+  /** S11-4: live countdowns to answer with the recommendation, keyed `${runId}:${nodeId}`. */
+  autoAnswerTimers = /* @__PURE__ */ new Map();
   /** Loop generation per run: `resume()` bumps it so the paused loop, which may still be unwinding, exits without touching the run (S6-3). */
   generations = /* @__PURE__ */ new Map();
   cancelNode(runId, nodeId) {
@@ -2570,7 +2704,10 @@ var DEFAULT_CONFIG = Object.freeze({
     layers: [
       { kind: "ai", model: "", role: "\u4F60\u662F\u4E00\u540D AI \u5DE5\u4F5C\u6D41\u7684\u76D1\u7763\u8005\u3002\u4F60\u53EA\u62FF\u5230\u4E0B\u5C5E\u7684\u4E0A\u62A5\u5305\uFF0C\u770B\u4E0D\u5230\u5B8C\u6574\u5BF9\u8BDD\u3002\u4F60\u7684\u804C\u8D23\u662F\u7ED9\u51FA\u53EF\u7ACB\u5373\u6267\u884C\u7684\u4E0B\u4E00\u6B65\uFF1B\u4FE1\u606F\u4E0D\u8DB3\u65F6\u9009\u62E9 give_up\u3002" },
       { kind: "human" }
-    ]
+    ],
+    // S11-4 (user decision 2026-12-31): ask the human, but after 20 minutes go with the child's
+    // recommendation. Escalations without a recommendation still wait forever.
+    autoAnswerMinutes: 20
   },
   parallelCap: 3
 });
@@ -2594,6 +2731,8 @@ function validateConfig(raw) {
     const last = (chain.layers ?? [])[(chain.layers ?? []).length - 1];
     if (last !== void 0 && last.kind !== "human") problems.push("escalationChain \u6700\u540E\u4E00\u5C42\u5FC5\u987B\u662F human");
     if (!Number.isInteger(chain.maxEscalations) || chain.maxEscalations < 1) problems.push("escalationChain.maxEscalations \u5FC5\u987B\u662F\u4E0D\u5C0F\u4E8E 1 \u7684\u6574\u6570");
+    const minutes = chain.autoAnswerMinutes;
+    if (minutes !== void 0 && minutes !== null && (!Number.isInteger(minutes) || minutes < 0)) problems.push("escalationChain.autoAnswerMinutes \u5FC5\u987B\u662F\u4E0D\u5C0F\u4E8E 0 \u7684\u6574\u6570\uFF08null = \u4E0D\u9650\u65F6\uFF09");
   }
   if (record2.parallelCap !== void 0 && (!Number.isInteger(record2.parallelCap) || record2.parallelCap < 1)) {
     problems.push("parallelCap \u5FC5\u987B\u662F\u4E0D\u5C0F\u4E8E 1 \u7684\u6574\u6570");
@@ -2615,10 +2754,13 @@ function normalizeConfig(raw) {
     return [];
   });
   const cap = record2.parallelCap;
+  const rawMinutes = chain.autoAnswerMinutes;
+  const autoAnswerMinutes = rawMinutes === null ? null : Number.isInteger(rawMinutes) && rawMinutes >= 0 ? rawMinutes : DEFAULT_CONFIG.escalationChain.autoAnswerMinutes;
   return {
     escalationChain: {
       maxEscalations: Number.isInteger(chain.maxEscalations) && chain.maxEscalations >= 1 ? chain.maxEscalations : DEFAULT_CONFIG.escalationChain.maxEscalations,
-      layers
+      layers,
+      autoAnswerMinutes
     },
     parallelCap: Number.isInteger(cap) && cap >= 1 ? cap : DEFAULT_CONFIG.parallelCap
   };
@@ -2730,6 +2872,12 @@ var AiNodeService = class {
     const run = this.deps.runs.get(request.runId);
     return answered.ok && run !== void 0 ? { ok: true, data: { run } } : fail(answered.ok ? "NOT_FOUND" : answered.code, answered.ok ? `no run ${request.runId}` : answered.message);
   }
+  /** S11-4: drop the countdown on a `waiting_human` node; it then waits for a typed answer. */
+  async runKeepWaiting(request) {
+    const kept = this.deps.runner.keepWaiting(request.runId, request.nodeId);
+    const run = this.deps.runs.get(request.runId);
+    return kept.ok && run !== void 0 ? { ok: true, data: { run } } : fail(kept.ok ? "NOT_FOUND" : kept.code, kept.ok ? `no run ${request.runId}` : kept.message);
+  }
   async runGet(request) {
     const run = this.deps.runs.get(request.runId);
     return run === void 0 ? fail("NOT_FOUND", `no run ${request.runId}`) : { ok: true, data: { run } };
@@ -2823,7 +2971,7 @@ function makeRemoteClass(Base, Remote) {
   };
   const AiNodeRemote = class AiNodeRemote extends Base {
     static {
-      for (const name of ["graphList", "graphGet", "graphSave", "graphDelete", "runStart", "runStop", "runPause", "runResume", "runAnswer", "runGet", "runListBySession", "configGet", "ping", "wechatStatus", "wechatLoginStart", "wechatLoginPoll", "wechatUnbind", "wechatSendTest"]) {
+      for (const name of ["graphList", "graphGet", "graphSave", "graphDelete", "runStart", "runStop", "runPause", "runResume", "runAnswer", "runKeepWaiting", "runGet", "runListBySession", "configGet", "ping", "wechatStatus", "wechatLoginStart", "wechatLoginPoll", "wechatUnbind", "wechatSendTest"]) {
         decorate(this, name);
       }
       decorate(this, "watchRun", "stream");
@@ -2861,6 +3009,9 @@ function makeRemoteClass(Base, Remote) {
     }
     runAnswer(request) {
       return this.service.runAnswer(request);
+    }
+    runKeepWaiting(request) {
+      return this.service.runKeepWaiting(request);
     }
     runGet(request) {
       return this.service.runGet(request);

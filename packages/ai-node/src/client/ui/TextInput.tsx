@@ -5,7 +5,7 @@
  */
 import * as React from 'react';
 
-import { parsePositiveInt } from '../panels/formLogic.ts';
+import { parseNonNegativeInt, parsePositiveInt } from '../panels/formLogic.ts';
 
 export interface TextInputProps {
   value: string;
@@ -56,10 +56,12 @@ export interface NumberInputProps {
   onCommit(value: number): void;
   ariaLabel: string;
   disabled?: boolean;
+  /** `0` also accepts zero (S11-4); the default keeps the positive-integer rule. */
+  min?: number;
 }
 
 /** A positive-integer field: edits live locally until blur / Enter; a draft that is not digits only keeps the current value. */
-export function NumberInput({ value, onCommit, ariaLabel, disabled }: NumberInputProps): React.ReactElement {
+export function NumberInput({ value, onCommit, ariaLabel, disabled, min }: NumberInputProps): React.ReactElement {
   const [draft, setDraft] = React.useState(String(value));
   // A different committed value (another node, undo) resets the draft; typing keeps it.
   const [lastCommitted, setLastCommitted] = React.useState(value);
@@ -68,7 +70,7 @@ export function NumberInput({ value, onCommit, ariaLabel, disabled }: NumberInpu
     setDraft(String(value));
   }
   const commit = (): void => {
-    const next = parsePositiveInt(draft, value);
+    const next = (min === 0 ? parseNonNegativeInt : parsePositiveInt)(draft, value);
     setDraft(String(next));
     if (next !== value) onCommit(next);
   };

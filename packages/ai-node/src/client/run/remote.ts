@@ -95,6 +95,9 @@ export const runApi = {
   /** Human answer for a `waiting_human` node (docs/02 §6, F64): the Host continues the child with it. */
   answer: (rpc: RpcCall, request: { runId: string; nodeId: string; answer: string }): Promise<RemoteResult<{ run: Run }>> =>
     callRemote<{ run: Run }>(rpc, 'runAnswer', request),
+  /** S11-4: 「再等等」 — this escalation never auto-answers; the node keeps waiting for a typed answer. */
+  keepWaiting: (rpc: RpcCall, request: { runId: string; nodeId: string }): Promise<RemoteResult<{ run: Run }>> =>
+    callRemote<{ run: Run }>(rpc, 'runKeepWaiting', request),
   get: (rpc: RpcCall, runId: string): Promise<RemoteResult<{ run: Run }>> =>
     callRemote<{ run: Run }>(rpc, 'runGet', { runId }),
 };

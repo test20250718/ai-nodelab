@@ -34,6 +34,15 @@ export interface EscalationRecord {
   supervisorSessionId?: string;
   /** Child replaced by a `reassign` decision; kept for navigation history. */
   previousChildSessionId?: string;
+  /**
+   * S11-4: when the human layer will answer with the child's `recommend` if nobody does first
+   * (epoch ms). Set while the node is parked and the run is live; the dialog counts down to it.
+   */
+  autoAnswerAt?: number;
+  /** S11-4: time left when the run was paused; the re-park after `resume()` counts down from here. */
+  autoAnswerRemainingMs?: number;
+  /** S11-4: the human pressed 「再等等」 for this escalation — never auto-answer it. */
+  autoAnswerOff?: true;
 }
 
 export interface EscalationPacket {

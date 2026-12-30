@@ -22,7 +22,7 @@ Orchestrate tool-using AI agents on a node graph inside a DSH session. Every AI 
 - **No supervisor by default**: escalations come straight to you.
 - To let an AI filter first: node properties → "监督者" → switch on (optionally pick a supervisor model and write notes, e.g. "hand every requirement trade-off to me").
 - Multiple layers: toolbar "冒泡链" adds AI layers per graph, picks each layer's model, sets the max escalations; the last layer must be "人" (human). "恢复全局默认" returns to the deployment config.
-- Deployment default in the plugin's `config:` block of `cordis.patch.yml`: `escalationChain: { maxEscalations: 3, layers: [{ kind: ai, model: "", role: "…" }, { kind: human }] }`, `parallelCap: 3`.
+- Deployment default in the plugin's `config:` block of `cordis.patch.yml`: `escalationChain: { maxEscalations: 3, layers: [{ kind: ai, model: "", role: "…" }, { kind: human }], autoAnswerMinutes: 20 }`, `parallelCap: 3`. `autoAnswerMinutes`: with a recommendation on the table, how many minutes to wait for the human before answering with it (`null` = wait forever, `0` = at once); each graph's chain and each node can override it.
 
 ## Limits
 

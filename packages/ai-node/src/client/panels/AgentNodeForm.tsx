@@ -164,6 +164,31 @@ export function AgentNodeForm({ node, graph, onArgs, models, presets, t }: Agent
             <Field label={t('props.agent.readOnlyTitle')} trailing={<InfoTip text={t('props.agent.readOnlyHint')} t={t} />}>
               <Switch label={t('props.agent.readOnly')} checked={args.readOnly} onChange={(readOnly) => onArgs((current) => ({ ...current, readOnly }))} />
             </Field>
+            {/* Timeout auto-answer (S11-4): follow the chain / never / this node's own minutes. */}
+            <Field label={t('props.agent.autoAnswerTitle')} trailing={<InfoTip text={t('props.agent.autoAnswerHint')} t={t} />}>
+              <div className="an-auto-answer" data-ai-node-auto-answer={node.id}>
+                <Select
+                  ariaLabel={t('props.agent.autoAnswerTitle')}
+                  value={args.autoAnswerMinutes === undefined ? 'chain' : args.autoAnswerMinutes === null ? 'never' : 'custom'}
+                  onChange={(mode) => onArgs((current) => {
+                    if (mode === 'chain') {
+                      const next: AgentArgs = { ...current };
+                      delete next.autoAnswerMinutes;
+                      return next;
+                    }
+                    return { ...current, autoAnswerMinutes: mode === 'never' ? null : (current.autoAnswerMinutes ?? 0) };
+                  })}
+                  options={[
+                    { id: 'chain', label: t('props.agent.autoAnswerChain') },
+                    { id: 'never', label: t('props.agent.autoAnswerNever') },
+                    { id: 'custom', label: t('props.agent.autoAnswerCustom') },
+                  ]}
+                />
+                {typeof args.autoAnswerMinutes === 'number' ? (
+                  <NumberInput ariaLabel={t('props.agent.autoAnswerMinutes')} value={args.autoAnswerMinutes} min={0} onCommit={(minutes) => onArgs((current) => ({ ...current, autoAnswerMinutes: minutes }))} />
+                ) : null}
+              </div>
+            </Field>
             <hr className="an-advanced-sep" />
             {/* Supervisor (S5-2): what decides when this node escalates. Off by default (D11). */}
             <div className="an-supervisor-config" data-ai-node-supervisor-config={node.id}>
@@ -228,6 +253,8 @@ const FORM_CSS = `
 .an-advanced-note { margin: -4px 0 0; }
 .an-advanced-sep { margin: 2px 0; border: 0; border-top: 1px solid var(--dsw-alias-border-l1); }
 .an-supervisor-config { display: flex; flex-direction: column; gap: 8px; }
+.an-auto-answer { display: flex; align-items: center; gap: 8px; }
+.an-auto-answer .an-input { width: 72px; }
 .an-info { display: inline-flex; align-items: center; justify-content: center; width: 16px; height: 16px; border-radius: 50%; color: var(--dsw-alias-label-tertiary); cursor: help; }
 .an-info:hover, .an-info:focus-visible { color: var(--dsw-alias-label-primary); outline: none; }
 .an-info:focus-visible { outline: var(--dsw-focus-ring-width) solid var(--dsw-alias-brand-primary); outline-offset: 1px; }

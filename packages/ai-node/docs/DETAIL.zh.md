@@ -22,7 +22,7 @@
 - **默认不上监督者**：节点上报直接弹窗给你。
 - 想让 AI 先挡一道：节点属性 → 「监督者」→ 打开开关（可选监督者模型、写注意事项，比如「涉及需求取舍一律交给我」）。
 - 多层：顶栏「冒泡链」按图添加 AI 层、选每层模型、设最大冒泡次数；最后一层必须是「人」。「恢复全局默认」回到部署配置。
-- 全局默认在 `cordis.patch.yml` 里插件的 `config:` 块：`escalationChain: { maxEscalations: 3, layers: [{ kind: ai, model: "", role: "…" }, { kind: human }] }`、`parallelCap: 3`。
+- 全局默认在 `cordis.patch.yml` 里插件的 `config:` 块：`escalationChain: { maxEscalations: 3, layers: [{ kind: ai, model: "", role: "…" }, { kind: human }], autoAnswerMinutes: 20 }`、`parallelCap: 3`。`autoAnswerMinutes`：上报带推荐时人多久没答复就按推荐继续（分钟；`null` = 一直等人，`0` = 立即采纳）；每张图的冒泡链和每个节点可以覆盖。
 
 ## 限制
 

@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
 
-import { DEFAULT_CHAIN, fromJSON, GRAPH_SCHEMA, NODE_CATALOG, setChain, toJSON, validateChain } from '../src/index.ts';
-import type { GraphNode, NodeOp } from '../src/index.ts';
+import { AUTO_ANSWER_CAP, DEFAULT_CHAIN, defaultAgentArgs, effectiveAutoAnswerMinutes, fromJSON, GRAPH_SCHEMA, NODE_CATALOG, setChain, toJSON, validateChain } from '../src/index.ts';
+import type { GraphNode, GraphNodeOf, NodeOp } from '../src/index.ts';
 
 describe('card summary descriptors (S7-1: placeholders are locale keys, not Chinese literals)', () => {
   test('every op summarises to rows that are either literal text or a known placeholder key', () => {
@@ -67,5 +67,47 @@ describe('escalation chain (S6-2)', () => {
     const g3 = setChain(g2, undefined, 11);
     assert.equal('chain' in g3, false, 'cleared');
     assert.equal(setChain(g3, undefined, 12), g3, 'clearing an absent override is a no-op');
+  });
+
+  test('S11-4: the chain and a node both carry a wait in minutes; the node wins, null means never', () => {
+    const human = { kind: 'human' as const };
+    assert.equal(AUTO_ANSWER_CAP, 3);
+    const node = (autoAnswerMinutes: number | null | undefined) => ({ args: { ...defaultAgentArgs(), ...(autoAnswerMinutes === undefined ? {} : { autoAnswerMinutes }) } });
+    assert.equal('autoAnswerMinutes' in node(undefined).args, false, 'the default is "follow the chain", not a stored value');
+    assert.equal(effectiveAutoAnswerMinutes(node(undefined), { autoAnswerMinutes: 20 }), 20);
+    assert.equal(effectiveAutoAnswerMinutes(node(undefined), {}), null, 'no chain setting → wait for the human');
+    assert.equal(effectiveAutoAnswerMinutes(node(undefined), { autoAnswerMinutes: null }), null);
+    assert.equal(effectiveAutoAnswerMinutes(node(null), { autoAnswerMinutes: 20 }), null, 'a node can opt out of a chain that auto-answers');
+    assert.equal(effectiveAutoAnswerMinutes(node(0), { autoAnswerMinutes: 20 }), 0, '0 = at once');
+    assert.equal(effectiveAutoAnswerMinutes(node(7), {}), 7);
+    // Validation.
+    assert.deepEqual(validateChain({ maxEscalations: 3, layers: [human], autoAnswerMinutes: 0 }), []);
+    assert.deepEqual(validateChain({ maxEscalations: 3, layers: [human], autoAnswerMinutes: null }), []);
+    assert.ok(validateChain({ maxEscalations: 3, layers: [human], autoAnswerMinutes: -1 }).some((p) => p.includes('等待分钟数')));
+    assert.ok(validateChain({ maxEscalations: 3, layers: [human], autoAnswerMinutes: 1.5 }).some((p) => p.includes('等待分钟数')));
+    assert.ok(validateChain({ maxEscalations: 3, layers: [human], autoAnswerMinutes: '20' as never }).some((p) => p.includes('等待分钟数')));
+  });
+
+  test('S11-4: fromJSON keeps 0 and null, drops garbage, and old graphs stay without the key', () => {
+    const base = { schema: GRAPH_SCHEMA, name: 'g', nodes: [], edges: [] };
+    const zero = fromJSON({ ...base, chain: { maxEscalations: 3, layers: [{ kind: 'human' }], autoAnswerMinutes: 0 } });
+    assert.equal(zero.chain?.autoAnswerMinutes, 0, '0 is a value, not "unset"');
+    const never = fromJSON({ ...base, chain: { maxEscalations: 3, layers: [{ kind: 'human' }], autoAnswerMinutes: null } });
+    assert.equal(never.chain?.autoAnswerMinutes, null);
+    assert.equal('autoAnswerMinutes' in (fromJSON({ ...base, chain: { maxEscalations: 3, layers: [{ kind: 'human' }], autoAnswerMinutes: 'x' } }).chain ?? {}), false, 'garbage is dropped');
+    assert.equal('autoAnswerMinutes' in (fromJSON({ ...base, chain: { maxEscalations: 3, layers: [{ kind: 'human' }] } }).chain ?? {}), false, 'absent stays absent');
+    assert.deepEqual((toJSON(zero) as { chain: unknown }).chain, zero.chain, 'round-trips through toJSON');
+    // Per node.
+    const agent = (args: Record<string, unknown>): GraphNodeOf<'agent'> => {
+      const node = fromJSON({ ...base, nodes: [{ id: 'n1', op: 'agent', pos: [0, 0], title: 'A', args: { role: 'r', task: 't', ...args } }] }).nodes[0];
+      assert.ok(node !== undefined && node.op === 'agent');
+      return node;
+    };
+    assert.equal(agent({ autoAnswerMinutes: 7 }).args.autoAnswerMinutes, 7);
+    assert.equal(agent({ autoAnswerMinutes: 0 }).args.autoAnswerMinutes, 0);
+    assert.equal(agent({ autoAnswerMinutes: null }).args.autoAnswerMinutes, null);
+    assert.equal('autoAnswerMinutes' in agent({}).args, false);
+    assert.equal('autoAnswerMinutes' in agent({ autoAnswerMinutes: -3 }).args, false);
+    assert.equal('autoAnswerMinutes' in agent({ autoAnswerMinutes: '7' }).args, false);
   });
 });

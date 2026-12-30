@@ -52,6 +52,10 @@ export function describeWarning(warning: string | undefined, t: Translate): stri
 /** One escalation layer as a line: who decided, what, and a way to open the supervisor's chat. */
 function EscalationLine({ record, onOpenSession, t }: { record: EscalationLineRecord; onOpenSession?: (sessionId: string) => void; t: Translate }): React.ReactElement {
   const kind = record.decision === undefined ? 'pending' : record.decision.action;
+  // S11-4: say when the answer was the child's own recommendation sent after a timeout, and when a
+  // waiting question will go that way.
+  const timedOut = record.decision?.action === 'answer' && record.decision.by === 'timeout';
+  const autoAt = kind === 'pending' && record.autoAnswerAt !== undefined ? record.autoAnswerAt : undefined;
   const text = record.decision === undefined
     ? (record.packet?.question ?? record.reason)
     : record.decision.action === 'give_up' ? record.decision.reason
@@ -61,16 +65,17 @@ function EscalationLine({ record, onOpenSession, t }: { record: EscalationLineRe
   return (
     <div className="an-esc" data-ai-node-esc-layer={record.layer}>
       <span className="an-esc-layer">{t('decision.layer', { layer: record.layer + 1 })}</span>
-      <span className={`an-esc-action an-esc-action--${kind}`}>{t(`escalation.action.${kind}`)}</span>
+      <span className={`an-esc-action an-esc-action--${kind}`} data-ai-node-esc-by={timedOut ? 'timeout' : undefined}>{timedOut ? t('escalation.action.answerTimeout') : t(`escalation.action.${kind}`)}</span>
       <span className="an-esc-detail">{text}</span>
+      {autoAt !== undefined ? <span className="an-esc-auto" data-ai-node-esc-auto-at={autoAt}>{t('escalation.autoAnswerAt', { time: new Date(autoAt).toLocaleTimeString() })}</span> : null}
       {record.supervisorSessionId !== undefined && onOpenSession !== undefined ? (
         <button type="button" className="an-link" data-ai-node-open-supervisor={record.supervisorSessionId} onClick={() => onOpenSession(record.supervisorSessionId as string)}>{t('escalation.openSupervisor')}</button>
       ) : null}
     </div>
   );
 }
-type EscalationLineRecord = { layer: number; reason: string; decision?: EscalationRecordLite; packet?: { question?: string }; supervisorSessionId?: string };
-type EscalationRecordLite = { action: 'guide' | 'reassign' | 'give_up' | 'answer'; reason?: string; guidance?: string; role?: string; task?: string; model?: string; answer?: string };
+type EscalationLineRecord = { layer: number; reason: string; decision?: EscalationRecordLite; packet?: { question?: string }; supervisorSessionId?: string; autoAnswerAt?: number };
+type EscalationRecordLite = { action: 'guide' | 'reassign' | 'give_up' | 'answer'; reason?: string; guidance?: string; role?: string; task?: string; model?: string; answer?: string; by?: 'human' | 'timeout' };
 
 /** 18px status icon: check / chat / spinner / alert / dot (design §4.7, state = colour + icon + word). */
 function StatusIcon({ status }: { status: NodeRun['status'] }): React.ReactElement {
@@ -267,6 +272,7 @@ const RESULT_CSS = `
 .an-esc-action--answer { color: var(--dsw-alias-state-success-primary); }
 .an-esc-action--reassign { color: var(--dsw-alias-brand-primary); }
 .an-esc-action--pending { color: var(--dsw-alias-label-secondary); }
+.an-esc-auto { flex: none; font: var(--dsw-font-xxxs-11); color: var(--dsw-alias-label-secondary); }
 .an-esc-detail { flex: 1 1 auto; min-width: 0; max-height: 72px; overflow: hidden; color: var(--dsw-alias-label-secondary); white-space: pre-wrap; word-break: break-word; }
 .an-tl-actions { display: flex; gap: 8px; }
 .an-link { padding: 0; border: 0; background: none; color: var(--dsw-alias-brand-primary); font: var(--dsw-font-xxs-12); text-decoration: underline; cursor: pointer; }

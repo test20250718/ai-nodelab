@@ -30,6 +30,7 @@ export type RemoteMethodName =
   | 'runPause'
   | 'runResume'
   | 'runAnswer'
+  | 'runKeepWaiting'
   | 'runGet'
   | 'runListBySession'
   | 'configGet'
@@ -52,6 +53,8 @@ export interface RunStartRequest { graphId: string; inputs: Record<string, strin
 export interface RunStopRequest { runId: string }
 /** Human answer for a `waiting_human` node (docs/02 §6, F64). */
 export interface RunAnswerRequest { runId: string; nodeId: string; answer: string }
+/** S11-4: the human pressed 「再等等」 — this escalation never auto-answers with the recommendation. */
+export interface RunKeepWaitingRequest { runId: string; nodeId: string }
 export interface RunGetRequest { runId: string }
 export interface RunListBySessionRequest { sessionId: string }
 export interface WatchRunRequest { runId: string }

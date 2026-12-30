@@ -651,6 +651,22 @@ export function NodeGraphView({ sessionId, rpc, remote, sessionsList, sidebarRig
     }
   };
   const closeDecisions = (): void => setDecisionTarget(null);
+  // S11-4: 「再等等」 drops the countdown on this question; the dialog stays open for a typed answer.
+  const keepWaitingDecision = async (nodeId: NodeId): Promise<void> => {
+    if (rpc === undefined || liveRun === null) return;
+    setAnswerBusy(true);
+    setAnswerError(undefined);
+    try {
+      const result = await runApi.keepWaiting(rpc, { runId: liveRun.id, nodeId });
+      if (!result.ok) {
+        setAnswerError(describeStartFailure(result.code, '', t));
+        return;
+      }
+      if (isRun(result.value?.run)) runState.track(result.value.run);
+    } finally {
+      setAnswerBusy(false);
+    }
+  };
   // The run that was live on the previous render; when that same run is now terminal it "just
   // finished". `announced` remembers every run whose dialog was already shown, so dismissing it
   // (or any later re-render) never pops it again for the same run.
@@ -814,6 +830,7 @@ export function NodeGraphView({ sessionId, rpc, remote, sessionsList, sidebarRig
           busy={answerBusy}
           error={answerError}
           onOpenSession={openSession}
+          onKeepWaiting={keepWaitingDecision}
           onClose={closeDecisions}
           t={t}
         />

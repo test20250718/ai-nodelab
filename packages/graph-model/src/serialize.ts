@@ -67,6 +67,11 @@ function mergeDefaultArgs(op: NodeOp, raw: unknown): NodeArgs {
       }
       continue;
     }
+    // S11-4: `null` (follow the chain) or a non-negative number of minutes; anything else keeps the default.
+    if (op === 'agent' && key === 'autoAnswerMinutes') {
+      if (value === null || (typeof value === 'number' && Number.isInteger(value) && value >= 0)) merged.autoAnswerMinutes = value;
+      continue;
+    }
     merged[key] = value;
   }
   return merged as unknown as NodeArgs;
@@ -153,7 +158,11 @@ function parseChain(raw: Record<string, unknown>): EscalationChain | undefined {
       layers.push({ kind: 'human' });
     }
   }
-  const chain: EscalationChain = { maxEscalations: typeof raw.maxEscalations === 'number' ? raw.maxEscalations : DEFAULT_CHAIN.maxEscalations, layers };
+  const autoAnswerMinutes = raw.autoAnswerMinutes;
+  const minutes = autoAnswerMinutes === null || (typeof autoAnswerMinutes === 'number' && Number.isInteger(autoAnswerMinutes) && autoAnswerMinutes >= 0)
+    ? autoAnswerMinutes
+    : undefined;
+  const chain: EscalationChain = { maxEscalations: typeof raw.maxEscalations === 'number' ? raw.maxEscalations : DEFAULT_CHAIN.maxEscalations, layers, ...(minutes === undefined ? {} : { autoAnswerMinutes: minutes }) };
   return validateChain(chain).length === 0 ? chain : undefined;
 }
 

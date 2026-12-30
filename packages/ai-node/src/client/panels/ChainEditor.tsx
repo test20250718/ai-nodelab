@@ -12,7 +12,7 @@ import * as React from 'react';
 import type { EscalationChain, EscalationLayer } from '../../../../graph-model/src/index.ts';
 import { validateChain } from '../../../../graph-model/src/index.ts';
 import { AN_CSS } from '../ui/an.css.ts';
-import { Button, Modal, NumberInput, Style, Textarea, TextInput } from '../ui/index.ts';
+import { Button, Modal, NumberInput, Style, Switch, Textarea, TextInput } from '../ui/index.ts';
 import type { Translate } from '../locale.ts';
 import type { ModelOptionsState } from './useModelOptions.ts';
 
@@ -35,7 +35,7 @@ function newAiLayer(defaultChain: EscalationChain): EscalationLayer {
   return { kind: 'ai', model: '', role: template !== undefined && template.kind === 'ai' ? template.role : '' };
 }
 
-function StepCard({ layer, index, isLast, models, onChange, onMove, onRemove, t }: {
+function StepCard({ layer, index, isLast, models, onChange, onMove, onRemove, autoAnswerMinutes, defaultMinutes, onAutoAnswer, t }: {
   layer: EscalationLayer;
   index: number;
   isLast: boolean;
@@ -43,9 +43,15 @@ function StepCard({ layer, index, isLast, models, onChange, onMove, onRemove, t 
   onChange(layer: EscalationLayer): void;
   onMove(delta: -1 | 1): void;
   onRemove(): void;
+  /** S11-4, human layer only: the chain's wait in minutes (null = off). */
+  autoAnswerMinutes: number | null;
+  /** What to suggest when the switch is turned on. */
+  defaultMinutes: number;
+  onAutoAnswer(minutes: number | null): void;
   t: Translate;
 }): React.ReactElement {
   const human = layer.kind === 'human';
+  const autoOn = autoAnswerMinutes !== null;
   return (
     <li className={human ? 'an-step an-step--human' : 'an-step'} data-ai-node-chain-layer={index} data-ai-node-chain-kind={layer.kind}>
       <div className="an-step-rail">
@@ -56,9 +62,22 @@ function StepCard({ layer, index, isLast, models, onChange, onMove, onRemove, t 
       </div>
       <div className="an-step-card">
         {human ? (
-          <div className="an-step-human">
-            <span className="an-step-human-title">{t('chain.humanLayer')}</span>
-            <span className="an-step-human-tag">{t('chain.humanLast')}</span>
+          <div className="an-step-human-wrap">
+            <div className="an-step-human">
+              <span className="an-step-human-title">{t('chain.humanLayer')}</span>
+              <span className="an-step-human-tag">{t('chain.humanLast')}</span>
+            </div>
+            {/* S11-4: the human layer may hand the decision to the child's own recommendation after a wait. */}
+            <div className="an-step-auto" data-ai-node-chain-auto={autoOn ? 'on' : 'off'}>
+              <Switch label={t('chain.autoAnswer')} checked={autoOn} onChange={(on) => onAutoAnswer(on ? defaultMinutes : null)} />
+              {autoOn ? (
+                <label className="an-step-auto-minutes">
+                  <span className="an-field-label">{t('chain.autoAnswerMinutes')}</span>
+                  <NumberInput ariaLabel={t('chain.autoAnswerMinutes')} value={autoAnswerMinutes ?? defaultMinutes} min={0} onCommit={onAutoAnswer} />
+                </label>
+              ) : null}
+            </div>
+            <p className="an-field-hint">{autoOn ? t('chain.autoAnswerHint') : t('chain.autoAnswerOffHint')}</p>
           </div>
         ) : (
           <>
@@ -124,6 +143,9 @@ export function ChainEditor({ chain, defaultChain, models, onSave, onReset, onCl
             onChange={(next) => update(draft.layers.map((item, i) => (i === index ? next : item)))}
             onMove={(delta) => moveAi(index, delta)}
             onRemove={() => update(draft.layers.filter((_, i) => i !== index))}
+            autoAnswerMinutes={draft.autoAnswerMinutes ?? null}
+            defaultMinutes={defaultChain.autoAnswerMinutes ?? 20}
+            onAutoAnswer={(minutes) => setDraft((current) => ({ ...current, autoAnswerMinutes: minutes }))}
             t={t}
           />
         ))}
@@ -181,6 +203,11 @@ const CHAIN_CSS = `
 .an-step-human { display: flex; align-items: center; gap: 10px; min-height: 40px; }
 .an-step-human-title { font: var(--dsw-font-xs-strong-13); color: var(--dsw-alias-label-primary); }
 .an-step-human-tag { padding: 1px 8px; border-radius: var(--dsw-radius-xs); background: var(--dsw-alias-state-warn-tertiary); color: var(--dsw-alias-label-primary); font: var(--dsw-font-xxxs-11); }
+/* S11-4: the human layer's "go with the recommendation after N minutes" switch. */
+.an-step-human-wrap { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.an-step-auto { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; padding-top: 8px; border-top: 1px dashed var(--dsw-alias-border-l2); }
+.an-step-auto-minutes { display: flex; align-items: center; gap: 6px; }
+.an-step-auto-minutes .an-input { width: 72px; }
 .an-chain-footer { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; }
 .an-chain-max { display: flex; flex-direction: column; gap: 2px; }
 .an-chain-max .an-input { width: 80px; }

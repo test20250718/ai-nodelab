@@ -22,7 +22,7 @@ import type { GraphStore } from './graph-store.ts';
 import type { RunStore } from './run-store.ts';
 import { SpawnError, type ChildHandle, type ChildObservers, type ChildOutcome, type Spawner } from './spawn.ts';
 import { childName, continuationPrompt, nodePrompt, overriddenPrompt, type PriorAttempt } from './prompts.ts';
-import { parseAsks } from '../../../graph-model/src/index.ts';
+import { AUTO_ANSWER_CAP, effectiveAutoAnswerMinutes, parseAsks } from '../../../graph-model/src/index.ts';
 import { renderWorklog } from './worklog.ts';
 import { buildPacket, unansweredHumanRecord } from './escalation.ts';
 import { SUPERVISOR_MAX_STEPS, SUPERVISOR_MAX_TOKENS, supervisorDecide } from './supervisor.ts';
@@ -179,7 +179,10 @@ export class Runner {
     this.cancelChildren(runId, NODE_ERROR.paused, 'paused');
     const nodes: Record<NodeId, NodeRun> = {};
     for (const [id, state] of Object.entries(this.runs.get(runId)?.nodes ?? {})) {
-      if (state.status === 'running' || state.status === 'escalated' || state.status === 'waiting_human') nodes[id as NodeId] = { ...state, status: 'paused' };
+      if (state.status === 'running' || state.status === 'escalated' || state.status === 'waiting_human') {
+        // S11-4: a countdown in flight stops here; the time left is kept on the record for the re-park after `resume()`.
+        nodes[id as NodeId] = state.status === 'waiting_human' ? this.freezeAutoAnswer(state) : { ...state, status: 'paused' };
+      }
     }
     const paused = Object.keys(nodes).length > 0 ? this.runs.patch(runId, { nodes }, { immediate: true }) : this.runs.get(runId);
     return paused === undefined ? { ok: false, code: 'NOT_FOUND', message: `no run ${runId}` } : { ok: true, run: paused };
@@ -263,8 +266,13 @@ export class Runner {
     // Runs parked on a human decision have no live child in `children`: park them too.
     for (const run of this.runs.listAll()) {
       if (run.status !== 'running') continue;
+      // S11-4: stop every countdown where it stands (the record keeps the time left).
+      for (const [id, state] of Object.entries(run.nodes)) {
+        if (state.status === 'waiting_human') this.runs.patchNode(run.id, id as NodeId, { escalations: this.freezeAutoAnswer(state).escalations }, { immediate: true });
+      }
       this.runs.patch(run.id, { status: 'paused' }, { immediate: true });
     }
+    this.clearAllAutoAnswerTimers();
   }
 
   private resolvedInputs(graph: Graph, inputs: Record<string, string>): Record<NodeId, string> {
@@ -275,6 +283,7 @@ export class Runner {
 
   /** Cancel every live child of a run (`paused` nodes keep their state; failed ones get `reason`). */
   private cancelChildren(runId: string, reason: string, nodeStatus: 'failed' | 'paused' = 'failed'): void {
+    this.clearAutoAnswerTimers(runId);
     const live = this.children.get(runId);
     if (live !== undefined) {
       for (const [nodeId, handle] of [...live]) {
@@ -457,7 +466,10 @@ export class Runner {
           wake = await wait.promise;
         } finally {
           // Only our own slot: a resume that re-parked this node in the meantime owns the map entry.
-          if (this.parked.get(`${runId}:${snapshotNode.id}`) === wait) this.parked.delete(`${runId}:${snapshotNode.id}`);
+          if (this.parked.get(`${runId}:${snapshotNode.id}`) === wait) {
+            this.parked.delete(`${runId}:${snapshotNode.id}`);
+            this.clearAutoAnswerTimer(`${runId}:${snapshotNode.id}`);
+          }
         }
         if (wake === 'stopped' || (this.runs.get(runId)?.status ?? 'running') !== 'running') {
           const current = this.runs.get(runId);
@@ -726,7 +738,10 @@ export class Runner {
         try {
           wake = await wait.promise;
         } finally {
-          this.parked.delete(`${runId}:${node.id}`);
+          if (this.parked.get(`${runId}:${node.id}`) === wait) {
+            this.parked.delete(`${runId}:${node.id}`);
+            this.clearAutoAnswerTimer(`${runId}:${node.id}`);
+          }
         }
         if (wake === 'stopped' || stoppedMeanwhile()) return { kind: 'stopped' };
         return { kind: 'rerun', prior: { question: packet.question ?? '', reason: packet.reason, partial: packet.partialOutput ?? '', answer: wait.answer ?? '' } };
@@ -785,6 +800,7 @@ export class Runner {
     const slot: { promise: Promise<WakeReason>; answer: string | undefined; resolve: (reason: WakeReason) => void } = { promise: Promise.resolve('stopped'), answer: undefined, resolve: () => undefined };
     slot.promise = new Promise<WakeReason>((done) => { slot.resolve = done; });
     this.parked.set(`${runId}:${nodeId}`, slot);
+    this.armAutoAnswer(runId, nodeId);
     return slot;
   }
 
@@ -802,14 +818,126 @@ export class Runner {
       return { ok: false, code: 'NOT_WAITING', message: `node ${nodeId} is not waiting for a decision` };
     }
     if (text.trim() === '') return { ok: false, code: 'BAD_ANSWER', message: 'answer is empty' };
-    const escalations = node.escalations.map((record, index) => (index === node.escalations.length - 1 ? { ...record, decision: { action: 'answer' as const, answer: text } } : record));
+    this.settleAnswer(runId, nodeId, node, slot, text, 'human');
+    return { ok: true };
+  }
+
+  /**
+   * S11-4: the human pressed 「再等等」 — this escalation never auto-answers; the node keeps waiting
+   * for a typed answer. The countdown is dropped from the record so the dialog stops showing it.
+   */
+  keepWaiting(runId: string, nodeId: NodeId): RunnerAnswerResult {
+    const run = this.runs.get(runId);
+    const node = run?.nodes[nodeId];
+    if (run === undefined) return { ok: false, code: 'NOT_FOUND', message: `no run ${runId}` };
+    if (node === undefined || node.status !== 'waiting_human' || !this.parked.has(`${runId}:${nodeId}`)) {
+      return { ok: false, code: 'NOT_WAITING', message: `node ${nodeId} is not waiting for a decision` };
+    }
+    this.clearAutoAnswerTimer(`${runId}:${nodeId}`);
+    const escalations = node.escalations.map((record, index) => {
+      if (index !== node.escalations.length - 1) return record;
+      const next: EscalationRecord = { ...record, autoAnswerOff: true };
+      delete next.autoAnswerAt;
+      delete next.autoAnswerRemainingMs;
+      return next;
+    });
+    this.mark(runId, nodeId, { escalations }, true);
+    return { ok: true };
+  }
+
+  /** Write one answer (human or timeout) onto the node, wake the parked loop. */
+  private settleAnswer(runId: string, nodeId: NodeId, node: NodeRun, slot: { answer: string | undefined; resolve: (reason: WakeReason) => void }, text: string, by: 'human' | 'timeout'): void {
+    this.clearAutoAnswerTimer(`${runId}:${nodeId}`);
+    const escalations = node.escalations.map((record, index) => {
+      if (index !== node.escalations.length - 1) return record;
+      const next: EscalationRecord = { ...record, decision: { action: 'answer', answer: text, by } };
+      delete next.autoAnswerAt;
+      delete next.autoAnswerRemainingMs;
+      return next;
+    });
     slot.answer = text;
     this.mark(runId, nodeId, { status: 'running', escalations, lastTool: undefined, error: undefined }, true);
     slot.resolve('answered');
-    return { ok: true };
   }
+
+  /**
+   * S11-4: arm the human layer's countdown for a node just parked. Only when the node's effective
+   * wait is finite, the question carries a recommendation, this escalation was not switched off by
+   * 「再等等」, and the node has not spent its `AUTO_ANSWER_CAP` auto-answers. After a pause the
+   * time left (`autoAnswerRemainingMs`) is used instead of the full wait.
+   */
+  private armAutoAnswer(runId: string, nodeId: NodeId): void {
+    const run = this.runs.get(runId);
+    const state = run?.nodes[nodeId];
+    if (run === undefined || state === undefined) return;
+    const snapshotNode = run.graphSnapshot.nodes.find((node) => node.id === nodeId && node.op === 'agent');
+    if (snapshotNode === undefined || snapshotNode.op !== 'agent') return;
+    const minutes = effectiveAutoAnswerMinutes(snapshotNode, run.chain);
+    if (minutes === null) return;
+    const last = state.escalations[state.escalations.length - 1];
+    if (last === undefined || last.decision !== undefined || last.autoAnswerOff === true) return;
+    if ((last.packet?.recommend ?? '').trim() === '') return;
+    const spent = state.escalations.filter((record) => record.decision !== undefined && record.decision.action === 'answer' && record.decision.by === 'timeout').length;
+    if (spent >= AUTO_ANSWER_CAP) return;
+    const remaining = last.autoAnswerRemainingMs ?? minutes * 60_000;
+    const autoAnswerAt = this.now() + remaining;
+    const escalations = state.escalations.map((record, index) => {
+      if (index !== state.escalations.length - 1) return record;
+      const next: EscalationRecord = { ...record, autoAnswerAt };
+      delete next.autoAnswerRemainingMs;
+      return next;
+    });
+    this.mark(runId, nodeId, { escalations }, true);
+    const key = `${runId}:${nodeId}`;
+    this.clearAutoAnswerTimer(key);
+    this.autoAnswerTimers.set(key, this.setTimer(() => {
+      this.autoAnswerTimers.delete(key);
+      void this.autoAnswer(runId, nodeId);
+    }, Math.max(0, remaining)));
+  }
+
+  /** S11-4: the countdown ran out — answer with the child's own recommendation, the same move as the 「按推荐继续」 button. */
+  private autoAnswer(runId: string, nodeId: NodeId): void {
+    const run = this.runs.get(runId);
+    const node = run?.nodes[nodeId];
+    const slot = this.parked.get(`${runId}:${nodeId}`);
+    if (run === undefined || run.status !== 'running' || node === undefined || node.status !== 'waiting_human' || slot === undefined) return;
+    const recommend = (node.escalations[node.escalations.length - 1]?.packet?.recommend ?? '').trim();
+    if (recommend === '') return;
+    this.settleAnswer(runId, nodeId, node, slot, recommend, 'timeout');
+    const title = run.graphSnapshot.nodes.find((candidate) => candidate.id === nodeId)?.title.trim() || nodeId;
+    this.runs.patch(runId, { worklog: [...(run.worklog ?? []), { at: this.now(), by: nodeId, byTitle: title, kind: 'decision', summary: `超时按推荐继续：${recommend.slice(0, 80)}` }] }, { immediate: true });
+  }
+
+  /** S11-4: stop a countdown where it stands; the time left goes onto the record for the re-park after `resume()`. */
+  private freezeAutoAnswer(state: NodeRun): NodeRun {
+    const escalations = state.escalations.map((record, index) => {
+      if (index !== state.escalations.length - 1 || record.autoAnswerAt === undefined) return record;
+      const next: EscalationRecord = { ...record, autoAnswerRemainingMs: Math.max(0, record.autoAnswerAt - this.now()) };
+      delete next.autoAnswerAt;
+      return next;
+    });
+    return { ...state, status: 'paused', escalations };
+  }
+
+  private clearAutoAnswerTimer(key: string): void {
+    const timer = this.autoAnswerTimers.get(key);
+    if (timer !== undefined) this.clearTimer(timer);
+    this.autoAnswerTimers.delete(key);
+  }
+
+  private clearAutoAnswerTimers(runId: string): void {
+    for (const key of [...this.autoAnswerTimers.keys()]) if (key.startsWith(`${runId}:`)) this.clearAutoAnswerTimer(key);
+  }
+
+  private clearAllAutoAnswerTimers(): void {
+    for (const key of [...this.autoAnswerTimers.keys()]) this.clearAutoAnswerTimer(key);
+  }
+
   /** Nodes parked for a human answer, keyed `${runId}:${nodeId}`. */
   private readonly parked = new Map<string, { promise: Promise<WakeReason>; answer: string | undefined; resolve: (reason: WakeReason) => void }>();
+  /** S11-4: live countdowns to answer with the recommendation, keyed `${runId}:${nodeId}`. */
+  private readonly autoAnswerTimers = new Map<string, unknown>();
   /** Loop generation per run: `resume()` bumps it so the paused loop, which may still be unwinding, exits without touching the run (S6-3). */
   private readonly generations = new Map<string, number>();
 

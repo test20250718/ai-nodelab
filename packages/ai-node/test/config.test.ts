@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
 
-import { Config, DEFAULT_CONFIG, getConfig, normalizeConfig, setConfig, validateConfig } from '../src/host/config.ts';
+import { Config, DEFAULT_CONFIG, getConfig, normalizeConfig, setConfig, validateConfig, type AiNodeConfig } from '../src/host/config.ts';
 
 describe('plugin Config (S6-2)', () => {
   test('validateConfig accepts the empty config and the full shape; reports each kind of mistake', () => {
@@ -24,7 +24,10 @@ describe('plugin Config (S6-2)', () => {
     assert.deepEqual(empty.value, DEFAULT_CONFIG);
     const full = Config['~standard'].validate({ escalationChain: { maxEscalations: 1, layers: [{ kind: 'human' }] }, parallelCap: 2 });
     assert.ok('value' in full);
-    assert.deepEqual(full.value, { escalationChain: { maxEscalations: 1, layers: [{ kind: 'human' }] }, parallelCap: 2 });
+    assert.deepEqual(full.value, { escalationChain: { maxEscalations: 1, layers: [{ kind: 'human' }], autoAnswerMinutes: 20 }, parallelCap: 2 }, 'S11-4: the deployment default waits 20 minutes before answering with the recommendation');
+    const never = Config['~standard'].validate({ escalationChain: { maxEscalations: 1, layers: [{ kind: 'human' }], autoAnswerMinutes: null }, parallelCap: 2 });
+    assert.equal((never as { value: AiNodeConfig }).value.escalationChain.autoAnswerMinutes, null, 'null = wait for the human forever');
+    assert.ok(!Array.isArray(Config['~standard'].validate({ escalationChain: { maxEscalations: 1, layers: [{ kind: 'human' }], autoAnswerMinutes: -1 } })), 'a negative wait is rejected');
     const bad = Config['~standard'].validate({ parallelCap: -1 });
     assert.ok('issues' in bad);
     assert.equal(bad.issues[0]?.message, 'parallelCap 必须是不小于 1 的整数');
