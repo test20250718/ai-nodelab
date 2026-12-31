@@ -2792,6 +2792,7 @@ var REMOTE_NAMESPACE = "aiNode";
 
 // src/host/remote.ts
 var WECHAT_UNAVAILABLE = "wechat module not mounted";
+var QUEUE_UNAVAILABLE = "queue scheduler not mounted";
 function fail(code, message) {
   return { ok: false, code, message };
 }
@@ -2886,6 +2887,118 @@ var AiNodeService = class {
   async runListBySession(request) {
     return { ok: true, data: { runs: this.deps.runs.listBySession(request.sessionId) } };
   }
+  // Requirement queues (S11-2): thin wrappers over the scheduler; every command answers with the queue it changed.
+  queueReply(result) {
+    return Promise.resolve(result).then((settled) => settled.ok ? { ok: true, data: { queue: settled.queue } } : fail(settled.code, settled.message));
+  }
+  queueGate() {
+    return this.deps.scheduler;
+  }
+  async queueList(request) {
+    if (this.deps.queues === void 0) return fail("UNAVAILABLE", QUEUE_UNAVAILABLE);
+    return { ok: true, data: { queues: this.deps.queues.listBySession(request.sessionId) } };
+  }
+  async queueCreate(request) {
+    const scheduler = this.queueGate();
+    if (scheduler === void 0) return fail("UNAVAILABLE", QUEUE_UNAVAILABLE);
+    if (typeof request.sessionId !== "string" || typeof request.graphId !== "string") return fail("BAD_REQUEST", "sessionId and graphId are required");
+    const onFailure = request.onFailure === "ask" || request.onFailure === "skip" || request.onFailure === "stop" ? request.onFailure : void 0;
+    return this.queueReply(scheduler.createQueue({ ...request, onFailure }));
+  }
+  async queueAddItem(request) {
+    const scheduler = this.queueGate();
+    if (scheduler === void 0) return fail("UNAVAILABLE", QUEUE_UNAVAILABLE);
+    if (typeof request.text !== "string") return fail("BAD_REQUEST", "text must be a string");
+    return this.queueReply(scheduler.addItem(request.queueId, request.text, request.position === "top" ? "top" : "bottom"));
+  }
+  async queueUpdateItem(request) {
+    const scheduler = this.queueGate();
+    if (scheduler === void 0) return fail("UNAVAILABLE", QUEUE_UNAVAILABLE);
+    if (request.text !== void 0 && typeof request.text !== "string") return fail("BAD_REQUEST", "text must be a string");
+    if (request.state !== void 0 && request.state !== "queued" && request.state !== "held") return fail("BAD_REQUEST", "state must be queued or held");
+    return this.queueReply(scheduler.updateItem(request.queueId, request.itemId, { ...request.text === void 0 ? {} : { text: request.text }, ...request.state === void 0 ? {} : { state: request.state } }));
+  }
+  async queueMoveItem(request) {
+    const scheduler = this.queueGate();
+    if (scheduler === void 0) return fail("UNAVAILABLE", QUEUE_UNAVAILABLE);
+    const where = request.where === "top" || request.where === "up" || request.where === "down" || request.where === "bottom" ? request.where : void 0;
+    if (where === void 0) return fail("BAD_REQUEST", "where must be top, up, down or bottom");
+    return this.queueReply(scheduler.moveItem(request.queueId, request.itemId, where));
+  }
+  async queueRemoveItem(request) {
+    const scheduler = this.queueGate();
+    if (scheduler === void 0) return fail("UNAVAILABLE", QUEUE_UNAVAILABLE);
+    return this.queueReply(scheduler.removeItem(request.queueId, request.itemId));
+  }
+  async queueRetryItem(request) {
+    const scheduler = this.queueGate();
+    if (scheduler === void 0) return fail("UNAVAILABLE", QUEUE_UNAVAILABLE);
+    return this.queueReply(scheduler.retryItem(request.queueId, request.itemId));
+  }
+  async queuePause(request) {
+    const scheduler = this.queueGate();
+    if (scheduler === void 0) return fail("UNAVAILABLE", QUEUE_UNAVAILABLE);
+    return this.queueReply(scheduler.pause(request.queueId));
+  }
+  async queueStop(request) {
+    const scheduler = this.queueGate();
+    if (scheduler === void 0) return fail("UNAVAILABLE", QUEUE_UNAVAILABLE);
+    return this.queueReply(scheduler.stop(request.queueId));
+  }
+  async queueStart(request) {
+    const scheduler = this.queueGate();
+    if (scheduler === void 0) return fail("UNAVAILABLE", QUEUE_UNAVAILABLE);
+    return this.queueReply(scheduler.start(request.queueId));
+  }
+  async queueDecide(request) {
+    const scheduler = this.queueGate();
+    if (scheduler === void 0) return fail("UNAVAILABLE", QUEUE_UNAVAILABLE);
+    const decision = request.decision === "skip" || request.decision === "retry" || request.decision === "stop" ? request.decision : void 0;
+    if (decision === void 0) return fail("BAD_REQUEST", "decision must be skip, retry or stop");
+    return this.queueReply(scheduler.decide(request.queueId, decision));
+  }
+  async queueDelete(request) {
+    const scheduler = this.queueGate();
+    if (scheduler === void 0) return fail("UNAVAILABLE", QUEUE_UNAVAILABLE);
+    return this.queueReply(scheduler.removeQueue(request.queueId));
+  }
+  /** Stream (S11-2): the session's queues now, then every change, until the Client cancels. */
+  async *watchQueues(request, signal) {
+    const queues = this.deps.queues;
+    if (queues === void 0) return;
+    const snapshot = () => ({ queues: queues.listBySession(request.sessionId) });
+    const pending = [];
+    let wake;
+    const unsubscribe = queues.subscribe(() => {
+      pending.push(snapshot());
+      wake?.();
+      wake = void 0;
+    });
+    const aborted = new Promise((resolve) => {
+      signal.addEventListener("abort", () => {
+        resolve(void 0);
+        wake?.();
+        wake = void 0;
+      }, { once: true });
+    });
+    try {
+      yield snapshot();
+      for (; ; ) {
+        const next = pending.shift();
+        if (next === void 0) {
+          const item = await Promise.race([new Promise((resolve) => {
+            wake = () => resolve(pending.shift());
+          }), aborted]);
+          if (item === void 0) return;
+          yield item;
+          continue;
+        }
+        yield next;
+      }
+    } finally {
+      unsubscribe();
+    }
+  }
   /** The deployment defaults the Client edits against (S6-2): the default chain and the parallel cap. */
   async configGet(_request) {
     return { ok: true, data: { config: getConfig() } };
@@ -2972,10 +3085,11 @@ function makeRemoteClass(Base, Remote) {
   };
   const AiNodeRemote = class AiNodeRemote extends Base {
     static {
-      for (const name of ["graphList", "graphGet", "graphSave", "graphDelete", "runStart", "runStop", "runPause", "runResume", "runAnswer", "runKeepWaiting", "runGet", "runListBySession", "configGet", "ping", "wechatStatus", "wechatLoginStart", "wechatLoginPoll", "wechatUnbind", "wechatSendTest"]) {
+      for (const name of ["graphList", "graphGet", "graphSave", "graphDelete", "runStart", "runStop", "runPause", "runResume", "runAnswer", "runKeepWaiting", "queueList", "queueCreate", "queueAddItem", "queueUpdateItem", "queueMoveItem", "queueRemoveItem", "queueRetryItem", "queuePause", "queueStop", "queueStart", "queueDecide", "queueDelete", "runGet", "runListBySession", "configGet", "ping", "wechatStatus", "wechatLoginStart", "wechatLoginPoll", "wechatUnbind", "wechatSendTest"]) {
         decorate(this, name);
       }
       decorate(this, "watchRun", "stream");
+      decorate(this, "watchQueues", "stream");
     }
     __initializers;
     service;
@@ -3020,11 +3134,50 @@ function makeRemoteClass(Base, Remote) {
     runListBySession(request) {
       return this.service.runListBySession(request);
     }
+    queueList(request) {
+      return this.service.queueList(request);
+    }
+    queueCreate(request) {
+      return this.service.queueCreate(request);
+    }
+    queueAddItem(request) {
+      return this.service.queueAddItem(request);
+    }
+    queueUpdateItem(request) {
+      return this.service.queueUpdateItem(request);
+    }
+    queueMoveItem(request) {
+      return this.service.queueMoveItem(request);
+    }
+    queueRemoveItem(request) {
+      return this.service.queueRemoveItem(request);
+    }
+    queueRetryItem(request) {
+      return this.service.queueRetryItem(request);
+    }
+    queuePause(request) {
+      return this.service.queuePause(request);
+    }
+    queueStop(request) {
+      return this.service.queueStop(request);
+    }
+    queueStart(request) {
+      return this.service.queueStart(request);
+    }
+    queueDecide(request) {
+      return this.service.queueDecide(request);
+    }
+    queueDelete(request) {
+      return this.service.queueDelete(request);
+    }
     configGet(request) {
       return this.service.configGet(request);
     }
     watchRun(request, signal) {
       return this.service.watchRun(request, signal);
+    }
+    watchQueues(request, signal) {
+      return this.service.watchQueues(request, signal);
     }
     ping(request) {
       return this.service.ping(request);
@@ -5057,7 +5210,7 @@ function apply(ctx, config) {
           try {
             const protocol = await loadDshModule("@deepseek-ai/dsh-typert-protocol");
             if (!alive) return;
-            const deps = { graphs, runs, runner, wechat };
+            const deps = { graphs, runs, runner, wechat, queues, scheduler };
             const RemoteClass = makeRemoteClass(protocol.TypertRemoteService, protocol.Remote);
             const fiber = pluginMount.call(scoped, RemoteClass, deps);
             const service = fiber.service ?? fiber;

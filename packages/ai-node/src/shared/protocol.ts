@@ -30,7 +30,20 @@ export type RemoteMethodName =
   | 'runPause'
   | 'runResume'
   | 'runAnswer'
-  | 'runKeepWaiting'
+ | 'runKeepWaiting'
+  | 'queueList'
+  | 'queueCreate'
+  | 'queueAddItem'
+  | 'queueUpdateItem'
+  | 'queueMoveItem'
+  | 'queueRemoveItem'
+  | 'queueRetryItem'
+  | 'queuePause'
+  | 'queueStop'
+  | 'queueStart'
+  | 'queueDecide'
+  | 'queueDelete'
+  | 'watchQueues'
   | 'runGet'
   | 'runListBySession'
   | 'configGet'
@@ -55,6 +68,27 @@ export interface RunStopRequest { runId: string }
 export interface RunAnswerRequest { runId: string; nodeId: string; answer: string }
 /** S11-4: the human pressed 「再等等」 — this escalation never auto-answers with the recommendation. */
 export interface RunKeepWaitingRequest { runId: string; nodeId: string }
+/*
+ * Requirement queues (S11-1 / S11-2). Every command answers with the whole queue record it changed;
+ * `watchQueues` streams the session's queues (current list first, then every change).
+ */
+export interface QueueListRequest { sessionId: string }
+export interface WatchQueuesRequest { sessionId: string }
+export interface QueueCreateRequest {
+  sessionId: string;
+  graphId: string;
+  inputNodeId?: string;
+  fixedInputs?: Record<string, string>;
+  prefix?: string;
+  onFailure?: 'ask' | 'skip' | 'stop';
+  waitWhileOtherRun?: boolean;
+}
+export interface QueueIdRequest { queueId: string }
+export interface QueueAddItemRequest extends QueueIdRequest { text: string; position?: 'top' | 'bottom' }
+export interface QueueItemIdRequest extends QueueIdRequest { itemId: string }
+export interface QueueUpdateItemRequest extends QueueItemIdRequest { text?: string; state?: 'queued' | 'held' }
+export interface QueueMoveItemRequest extends QueueItemIdRequest { where: 'top' | 'up' | 'down' | 'bottom' }
+export interface QueueDecideRequest extends QueueIdRequest { decision: 'skip' | 'retry' | 'stop' }
 export interface RunGetRequest { runId: string }
 export interface RunListBySessionRequest { sessionId: string }
 export interface WatchRunRequest { runId: string }

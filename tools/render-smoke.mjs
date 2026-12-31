@@ -760,4 +760,99 @@ const waitingRun = {
     if (!textOf(failed).includes('读取微信状态失败：boom')) throw new Error('error face text missing');
   }
 }
+// S11-2: requirement queues — the toolbar toggle, the side column, and its faces: no queue yet
+// (create form), a queue running, a failed item awaiting a decision, the fuse. `queueOpen` is
+// declared right after the WeChat pair and `useQueues` adds `queues` / `loading` right after it, so
+// the slots are found by probing (like the WeChat dialog above) and then derived; what renders
+// verifies the guess.
+{
+  const panelRoot = /^aside\[data-ai-node-queue-panel=""/;
+  let openSlot = -1;
+  for (const idx of [30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50]) {
+    seeds.clear();
+    seeds.set('NodeGraphView', { ...baseSeeds, 3: false, [idx]: true });
+    instances.length = 0;
+    const probe = { tags: {}, text: [], data: [] };
+    try {
+      renderComponent(registered.component, { ...viewProps, t }, 'NodeGraphView', probe);
+    } catch {
+      continue;
+    }
+    if (probe.data.some((d) => panelRoot.test(d))) {
+      openSlot = idx;
+      break;
+    }
+  }
+  if (openSlot < 0) throw new Error('the queue panel did not open for any probed queueOpen slot');
+  console.log(`\n[queue] queueOpen slot ${openSlot} (queues ${openSlot + 1}, loading ${openSlot + 2})`);
+  const countIn = (out, re) => out.data.filter((d) => re.test(d)).length;
+  const textOf = (out) => out.text.join(' ').replace(/\s+/g, ' ');
+  const renderQueue = (label, queues) => {
+    seeds.clear();
+    seeds.set('NodeGraphView', { ...baseSeeds, 3: false, [openSlot]: true, [openSlot + 1]: queues, [openSlot + 2]: false });
+    instances.length = 0;
+    const out = { tags: {}, text: [], data: [] };
+    renderComponent(registered.component, { ...viewProps, t }, 'NodeGraphView', out);
+    const activity = (out.data.find((d) => /data-ai-node-queue-activity=/.test(d))?.match(/data-ai-node-queue-activity="[^"]*"/) ?? [])[0] ?? '-';
+    console.log(`[${label}] ok — panel=${countIn(out, panelRoot)} cards=${countIn(out, /^section\[data-ai-node-queue=/)} ${activity}`);
+    return out;
+  };
+  // Closed: only the toolbar toggle.
+  seeds.clear();
+  seeds.set('NodeGraphView', { ...baseSeeds, 3: false });
+  {
+    instances.length = 0;
+    const closed = { tags: {}, text: [], data: [] };
+    renderComponent(registered.component, { ...viewProps, t }, 'NodeGraphView', closed);
+    if (countIn(closed, panelRoot) !== 0) throw new Error('the queue panel must be closed by default');
+    if (!closed.data.some((d) => /^button\[data-ai-node-queue-toggle=""/.test(d))) throw new Error('the toolbar needs the queue toggle');
+  }
+  const queue = (over) => ({ id: 'q_smoke', sessionId: 'session-smoke', graphId: graph.id, graphName: graph.name, inputNodeId: 'n1', fixedInputs: {}, prefix: '', onFailure: 'ask', waitWhileOtherRun: false, state: 'active', consecutiveFailures: 0, items: [], createdAt: 1, updatedAt: 2, ...over });
+  const item = (id, title, state, order, extra = {}) => ({ id, text: title, title, state, order, addedAt: Date.now() - 60_000, ...extra });
+  // 1. No queue yet: the create form.
+  const empty = renderQueue('queue: none yet (create form)', []);
+  {
+    const text = textOf(empty);
+    if (countIn(empty, /^section\[data-ai-node-queue-create=""/) !== 1) throw new Error('the create form is missing');
+    for (const needle of ['创建队列', '用哪张图', '公共前缀', '一条失败时', '停下来问我']) if (!text.includes(needle)) throw new Error(`create form text lacks "${needle}"`);
+    if (!empty.data.some((d) => /^button\[data-ai-node-queue-create-submit=""/.test(d))) throw new Error('the create form lacks the submit button');
+  }
+  // 2. Running: pending (reorderable) · in flight (with its run) · history.
+  const running = renderQueue('queue: running', [queue({ items: [
+    item('qi_b', '命令 fillet', 'queued', 1),
+    item('qi_a', '命令 extrude', 'running', 2, { runId: 'r_q', startedAt: Date.now() - 23 * 60_000 }),
+    item('qi_c', '命令 revolve', 'done', 3, { runId: 'r_c', startedAt: 1, endedAt: 2 }),
+  ] })]);
+  {
+    const text = textOf(running);
+    if (!running.data.some((d) => /^section\[data-ai-node-queue="q_smoke" data-ai-node-queue-activity="running"/.test(d))) throw new Error('the running face must carry activity=running');
+    if (!running.data.some((d) => /^button\[data-ai-node-queue-toggle="" data-ai-node-queue-open="true"/.test(d))) throw new Error('the toggle must show open');
+    for (const needle of ['待办（可排序）', '进行中', '历史', '命令 fillet', '命令 extrude', '命令 revolve', '查看运行', '暂停', '停止', '加入待办']) if (!text.includes(needle)) throw new Error(`running face text lacks "${needle}"`);
+    if (countIn(running, /^button\[data-ai-node-queue-move="top"/) < 1) throw new Error('pending rows need the move buttons');
+    if (!running.data.some((d) => /^button\[data-ai-node-queue-open-run="r_q"/.test(d))) throw new Error('the running item needs 「查看运行」');
+    if (!running.data.some((d) => /^li\[data-ai-node-queue-item="qi_a" data-ai-node-queue-item-state="running"/.test(d))) throw new Error('the running item must render with its state');
+    if (countIn(running, /^button\[data-ai-node-queue-retry="qi_c"/) + countIn(running, /^button\[data-ai-node-queue-open-run="r_c"/) < 1) throw new Error('history rows need their actions');
+    if (/连续失败/.test(text)) throw new Error('no fuse line while nothing failed');
+  }
+  // 3. A failed item awaiting the decision: the bar with skip / retry / stop; Start is disabled until decided.
+  const decision = renderQueue('queue: decision', [queue({ state: 'paused', pauseReason: 'item_failed', decisionItemId: 'qi_a', consecutiveFailures: 1, items: [
+    item('qi_b', '命令 fillet', 'queued', 1),
+    item('qi_a', '命令 extrude', 'failed', 3, { runId: 'r_q', error: 'boom: cargo locked', endedAt: 2 }),
+  ] })]);
+  {
+    const text = textOf(decision);
+    if (!decision.data.some((d) => /^div\[data-ai-node-queue-decision="qi_a"/.test(d))) throw new Error('the decision bar is missing');
+    for (const decide of ['skip', 'retry', 'stop']) if (!decision.data.some((d) => new RegExp(`^button\\[data-ai-node-queue-decide="${decide}"`).test(d))) throw new Error(`decision bar lacks "${decide}"`);
+    for (const needle of ['等你决定', '「命令 extrude」失败了', '连续失败 1']) if (!text.includes(needle)) throw new Error(`decision face text lacks "${needle}"`);
+    if (!decision.data.some((d) => /^button\[data-ai-node-queue-start="disabled"/.test(d))) throw new Error('Start must stay disabled while a decision is pending');
+  }
+  // 4. The fuse: paused after two failures in a row.
+  const fused = renderQueue('queue: fuse', [queue({ state: 'paused', pauseReason: 'consecutive_failures', consecutiveFailures: 2, items: [item('qi_a', 'A', 'failed', 2, { error: 'x' }), item('qi_b', 'B', 'failed', 3, { error: 'y' })] })]);
+  {
+    const text = textOf(fused);
+    if (!text.includes('连续失败 2 条，队列已自动暂停')) throw new Error('fuse notice missing');
+    if (countIn(fused, /^div\[data-ai-node-queue-decision=/) !== 0) throw new Error('the fuse is not a decision bar');
+    if (!fused.data.some((d) => /^button\[data-ai-node-queue-start=""/.test(d))) throw new Error('the fuse face needs Start');
+  }
+}
 console.log('\nrender smoke: all states rendered without throwing');

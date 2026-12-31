@@ -167,7 +167,7 @@ export function apply(ctx: HostCtx, config?: unknown): void {
           try {
             const protocol = await loadDshModule<TypertProtocol>('@deepseek-ai/dsh-typert-protocol');
             if (!alive) return;
-            const deps: AiNodeDeps = { graphs, runs, runner, wechat };
+            const deps: AiNodeDeps = { graphs, runs, runner, wechat, queues, scheduler };
             const RemoteClass = makeRemoteClass(protocol.TypertRemoteService, protocol.Remote);
             const fiber = pluginMount.call(scoped, RemoteClass, deps) as RemoteMount;
             const service = (fiber as { service?: RemoteFace }).service ?? (fiber as unknown as RemoteFace);

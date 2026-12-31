@@ -11,6 +11,7 @@ import { Runner } from '../src/host/runner.ts';
 import type { ChildHandle, ChildObservers, ChildOutcome, ChildSpec, DecisionOutcome, DecisionSpec, Spawner } from '../src/host/spawn.ts';
 import { queueActivity, queueCounts, splitItems, itemTitle } from '../src/shared/queue-types.ts';
 import type { SchedulerResult } from '../src/host/scheduler.ts';
+import { AiNodeService } from '../src/host/remote.ts';
 
 function ok<T>(r: Result<T>): T {
   if (r.ok) return r.value;
@@ -396,5 +397,47 @@ describe('Scheduler (S11-1)', () => {
     await settle();
     assert.equal(r.queues.get(queueId)?.items.find((item) => item.title === 'A')?.state, 'done');
     assert.equal(r.queues.get(queueId)?.items.find((item) => item.title === 'B')?.state, 'running');
+  });
+
+  test('the Remote face (S11-2): commands answer with the queue, refuse malformed requests, and the stream yields the list then every change', async () => {
+    const h = harness();
+    const service = new AiNodeService({ graphs: h.graphs, runs: h.runs, runner: h.runner, queues: h.queues, scheduler: h.scheduler });
+    const graph = await h.graphs.save(oneAgentGraph());
+    const created = await service.queueCreate({ sessionId: 's', graphId: graph.id, onFailure: 'skip', prefix: 'P' });
+    assert.ok(created.ok);
+    const queueId = created.ok ? created.data.queue.id : '';
+    assert.equal(created.ok && created.data.queue.onFailure, 'skip');
+    const bad = await service.queueCreate({ sessionId: 's', graphId: 'missing' });
+    assert.ok(!bad.ok && bad.code === 'NOT_FOUND');
+    const badText = await service.queueAddItem({ queueId, text: 42 as never });
+    assert.ok(!badText.ok && badText.code === 'BAD_REQUEST');
+    const badMove = await service.queueMoveItem({ queueId, itemId: 'x', where: 'sideways' as never });
+    assert.ok(!badMove.ok && badMove.code === 'BAD_REQUEST');
+    const badDecide = await service.queueDecide({ queueId, decision: 'maybe' as never });
+    assert.ok(!badDecide.ok && badDecide.code === 'BAD_REQUEST');
+    const listed = await service.queueList({ sessionId: 's' });
+    assert.ok(listed.ok && listed.data.queues.length === 1);
+    const other = await service.queueList({ sessionId: 'elsewhere' });
+    assert.ok(other.ok && other.data.queues.length === 0, 'queues are per session');
+    const without = new AiNodeService({ graphs: h.graphs, runs: h.runs, runner: h.runner });
+    const unavailable = await without.queueList({ sessionId: 's' });
+    assert.ok(!unavailable.ok && unavailable.code === 'UNAVAILABLE', 'no stores → UNAVAILABLE, never a crash');
+    // The stream: the current list first, then a frame per change.
+    h.scheduler.pause(queueId);
+    const controller = new AbortController();
+    const frames: string[] = [];
+    const consume = (async () => {
+      for await (const frame of service.watchQueues({ sessionId: 's' }, controller.signal)) frames.push(frame.queues[0]?.items.map((item) => item.title).join(',') ?? '');
+    })();
+    await settle(2);
+    const added = await service.queueAddItem({ queueId, text: 'A\nB' });
+    assert.ok(added.ok);
+    assert.deepEqual(added.ok ? added.data.queue.items.map((item) => item.title) : [], ['A', 'B'], 'the reply carries the whole queue');
+    await settle(2);
+    controller.abort();
+    await consume;
+    assert.ok(frames.length >= 2, `snapshot + the change(s) (${frames.join(' | ')})`);
+    assert.equal(frames[0], '', 'the snapshot comes first');
+    assert.equal(frames[frames.length - 1], 'A,B');
   });
 });

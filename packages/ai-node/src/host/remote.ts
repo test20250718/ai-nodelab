@@ -10,13 +10,16 @@
  */
 import { getConfig, type AiNodeConfig } from './config.ts';
 import { REMOTE_NAMESPACE } from '../shared/protocol.ts';
-import type { GraphDeleteRequest, GraphGetRequest, GraphSaveRequest, PingRequest, RunGetRequest, RunAnswerRequest, RunKeepWaitingRequest, RunListBySessionRequest, RunStartRequest, RunStopRequest, RemoteReply, WatchRunRequest, WechatLoginPollReply, WechatLoginPollRequest, WechatLoginStartReply, WechatLoginStartRequest, WechatSendTestReply, WechatSendTestRequest, WechatStatusReply, WechatStatusRequest, WechatUnbindReply, WechatUnbindRequest } from '../shared/protocol.ts';
+import type { GraphDeleteRequest, GraphGetRequest, GraphSaveRequest, PingRequest, QueueAddItemRequest, QueueCreateRequest, QueueDecideRequest, QueueIdRequest, QueueItemIdRequest, QueueListRequest, QueueMoveItemRequest, QueueUpdateItemRequest, RunGetRequest, RunAnswerRequest, RunKeepWaitingRequest, RunListBySessionRequest, RunStartRequest, RunStopRequest, RemoteReply, WatchQueuesRequest, WatchRunRequest, WechatLoginPollReply, WechatLoginPollRequest, WechatLoginStartReply, WechatLoginStartRequest, WechatSendTestReply, WechatSendTestRequest, WechatStatusReply, WechatStatusRequest, WechatUnbindReply, WechatUnbindRequest } from '../shared/protocol.ts';
 import type { Graph } from '../../../graph-model/src/index.ts';
 import type { GraphStore, GraphSummary } from './graph-store.ts';
 import type { RunStore } from './run-store.ts';
 import type { Runner } from './runner.ts';
 import type { WechatModule } from './wechat/index.ts';
 import type { Run, RunSummary } from '../shared/run-types.ts';
+import type { Queue, QueueFailurePolicy } from '../shared/queue-types.ts';
+import type { QueueStore } from './queue-store.ts';
+import type { QueueDecision, Scheduler, SchedulerResult } from './scheduler.ts';
 
 type RemoteDecorator = (options: { name?: string; mode?: 'stream'; resources?: unknown }) => (method: unknown, context: unknown) => unknown;
 type TypertRemoteServiceBase = new (ctx: unknown, serviceKey: string, options?: unknown) => object;
@@ -29,9 +32,13 @@ export interface AiNodeDeps {
   now?: () => number;
   /** WeChat ClawBot channel (S9-1); absent where the storage scope never opened — the methods then answer `UNAVAILABLE`. */
   wechat?: WechatModule;
+  /** Requirement queues (S11-1); absent when the stores never opened — the methods then answer `UNAVAILABLE`. */
+  queues?: QueueStore;
+  scheduler?: Scheduler;
 }
 
 const WECHAT_UNAVAILABLE = 'wechat module not mounted';
+const QUEUE_UNAVAILABLE = 'queue scheduler not mounted';
 
 function fail<T>(code: string, message: string): RemoteReply<T> {
   return { ok: false, code, message };
@@ -148,6 +155,132 @@ export class AiNodeService {
     return { ok: true, data: { runs: this.deps.runs.listBySession(request.sessionId) } };
   }
 
+  // Requirement queues (S11-2): thin wrappers over the scheduler; every command answers with the queue it changed.
+
+  private queueReply(result: SchedulerResult | Promise<SchedulerResult>): Promise<RemoteReply<{ queue: Queue }>> {
+    return Promise.resolve(result).then((settled) => (settled.ok ? { ok: true, data: { queue: settled.queue } } : fail(settled.code, settled.message)));
+  }
+
+  private queueGate(): Scheduler | undefined {
+    return this.deps.scheduler;
+  }
+
+  async queueList(request: QueueListRequest): Promise<RemoteReply<{ queues: Queue[] }>> {
+    if (this.deps.queues === undefined) return fail('UNAVAILABLE', QUEUE_UNAVAILABLE);
+    return { ok: true, data: { queues: this.deps.queues.listBySession(request.sessionId) } };
+  }
+
+  async queueCreate(request: QueueCreateRequest): Promise<RemoteReply<{ queue: Queue }>> {
+    const scheduler = this.queueGate();
+    if (scheduler === undefined) return fail('UNAVAILABLE', QUEUE_UNAVAILABLE);
+    if (typeof request.sessionId !== 'string' || typeof request.graphId !== 'string') return fail('BAD_REQUEST', 'sessionId and graphId are required');
+    const onFailure: QueueFailurePolicy | undefined = request.onFailure === 'ask' || request.onFailure === 'skip' || request.onFailure === 'stop' ? request.onFailure : undefined;
+    return this.queueReply(scheduler.createQueue({ ...request, onFailure }));
+  }
+
+  async queueAddItem(request: QueueAddItemRequest): Promise<RemoteReply<{ queue: Queue }>> {
+    const scheduler = this.queueGate();
+    if (scheduler === undefined) return fail('UNAVAILABLE', QUEUE_UNAVAILABLE);
+    if (typeof request.text !== 'string') return fail('BAD_REQUEST', 'text must be a string');
+    return this.queueReply(scheduler.addItem(request.queueId, request.text, request.position === 'top' ? 'top' : 'bottom'));
+  }
+
+  async queueUpdateItem(request: QueueUpdateItemRequest): Promise<RemoteReply<{ queue: Queue }>> {
+    const scheduler = this.queueGate();
+    if (scheduler === undefined) return fail('UNAVAILABLE', QUEUE_UNAVAILABLE);
+    if (request.text !== undefined && typeof request.text !== 'string') return fail('BAD_REQUEST', 'text must be a string');
+    if (request.state !== undefined && request.state !== 'queued' && request.state !== 'held') return fail('BAD_REQUEST', 'state must be queued or held');
+    return this.queueReply(scheduler.updateItem(request.queueId, request.itemId, { ...(request.text === undefined ? {} : { text: request.text }), ...(request.state === undefined ? {} : { state: request.state }) }));
+  }
+
+  async queueMoveItem(request: QueueMoveItemRequest): Promise<RemoteReply<{ queue: Queue }>> {
+    const scheduler = this.queueGate();
+    if (scheduler === undefined) return fail('UNAVAILABLE', QUEUE_UNAVAILABLE);
+    const where = request.where === 'top' || request.where === 'up' || request.where === 'down' || request.where === 'bottom' ? request.where : undefined;
+    if (where === undefined) return fail('BAD_REQUEST', 'where must be top, up, down or bottom');
+    return this.queueReply(scheduler.moveItem(request.queueId, request.itemId, where));
+  }
+
+  async queueRemoveItem(request: QueueItemIdRequest): Promise<RemoteReply<{ queue: Queue }>> {
+    const scheduler = this.queueGate();
+    if (scheduler === undefined) return fail('UNAVAILABLE', QUEUE_UNAVAILABLE);
+    return this.queueReply(scheduler.removeItem(request.queueId, request.itemId));
+  }
+
+  async queueRetryItem(request: QueueItemIdRequest): Promise<RemoteReply<{ queue: Queue }>> {
+    const scheduler = this.queueGate();
+    if (scheduler === undefined) return fail('UNAVAILABLE', QUEUE_UNAVAILABLE);
+    return this.queueReply(scheduler.retryItem(request.queueId, request.itemId));
+  }
+
+  async queuePause(request: QueueIdRequest): Promise<RemoteReply<{ queue: Queue }>> {
+    const scheduler = this.queueGate();
+    if (scheduler === undefined) return fail('UNAVAILABLE', QUEUE_UNAVAILABLE);
+    return this.queueReply(scheduler.pause(request.queueId));
+  }
+
+  async queueStop(request: QueueIdRequest): Promise<RemoteReply<{ queue: Queue }>> {
+    const scheduler = this.queueGate();
+    if (scheduler === undefined) return fail('UNAVAILABLE', QUEUE_UNAVAILABLE);
+    return this.queueReply(scheduler.stop(request.queueId));
+  }
+
+  async queueStart(request: QueueIdRequest): Promise<RemoteReply<{ queue: Queue }>> {
+    const scheduler = this.queueGate();
+    if (scheduler === undefined) return fail('UNAVAILABLE', QUEUE_UNAVAILABLE);
+    return this.queueReply(scheduler.start(request.queueId));
+  }
+
+  async queueDecide(request: QueueDecideRequest): Promise<RemoteReply<{ queue: Queue }>> {
+    const scheduler = this.queueGate();
+    if (scheduler === undefined) return fail('UNAVAILABLE', QUEUE_UNAVAILABLE);
+    const decision: QueueDecision | undefined = request.decision === 'skip' || request.decision === 'retry' || request.decision === 'stop' ? request.decision : undefined;
+    if (decision === undefined) return fail('BAD_REQUEST', 'decision must be skip, retry or stop');
+    return this.queueReply(scheduler.decide(request.queueId, decision));
+  }
+
+  async queueDelete(request: QueueIdRequest): Promise<RemoteReply<{ queue: Queue }>> {
+    const scheduler = this.queueGate();
+    if (scheduler === undefined) return fail('UNAVAILABLE', QUEUE_UNAVAILABLE);
+    return this.queueReply(scheduler.removeQueue(request.queueId));
+  }
+
+  /** Stream (S11-2): the session's queues now, then every change, until the Client cancels. */
+  async *watchQueues(request: WatchQueuesRequest, signal: AbortSignal): AsyncIterable<{ queues: Queue[] }> {
+    const queues = this.deps.queues;
+    if (queues === undefined) return;
+    const snapshot = (): { queues: Queue[] } => ({ queues: queues.listBySession(request.sessionId) });
+    const pending: { queues: Queue[] }[] = [];
+    let wake: (() => void) | undefined;
+    const unsubscribe = queues.subscribe(() => {
+      pending.push(snapshot());
+      wake?.();
+      wake = undefined;
+    });
+    const aborted = new Promise<undefined>((resolve) => {
+      signal.addEventListener('abort', () => {
+        resolve(undefined);
+        wake?.();
+        wake = undefined;
+      }, { once: true });
+    });
+    try {
+      yield snapshot();
+      for (;;) {
+        const next = pending.shift();
+        if (next === undefined) {
+          const item = await Promise.race([new Promise<{ queues: Queue[] } | undefined>((resolve) => { wake = () => resolve(pending.shift()); }), aborted]);
+          if (item === undefined) return;
+          yield item;
+          continue;
+        }
+        yield next;
+      }
+    } finally {
+      unsubscribe();
+    }
+  }
+
   /** The deployment defaults the Client edits against (S6-2): the default chain and the parallel cap. */
   async configGet(_request: Record<string, never>): Promise<RemoteReply<{ config: AiNodeConfig }>> {
     return { ok: true, data: { config: getConfig() } };
@@ -249,10 +382,11 @@ export function makeRemoteClass(Base: TypertRemoteServiceBase, Remote: RemoteDec
   // 'AiNodeRemote' before initialization"). `this` inside `static {}` IS the constructor.
   const AiNodeRemote = class AiNodeRemote extends (Base as TypertRemoteServiceBase) {
     static {
-      for (const name of ['graphList', 'graphGet', 'graphSave', 'graphDelete', 'runStart', 'runStop', 'runPause', 'runResume', 'runAnswer', 'runKeepWaiting', 'runGet', 'runListBySession', 'configGet', 'ping', 'wechatStatus', 'wechatLoginStart', 'wechatLoginPoll', 'wechatUnbind', 'wechatSendTest'] as const) {
+      for (const name of ['graphList', 'graphGet', 'graphSave', 'graphDelete', 'runStart', 'runStop', 'runPause', 'runResume', 'runAnswer', 'runKeepWaiting', 'queueList', 'queueCreate', 'queueAddItem', 'queueUpdateItem', 'queueMoveItem', 'queueRemoveItem', 'queueRetryItem', 'queuePause', 'queueStop', 'queueStart', 'queueDecide', 'queueDelete', 'runGet', 'runListBySession', 'configGet', 'ping', 'wechatStatus', 'wechatLoginStart', 'wechatLoginPoll', 'wechatUnbind', 'wechatSendTest'] as const) {
         decorate(this, name);
       }
       decorate(this, 'watchRun', 'stream');
+      decorate(this, 'watchQueues', 'stream');
     }
     private readonly __initializers: unknown;
     private readonly service: AiNodeService;
@@ -275,8 +409,21 @@ export function makeRemoteClass(Base: TypertRemoteServiceBase, Remote: RemoteDec
     runKeepWaiting(request: RunKeepWaitingRequest) { return this.service.runKeepWaiting(request); }
     runGet(request: RunGetRequest) { return this.service.runGet(request); }
     runListBySession(request: RunListBySessionRequest) { return this.service.runListBySession(request); }
+    queueList(request: QueueListRequest) { return this.service.queueList(request); }
+    queueCreate(request: QueueCreateRequest) { return this.service.queueCreate(request); }
+    queueAddItem(request: QueueAddItemRequest) { return this.service.queueAddItem(request); }
+    queueUpdateItem(request: QueueUpdateItemRequest) { return this.service.queueUpdateItem(request); }
+    queueMoveItem(request: QueueMoveItemRequest) { return this.service.queueMoveItem(request); }
+    queueRemoveItem(request: QueueItemIdRequest) { return this.service.queueRemoveItem(request); }
+    queueRetryItem(request: QueueItemIdRequest) { return this.service.queueRetryItem(request); }
+    queuePause(request: QueueIdRequest) { return this.service.queuePause(request); }
+    queueStop(request: QueueIdRequest) { return this.service.queueStop(request); }
+    queueStart(request: QueueIdRequest) { return this.service.queueStart(request); }
+    queueDecide(request: QueueDecideRequest) { return this.service.queueDecide(request); }
+    queueDelete(request: QueueIdRequest) { return this.service.queueDelete(request); }
     configGet(request: Record<string, never>) { return this.service.configGet(request); }
     watchRun(request: WatchRunRequest, signal: AbortSignal) { return this.service.watchRun(request, signal); }
+    watchQueues(request: WatchQueuesRequest, signal: AbortSignal) { return this.service.watchQueues(request, signal); }
     ping(request: PingRequest) { return this.service.ping(request); }
     wechatStatus(request: WechatStatusRequest) { return this.service.wechatStatus(request); }
     wechatLoginStart(request: WechatLoginStartRequest) { return this.service.wechatLoginStart(request); }
@@ -301,8 +448,21 @@ export interface RemoteFace {
   runKeepWaiting(request: RunKeepWaitingRequest): Promise<RemoteReply<{ run: Run }>>;
   runGet(request: RunGetRequest): Promise<RemoteReply<{ run: Run }>>;
   runListBySession(request: RunListBySessionRequest): Promise<RemoteReply<{ runs: RunSummary[] }>>;
+  queueList(request: QueueListRequest): Promise<RemoteReply<{ queues: Queue[] }>>;
+  queueCreate(request: QueueCreateRequest): Promise<RemoteReply<{ queue: Queue }>>;
+  queueAddItem(request: QueueAddItemRequest): Promise<RemoteReply<{ queue: Queue }>>;
+  queueUpdateItem(request: QueueUpdateItemRequest): Promise<RemoteReply<{ queue: Queue }>>;
+  queueMoveItem(request: QueueMoveItemRequest): Promise<RemoteReply<{ queue: Queue }>>;
+  queueRemoveItem(request: QueueItemIdRequest): Promise<RemoteReply<{ queue: Queue }>>;
+  queueRetryItem(request: QueueItemIdRequest): Promise<RemoteReply<{ queue: Queue }>>;
+  queuePause(request: QueueIdRequest): Promise<RemoteReply<{ queue: Queue }>>;
+  queueStop(request: QueueIdRequest): Promise<RemoteReply<{ queue: Queue }>>;
+  queueStart(request: QueueIdRequest): Promise<RemoteReply<{ queue: Queue }>>;
+  queueDecide(request: QueueDecideRequest): Promise<RemoteReply<{ queue: Queue }>>;
+  queueDelete(request: QueueIdRequest): Promise<RemoteReply<{ queue: Queue }>>;
   configGet(request: Record<string, never>): Promise<RemoteReply<{ config: AiNodeConfig }>>;
   watchRun(request: WatchRunRequest, signal: AbortSignal): AsyncIterable<Run>;
+  watchQueues(request: WatchQueuesRequest, signal: AbortSignal): AsyncIterable<{ queues: Queue[] }>;
   ping(request: PingRequest): Promise<RemoteReply<{ text: string; at: string }>>;
   wechatStatus(request: WechatStatusRequest): Promise<RemoteReply<WechatStatusReply>>;
   wechatLoginStart(request: WechatLoginStartRequest): Promise<RemoteReply<WechatLoginStartReply>>;

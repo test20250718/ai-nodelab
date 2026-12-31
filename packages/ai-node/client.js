@@ -377,6 +377,65 @@ window.__ModuleLoader__.load({
       "chain.autoAnswerHint": "\u4E0A\u62A5\u5E26\u63A8\u8350\u65F6\uFF0C\u4EBA N \u5206\u949F\u6CA1\u7B54\u590D\u5C31\u6309\u63A8\u8350\u7EE7\u7EED\uFF1B0 = \u7ACB\u5373\u91C7\u7EB3\uFF08\u65E0\u4EBA\u503C\u5B88\uFF09\uFF1B\u6CA1\u6709\u63A8\u8350\u7684\u4E0A\u62A5\u4E00\u76F4\u7B49\u4EBA\u3002\u8282\u70B9\u53EF\u4EE5\u5728\u5C5E\u6027\u9762\u677F\u5355\u72EC\u8986\u76D6\u3002",
       "chain.autoAnswerMinutes": "\u7B49\u5F85\u5206\u949F\u6570",
       "chain.autoAnswerOffHint": "\u4E0D\u9650\u65F6\uFF1A\u6BCF\u6761\u4E0A\u62A5\u90FD\u7B49\u5230\u4F60\u7B54\u590D\u4E3A\u6B62\u3002",
+      "queue.title": "\u961F\u5217",
+      "queue.toolbar": "\u9700\u6C42\u961F\u5217",
+      "queue.toolbarHint": "\u4E00\u4E2A\u9879\u76EE\u7ECF\u7406\u76EF\u7740\u9700\u6C42\u8868\uFF1A\u6709\u7A7A\u5C31\u53D6\u4E0B\u4E00\u6761\u8D77\u4E00\u6B21\u8FD0\u884C\u3002\u5F80\u8868\u91CC\u52A0\u9700\u6C42\u3001\u6539\u672A\u5F00\u59CB\u9700\u6C42\u7684\u4F18\u5148\u7EA7\u3002",
+      "queue.close": "\u5173\u95ED\u961F\u5217\u9762\u677F",
+      "queue.loading": "\u8BFB\u53D6\u4E2D\u2026",
+      "queue.working": "\u5904\u7406\u4E2D\u2026",
+      "queue.create.hint": "\u961F\u5217\u7ED1\u5B9A\u5728\u5F53\u524D\u4F1A\u8BDD\uFF1A\u8FD0\u884C\u7684\u5DE5\u4F5C\u76EE\u5F55\u5C31\u662F\u8FD9\u4E2A\u4F1A\u8BDD\u7684\u76EE\u5F55\u3002\u521B\u5EFA\u540E\u5F80\u5F85\u529E\u91CC\u8D34\u9700\u6C42\uFF0C\u6BCF\u884C\u4E00\u6761\uFF08\u7A7A\u884C\u5206\u6BB5\u4E5F\u884C\uFF09\u3002",
+      "queue.create.graph": "\u7528\u54EA\u5F20\u56FE",
+      "queue.create.prefix": "\u516C\u5171\u524D\u7F00",
+      "queue.create.prefixPlaceholder": "\u6BCF\u6761\u9700\u6C42\u524D\u9762\u7EDF\u4E00\u52A0\u7684\u5185\u5BB9\uFF1A\u6E90\u9879\u76EE\u8DEF\u5F84\u3001\u7248\u672C\u3001\u7EA6\u675F\u2026",
+      "queue.create.onFailure": "\u4E00\u6761\u5931\u8D25\u65F6",
+      "queue.create.ask": "\u505C\u4E0B\u6765\u95EE\u6211",
+      "queue.create.skip": "\u8DF3\u8FC7\uFF0C\u7EE7\u7EED\u4E0B\u4E00\u6761",
+      "queue.create.stop": "\u6682\u505C\u961F\u5217",
+      "queue.create.submit": "\u521B\u5EFA\u961F\u5217",
+      "queue.activity.running": "\u8FD0\u884C\u4E2D",
+      "queue.activity.idle": "\u7A7A\u95F2 \xB7 \u7B49\u9700\u6C42",
+      "queue.activity.paused": "\u5DF2\u6682\u505C",
+      "queue.activity.decision": "\u7B49\u4F60\u51B3\u5B9A",
+      "queue.counts": "\u5B8C\u6210 {done} \xB7 \u5931\u8D25 {failed} \xB7 \u5F85\u529E {queued}",
+      "queue.fuse": "\u8FDE\u7EED\u5931\u8D25 {count}",
+      "queue.paused.consecutive_failures": "\u8FDE\u7EED\u5931\u8D25 {count} \u6761\uFF0C\u961F\u5217\u5DF2\u81EA\u52A8\u6682\u505C\uFF08\u73AF\u5883\u53EF\u80FD\u574F\u4E86\uFF09\u3002\u786E\u8BA4\u6CA1\u95EE\u9898\u540E\u70B9\u300C\u542F\u52A8\u300D\u3002",
+      "queue.paused.item_failed": "\u6709\u4E00\u6761\u5931\u8D25\u4E86\uFF0C\u961F\u5217\u5DF2\u6682\u505C\u3002\u8981\u7EE7\u7EED\u5C31\u70B9\u300C\u542F\u52A8\u300D\u3002",
+      "queue.controls.start": "\u542F\u52A8",
+      "queue.controls.pause": "\u6682\u505C",
+      "queue.controls.stop": "\u505C\u6B62",
+      "queue.controls.delete": "\u5220\u9664\u961F\u5217",
+      "queue.pauseHint": "\u6682\u505C\u662F\u8F6F\u7684\uFF1A\u5F53\u524D\u8FD9\u6761\u8DD1\u5B8C\uFF0C\u4E0D\u518D\u542F\u52A8\u4E0B\u4E00\u6761\u3002\u300C\u505C\u6B62\u300D\u624D\u53D6\u6D88\u5F53\u524D\u8FD0\u884C\u3002",
+      "queue.decisionFirst": "\u5148\u51B3\u5B9A\u8FD9\u6761\u5931\u8D25\u7684\u600E\u4E48\u529E",
+      "queue.decision.text": "\u300C{title}\u300D\u5931\u8D25\u4E86\u3002",
+      "queue.decide.skip": "\u8DF3\u8FC7\u7EE7\u7EED",
+      "queue.decide.retry": "\u91CD\u8BD5\u8FD9\u6761",
+      "queue.decide.stop": "\u505C\u6B62",
+      "queue.add.placeholder": "\u7C98\u8D34\u4E00\u6761\u6216\u591A\u6761\u9700\u6C42\uFF0C\u6BCF\u884C\u4E00\u6761\uFF08\u7A7A\u884C\u5206\u6BB5\u4E5F\u884C\uFF09\u2026",
+      "queue.add.submit": "\u52A0\u5165\u5F85\u529E",
+      "queue.add.top": "\u653E\u5230\u6700\u524D\u9762",
+      "queue.section.pending": "\u5F85\u529E\uFF08\u53EF\u6392\u5E8F\uFF09",
+      "queue.section.running": "\u8FDB\u884C\u4E2D",
+      "queue.section.history": "\u5386\u53F2",
+      "queue.empty.pending": "\u6CA1\u6709\u5F85\u529E\u2014\u2014\u8D34\u51E0\u6761\u8FDB\u6765\u3002",
+      "queue.empty.running": "\u73B0\u5728\u6CA1\u6709\u5728\u8DD1\u7684\u3002",
+      "queue.empty.history": "\u8FD8\u6CA1\u6709\u8DD1\u8FC7\u7684\u3002",
+      "queue.item.top": "\u7F6E\u9876",
+      "queue.item.up": "\u4E0A\u79FB",
+      "queue.item.down": "\u4E0B\u79FB",
+      "queue.item.edit": "\u4FEE\u6539\u9700\u6C42",
+      "queue.item.save": "\u4FDD\u5B58",
+      "queue.item.cancel": "\u53D6\u6D88",
+      "queue.item.hold": "\u6682\u6302",
+      "queue.item.release": "\u6062\u590D",
+      "queue.item.remove": "\u5220",
+      "queue.item.retry": "\u91CD\u8DD1",
+      "queue.item.open": "\u67E5\u770B\u8FD0\u884C",
+      "queue.state.queued": "\u6392\u961F",
+      "queue.state.held": "\u6682\u6302",
+      "queue.state.running": "\u8FD0\u884C\u4E2D",
+      "queue.state.done": "\u5B8C\u6210",
+      "queue.state.failed": "\u5931\u8D25",
+      "queue.state.skipped": "\u5DF2\u505C\u6B62",
       "chain.moveUp": "\u4E0A\u79FB",
       "chain.moveDown": "\u4E0B\u79FB",
       "chain.remove": "\u5220\u9664\u8FD9\u4E00\u5C42",
@@ -830,6 +889,65 @@ window.__ModuleLoader__.load({
       "chain.autoAnswerHint": "With a recommendation on the table, wait N minutes for you, then answer with it; 0 = at once (unattended). Escalations without a recommendation always wait. A node can override this in its properties.",
       "chain.autoAnswerMinutes": "Minutes to wait",
       "chain.autoAnswerOffHint": "Off: every escalation waits for your answer.",
+      "queue.title": "Queues",
+      "queue.toolbar": "Requirement queue",
+      "queue.toolbarHint": "A project manager watching the requirement list: whenever there is a slot it starts the next one as a run. Add requirements, reorder the ones not started.",
+      "queue.close": "Close the queue panel",
+      "queue.loading": "Loading\u2026",
+      "queue.working": "Working\u2026",
+      "queue.create.hint": "The queue is bound to this session: runs work in this session's directory. After creating it, paste requirements \u2014 one per line (blank-line paragraphs work too).",
+      "queue.create.graph": "Graph",
+      "queue.create.prefix": "Common prefix",
+      "queue.create.prefixPlaceholder": "Prepended to every requirement: source path, version, constraints\u2026",
+      "queue.create.onFailure": "When an item fails",
+      "queue.create.ask": "Pause and ask me",
+      "queue.create.skip": "Skip and go on",
+      "queue.create.stop": "Pause the queue",
+      "queue.create.submit": "Create queue",
+      "queue.activity.running": "Running",
+      "queue.activity.idle": "Idle \xB7 waiting for requirements",
+      "queue.activity.paused": "Paused",
+      "queue.activity.decision": "Needs your decision",
+      "queue.counts": "done {done} \xB7 failed {failed} \xB7 to do {queued}",
+      "queue.fuse": "{count} failures in a row",
+      "queue.paused.consecutive_failures": "{count} failures in a row \u2014 the queue paused itself (the environment may be broken). Once that is fixed, press Start.",
+      "queue.paused.item_failed": "An item failed and the queue is paused. Press Start to go on.",
+      "queue.controls.start": "Start",
+      "queue.controls.pause": "Pause",
+      "queue.controls.stop": "Stop",
+      "queue.controls.delete": "Delete queue",
+      "queue.pauseHint": "Pause is soft: the item in flight finishes; nothing new starts. Stop also cancels the run in flight.",
+      "queue.decisionFirst": "Decide the failed item first",
+      "queue.decision.text": "\u201C{title}\u201D failed.",
+      "queue.decide.skip": "Skip and go on",
+      "queue.decide.retry": "Retry this item",
+      "queue.decide.stop": "Stop",
+      "queue.add.placeholder": "Paste one or more requirements, one per line (blank-line paragraphs work too)\u2026",
+      "queue.add.submit": "Add",
+      "queue.add.top": "To the top",
+      "queue.section.pending": "To do (reorderable)",
+      "queue.section.running": "In progress",
+      "queue.section.history": "History",
+      "queue.empty.pending": "Nothing to do \u2014 paste a few.",
+      "queue.empty.running": "Nothing running right now.",
+      "queue.empty.history": "Nothing has run yet.",
+      "queue.item.top": "To top",
+      "queue.item.up": "Up",
+      "queue.item.down": "Down",
+      "queue.item.edit": "Edit requirement",
+      "queue.item.save": "Save",
+      "queue.item.cancel": "Cancel",
+      "queue.item.hold": "Hold",
+      "queue.item.release": "Release",
+      "queue.item.remove": "Remove",
+      "queue.item.retry": "Run again",
+      "queue.item.open": "View run",
+      "queue.state.queued": "Queued",
+      "queue.state.held": "Held",
+      "queue.state.running": "Running",
+      "queue.state.done": "Done",
+      "queue.state.failed": "Failed",
+      "queue.state.skipped": "Stopped",
       "chain.moveUp": "Move up",
       "chain.moveDown": "Move down",
       "chain.remove": "Remove this layer",
@@ -955,7 +1073,7 @@ window.__ModuleLoader__.load({
     };
     
     // src/client/view/NodeGraphView.tsx
-    var React48 = __toESM(require("react"), 1);
+    var React50 = __toESM(require("react"), 1);
     
     // ../graph-model/src/types.ts
     var GRAPH_SCHEMA = "ai-node.graph/1";
@@ -5836,11 +5954,362 @@ window.__ModuleLoader__.load({
     @media (max-width: 520px) { .an-wechat-bind { flex-direction: column; align-items: center; } }
     `;
     
-    // src/client/panels/Toolbar.tsx
+    // src/client/panels/QueuePanel.tsx
+    var React33 = __toESM(require("react"), 1);
+    
+    // src/shared/queue-types.ts
+    function queueActivity(queue) {
+      if (queue.state === "paused") return queue.pauseReason === "item_failed" && queue.decisionItemId !== void 0 ? "decision" : "paused";
+      if (queue.items.some((item) => item.state === "running")) return "running";
+      return "idle";
+    }
+    function queueCounts(queue) {
+      const counts = { queued: 0, held: 0, running: 0, done: 0, failed: 0, skipped: 0 };
+      for (const item of queue.items) counts[item.state] += 1;
+      return counts;
+    }
+    
+    // src/client/panels/QueuePanel.tsx
+    function useWatchedRun(rpc, runId) {
+      const [run, setRun] = React33.useState(null);
+      React33.useEffect(() => {
+        setRun(null);
+        if (rpc === void 0 || runId === null || typeof rpc.open !== "function") return void 0;
+        const controller = new AbortController();
+        let cancelled = false;
+        void (async () => {
+          try {
+            for await (const frame of rpc.open("/api", "aiNode/watchRun", { args: { request: { runId } } }, controller.signal)) {
+              if (cancelled) return;
+              const decoded = decodeRunFrame(frame);
+              if (decoded === null || "failure" in decoded) continue;
+              setRun(decoded.run);
+              if (decoded.run.status !== "running" && decoded.run.status !== "paused") return;
+            }
+          } catch {
+          }
+        })();
+        return () => {
+          cancelled = true;
+          controller.abort();
+        };
+      }, [rpc, runId]);
+      return run;
+    }
+    function currentNodes(run) {
+      return run.graphSnapshot.nodes.filter((node) => node.op !== "note" && ["running", "escalated", "waiting_human"].includes(run.nodes[node.id]?.status ?? "")).map((node) => node.title.trim() || node.id);
+    }
+    function progress(run) {
+      const executable2 = run.graphSnapshot.nodes.filter((node) => node.op !== "note");
+      const done = executable2.filter((node) => run.nodes[node.id]?.status === "done").length;
+      return `${done}/${executable2.length}`;
+    }
+    function useClock(active) {
+      const [now, setNow] = React33.useState(() => Date.now());
+      React33.useEffect(() => {
+        if (!active) return void 0;
+        setNow(Date.now());
+        const timer = setInterval(() => setNow(Date.now()), 1e3);
+        return () => clearInterval(timer);
+      }, [active]);
+      return now;
+    }
+    function StateChip({ state, t }) {
+      return /* @__PURE__ */ React33.createElement("span", { className: `an-queue-state an-queue-state--${state}` }, t(`queue.state.${state}`));
+    }
+    function CreateQueue({ api, sessionId, graphs, t }) {
+      const [graphId, setGraphId] = React33.useState(graphs[0]?.id ?? "");
+      const [prefix, setPrefix] = React33.useState("");
+      const [onFailure, setOnFailure] = React33.useState("ask");
+      const [busy, setBusy] = React33.useState(false);
+      const submit = () => {
+        if (graphId === "" || busy) return;
+        setBusy(true);
+        void api.create({ sessionId, graphId, prefix, onFailure }).finally(() => setBusy(false));
+      };
+      return /* @__PURE__ */ React33.createElement("section", { className: "an-queue-create", "data-ai-node-queue-create": "" }, /* @__PURE__ */ React33.createElement("p", { className: "an-field-hint" }, t("queue.create.hint")), /* @__PURE__ */ React33.createElement("label", { className: "an-field" }, /* @__PURE__ */ React33.createElement("span", { className: "an-field-label" }, t("queue.create.graph")), /* @__PURE__ */ React33.createElement("select", { className: "an-input an-select", "aria-label": t("queue.create.graph"), value: graphId, onChange: (event) => setGraphId(event.target.value), "data-ai-node-queue-graph": "" }, graphs.length === 0 ? /* @__PURE__ */ React33.createElement("option", { value: "" }, "\u2014") : null, graphs.map((graph) => /* @__PURE__ */ React33.createElement("option", { key: graph.id, value: graph.id }, graph.name)))), /* @__PURE__ */ React33.createElement("label", { className: "an-field" }, /* @__PURE__ */ React33.createElement("span", { className: "an-field-label" }, t("queue.create.prefix")), /* @__PURE__ */ React33.createElement(TextInput, { ariaLabel: t("queue.create.prefix"), value: prefix, placeholder: t("queue.create.prefixPlaceholder"), onChange: setPrefix })), /* @__PURE__ */ React33.createElement("label", { className: "an-field" }, /* @__PURE__ */ React33.createElement("span", { className: "an-field-label" }, t("queue.create.onFailure")), /* @__PURE__ */ React33.createElement("select", { className: "an-input an-select", "aria-label": t("queue.create.onFailure"), value: onFailure, onChange: (event) => setOnFailure(event.target.value), "data-ai-node-queue-onfailure": "" }, /* @__PURE__ */ React33.createElement("option", { value: "ask" }, t("queue.create.ask")), /* @__PURE__ */ React33.createElement("option", { value: "skip" }, t("queue.create.skip")), /* @__PURE__ */ React33.createElement("option", { value: "stop" }, t("queue.create.stop")))), /* @__PURE__ */ React33.createElement(Button, { className: "an-btn--primary", disabled: graphId === "" || busy, onClick: submit, data: { "data-ai-node-queue-create-submit": "" } }, busy ? t("queue.working") : t("queue.create.submit")));
+    }
+    function ItemRow({ item, index, total, running, onMove, onUpdate, onRemove, onRetry, onOpenRun, t }) {
+      const [editing, setEditing] = React33.useState(false);
+      const [draft, setDraft] = React33.useState(item.text);
+      const pending = item.state === "queued" || item.state === "held";
+      return /* @__PURE__ */ React33.createElement("li", { className: `an-queue-item an-queue-item--${item.state}`, "data-ai-node-queue-item": item.id, "data-ai-node-queue-item-state": item.state }, /* @__PURE__ */ React33.createElement("div", { className: "an-queue-item-head" }, /* @__PURE__ */ React33.createElement("span", { className: "an-queue-item-order" }, pending ? item.order : "\xB7"), /* @__PURE__ */ React33.createElement("span", { className: "an-queue-item-title", title: item.text }, item.title), /* @__PURE__ */ React33.createElement(StateChip, { state: item.state, t })), editing ? /* @__PURE__ */ React33.createElement("div", { className: "an-queue-item-edit" }, /* @__PURE__ */ React33.createElement(Textarea, { ariaLabel: t("queue.item.edit"), rows: 3, value: draft, onChange: setDraft }), /* @__PURE__ */ React33.createElement("div", { className: "an-queue-item-actions" }, /* @__PURE__ */ React33.createElement(Button, { className: "an-btn--ghost an-btn--sm", onClick: () => setEditing(false) }, t("queue.item.cancel")), /* @__PURE__ */ React33.createElement(Button, { className: "an-btn--sm", disabled: draft.trim() === "", onClick: () => {
+        onUpdate({ text: draft });
+        setEditing(false);
+      }, "data-ai-node-queue-save": item.id }, t("queue.item.save")))) : null, item.state === "running" ? /* @__PURE__ */ React33.createElement("div", { className: "an-queue-item-progress" }, /* @__PURE__ */ React33.createElement("span", { className: "an-queue-item-live" }, running ?? t("queue.state.running")), item.runId !== void 0 ? /* @__PURE__ */ React33.createElement("button", { type: "button", className: "an-link", "data-ai-node-queue-open-run": item.runId, onClick: () => onOpenRun(item.runId) }, t("queue.item.open")) : null) : null, item.error !== void 0 && item.state === "failed" ? /* @__PURE__ */ React33.createElement("div", { className: "an-queue-item-error", title: item.error }, item.error) : null, pending || item.state === "failed" || item.state === "skipped" ? /* @__PURE__ */ React33.createElement("div", { className: "an-queue-item-actions" }, pending ? /* @__PURE__ */ React33.createElement(React33.Fragment, null, /* @__PURE__ */ React33.createElement("button", { type: "button", className: "an-link", disabled: index === 0, onClick: () => onMove("top"), "data-ai-node-queue-move": "top" }, t("queue.item.top")), /* @__PURE__ */ React33.createElement("button", { type: "button", className: "an-link", disabled: index === 0, onClick: () => onMove("up"), "data-ai-node-queue-move": "up" }, t("queue.item.up")), /* @__PURE__ */ React33.createElement("button", { type: "button", className: "an-link", disabled: index === total - 1, onClick: () => onMove("down"), "data-ai-node-queue-move": "down" }, t("queue.item.down")), /* @__PURE__ */ React33.createElement("button", { type: "button", className: "an-link", onClick: () => {
+        setDraft(item.text);
+        setEditing(true);
+      }, "data-ai-node-queue-edit": item.id }, t("queue.item.edit")), /* @__PURE__ */ React33.createElement("button", { type: "button", className: "an-link", onClick: () => onUpdate({ state: item.state === "held" ? "queued" : "held" }), "data-ai-node-queue-hold": item.id }, item.state === "held" ? t("queue.item.release") : t("queue.item.hold")), /* @__PURE__ */ React33.createElement("button", { type: "button", className: "an-link an-queue-item-remove", onClick: onRemove, "data-ai-node-queue-remove": item.id }, t("queue.item.remove"))) : /* @__PURE__ */ React33.createElement(React33.Fragment, null, /* @__PURE__ */ React33.createElement("button", { type: "button", className: "an-link", onClick: onRetry, "data-ai-node-queue-retry": item.id }, t("queue.item.retry")), item.runId !== void 0 ? /* @__PURE__ */ React33.createElement("button", { type: "button", className: "an-link", onClick: () => onOpenRun(item.runId) }, t("queue.item.open")) : null)) : item.runId !== void 0 ? /* @__PURE__ */ React33.createElement("div", { className: "an-queue-item-actions" }, /* @__PURE__ */ React33.createElement("button", { type: "button", className: "an-link", "data-ai-node-queue-open-run": item.runId, onClick: () => onOpenRun(item.runId) }, t("queue.item.open"))) : null);
+    }
+    function QueueCard({ queue, api, rpc, now, onOpenRun, t }) {
+      const [text, setText] = React33.useState("");
+      const [toTop, setToTop] = React33.useState(false);
+      const [busy, setBusy] = React33.useState(false);
+      const activity = queueActivity(queue);
+      const counts = queueCounts(queue);
+      const pending = queue.items.filter((item) => item.state === "queued" || item.state === "held");
+      const runningItem = queue.items.find((item) => item.state === "running") ?? null;
+      const history = queue.items.filter((item) => item.state === "done" || item.state === "failed" || item.state === "skipped");
+      const run = useWatchedRun(rpc, runningItem?.runId ?? null);
+      const live = run === null ? null : currentNodes(run).join(" \xB7 ");
+      const liveText = run === null ? runningItem?.startedAt !== void 0 ? formatDuration(Math.max(0, now - runningItem.startedAt)) ?? "" : "" : `${progress(run)}${live !== "" ? ` \xB7 ${live}` : ""}${runningItem?.startedAt !== void 0 ? ` \xB7 ${formatDuration(Math.max(0, now - runningItem.startedAt)) ?? ""}` : ""}`;
+      const failed = queue.decisionItemId !== void 0 ? queue.items.find((item) => item.id === queue.decisionItemId) : void 0;
+      const act = async (work) => {
+        setBusy(true);
+        try {
+          await work();
+        } finally {
+          setBusy(false);
+        }
+      };
+      const add = () => {
+        if (text.trim() === "") return;
+        const position = toTop ? "top" : "bottom";
+        setText("");
+        void act(() => api.addItem(queue.id, text, position));
+      };
+      return /* @__PURE__ */ React33.createElement("section", { className: "an-queue-card", "data-ai-node-queue": queue.id, "data-ai-node-queue-activity": activity }, /* @__PURE__ */ React33.createElement("header", { className: "an-queue-head" }, /* @__PURE__ */ React33.createElement("div", { className: "an-queue-head-row" }, /* @__PURE__ */ React33.createElement("span", { className: "an-queue-name", title: queue.graphName }, queue.graphName), /* @__PURE__ */ React33.createElement("span", { className: `an-queue-activity an-queue-activity--${activity}`, "data-ai-node-queue-activity-chip": "" }, /* @__PURE__ */ React33.createElement("span", { className: "an-queue-activity-dot", "aria-hidden": "true" }), t(`queue.activity.${activity}`))), /* @__PURE__ */ React33.createElement("div", { className: "an-queue-counts", "data-ai-node-queue-counts": counts.done }, t("queue.counts", { done: counts.done, failed: counts.failed, queued: counts.queued + counts.held }), queue.consecutiveFailures > 0 ? /* @__PURE__ */ React33.createElement("span", { className: "an-queue-fuse", "data-ai-node-queue-fuse": queue.consecutiveFailures }, " \xB7 ", t("queue.fuse", { count: queue.consecutiveFailures })) : null), queue.pauseReason === "consecutive_failures" ? /* @__PURE__ */ React33.createElement("div", { className: "an-queue-notice", role: "status" }, t("queue.paused.consecutive_failures", { count: queue.consecutiveFailures })) : null, queue.pauseReason === "item_failed" && failed === void 0 ? /* @__PURE__ */ React33.createElement("div", { className: "an-queue-notice", role: "status" }, t("queue.paused.item_failed")) : null, /* @__PURE__ */ React33.createElement("div", { className: "an-queue-controls" }, activity === "paused" || activity === "decision" ? /* @__PURE__ */ React33.createElement(Button, { className: "an-btn--primary an-btn--sm", disabled: busy || activity === "decision", onClick: () => void act(() => api.start(queue.id)), title: activity === "decision" ? t("queue.decisionFirst") : void 0, data: { "data-ai-node-queue-start": busy || activity === "decision" ? "disabled" : "" } }, t("queue.controls.start")) : /* @__PURE__ */ React33.createElement(Button, { className: "an-btn--ghost an-btn--sm", disabled: busy, onClick: () => void act(() => api.pause(queue.id)), title: t("queue.pauseHint"), data: { "data-ai-node-queue-pause": "" } }, t("queue.controls.pause")), runningItem !== null ? /* @__PURE__ */ React33.createElement(Button, { className: "an-btn--ghost an-btn--sm", disabled: busy, onClick: () => void act(() => api.stop(queue.id)), data: { "data-ai-node-queue-stop": "" } }, t("queue.controls.stop")) : null, runningItem === null ? /* @__PURE__ */ React33.createElement(Button, { className: "an-btn--ghost an-btn--sm", disabled: busy, onClick: () => void act(() => api.remove(queue.id)), data: { "data-ai-node-queue-delete": "" } }, t("queue.controls.delete")) : null)), activity === "decision" && failed !== void 0 ? /* @__PURE__ */ React33.createElement("div", { className: "an-queue-decision", role: "alert", "data-ai-node-queue-decision": failed.id }, /* @__PURE__ */ React33.createElement("div", { className: "an-queue-decision-text" }, t("queue.decision.text", { title: failed.title }), failed.error !== void 0 ? /* @__PURE__ */ React33.createElement("span", { className: "an-queue-item-error", title: failed.error }, " ", failed.error) : null), /* @__PURE__ */ React33.createElement("div", { className: "an-queue-item-actions" }, /* @__PURE__ */ React33.createElement(Button, { className: "an-btn--primary an-btn--sm", disabled: busy, onClick: () => void act(() => api.decide(queue.id, "skip")), data: { "data-ai-node-queue-decide": "skip" } }, t("queue.decide.skip")), /* @__PURE__ */ React33.createElement(Button, { className: "an-btn--sm", disabled: busy, onClick: () => void act(() => api.decide(queue.id, "retry")), data: { "data-ai-node-queue-decide": "retry" } }, t("queue.decide.retry")), /* @__PURE__ */ React33.createElement(Button, { className: "an-btn--ghost an-btn--sm", disabled: busy, onClick: () => void act(() => api.decide(queue.id, "stop")), data: { "data-ai-node-queue-decide": "stop" } }, t("queue.decide.stop")))) : null, /* @__PURE__ */ React33.createElement("div", { className: "an-queue-add" }, /* @__PURE__ */ React33.createElement(Textarea, { ariaLabel: t("queue.add.placeholder"), rows: 3, value: text, placeholder: t("queue.add.placeholder"), onChange: setText }), /* @__PURE__ */ React33.createElement("div", { className: "an-queue-add-row" }, /* @__PURE__ */ React33.createElement("label", { className: "an-queue-add-top" }, /* @__PURE__ */ React33.createElement("input", { type: "checkbox", checked: toTop, onChange: (event) => setToTop(event.target.checked), "data-ai-node-queue-add-top": "" }), t("queue.add.top")), /* @__PURE__ */ React33.createElement(Button, { className: "an-btn--primary an-btn--sm", disabled: busy || text.trim() === "", onClick: add, data: { "data-ai-node-queue-add": "" } }, t("queue.add.submit")))), /* @__PURE__ */ React33.createElement("h4", { className: "an-panel-title" }, t("queue.section.pending")), pending.length === 0 ? /* @__PURE__ */ React33.createElement("p", { className: "an-field-hint", "data-ai-node-queue-empty": "pending" }, t("queue.empty.pending")) : /* @__PURE__ */ React33.createElement("ol", { className: "an-queue-list", "data-ai-node-queue-list": "pending" }, pending.map((item, index) => /* @__PURE__ */ React33.createElement(
+        ItemRow,
+        {
+          key: item.id,
+          item,
+          index,
+          total: pending.length,
+          running: null,
+          onMove: (where) => void act(() => api.moveItem(queue.id, item.id, where)),
+          onUpdate: (patch) => void act(() => api.updateItem(queue.id, item.id, patch)),
+          onRemove: () => void act(() => api.removeItem(queue.id, item.id)),
+          onRetry: () => void 0,
+          onOpenRun,
+          t
+        }
+      ))), /* @__PURE__ */ React33.createElement("h4", { className: "an-panel-title" }, t("queue.section.running")), runningItem === null ? /* @__PURE__ */ React33.createElement("p", { className: "an-field-hint", "data-ai-node-queue-empty": "running" }, t("queue.empty.running")) : /* @__PURE__ */ React33.createElement("ul", { className: "an-queue-list", "data-ai-node-queue-list": "running" }, /* @__PURE__ */ React33.createElement(
+        ItemRow,
+        {
+          key: runningItem.id,
+          item: runningItem,
+          index: 0,
+          total: 1,
+          running: liveText,
+          onMove: () => void 0,
+          onUpdate: () => void 0,
+          onRemove: () => void 0,
+          onRetry: () => void 0,
+          onOpenRun,
+          t
+        }
+      )), /* @__PURE__ */ React33.createElement("h4", { className: "an-panel-title" }, t("queue.section.history")), history.length === 0 ? /* @__PURE__ */ React33.createElement("p", { className: "an-field-hint", "data-ai-node-queue-empty": "history" }, t("queue.empty.history")) : /* @__PURE__ */ React33.createElement("ul", { className: "an-queue-list", "data-ai-node-queue-list": "history" }, history.map((item) => /* @__PURE__ */ React33.createElement(
+        ItemRow,
+        {
+          key: item.id,
+          item,
+          index: 0,
+          total: 1,
+          running: null,
+          onMove: () => void 0,
+          onUpdate: () => void 0,
+          onRemove: () => void 0,
+          onRetry: () => void act(() => api.retryItem(queue.id, item.id)),
+          onOpenRun,
+          t
+        }
+      ))));
+    }
+    function QueuePanel({ api, sessionId, graphs, rpc, onOpenRun, onClose, t }) {
+      const anyRunning = api.queues.some((queue) => queue.items.some((item) => item.state === "running"));
+      const now = useClock(anyRunning);
+      return /* @__PURE__ */ React33.createElement(React33.Fragment, null, /* @__PURE__ */ React33.createElement(Style, { css: AN_CSS }), /* @__PURE__ */ React33.createElement(Style, { css: QUEUE_CSS }), /* @__PURE__ */ React33.createElement("aside", { className: "an-queue", "data-ai-node-queue-panel": "", "aria-label": t("queue.title") }, /* @__PURE__ */ React33.createElement("header", { className: "an-queue-bar" }, /* @__PURE__ */ React33.createElement("h3", { className: "an-queue-title" }, t("queue.title")), api.loading ? /* @__PURE__ */ React33.createElement("span", { className: "an-field-hint" }, t("queue.loading")) : null, /* @__PURE__ */ React33.createElement("button", { type: "button", className: "an-modal-x", onClick: onClose, "aria-label": t("queue.close"), title: t("queue.close"), "data-ai-node-queue-close": "" }, /* @__PURE__ */ React33.createElement("svg", { width: "14", height: "14", viewBox: "0 0 14 14", "aria-hidden": "true" }, /* @__PURE__ */ React33.createElement("path", { d: "M2 2l10 10M12 2L2 12", stroke: "currentColor", strokeWidth: "1.6", strokeLinecap: "round", fill: "none" })))), api.error !== void 0 ? /* @__PURE__ */ React33.createElement("p", { className: "an-queue-error", role: "alert", "data-ai-node-queue-error": "" }, api.error) : null, api.queues.length === 0 && !api.loading ? /* @__PURE__ */ React33.createElement(CreateQueue, { api, sessionId, graphs, t }) : null, api.queues.map((queue) => /* @__PURE__ */ React33.createElement(QueueCard, { key: queue.id, queue, api, rpc, now, onOpenRun, t }))));
+    }
+    var QUEUE_CSS = `
+    .an-queue { box-sizing: border-box; flex: none; width: 380px; min-height: 0; overflow: auto; padding: 8px 10px; border-left: 1px solid var(--dsw-alias-border-l1); background: var(--dsw-alias-bg-layer-1); display: flex; flex-direction: column; gap: 10px; }
+    .an-queue-bar { display: flex; align-items: center; gap: 8px; }
+    .an-queue-title { flex: 1 1 auto; margin: 0; font: var(--dsw-font-s-strong-14); color: var(--dsw-alias-label-primary); }
+    .an-queue-create, .an-queue-card { display: flex; flex-direction: column; gap: 8px; padding: 10px; border: 1px solid var(--dsw-alias-border-l1); border-radius: var(--dsw-radius-sm); background: var(--dsw-alias-bg-layer-2); }
+    .an-queue-create .an-field { margin: 0; }
+    .an-queue-head { display: flex; flex-direction: column; gap: 6px; padding-bottom: 8px; border-bottom: 1px solid var(--dsw-alias-border-l1); }
+    .an-queue-head-row { display: flex; align-items: center; gap: 8px; }
+    .an-queue-name { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: var(--dsw-font-xs-strong-13); color: var(--dsw-alias-label-primary); }
+    .an-queue-activity { display: inline-flex; align-items: center; gap: 6px; flex: none; padding: 1px 8px; border-radius: var(--dsw-radius-xs); background: var(--dsw-alias-bg-layer-3); font: var(--dsw-font-xxxs-11); color: var(--dsw-alias-label-primary); }
+    .an-queue-activity-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--dsw-alias-state-idle-primary); }
+    .an-queue-activity--running .an-queue-activity-dot { background: var(--dsw-alias-state-success-primary); animation: an-queue-pulse 1.2s ease-in-out infinite; }
+    .an-queue-activity--decision .an-queue-activity-dot, .an-queue-activity--paused .an-queue-activity-dot { background: var(--dsw-alias-state-warn-primary); }
+    @keyframes an-queue-pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.35; } }
+    .an-queue-counts { font: var(--dsw-font-xxxs-11); color: var(--dsw-alias-label-secondary); }
+    .an-queue-fuse { color: var(--dsw-alias-state-warn-primary); }
+    .an-queue-notice { padding: 6px 8px; border-radius: var(--dsw-radius-xs); background: var(--dsw-alias-state-warn-tertiary); font: var(--dsw-font-xxs-12); color: var(--dsw-alias-label-primary); }
+    .an-queue-controls { display: flex; flex-wrap: wrap; gap: 6px; }
+    .an-queue-decision { display: flex; flex-direction: column; gap: 8px; padding: 8px 10px; border-radius: var(--dsw-radius-sm); border-left: 3px solid var(--dsw-alias-state-warn-primary); background: var(--dsw-alias-state-warn-tertiary); }
+    .an-queue-decision-text { font: var(--dsw-font-xxs-12); line-height: 18px; color: var(--dsw-alias-label-primary); word-break: break-word; }
+    .an-queue-add { display: flex; flex-direction: column; gap: 6px; }
+    .an-queue-add textarea { min-height: 64px; height: 64px; resize: vertical; font: var(--dsw-font-xs-13); }
+    .an-queue-add-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .an-queue-add-top { display: inline-flex; align-items: center; gap: 4px; font: var(--dsw-font-xxs-12); color: var(--dsw-alias-label-secondary); }
+    .an-queue-list { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 6px; }
+    .an-queue-item { display: flex; flex-direction: column; gap: 4px; padding: 8px 10px; border: 1px solid var(--dsw-alias-border-l1); border-radius: var(--dsw-radius-sm); background: var(--dsw-alias-bg-layer-1); }
+    .an-queue-item--running { border-color: var(--dsw-alias-state-success-primary); }
+    .an-queue-item--failed { border-color: var(--dsw-alias-state-error-primary); }
+    .an-queue-item--held { opacity: 0.75; }
+    .an-queue-item-head { display: flex; align-items: center; gap: 8px; min-width: 0; }
+    .an-queue-item-order { flex: none; width: 18px; text-align: right; font: var(--dsw-font-xxs-strong-12); color: var(--dsw-alias-label-secondary); }
+    .an-queue-item-title { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: var(--dsw-font-xs-13); color: var(--dsw-alias-label-primary); }
+    .an-queue-state { flex: none; padding: 0 6px; border-radius: var(--dsw-radius-xs); background: var(--dsw-alias-bg-layer-3); font: var(--dsw-font-xxxs-11); color: var(--dsw-alias-label-secondary); }
+    .an-queue-state--running { color: var(--dsw-alias-state-success-primary); }
+    .an-queue-state--done { color: var(--dsw-alias-state-success-primary); }
+    .an-queue-state--failed { color: var(--dsw-alias-state-error-primary); }
+    .an-queue-state--held { color: var(--dsw-alias-state-warn-primary); }
+    .an-queue-item-edit { display: flex; flex-direction: column; gap: 4px; }
+    .an-queue-item-progress { display: flex; align-items: center; gap: 8px; font: var(--dsw-font-xxs-12); color: var(--dsw-alias-label-secondary); }
+    .an-queue-item-live { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .an-queue-item-error { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: var(--dsw-font-xxs-12); color: var(--dsw-alias-state-error-primary); }
+    .an-queue-item-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+    .an-queue-item-actions .an-link:disabled { color: var(--dsw-alias-state-idle-primary); cursor: default; text-decoration: none; }
+    .an-queue-item-remove { color: var(--dsw-alias-state-error-primary); }
+    .an-queue-error { margin: 0; padding: 6px 8px; border-radius: var(--dsw-radius-xs); background: var(--dsw-alias-state-error-tertiary); font: var(--dsw-font-xxs-12); color: var(--dsw-alias-state-error-primary); word-break: break-word; }
+    @media (prefers-reduced-motion: reduce) { .an-queue-activity--running .an-queue-activity-dot { animation: none; } }
+    `;
+    
+    // src/client/queue/queues.ts
     var React34 = __toESM(require("react"), 1);
+    function isQueueItem(value) {
+      return typeof value === "object" && value !== null && typeof value.id === "string" && typeof value.text === "string";
+    }
+    function isQueue(value) {
+      return typeof value === "object" && value !== null && typeof value.id === "string" && typeof value.sessionId === "string" && Array.isArray(value.items) && value.items.every((item) => isQueueItem(item));
+    }
+    function isQueues(value) {
+      return Array.isArray(value) && value.every((queue) => isQueue(queue));
+    }
+    function decodeQueuesFrame(frame) {
+      if (frame === null || typeof frame !== "object") return null;
+      if (isQueues(frame)) return { queues: frame };
+      const reply = frame;
+      if (reply.ok === false) return { failure: describe2(reply.error ?? reply.message) };
+      if (isQueues(reply.queues)) return { queues: reply.queues };
+      if (reply.ok === true && isQueues(reply.data?.queues)) return { queues: reply.data.queues };
+      return null;
+    }
+    function describe2(error) {
+      if (error instanceof Error) return error.message;
+      if (typeof error === "string") return error;
+      try {
+        return JSON.stringify(error);
+      } catch {
+        return String(error);
+      }
+    }
+    function queueCommand(rpc, method, request) {
+      return callRemote(rpc, method, request).then((result) => result.ok && !isQueue(result.value?.queue) ? { ok: false, code: "BAD_REPLY", message: `aiNode/${method} returned no queue` } : result);
+    }
+    async function queueList(rpc, sessionId) {
+      const result = await callRemote(rpc, "queueList", { sessionId });
+      return result.ok && !isQueues(result.value?.queues) ? { ok: false, code: "BAD_REPLY", message: "aiNode/queueList returned no queues" } : result;
+    }
+    function useQueues(rpc, sessionId) {
+      const [queues, setQueues] = React34.useState([]);
+      const [loading, setLoading] = React34.useState(true);
+      const [streaming, setStreaming] = React34.useState(false);
+      const [error, setError] = React34.useState(void 0);
+      const queuesRef = React34.useRef([]);
+      queuesRef.current = queues;
+      const adopt = React34.useCallback((queue) => {
+        setError(void 0);
+        setQueues((current) => {
+          const others = current.filter((candidate) => candidate.id !== queue.id);
+          return [...others, queue].sort((a, b) => a.createdAt - b.createdAt);
+        });
+      }, []);
+      React34.useEffect(() => {
+        if (rpc === void 0) {
+          setLoading(false);
+          return void 0;
+        }
+        const controller = new AbortController();
+        let cancelled = false;
+        let fallback;
+        const apply2 = (next) => {
+          if (cancelled) return;
+          queuesRef.current = next;
+          setQueues(next);
+          setLoading(false);
+        };
+        const reread = () => queueList(rpc, sessionId).then((result) => {
+          if (cancelled) return;
+          if (result.ok) apply2(result.value.queues);
+        });
+        const poll = () => {
+          if (fallback !== void 0) return;
+          fallback = setInterval(() => void reread(), 3e3);
+        };
+        if (typeof rpc.open !== "function") {
+          poll();
+        } else {
+          setStreaming(true);
+          void (async () => {
+            let undecodable = 0;
+            let frames = 0;
+            try {
+              for await (const frame of rpc.open("/api", "aiNode/watchQueues", { args: { request: { sessionId } } }, controller.signal)) {
+                frames += 1;
+                const decoded = decodeQueuesFrame(frame);
+                if (decoded === null) {
+                  if (++undecodable >= 3) throw new Error("watchQueues: unreadable stream frames");
+                  continue;
+                }
+                undecodable = 0;
+                if ("failure" in decoded) throw new Error(decoded.failure);
+                apply2(decoded.queues);
+              }
+            } catch (failure2) {
+              if (!cancelled && !controller.signal.aborted) {
+                console.warn("[ai-node] watchQueues stream failed; polling queueList", failure2);
+                poll();
+              }
+            } finally {
+              if (!cancelled) {
+                setStreaming(false);
+                if (frames === 0) void reread();
+              }
+            }
+          })();
+        }
+        return () => {
+          cancelled = true;
+          controller.abort();
+          if (fallback !== void 0) clearInterval(fallback);
+        };
+      }, [rpc, sessionId]);
+      const command = React34.useCallback(async (method, request) => {
+        if (rpc === void 0) return { ok: false, code: "NO_RPC", message: "not connected" };
+        const result = await queueCommand(rpc, method, request);
+        if (result.ok) adopt(result.value.queue);
+        else setError(`${method}: ${result.code} ${result.message}`.trim());
+        return result;
+      }, [rpc, adopt]);
+      return {
+        queues,
+        loading,
+        streaming,
+        error,
+        adopt,
+        create: (request) => command("queueCreate", { ...request }),
+        addItem: (queueId, text, position) => command("queueAddItem", { queueId, text, ...position === void 0 ? {} : { position } }),
+        updateItem: (queueId, itemId, patch) => command("queueUpdateItem", { queueId, itemId, ...patch }),
+        moveItem: (queueId, itemId, where) => command("queueMoveItem", { queueId, itemId, where }),
+        removeItem: (queueId, itemId) => command("queueRemoveItem", { queueId, itemId }),
+        retryItem: (queueId, itemId) => command("queueRetryItem", { queueId, itemId }),
+        pause: (queueId) => command("queuePause", { queueId }),
+        stop: (queueId) => command("queueStop", { queueId }),
+        start: (queueId) => command("queueStart", { queueId }),
+        decide: (queueId, decision) => command("queueDecide", { queueId, decision }),
+        remove: (queueId) => command("queueDelete", { queueId })
+      };
+    }
+    
+    // src/client/panels/Toolbar.tsx
+    var React36 = __toESM(require("react"), 1);
     
     // src/client/panels/LibraryMenu.tsx
-    var React33 = __toESM(require("react"), 1);
+    var React35 = __toESM(require("react"), 1);
     function relativeTime(at, now, t) {
       const diff = Math.max(0, now - at);
       const min = Math.round(diff / 6e4);
@@ -5852,7 +6321,7 @@ window.__ModuleLoader__.load({
       return t("picker.daysAgo", { count: days });
     }
     function LibraryMenu({ summaries, graph, openingId, loading, dirty, error, open, anchorRef, onOpen, onCreate, onImport, onRetry, onClose, t }) {
-      const listRef = React33.useRef(null);
+      const listRef = React35.useRef(null);
       const currentId = openingId ?? graph?.id ?? "";
       const failedEmpty = error !== null && graph === null && summaries.length === 0;
       const now = Date.now();
@@ -5891,9 +6360,9 @@ window.__ModuleLoader__.load({
             break;
         }
       };
-      return /* @__PURE__ */ React33.createElement(React33.Fragment, null, /* @__PURE__ */ React33.createElement(Style, { css: LIBRARY_CSS }), /* @__PURE__ */ React33.createElement(Popover, { anchorRef, open, onClose, label: t("picker.label"), className: "an-library", align: "start", data: { "ai-node-library": open ? "open" : void 0 } }, /* @__PURE__ */ React33.createElement("div", { className: "an-library-body", onKeyDown, "data-popover-focus": true, tabIndex: -1 }, /* @__PURE__ */ React33.createElement("div", { className: "an-library-section" }, t("picker.saved")), loading && summaries.length === 0 ? /* @__PURE__ */ React33.createElement("div", { className: "an-library-empty", "data-ai-node-library-state": "loading" }, t("picker.loading")) : failedEmpty ? /* @__PURE__ */ React33.createElement("div", { className: "an-library-empty an-library-error", role: "alert", "data-ai-node-library-state": "error" }, /* @__PURE__ */ React33.createElement("span", null, t("error.load", { message: error.message })), /* @__PURE__ */ React33.createElement("button", { type: "button", className: "an-link", onClick: onRetry }, t("picker.retry"))) : summaries.length === 0 ? /* @__PURE__ */ React33.createElement("div", { className: "an-library-empty", "data-ai-node-library-state": "empty" }, t("picker.empty")) : /* @__PURE__ */ React33.createElement("ul", { ref: listRef, role: "menu", className: "an-library-list", "aria-label": t("picker.saved") }, graph !== null && !summaries.some((item) => item.id === graph.id) && openingId === null ? /* @__PURE__ */ React33.createElement("li", { role: "none" }, /* @__PURE__ */ React33.createElement("div", { className: "an-library-row an-library-row--current an-library-row--unsaved", "data-ai-node-library-current": "unsaved" }, /* @__PURE__ */ React33.createElement("span", { className: "an-library-mark", "aria-hidden": "true" }, "\u2713"), /* @__PURE__ */ React33.createElement("span", { className: "an-library-name" }, dirty ? t("picker.unsavedOption", { name: graph.name }) : graph.name), /* @__PURE__ */ React33.createElement("span", { className: "an-library-meta" }, t("picker.unsaved")))) : null, summaries.map((item) => {
+      return /* @__PURE__ */ React35.createElement(React35.Fragment, null, /* @__PURE__ */ React35.createElement(Style, { css: LIBRARY_CSS }), /* @__PURE__ */ React35.createElement(Popover, { anchorRef, open, onClose, label: t("picker.label"), className: "an-library", align: "start", data: { "ai-node-library": open ? "open" : void 0 } }, /* @__PURE__ */ React35.createElement("div", { className: "an-library-body", onKeyDown, "data-popover-focus": true, tabIndex: -1 }, /* @__PURE__ */ React35.createElement("div", { className: "an-library-section" }, t("picker.saved")), loading && summaries.length === 0 ? /* @__PURE__ */ React35.createElement("div", { className: "an-library-empty", "data-ai-node-library-state": "loading" }, t("picker.loading")) : failedEmpty ? /* @__PURE__ */ React35.createElement("div", { className: "an-library-empty an-library-error", role: "alert", "data-ai-node-library-state": "error" }, /* @__PURE__ */ React35.createElement("span", null, t("error.load", { message: error.message })), /* @__PURE__ */ React35.createElement("button", { type: "button", className: "an-link", onClick: onRetry }, t("picker.retry"))) : summaries.length === 0 ? /* @__PURE__ */ React35.createElement("div", { className: "an-library-empty", "data-ai-node-library-state": "empty" }, t("picker.empty")) : /* @__PURE__ */ React35.createElement("ul", { ref: listRef, role: "menu", className: "an-library-list", "aria-label": t("picker.saved") }, graph !== null && !summaries.some((item) => item.id === graph.id) && openingId === null ? /* @__PURE__ */ React35.createElement("li", { role: "none" }, /* @__PURE__ */ React35.createElement("div", { className: "an-library-row an-library-row--current an-library-row--unsaved", "data-ai-node-library-current": "unsaved" }, /* @__PURE__ */ React35.createElement("span", { className: "an-library-mark", "aria-hidden": "true" }, "\u2713"), /* @__PURE__ */ React35.createElement("span", { className: "an-library-name" }, dirty ? t("picker.unsavedOption", { name: graph.name }) : graph.name), /* @__PURE__ */ React35.createElement("span", { className: "an-library-meta" }, t("picker.unsaved")))) : null, summaries.map((item) => {
         const isCurrent = item.id === currentId;
-        return /* @__PURE__ */ React33.createElement("li", { role: "none", key: item.id }, /* @__PURE__ */ React33.createElement(
+        return /* @__PURE__ */ React35.createElement("li", { role: "none", key: item.id }, /* @__PURE__ */ React35.createElement(
           "button",
           {
             type: "button",
@@ -5907,14 +6376,14 @@ window.__ModuleLoader__.load({
               onOpen(item.id);
             }
           },
-          /* @__PURE__ */ React33.createElement("span", { className: "an-library-mark", "aria-hidden": "true" }, isCurrent ? "\u2713" : ""),
-          /* @__PURE__ */ React33.createElement("span", { className: "an-library-name" }, item.name),
-          /* @__PURE__ */ React33.createElement("span", { className: "an-library-meta" }, t("picker.meta", { nodes: item.nodeCount, time: relativeTime(item.updatedAt, now, t) }))
+          /* @__PURE__ */ React35.createElement("span", { className: "an-library-mark", "aria-hidden": "true" }, isCurrent ? "\u2713" : ""),
+          /* @__PURE__ */ React35.createElement("span", { className: "an-library-name" }, item.name),
+          /* @__PURE__ */ React35.createElement("span", { className: "an-library-meta" }, t("picker.meta", { nodes: item.nodeCount, time: relativeTime(item.updatedAt, now, t) }))
         ));
-      })), error !== null && !failedEmpty ? /* @__PURE__ */ React33.createElement("div", { className: "an-library-error", role: "alert" }, t("error.load", { message: error.message })) : null), /* @__PURE__ */ React33.createElement("div", { className: "an-library-footer" }, /* @__PURE__ */ React33.createElement("button", { type: "button", className: "an-btn", onClick: () => {
+      })), error !== null && !failedEmpty ? /* @__PURE__ */ React35.createElement("div", { className: "an-library-error", role: "alert" }, t("error.load", { message: error.message })) : null), /* @__PURE__ */ React35.createElement("div", { className: "an-library-footer" }, /* @__PURE__ */ React35.createElement("button", { type: "button", className: "an-btn", onClick: () => {
         onClose();
         onCreate();
-      }, "data-ai-node-library-new": "" }, t("picker.new")), /* @__PURE__ */ React33.createElement("button", { type: "button", className: "an-btn an-btn--ghost", onClick: () => {
+      }, "data-ai-node-library-new": "" }, t("picker.new")), /* @__PURE__ */ React35.createElement("button", { type: "button", className: "an-btn an-btn--ghost", onClick: () => {
         onClose();
         onImport();
       }, "data-ai-node-library-import": "" }, t("picker.import")))));
@@ -5940,20 +6409,20 @@ window.__ModuleLoader__.load({
     `;
     
     // src/client/panels/Toolbar.tsx
-    function Toolbar({ graph, name, dirty, saving, runDisabledReason, starting, runLabel, runState, summaries, openingId, loading, error, librarySignal = 0, wechatBound = false, onWechat, menuActions, onRename, onNew, onOpen, onRetry, onSave, onRun, t }) {
-      const [libraryOpen, setLibraryOpen] = React34.useState(false);
-      const lastSignal = React34.useRef(0);
-      React34.useEffect(() => {
+    function Toolbar({ graph, name, dirty, saving, runDisabledReason, starting, runLabel, runState, summaries, openingId, loading, error, librarySignal = 0, wechatBound = false, onWechat, onQueues, queuesOpen = false, queueBusy = false, menuActions, onRename, onNew, onOpen, onRetry, onSave, onRun, t }) {
+      const [libraryOpen, setLibraryOpen] = React36.useState(false);
+      const lastSignal = React36.useRef(0);
+      React36.useEffect(() => {
         if (librarySignal !== lastSignal.current) {
           lastSignal.current = librarySignal;
           if (librarySignal > 0) setLibraryOpen(true);
         }
       }, [librarySignal]);
-      const [moreOpen, setMoreOpen] = React34.useState(false);
-      const chevronRef = React34.useRef(null);
-      const moreRef = React34.useRef(null);
-      const closeLibrary = React34.useCallback(() => setLibraryOpen(false), []);
-      const closeMore = React34.useCallback(() => setMoreOpen(false), []);
+      const [moreOpen, setMoreOpen] = React36.useState(false);
+      const chevronRef = React36.useRef(null);
+      const moreRef = React36.useRef(null);
+      const closeLibrary = React36.useCallback(() => setLibraryOpen(false), []);
+      const closeMore = React36.useCallback(() => setMoreOpen(false), []);
       const items = [
         { id: "saveAs", label: t("menu.saveAs"), disabled: graph === null || saving, run: menuActions.saveAs },
         { id: "import", label: t("menu.import"), run: menuActions.importJson },
@@ -5962,7 +6431,7 @@ window.__ModuleLoader__.load({
         { id: "tidy", label: t("menu.tidy"), disabled: menuActions.tidyDisabled, run: menuActions.tidy },
         { id: "delete", label: t("menu.delete"), danger: true, disabled: menuActions.removeDisabledReason !== null, disabledReason: menuActions.removeDisabledReason ?? void 0, separatorBefore: true, run: menuActions.remove }
       ];
-      return /* @__PURE__ */ React34.createElement(React34.Fragment, null, /* @__PURE__ */ React34.createElement(Style, { css: TOOLBAR_CSS }), /* @__PURE__ */ React34.createElement("div", { className: "an-toolbar", role: "toolbar", "aria-label": t("toolbar.label"), "data-ai-node-toolbar": "" }, /* @__PURE__ */ React34.createElement("div", { className: "an-toolbar-left" }, /* @__PURE__ */ React34.createElement("span", { className: "an-toolbar-mark", "aria-hidden": "true" }, /* @__PURE__ */ React34.createElement("svg", { width: "20", height: "20", viewBox: "0 0 20 20" }, /* @__PURE__ */ React34.createElement("path", { d: "M10 4.5 4.5 15.5M10 4.5l5.5 11M4.5 15.5h11", fill: "none", stroke: "currentColor", strokeWidth: "1.6", strokeLinecap: "round", strokeLinejoin: "round" }), /* @__PURE__ */ React34.createElement("circle", { cx: "10", cy: "4.5", r: "2.2", fill: "currentColor" }), /* @__PURE__ */ React34.createElement("circle", { cx: "4.5", cy: "15.5", r: "2.2", fill: "currentColor" }), /* @__PURE__ */ React34.createElement("circle", { cx: "15.5", cy: "15.5", r: "2.2", fill: "currentColor" }))), /* @__PURE__ */ React34.createElement(
+      return /* @__PURE__ */ React36.createElement(React36.Fragment, null, /* @__PURE__ */ React36.createElement(Style, { css: TOOLBAR_CSS }), /* @__PURE__ */ React36.createElement("div", { className: "an-toolbar", role: "toolbar", "aria-label": t("toolbar.label"), "data-ai-node-toolbar": "" }, /* @__PURE__ */ React36.createElement("div", { className: "an-toolbar-left" }, /* @__PURE__ */ React36.createElement("span", { className: "an-toolbar-mark", "aria-hidden": "true" }, /* @__PURE__ */ React36.createElement("svg", { width: "20", height: "20", viewBox: "0 0 20 20" }, /* @__PURE__ */ React36.createElement("path", { d: "M10 4.5 4.5 15.5M10 4.5l5.5 11M4.5 15.5h11", fill: "none", stroke: "currentColor", strokeWidth: "1.6", strokeLinecap: "round", strokeLinejoin: "round" }), /* @__PURE__ */ React36.createElement("circle", { cx: "10", cy: "4.5", r: "2.2", fill: "currentColor" }), /* @__PURE__ */ React36.createElement("circle", { cx: "4.5", cy: "15.5", r: "2.2", fill: "currentColor" }), /* @__PURE__ */ React36.createElement("circle", { cx: "15.5", cy: "15.5", r: "2.2", fill: "currentColor" }))), /* @__PURE__ */ React36.createElement(
         "input",
         {
           className: "an-toolbar-title",
@@ -5974,7 +6443,7 @@ window.__ModuleLoader__.load({
           onChange: (event) => onRename(event.target.value),
           "data-ai-node-graph-name": ""
         }
-      ), /* @__PURE__ */ React34.createElement(
+      ), /* @__PURE__ */ React36.createElement(
         "button",
         {
           ref: chevronRef,
@@ -5987,8 +6456,8 @@ window.__ModuleLoader__.load({
           onClick: () => setLibraryOpen((v) => !v),
           "data-ai-node-library-toggle": ""
         },
-        /* @__PURE__ */ React34.createElement("svg", { width: "12", height: "12", viewBox: "0 0 12 12", "aria-hidden": "true" }, /* @__PURE__ */ React34.createElement("path", { d: "M2.5 4.5 6 8l3.5-3.5", fill: "none", stroke: "currentColor", strokeWidth: "1.5", strokeLinecap: "round", strokeLinejoin: "round" }))
-      )), /* @__PURE__ */ React34.createElement("span", { className: "an-toolbar-spacer" }), /* @__PURE__ */ React34.createElement("div", { className: "an-toolbar-right" }, dirty && graph !== null ? /* @__PURE__ */ React34.createElement("span", { className: "an-unsaved", role: "status", "aria-label": t("toolbar.unsaved"), "data-ai-node-unsaved": "" }, /* @__PURE__ */ React34.createElement("span", { className: "an-unsaved-dot", "aria-hidden": "true" }), t("toolbar.unsaved")) : null, onWechat === void 0 ? null : /* @__PURE__ */ React34.createElement(
+        /* @__PURE__ */ React36.createElement("svg", { width: "12", height: "12", viewBox: "0 0 12 12", "aria-hidden": "true" }, /* @__PURE__ */ React36.createElement("path", { d: "M2.5 4.5 6 8l3.5-3.5", fill: "none", stroke: "currentColor", strokeWidth: "1.5", strokeLinecap: "round", strokeLinejoin: "round" }))
+      )), /* @__PURE__ */ React36.createElement("span", { className: "an-toolbar-spacer" }), /* @__PURE__ */ React36.createElement("div", { className: "an-toolbar-right" }, dirty && graph !== null ? /* @__PURE__ */ React36.createElement("span", { className: "an-unsaved", role: "status", "aria-label": t("toolbar.unsaved"), "data-ai-node-unsaved": "" }, /* @__PURE__ */ React36.createElement("span", { className: "an-unsaved-dot", "aria-hidden": "true" }), t("toolbar.unsaved")) : null, onWechat === void 0 ? null : /* @__PURE__ */ React36.createElement(
         "button",
         {
           type: "button",
@@ -6000,9 +6469,23 @@ window.__ModuleLoader__.load({
           "data-ai-node-wechat": "",
           "data-ai-node-wechat-bound": wechatBound ? "true" : void 0
         },
-        /* @__PURE__ */ React34.createElement("svg", { width: "16", height: "16", viewBox: "0 0 16 16", "aria-hidden": "true" }, /* @__PURE__ */ React34.createElement("path", { d: "M2.5 3.5h11v7h-6l-3 2.5v-2.5h-2z", fill: "none", stroke: "currentColor", strokeWidth: "1.4", strokeLinejoin: "round" }), /* @__PURE__ */ React34.createElement("circle", { cx: "5.5", cy: "7", r: "0.9", fill: "currentColor" }), /* @__PURE__ */ React34.createElement("circle", { cx: "8", cy: "7", r: "0.9", fill: "currentColor" }), /* @__PURE__ */ React34.createElement("circle", { cx: "10.5", cy: "7", r: "0.9", fill: "currentColor" })),
-        wechatBound ? /* @__PURE__ */ React34.createElement("span", { className: "an-toolbar-wechat-dot", "aria-hidden": "true" }) : null
-      ), /* @__PURE__ */ React34.createElement("button", { type: "button", className: "an-btn an-toolbar-save", disabled: !dirty || graph === null || saving, onClick: onSave, title: t("save.label"), "data-ai-node-save": "" }, /* @__PURE__ */ React34.createElement("span", { className: "an-toolbar-label" }, saving ? t("picker.loading") : t("save.label"))), /* @__PURE__ */ React34.createElement(
+        /* @__PURE__ */ React36.createElement("svg", { width: "16", height: "16", viewBox: "0 0 16 16", "aria-hidden": "true" }, /* @__PURE__ */ React36.createElement("path", { d: "M2.5 3.5h11v7h-6l-3 2.5v-2.5h-2z", fill: "none", stroke: "currentColor", strokeWidth: "1.4", strokeLinejoin: "round" }), /* @__PURE__ */ React36.createElement("circle", { cx: "5.5", cy: "7", r: "0.9", fill: "currentColor" }), /* @__PURE__ */ React36.createElement("circle", { cx: "8", cy: "7", r: "0.9", fill: "currentColor" }), /* @__PURE__ */ React36.createElement("circle", { cx: "10.5", cy: "7", r: "0.9", fill: "currentColor" })),
+        wechatBound ? /* @__PURE__ */ React36.createElement("span", { className: "an-toolbar-wechat-dot", "aria-hidden": "true" }) : null
+      ), onQueues === void 0 ? null : /* @__PURE__ */ React36.createElement(
+        "button",
+        {
+          type: "button",
+          className: "an-btn an-btn--ghost an-btn--icon an-toolbar-queue",
+          "aria-label": t("queue.toolbar"),
+          "aria-pressed": queuesOpen,
+          title: t("queue.toolbarHint"),
+          onClick: onQueues,
+          "data-ai-node-queue-toggle": "",
+          "data-ai-node-queue-open": queuesOpen ? "true" : void 0
+        },
+        /* @__PURE__ */ React36.createElement("svg", { width: "16", height: "16", viewBox: "0 0 16 16", "aria-hidden": "true" }, /* @__PURE__ */ React36.createElement("path", { d: "M3 4h10M3 8h10M3 12h6", stroke: "currentColor", strokeWidth: "1.4", strokeLinecap: "round" }), /* @__PURE__ */ React36.createElement("circle", { cx: "12.5", cy: "12", r: "1.6", fill: "currentColor" })),
+        queueBusy ? /* @__PURE__ */ React36.createElement("span", { className: "an-toolbar-queue-dot", "aria-hidden": "true" }) : null
+      ), /* @__PURE__ */ React36.createElement("button", { type: "button", className: "an-btn an-toolbar-save", disabled: !dirty || graph === null || saving, onClick: onSave, title: t("save.label"), "data-ai-node-save": "" }, /* @__PURE__ */ React36.createElement("span", { className: "an-toolbar-label" }, saving ? t("picker.loading") : t("save.label"))), /* @__PURE__ */ React36.createElement(
         "button",
         {
           type: "button",
@@ -6014,9 +6497,9 @@ window.__ModuleLoader__.load({
           "data-run-state": runState,
           "data-ai-node-run": ""
         },
-        starting || runState === "running" ? /* @__PURE__ */ React34.createElement("span", { className: "an-btn__spinner", "aria-hidden": "true" }) : /* @__PURE__ */ React34.createElement("svg", { width: "12", height: "12", viewBox: "0 0 12 12", "aria-hidden": "true" }, /* @__PURE__ */ React34.createElement("path", { d: "M3 2l7 4-7 4z", fill: "currentColor" })),
-        /* @__PURE__ */ React34.createElement("span", null, starting ? t("run.starting") : runState === "running" ? t("toolbar.running") : runLabel)
-      ), /* @__PURE__ */ React34.createElement(
+        starting || runState === "running" ? /* @__PURE__ */ React36.createElement("span", { className: "an-btn__spinner", "aria-hidden": "true" }) : /* @__PURE__ */ React36.createElement("svg", { width: "12", height: "12", viewBox: "0 0 12 12", "aria-hidden": "true" }, /* @__PURE__ */ React36.createElement("path", { d: "M3 2l7 4-7 4z", fill: "currentColor" })),
+        /* @__PURE__ */ React36.createElement("span", null, starting ? t("run.starting") : runState === "running" ? t("toolbar.running") : runLabel)
+      ), /* @__PURE__ */ React36.createElement(
         "button",
         {
           ref: moreRef,
@@ -6029,8 +6512,8 @@ window.__ModuleLoader__.load({
           onClick: () => setMoreOpen((v) => !v),
           "data-ai-node-more": ""
         },
-        /* @__PURE__ */ React34.createElement("svg", { width: "16", height: "16", viewBox: "0 0 16 16", "aria-hidden": "true" }, /* @__PURE__ */ React34.createElement("circle", { cx: "3", cy: "8", r: "1.4", fill: "currentColor" }), /* @__PURE__ */ React34.createElement("circle", { cx: "8", cy: "8", r: "1.4", fill: "currentColor" }), /* @__PURE__ */ React34.createElement("circle", { cx: "13", cy: "8", r: "1.4", fill: "currentColor" }))
-      ))), /* @__PURE__ */ React34.createElement(
+        /* @__PURE__ */ React36.createElement("svg", { width: "16", height: "16", viewBox: "0 0 16 16", "aria-hidden": "true" }, /* @__PURE__ */ React36.createElement("circle", { cx: "3", cy: "8", r: "1.4", fill: "currentColor" }), /* @__PURE__ */ React36.createElement("circle", { cx: "8", cy: "8", r: "1.4", fill: "currentColor" }), /* @__PURE__ */ React36.createElement("circle", { cx: "13", cy: "8", r: "1.4", fill: "currentColor" }))
+      ))), /* @__PURE__ */ React36.createElement(
         LibraryMenu,
         {
           summaries,
@@ -6048,7 +6531,7 @@ window.__ModuleLoader__.load({
           onClose: closeLibrary,
           t
         }
-      ), /* @__PURE__ */ React34.createElement(Popover, { anchorRef: moreRef, open: moreOpen, onClose: closeMore, label: t("toolbar.more"), className: "an-more", data: { "ai-node-more-menu": moreOpen ? "open" : void 0 } }, /* @__PURE__ */ React34.createElement(Menu, { items, onClose: closeMore })));
+      ), /* @__PURE__ */ React36.createElement(Popover, { anchorRef: moreRef, open: moreOpen, onClose: closeMore, label: t("toolbar.more"), className: "an-more", data: { "ai-node-more-menu": moreOpen ? "open" : void 0 } }, /* @__PURE__ */ React36.createElement(Menu, { items, onClose: closeMore })));
     }
     var TOOLBAR_CSS = `
     .an-toolbar { display: flex; align-items: center; gap: 8px; height: 48px; padding: 0 12px; border-bottom: 1px solid var(--dsw-alias-border-l1); background: var(--dsw-alias-bg-layer-1); }
@@ -6066,6 +6549,8 @@ window.__ModuleLoader__.load({
     /* WeChat remote (S9-1): a chat bubble; a small success dot marks a bound channel. */
     .an-toolbar-wechat { position: relative; }
     .an-toolbar-wechat-dot { position: absolute; top: 4px; right: 4px; width: 6px; height: 6px; border-radius: 50%; background: var(--dsw-alias-state-success-primary); }
+    .an-toolbar-queue { position: relative; }
+    .an-toolbar-queue-dot { position: absolute; top: 4px; right: 4px; width: 6px; height: 6px; border-radius: 50%; background: var(--dsw-alias-state-warn-primary); }
     .an-toolbar-run { min-width: 96px; }
     .an-toolbar-run[aria-disabled="true"] { cursor: default; }
     /* Unsaved chip next to Save (design \xA74.2): warn-tertiary background, label-primary text for contrast. */
@@ -6081,9 +6566,9 @@ window.__ModuleLoader__.load({
     `;
     
     // src/client/panels/CanvasOverlay.tsx
-    var React35 = __toESM(require("react"), 1);
+    var React37 = __toESM(require("react"), 1);
     function CanvasOverlay({ zoom, canTidy, pendingLabel, onTidy, onZoomIn, onZoomOut, onFit, t }) {
-      return /* @__PURE__ */ React35.createElement(React35.Fragment, null, /* @__PURE__ */ React35.createElement(Style, { css: OVERLAY_CSS }), pendingLabel !== null ? /* @__PURE__ */ React35.createElement("div", { className: "an-canvas-banner", role: "status", "data-ai-node-place-banner": "" }, /* @__PURE__ */ React35.createElement("span", null, t("palette.placeBanner", { name: pendingLabel })), /* @__PURE__ */ React35.createElement("span", { className: "an-canvas-banner-esc" }, t("palette.placeEsc"))) : null, /* @__PURE__ */ React35.createElement("div", { className: "an-canvas-float an-canvas-float--tr" }, /* @__PURE__ */ React35.createElement("button", { type: "button", className: "an-btn an-btn--ghost an-btn--icon an-canvas-tool", disabled: !canTidy, onClick: onTidy, title: t("layout.tidy"), "aria-label": t("layout.tidy"), "data-ai-node-tidy": "" }, /* @__PURE__ */ React35.createElement("svg", { width: "16", height: "16", viewBox: "0 0 16 16", "aria-hidden": "true" }, /* @__PURE__ */ React35.createElement("path", { d: "M3 4h10M3 8h6M3 12h8", fill: "none", stroke: "currentColor", strokeWidth: "1.5", strokeLinecap: "round" })))), /* @__PURE__ */ React35.createElement("div", { className: "an-canvas-float an-canvas-float--br an-zoom", role: "group", "aria-label": t("canvas.zoom"), "data-ai-node-zoom-strip": "" }, /* @__PURE__ */ React35.createElement("button", { type: "button", className: "an-btn an-btn--ghost an-btn--sm an-btn--icon", onClick: onZoomOut, "aria-label": t("canvas.zoomOut"), title: t("canvas.zoomOut"), "data-ai-node-zoom-out": "" }, "\u2212"), /* @__PURE__ */ React35.createElement("span", { className: "an-zoom-readout", "data-ai-node-zoom-readout": "" }, Math.round(zoom * 100), "%"), /* @__PURE__ */ React35.createElement("button", { type: "button", className: "an-btn an-btn--ghost an-btn--sm an-btn--icon", onClick: onZoomIn, "aria-label": t("canvas.zoomIn"), title: t("canvas.zoomIn"), "data-ai-node-zoom-in": "" }, "+"), /* @__PURE__ */ React35.createElement("button", { type: "button", className: "an-btn an-btn--ghost an-btn--sm an-btn--icon", onClick: onFit, "aria-label": t("canvas.fit"), title: t("canvas.fit"), "data-ai-node-zoom-fit": "" }, /* @__PURE__ */ React35.createElement("svg", { width: "14", height: "14", viewBox: "0 0 14 14", "aria-hidden": "true" }, /* @__PURE__ */ React35.createElement("path", { d: "M2 5V2h3M12 5V2H9M2 9v3h3M12 9v3H9", fill: "none", stroke: "currentColor", strokeWidth: "1.4", strokeLinecap: "round", strokeLinejoin: "round" })))));
+      return /* @__PURE__ */ React37.createElement(React37.Fragment, null, /* @__PURE__ */ React37.createElement(Style, { css: OVERLAY_CSS }), pendingLabel !== null ? /* @__PURE__ */ React37.createElement("div", { className: "an-canvas-banner", role: "status", "data-ai-node-place-banner": "" }, /* @__PURE__ */ React37.createElement("span", null, t("palette.placeBanner", { name: pendingLabel })), /* @__PURE__ */ React37.createElement("span", { className: "an-canvas-banner-esc" }, t("palette.placeEsc"))) : null, /* @__PURE__ */ React37.createElement("div", { className: "an-canvas-float an-canvas-float--tr" }, /* @__PURE__ */ React37.createElement("button", { type: "button", className: "an-btn an-btn--ghost an-btn--icon an-canvas-tool", disabled: !canTidy, onClick: onTidy, title: t("layout.tidy"), "aria-label": t("layout.tidy"), "data-ai-node-tidy": "" }, /* @__PURE__ */ React37.createElement("svg", { width: "16", height: "16", viewBox: "0 0 16 16", "aria-hidden": "true" }, /* @__PURE__ */ React37.createElement("path", { d: "M3 4h10M3 8h6M3 12h8", fill: "none", stroke: "currentColor", strokeWidth: "1.5", strokeLinecap: "round" })))), /* @__PURE__ */ React37.createElement("div", { className: "an-canvas-float an-canvas-float--br an-zoom", role: "group", "aria-label": t("canvas.zoom"), "data-ai-node-zoom-strip": "" }, /* @__PURE__ */ React37.createElement("button", { type: "button", className: "an-btn an-btn--ghost an-btn--sm an-btn--icon", onClick: onZoomOut, "aria-label": t("canvas.zoomOut"), title: t("canvas.zoomOut"), "data-ai-node-zoom-out": "" }, "\u2212"), /* @__PURE__ */ React37.createElement("span", { className: "an-zoom-readout", "data-ai-node-zoom-readout": "" }, Math.round(zoom * 100), "%"), /* @__PURE__ */ React37.createElement("button", { type: "button", className: "an-btn an-btn--ghost an-btn--sm an-btn--icon", onClick: onZoomIn, "aria-label": t("canvas.zoomIn"), title: t("canvas.zoomIn"), "data-ai-node-zoom-in": "" }, "+"), /* @__PURE__ */ React37.createElement("button", { type: "button", className: "an-btn an-btn--ghost an-btn--sm an-btn--icon", onClick: onFit, "aria-label": t("canvas.fit"), title: t("canvas.fit"), "data-ai-node-zoom-fit": "" }, /* @__PURE__ */ React37.createElement("svg", { width: "14", height: "14", viewBox: "0 0 14 14", "aria-hidden": "true" }, /* @__PURE__ */ React37.createElement("path", { d: "M2 5V2h3M12 5V2H9M2 9v3h3M12 9v3H9", fill: "none", stroke: "currentColor", strokeWidth: "1.4", strokeLinecap: "round", strokeLinejoin: "round" })))));
     }
     var OVERLAY_CSS = `
     .an-canvas-float { position: absolute; display: flex; align-items: center; gap: 2px; padding: 2px; border: 1px solid var(--dsw-alias-border-l1); border-radius: var(--dsw-radius-md); background: var(--dsw-alias-bg-layer-1); box-shadow: var(--dsw-shadow-lv1); z-index: 3; }
@@ -6097,9 +6582,9 @@ window.__ModuleLoader__.load({
     `;
     
     // src/client/panels/EmptyState.tsx
-    var React36 = __toESM(require("react"), 1);
+    var React38 = __toESM(require("react"), 1);
     function EmptyState({ noGraph, onOpenLibrary, onImport, t }) {
-      return /* @__PURE__ */ React36.createElement(React36.Fragment, null, /* @__PURE__ */ React36.createElement(Style, { css: EMPTY_CSS }), /* @__PURE__ */ React36.createElement("div", { className: "an-empty", "data-ai-node-empty-state": noGraph ? "no-graph" : "empty-graph", role: "region", "aria-label": t("empty.title") }, /* @__PURE__ */ React36.createElement("div", { className: "an-empty-art", "aria-hidden": "true" }, /* @__PURE__ */ React36.createElement("svg", { width: "120", height: "56", viewBox: "0 0 120 56" }, /* @__PURE__ */ React36.createElement("rect", { x: "4", y: "18", width: "28", height: "20", rx: "5", fill: "none", stroke: "var(--dsw-alias-border-l2)", strokeWidth: "1.4" }), /* @__PURE__ */ React36.createElement("rect", { x: "46", y: "6", width: "28", height: "20", rx: "5", fill: "none", stroke: "var(--dsw-alias-brand-primary)", strokeWidth: "1.4" }), /* @__PURE__ */ React36.createElement("rect", { x: "88", y: "30", width: "28", height: "20", rx: "5", fill: "none", stroke: "var(--dsw-alias-border-l2)", strokeWidth: "1.4" }), /* @__PURE__ */ React36.createElement("path", { d: "M32 28 C 38 28, 40 16, 46 16 M74 16 C 80 16, 82 40, 88 40", fill: "none", stroke: "var(--dsw-alias-border-l2)", strokeWidth: "1.4", strokeDasharray: "3 3" }))), /* @__PURE__ */ React36.createElement("div", { className: "an-empty-title" }, t("empty.title")), /* @__PURE__ */ React36.createElement("p", { className: "an-empty-body" }, t("empty.body")), /* @__PURE__ */ React36.createElement("ol", { className: "an-empty-steps" }, /* @__PURE__ */ React36.createElement("li", null, /* @__PURE__ */ React36.createElement("span", { className: "an-empty-step-n" }, "1"), /* @__PURE__ */ React36.createElement("span", { className: "an-empty-step-title" }, t("empty.step.pick")), /* @__PURE__ */ React36.createElement("span", { className: "an-empty-step-body" }, t("empty.step.pickBody"))), /* @__PURE__ */ React36.createElement("li", null, /* @__PURE__ */ React36.createElement("span", { className: "an-empty-step-n" }, "2"), /* @__PURE__ */ React36.createElement("span", { className: "an-empty-step-title" }, t("empty.step.place")), /* @__PURE__ */ React36.createElement("span", { className: "an-empty-step-body" }, t("empty.step.placeBody"))), /* @__PURE__ */ React36.createElement("li", null, /* @__PURE__ */ React36.createElement("span", { className: "an-empty-step-n" }, "3"), /* @__PURE__ */ React36.createElement("span", { className: "an-empty-step-title" }, t("empty.step.connect")), /* @__PURE__ */ React36.createElement("span", { className: "an-empty-step-body" }, t("empty.step.connectBody")))), /* @__PURE__ */ React36.createElement("div", { className: "an-empty-actions" }, /* @__PURE__ */ React36.createElement("button", { type: "button", className: "an-btn", onClick: onOpenLibrary, "data-ai-node-empty-library": "" }, t("empty.openLibrary")), /* @__PURE__ */ React36.createElement("button", { type: "button", className: "an-btn an-btn--ghost", onClick: onImport, "data-ai-node-import": "" }, t("empty.import"))), /* @__PURE__ */ React36.createElement("div", { className: "an-empty-note" }, t("empty.note"))));
+      return /* @__PURE__ */ React38.createElement(React38.Fragment, null, /* @__PURE__ */ React38.createElement(Style, { css: EMPTY_CSS }), /* @__PURE__ */ React38.createElement("div", { className: "an-empty", "data-ai-node-empty-state": noGraph ? "no-graph" : "empty-graph", role: "region", "aria-label": t("empty.title") }, /* @__PURE__ */ React38.createElement("div", { className: "an-empty-art", "aria-hidden": "true" }, /* @__PURE__ */ React38.createElement("svg", { width: "120", height: "56", viewBox: "0 0 120 56" }, /* @__PURE__ */ React38.createElement("rect", { x: "4", y: "18", width: "28", height: "20", rx: "5", fill: "none", stroke: "var(--dsw-alias-border-l2)", strokeWidth: "1.4" }), /* @__PURE__ */ React38.createElement("rect", { x: "46", y: "6", width: "28", height: "20", rx: "5", fill: "none", stroke: "var(--dsw-alias-brand-primary)", strokeWidth: "1.4" }), /* @__PURE__ */ React38.createElement("rect", { x: "88", y: "30", width: "28", height: "20", rx: "5", fill: "none", stroke: "var(--dsw-alias-border-l2)", strokeWidth: "1.4" }), /* @__PURE__ */ React38.createElement("path", { d: "M32 28 C 38 28, 40 16, 46 16 M74 16 C 80 16, 82 40, 88 40", fill: "none", stroke: "var(--dsw-alias-border-l2)", strokeWidth: "1.4", strokeDasharray: "3 3" }))), /* @__PURE__ */ React38.createElement("div", { className: "an-empty-title" }, t("empty.title")), /* @__PURE__ */ React38.createElement("p", { className: "an-empty-body" }, t("empty.body")), /* @__PURE__ */ React38.createElement("ol", { className: "an-empty-steps" }, /* @__PURE__ */ React38.createElement("li", null, /* @__PURE__ */ React38.createElement("span", { className: "an-empty-step-n" }, "1"), /* @__PURE__ */ React38.createElement("span", { className: "an-empty-step-title" }, t("empty.step.pick")), /* @__PURE__ */ React38.createElement("span", { className: "an-empty-step-body" }, t("empty.step.pickBody"))), /* @__PURE__ */ React38.createElement("li", null, /* @__PURE__ */ React38.createElement("span", { className: "an-empty-step-n" }, "2"), /* @__PURE__ */ React38.createElement("span", { className: "an-empty-step-title" }, t("empty.step.place")), /* @__PURE__ */ React38.createElement("span", { className: "an-empty-step-body" }, t("empty.step.placeBody"))), /* @__PURE__ */ React38.createElement("li", null, /* @__PURE__ */ React38.createElement("span", { className: "an-empty-step-n" }, "3"), /* @__PURE__ */ React38.createElement("span", { className: "an-empty-step-title" }, t("empty.step.connect")), /* @__PURE__ */ React38.createElement("span", { className: "an-empty-step-body" }, t("empty.step.connectBody")))), /* @__PURE__ */ React38.createElement("div", { className: "an-empty-actions" }, /* @__PURE__ */ React38.createElement("button", { type: "button", className: "an-btn", onClick: onOpenLibrary, "data-ai-node-empty-library": "" }, t("empty.openLibrary")), /* @__PURE__ */ React38.createElement("button", { type: "button", className: "an-btn an-btn--ghost", onClick: onImport, "data-ai-node-import": "" }, t("empty.import"))), /* @__PURE__ */ React38.createElement("div", { className: "an-empty-note" }, t("empty.note"))));
     }
     var EMPTY_CSS = `
     .an-empty { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); width: min(430px, calc(100% - 24px)); box-sizing: border-box; display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 20px 24px 16px; border: 1px solid var(--dsw-alias-border-l1); border-radius: var(--dsw-radius-md); background: var(--dsw-alias-bg-layer-1); box-shadow: var(--dsw-shadow-lv1); pointer-events: none; z-index: 2; text-align: center; }
@@ -6130,16 +6615,16 @@ window.__ModuleLoader__.load({
     }
     
     // src/client/panels/StatusBar.tsx
-    var React37 = __toESM(require("react"), 1);
+    var React39 = __toESM(require("react"), 1);
     function StatusBar({ graph, loading = false, issues, hint, notice, noticeTone = "error", announcement, run, runHint, onStop, onPause, onResume, onOpenDecisions, waitingCount, t }) {
       const live = run !== void 0 && run !== null && (run.status === "running" || run.status === "paused");
       const running = run?.status === "running";
       const paused = run?.status === "paused";
-      const progress = run === void 0 || run === null ? null : runProgress(run);
-      const waiting = waitingCount ?? progress?.waiting ?? 0;
+      const progress2 = run === void 0 || run === null ? null : runProgress(run);
+      const waiting = waitingCount ?? progress2?.waiting ?? 0;
       const lead = notice ?? runHint ?? hint ?? (graph === null || graph.nodes.length === 0 ? t("status.emptyLeft") : t("status.hint"));
       const statusWord = run === void 0 || run === null ? "" : t(`run.status.${run.status}`);
-      return /* @__PURE__ */ React37.createElement(React37.Fragment, null, /* @__PURE__ */ React37.createElement(Style, { css: STATUS_CSS }), /* @__PURE__ */ React37.createElement("div", { className: "an-status", role: "group", "aria-label": t("status.title"), "data-ai-node-status-bar": "", "data-ai-node-status-mode": live ? "run" : "design" }, /* @__PURE__ */ React37.createElement("div", { className: "an-status-left" }, announcement === void 0 ? null : /* @__PURE__ */ React37.createElement("span", { className: "an-sr-only", role: "status" }, announcement), live && progress !== null ? /* @__PURE__ */ React37.createElement(React37.Fragment, null, /* @__PURE__ */ React37.createElement("span", { className: `an-status-state an-status-state--${run?.status ?? "running"}`, role: "status", "data-ai-node-status-progress": "" }, running || run?.status === "paused" ? /* @__PURE__ */ React37.createElement("span", { className: "an-btn__spinner an-status-spinner", "aria-hidden": "true" }) : null, /* @__PURE__ */ React37.createElement("span", { className: "an-status-word" }, statusWord), /* @__PURE__ */ React37.createElement("span", { className: "an-status-count" }, progress.done, " / ", progress.total)), /* @__PURE__ */ React37.createElement("span", { className: "an-status-bar", "aria-hidden": "true", "data-ai-node-status-bar-fill": progress.total === 0 ? 0 : Math.round(progress.done / progress.total * 100) }, /* @__PURE__ */ React37.createElement("span", { className: "an-status-bar-fill", style: { width: `${progress.total === 0 ? 0 : Math.round(progress.done / progress.total * 100)}%` } })), waiting > 0 && onOpenDecisions !== void 0 ? /* @__PURE__ */ React37.createElement("button", { type: "button", className: "an-status-waiting", onClick: onOpenDecisions, "data-ai-node-open-decisions": waiting, title: t("run.progress.waitingHint") }, /* @__PURE__ */ React37.createElement("svg", { width: "12", height: "12", viewBox: "0 0 12 12", "aria-hidden": "true" }, /* @__PURE__ */ React37.createElement("path", { d: "M2 2.5h8v5.5H5.5L3 10V8H2z", fill: "none", stroke: "currentColor", strokeWidth: "1.2", strokeLinejoin: "round" })), t("run.progress.waiting", { count: waiting })) : null) : null, /* @__PURE__ */ React37.createElement("span", { className: notice === void 0 ? "an-status-hint" : `an-status-hint ${noticeTone === "ok" ? "an-status-ok" : "an-status-notice"}`, role: "status", title: lead, "data-ai-node-status-lead": "" }, lead)), /* @__PURE__ */ React37.createElement("div", { className: "an-status-right" }, live && paused && onResume !== void 0 ? /* @__PURE__ */ React37.createElement("button", { type: "button", className: "an-btn an-btn--ghost an-btn--sm", onClick: onResume, "data-ai-node-resume": "" }, t("run.resume")) : null, live && running && onPause !== void 0 ? /* @__PURE__ */ React37.createElement("button", { type: "button", className: "an-btn an-btn--ghost an-btn--sm", onClick: onPause, "data-ai-node-pause": "" }, t("run.pause")) : null, live && onStop !== void 0 ? /* @__PURE__ */ React37.createElement("button", { type: "button", className: "an-btn an-btn--ghost an-btn--sm", onClick: onStop, "data-ai-node-stop": "" }, t("run.stop")) : null, !live && progress !== null ? /* @__PURE__ */ React37.createElement("span", { className: `an-status-state an-status-state--${run?.status ?? "done"}` }, statusWord, progress.total > 0 ? /* @__PURE__ */ React37.createElement("span", { className: "an-status-count" }, progress.done, " / ", progress.total) : null) : null, !live && progress === null ? graph === null ? loading ? "" : /* @__PURE__ */ React37.createElement("span", { className: "an-status-state an-status-state--idle", "data-ai-node-status-state": "no-graph" }, t("status.noGraph")) : graph.nodes.length === 0 ? /* @__PURE__ */ React37.createElement("span", { className: "an-status-state an-status-state--idle", "data-ai-node-status-state": "empty" }, t("status.emptyRight")) : issues.length === 0 ? /* @__PURE__ */ React37.createElement("span", { className: "an-status-state an-status-state--ready", "data-ai-node-status-state": "ready" }, t("status.ready")) : /* @__PURE__ */ React37.createElement("span", { className: "an-status-state an-status-state--issues", role: "status", "data-ai-node-status-state": "issues", title: issueText(issues[0], graph, t) }, t("status.issueCount", { count: issues.length }), " \xB7 ", issueText(issues[0], graph, t)) : null)));
+      return /* @__PURE__ */ React39.createElement(React39.Fragment, null, /* @__PURE__ */ React39.createElement(Style, { css: STATUS_CSS }), /* @__PURE__ */ React39.createElement("div", { className: "an-status", role: "group", "aria-label": t("status.title"), "data-ai-node-status-bar": "", "data-ai-node-status-mode": live ? "run" : "design" }, /* @__PURE__ */ React39.createElement("div", { className: "an-status-left" }, announcement === void 0 ? null : /* @__PURE__ */ React39.createElement("span", { className: "an-sr-only", role: "status" }, announcement), live && progress2 !== null ? /* @__PURE__ */ React39.createElement(React39.Fragment, null, /* @__PURE__ */ React39.createElement("span", { className: `an-status-state an-status-state--${run?.status ?? "running"}`, role: "status", "data-ai-node-status-progress": "" }, running || run?.status === "paused" ? /* @__PURE__ */ React39.createElement("span", { className: "an-btn__spinner an-status-spinner", "aria-hidden": "true" }) : null, /* @__PURE__ */ React39.createElement("span", { className: "an-status-word" }, statusWord), /* @__PURE__ */ React39.createElement("span", { className: "an-status-count" }, progress2.done, " / ", progress2.total)), /* @__PURE__ */ React39.createElement("span", { className: "an-status-bar", "aria-hidden": "true", "data-ai-node-status-bar-fill": progress2.total === 0 ? 0 : Math.round(progress2.done / progress2.total * 100) }, /* @__PURE__ */ React39.createElement("span", { className: "an-status-bar-fill", style: { width: `${progress2.total === 0 ? 0 : Math.round(progress2.done / progress2.total * 100)}%` } })), waiting > 0 && onOpenDecisions !== void 0 ? /* @__PURE__ */ React39.createElement("button", { type: "button", className: "an-status-waiting", onClick: onOpenDecisions, "data-ai-node-open-decisions": waiting, title: t("run.progress.waitingHint") }, /* @__PURE__ */ React39.createElement("svg", { width: "12", height: "12", viewBox: "0 0 12 12", "aria-hidden": "true" }, /* @__PURE__ */ React39.createElement("path", { d: "M2 2.5h8v5.5H5.5L3 10V8H2z", fill: "none", stroke: "currentColor", strokeWidth: "1.2", strokeLinejoin: "round" })), t("run.progress.waiting", { count: waiting })) : null) : null, /* @__PURE__ */ React39.createElement("span", { className: notice === void 0 ? "an-status-hint" : `an-status-hint ${noticeTone === "ok" ? "an-status-ok" : "an-status-notice"}`, role: "status", title: lead, "data-ai-node-status-lead": "" }, lead)), /* @__PURE__ */ React39.createElement("div", { className: "an-status-right" }, live && paused && onResume !== void 0 ? /* @__PURE__ */ React39.createElement("button", { type: "button", className: "an-btn an-btn--ghost an-btn--sm", onClick: onResume, "data-ai-node-resume": "" }, t("run.resume")) : null, live && running && onPause !== void 0 ? /* @__PURE__ */ React39.createElement("button", { type: "button", className: "an-btn an-btn--ghost an-btn--sm", onClick: onPause, "data-ai-node-pause": "" }, t("run.pause")) : null, live && onStop !== void 0 ? /* @__PURE__ */ React39.createElement("button", { type: "button", className: "an-btn an-btn--ghost an-btn--sm", onClick: onStop, "data-ai-node-stop": "" }, t("run.stop")) : null, !live && progress2 !== null ? /* @__PURE__ */ React39.createElement("span", { className: `an-status-state an-status-state--${run?.status ?? "done"}` }, statusWord, progress2.total > 0 ? /* @__PURE__ */ React39.createElement("span", { className: "an-status-count" }, progress2.done, " / ", progress2.total) : null) : null, !live && progress2 === null ? graph === null ? loading ? "" : /* @__PURE__ */ React39.createElement("span", { className: "an-status-state an-status-state--idle", "data-ai-node-status-state": "no-graph" }, t("status.noGraph")) : graph.nodes.length === 0 ? /* @__PURE__ */ React39.createElement("span", { className: "an-status-state an-status-state--idle", "data-ai-node-status-state": "empty" }, t("status.emptyRight")) : issues.length === 0 ? /* @__PURE__ */ React39.createElement("span", { className: "an-status-state an-status-state--ready", "data-ai-node-status-state": "ready" }, t("status.ready")) : /* @__PURE__ */ React39.createElement("span", { className: "an-status-state an-status-state--issues", role: "status", "data-ai-node-status-state": "issues", title: issueText(issues[0], graph, t) }, t("status.issueCount", { count: issues.length }), " \xB7 ", issueText(issues[0], graph, t)) : null)));
     }
     var STATUS_CSS = `
     .an-status { box-sizing: border-box; flex: none; display: flex; align-items: center; justify-content: space-between; gap: 12px; height: 40px; padding: 0 12px; border-top: 1px solid var(--dsw-alias-border-l1); background: var(--dsw-alias-bg-layer-1); color: var(--dsw-alias-label-secondary); font: var(--dsw-font-xxs-12); line-height: 1; white-space: nowrap; }
@@ -6171,7 +6656,7 @@ window.__ModuleLoader__.load({
     `;
     
     // src/client/canvas/GraphCanvas.tsx
-    var React44 = __toESM(require("react"), 1);
+    var React46 = __toESM(require("react"), 1);
     
     // src/client/canvas/ports.ts
     function portAt(nodes, p, cam, kind) {
@@ -6180,10 +6665,10 @@ window.__ModuleLoader__.load({
     }
     
     // src/client/canvas/EdgeLayer.tsx
-    var React39 = __toESM(require("react"), 1);
+    var React41 = __toESM(require("react"), 1);
     
     // src/client/canvas/CanvasSvg.tsx
-    var React38 = __toESM(require("react"), 1);
+    var React40 = __toESM(require("react"), 1);
     var SVG_CSS = `
     .an-canvas-svg {
       position: absolute;
@@ -6195,7 +6680,7 @@ window.__ModuleLoader__.load({
     }
     `;
     function CanvasSvg({ children }) {
-      return /* @__PURE__ */ React38.createElement(React38.Fragment, null, /* @__PURE__ */ React38.createElement(Style, { css: SVG_CSS }), /* @__PURE__ */ React38.createElement("svg", { className: "an-canvas-svg", "data-ai-node-edges": "", "aria-hidden": "true" }, children));
+      return /* @__PURE__ */ React40.createElement(React40.Fragment, null, /* @__PURE__ */ React40.createElement(Style, { css: SVG_CSS }), /* @__PURE__ */ React40.createElement("svg", { className: "an-canvas-svg", "data-ai-node-edges": "", "aria-hidden": "true" }, children));
     }
     
     // src/client/canvas/EdgeLayer.tsx
@@ -6218,8 +6703,8 @@ window.__ModuleLoader__.load({
     function EdgeLayer({ graph, pan, zoom, selectedEdge, runNodes }) {
       const cam = { pan, zoom };
       const nodes = graph?.nodes;
-      const byId = React39.useMemo(() => nodeIndex(nodes), [nodes]);
-      return /* @__PURE__ */ React39.createElement(React39.Fragment, null, /* @__PURE__ */ React39.createElement(Style, { css: EDGE_CSS }), /* @__PURE__ */ React39.createElement(CanvasSvg, null, graph?.edges.map((edge) => {
+      const byId = React41.useMemo(() => nodeIndex(nodes), [nodes]);
+      return /* @__PURE__ */ React41.createElement(React41.Fragment, null, /* @__PURE__ */ React41.createElement(Style, { css: EDGE_CSS }), /* @__PURE__ */ React41.createElement(CanvasSvg, null, graph?.edges.map((edge) => {
         const from = byId.get(edge.from);
         const to = byId.get(edge.to);
         if (from === void 0 || to === void 0) return null;
@@ -6228,7 +6713,7 @@ window.__ModuleLoader__.load({
         const selected = edge.id === selectedEdge;
         const runClass = edgeRunClass(edge.from, edge.to, runNodes);
         const className = ["an-edge", selected ? "an-edge--selected" : "", runClass === "" ? "" : `an-edge--${runClass}`].filter(Boolean).join(" ");
-        return /* @__PURE__ */ React39.createElement("g", { key: edge.id, "data-ai-node-edge": edge.id, "data-ai-node-edge-run": runClass === "" ? void 0 : runClass }, selected ? /* @__PURE__ */ React39.createElement("path", { className: "an-edge-halo", d }) : null, /* @__PURE__ */ React39.createElement("path", { className, d }));
+        return /* @__PURE__ */ React41.createElement("g", { key: edge.id, "data-ai-node-edge": edge.id, "data-ai-node-edge-run": runClass === "" ? void 0 : runClass }, selected ? /* @__PURE__ */ React41.createElement("path", { className: "an-edge-halo", d }) : null, /* @__PURE__ */ React41.createElement("path", { className, d }));
       })));
     }
     function LinkPreviewLayer({ graph, pan, zoom, link }) {
@@ -6238,19 +6723,19 @@ window.__ModuleLoader__.load({
       const cam = { pan, zoom };
       const anchor = borderAnchor(nodeRect(source, cam, ORIGIN_ZERO), link.pointer);
       const handle = outputPortPos(source, cam, ORIGIN_ZERO);
-      return /* @__PURE__ */ React39.createElement(React39.Fragment, null, /* @__PURE__ */ React39.createElement(Style, { css: EDGE_CSS }), /* @__PURE__ */ React39.createElement(CanvasSvg, null, /* @__PURE__ */ React39.createElement("g", { "data-ai-node-link": "preview", "aria-hidden": "true" }, /* @__PURE__ */ React39.createElement("path", { className: "an-link-preview", d: edgePath(anchor.pt, link.pointer, anchor.side, "left") }), /* @__PURE__ */ React39.createElement("circle", { className: "an-link-origin", cx: handle.x, cy: handle.y, r: 4 }))));
+      return /* @__PURE__ */ React41.createElement(React41.Fragment, null, /* @__PURE__ */ React41.createElement(Style, { css: EDGE_CSS }), /* @__PURE__ */ React41.createElement(CanvasSvg, null, /* @__PURE__ */ React41.createElement("g", { "data-ai-node-link": "preview", "aria-hidden": "true" }, /* @__PURE__ */ React41.createElement("path", { className: "an-link-preview", d: edgePath(anchor.pt, link.pointer, anchor.side, "left") }), /* @__PURE__ */ React41.createElement("circle", { className: "an-link-origin", cx: handle.x, cy: handle.y, r: 4 }))));
     }
     
     // src/client/canvas/useDragNodes.ts
-    var React40 = __toESM(require("react"), 1);
+    var React42 = __toESM(require("react"), 1);
     function useDragNodes(onMove) {
-      const [primaryId, setPrimaryId] = React40.useState(null);
-      const primaryRef = React40.useRef(null);
-      const latest = React40.useRef(null);
-      const frame = React40.useRef(null);
-      const onMoveRef = React40.useRef(onMove);
+      const [primaryId, setPrimaryId] = React42.useState(null);
+      const primaryRef = React42.useRef(null);
+      const latest = React42.useRef(null);
+      const frame = React42.useRef(null);
+      const onMoveRef = React42.useRef(onMove);
       onMoveRef.current = onMove;
-      const flush = React40.useCallback(() => {
+      const flush = React42.useCallback(() => {
         frame.current = null;
         const desired = latest.current;
         const id = primaryRef.current;
@@ -6258,20 +6743,20 @@ window.__ModuleLoader__.load({
         latest.current = null;
         onMoveRef.current(id, desired);
       }, []);
-      React40.useEffect(() => () => {
+      React42.useEffect(() => () => {
         if (frame.current !== null) cancelAnimationFrame(frame.current);
       }, []);
-      const begin = React40.useCallback((id) => {
+      const begin = React42.useCallback((id) => {
         primaryRef.current = id;
         latest.current = null;
         setPrimaryId(id);
       }, []);
-      const moveTo = React40.useCallback((desired) => {
+      const moveTo = React42.useCallback((desired) => {
         if (primaryRef.current === null) return;
         latest.current = desired;
         if (frame.current === null) frame.current = requestAnimationFrame(flush);
       }, [flush]);
-      const end = React40.useCallback(() => {
+      const end = React42.useCallback(() => {
         if (frame.current !== null) {
           cancelAnimationFrame(frame.current);
           flush();
@@ -6286,21 +6771,21 @@ window.__ModuleLoader__.load({
     }
     
     // src/client/canvas/useBoxSelect.ts
-    var React41 = __toESM(require("react"), 1);
+    var React43 = __toESM(require("react"), 1);
     function useBoxSelect() {
-      const [box, setBox] = React41.useState(null);
-      const boxRef = React41.useRef(null);
-      const begin = React41.useCallback((p) => {
+      const [box, setBox] = React43.useState(null);
+      const boxRef = React43.useRef(null);
+      const begin = React43.useCallback((p) => {
         boxRef.current = { a: p, b: p };
       }, []);
-      const moveTo = React41.useCallback((p) => {
+      const moveTo = React43.useCallback((p) => {
         const current = boxRef.current;
         if (current === null) return;
         const next = { a: current.a, b: p };
         boxRef.current = next;
         setBox(next);
       }, []);
-      const end = React41.useCallback(() => {
+      const end = React43.useCallback(() => {
         const current = boxRef.current;
         boxRef.current = null;
         setBox(null);
@@ -6310,7 +6795,7 @@ window.__ModuleLoader__.load({
     }
     
     // src/client/canvas/useCanvasKeys.ts
-    var React42 = require("react");
+    var React44 = require("react");
     function isTypingTarget(target) {
       return target instanceof HTMLElement && (target.isContentEditable || target.tagName === "INPUT" || target.tagName === "TEXTAREA" || target.tagName === "SELECT");
     }
@@ -6360,7 +6845,7 @@ window.__ModuleLoader__.load({
     }
     
     // src/client/canvas/BoxSelectRect.tsx
-    var React43 = __toESM(require("react"), 1);
+    var React45 = __toESM(require("react"), 1);
     var MARQUEE_CSS = `
     .an-marquee {
       position: absolute;
@@ -6380,7 +6865,7 @@ window.__ModuleLoader__.load({
         width,
         height
       };
-      return /* @__PURE__ */ React43.createElement(React43.Fragment, null, /* @__PURE__ */ React43.createElement(Style, { css: MARQUEE_CSS }), /* @__PURE__ */ React43.createElement("div", { className: "an-marquee", style, "data-ai-node-marquee": "", "aria-hidden": "true" }));
+      return /* @__PURE__ */ React45.createElement(React45.Fragment, null, /* @__PURE__ */ React45.createElement(Style, { css: MARQUEE_CSS }), /* @__PURE__ */ React45.createElement("div", { className: "an-marquee", style, "data-ai-node-marquee": "", "aria-hidden": "true" }));
     }
     
     // src/client/view/edits.ts
@@ -6530,16 +7015,16 @@ window.__ModuleLoader__.load({
       return event.deltaY * scale;
     }
     function GraphCanvas({ graph, loading = false, camera, selection, pending, link, onPlaceNode, onLinkStart, onUnplugEdge, onLinkFinish, onMoveNodes, onNodeOpen, onOpenDecision, onDeleteSelection, run, childLive, now, flash, fitRequest, onSize, t }) {
-      const rootRef = React44.useRef(null);
-      const dragRef = React44.useRef(null);
-      const [size, setSize] = React44.useState({ w: 0, h: 0 });
-      const [panning, setPanning] = React44.useState(false);
-      const movedRef = React44.useRef(false);
+      const rootRef = React46.useRef(null);
+      const dragRef = React46.useRef(null);
+      const [size, setSize] = React46.useState({ w: 0, h: 0 });
+      const [panning, setPanning] = React46.useState(false);
+      const movedRef = React46.useRef(false);
       const dragNodes = useDragNodes(onMoveNodes);
       const box = useBoxSelect();
-      const cameraRef = React44.useRef(camera);
+      const cameraRef = React46.useRef(camera);
       cameraRef.current = camera;
-      React44.useEffect(() => {
+      React46.useEffect(() => {
         const el = rootRef.current;
         if (el === null) return void 0;
         const measure = () => setSize({ w: el.clientWidth, h: el.clientHeight });
@@ -6549,10 +7034,10 @@ window.__ModuleLoader__.load({
         observer.observe(el);
         return () => observer.disconnect();
       }, []);
-      React44.useEffect(() => {
+      React46.useEffect(() => {
         onSize?.(size);
       }, [size]);
-      React44.useEffect(() => {
+      React46.useEffect(() => {
         if (fitRequest === void 0 || graph === null || graph.nodes.length === 0 || size.w <= 0 || size.h <= 0) return;
         let minX = Number.POSITIVE_INFINITY;
         let minY = Number.POSITIVE_INFINITY;
@@ -6567,7 +7052,7 @@ window.__ModuleLoader__.load({
         }
         camera.fit({ x: minX, y: minY, w: maxX - minX, h: maxY - minY }, size);
       }, [fitRequest]);
-      React44.useEffect(() => {
+      React46.useEffect(() => {
         const el = rootRef.current;
         if (el === null) return void 0;
         const onWheel = (event) => {
@@ -6579,7 +7064,7 @@ window.__ModuleLoader__.load({
       }, []);
       const cancelPending = pending.cancel;
       const pendingActive = pending.active;
-      React44.useEffect(() => {
+      React46.useEffect(() => {
         if (!pendingActive) return void 0;
         const onKey = (event) => {
           if (event.key === "Escape") cancelPending();
@@ -6589,7 +7074,7 @@ window.__ModuleLoader__.load({
       }, [pendingActive, cancelPending]);
       const finishLinkDrag = link.finish;
       const linkActive = link.active;
-      React44.useEffect(() => {
+      React46.useEffect(() => {
         if (!linkActive) return void 0;
         const onKey = (event) => {
           if (event.key !== "Escape") return;
@@ -6599,7 +7084,7 @@ window.__ModuleLoader__.load({
         window.addEventListener("keydown", onKey);
         return () => window.removeEventListener("keydown", onKey);
       }, [linkActive, finishLinkDrag]);
-      const localPoint = React44.useCallback((event) => {
+      const localPoint = React46.useCallback((event) => {
         const el = rootRef.current;
         if (el === null) return { x: event.clientX, y: event.clientY };
         const o = rectOrigin(el);
@@ -6611,9 +7096,9 @@ window.__ModuleLoader__.load({
       const edges = graph?.edges ?? [];
       const current = selection.selection;
       const graphId = graph?.id ?? null;
-      const onLinkFinishRef = React44.useRef(onLinkFinish);
+      const onLinkFinishRef = React46.useRef(onLinkFinish);
       onLinkFinishRef.current = onLinkFinish;
-      const cancelGesture = React44.useCallback(() => {
+      const cancelGesture = React46.useCallback(() => {
         const stale = dragRef.current;
         if (stale === null) return;
         dragRef.current = null;
@@ -6635,11 +7120,11 @@ window.__ModuleLoader__.load({
             box.end();
         }
       }, [link.finish, dragNodes.end, box.end]);
-      React44.useEffect(() => {
+      React46.useEffect(() => {
         window.addEventListener("blur", cancelGesture);
         return () => window.removeEventListener("blur", cancelGesture);
       }, [cancelGesture]);
-      React44.useEffect(() => {
+      React46.useEffect(() => {
         cancelGesture();
       }, [graphId, cancelGesture]);
       const onPointerDown = (event) => {
@@ -6832,7 +7317,7 @@ window.__ModuleLoader__.load({
         backgroundSize: `${GRID_PX * zoom}px ${GRID_PX * zoom}px`,
         backgroundPosition: `${camera.pan.x}px ${camera.pan.y}px`
       };
-      const upstreamCounts = React44.useMemo(() => {
+      const upstreamCounts = React46.useMemo(() => {
         const counts = /* @__PURE__ */ new Map();
         for (const edge of edges) counts.set(edge.to, (counts.get(edge.to) ?? 0) + 1);
         return counts;
@@ -6852,8 +7337,8 @@ window.__ModuleLoader__.load({
       const linkFrom = link.from;
       const linkPointer = link.pointer;
       const marquee = box.box;
-      return /* @__PURE__ */ React44.createElement(React44.Fragment, null, /* @__PURE__ */ React44.createElement(Style, { css: `${CANVAS_CSS}
-    ${CARD_CSS}` }), /* @__PURE__ */ React44.createElement(
+      return /* @__PURE__ */ React46.createElement(React46.Fragment, null, /* @__PURE__ */ React46.createElement(Style, { css: `${CANVAS_CSS}
+    ${CARD_CSS}` }), /* @__PURE__ */ React46.createElement(
         "div",
         {
           ref: rootRef,
@@ -6875,8 +7360,8 @@ window.__ModuleLoader__.load({
           onDoubleClick,
           onKeyDown
         },
-        /* @__PURE__ */ React44.createElement(EdgeLayer, { graph, pan: camera.pan, zoom, selectedEdge: current.edge, runNodes: run === void 0 || run === null ? void 0 : run.nodes }),
-        graph?.nodes.map((node) => /* @__PURE__ */ React44.createElement(
+        /* @__PURE__ */ React46.createElement(EdgeLayer, { graph, pan: camera.pan, zoom, selectedEdge: current.edge, runNodes: run === void 0 || run === null ? void 0 : run.nodes }),
+        graph?.nodes.map((node) => /* @__PURE__ */ React46.createElement(
           NodeCard,
           {
             key: node.id,
@@ -6896,61 +7381,61 @@ window.__ModuleLoader__.load({
             ariaSelected: current.nodes.includes(node.id)
           }
         )),
-        ghost === null ? null : /* @__PURE__ */ React44.createElement(NodeCard, { node: ghost, pan: camera.pan, zoom, selected: false, upstreamCount: 0, ghost: true, opLabel: pendingOp === null ? void 0 : t(`op.${pendingOp}`), t }),
-        /* @__PURE__ */ React44.createElement(LinkPreviewLayer, { graph, pan: camera.pan, zoom, link: link.active && linkFrom !== null ? { from: linkFrom, pointer: linkPointer } : null }),
-        marquee === null ? null : /* @__PURE__ */ React44.createElement(BoxSelectRect, { box: marquee })
+        ghost === null ? null : /* @__PURE__ */ React46.createElement(NodeCard, { node: ghost, pan: camera.pan, zoom, selected: false, upstreamCount: 0, ghost: true, opLabel: pendingOp === null ? void 0 : t(`op.${pendingOp}`), t }),
+        /* @__PURE__ */ React46.createElement(LinkPreviewLayer, { graph, pan: camera.pan, zoom, link: link.active && linkFrom !== null ? { from: linkFrom, pointer: linkPointer } : null }),
+        marquee === null ? null : /* @__PURE__ */ React46.createElement(BoxSelectRect, { box: marquee })
       ));
     }
     
     // src/client/canvas/useCamera.ts
-    var React45 = __toESM(require("react"), 1);
+    var React47 = __toESM(require("react"), 1);
     var DEFAULT_CAMERA = { pan: { x: 0, y: 0 }, zoom: 1 };
     function useCamera(initial = DEFAULT_CAMERA) {
-      const [cam, setCam] = React45.useState({ pan: { ...initial.pan }, zoom: initial.zoom });
-      const toScreen = React45.useCallback((world) => screenOf(cam, ORIGIN_ZERO, world), [cam]);
-      const toWorld = React45.useCallback((screen) => worldOf(cam, ORIGIN_ZERO, screen), [cam]);
-      const zoomAt = React45.useCallback((p, origin, wheelDelta) => {
+      const [cam, setCam] = React47.useState({ pan: { ...initial.pan }, zoom: initial.zoom });
+      const toScreen = React47.useCallback((world) => screenOf(cam, ORIGIN_ZERO, world), [cam]);
+      const toWorld = React47.useCallback((screen) => worldOf(cam, ORIGIN_ZERO, screen), [cam]);
+      const zoomAt = React47.useCallback((p, origin, wheelDelta) => {
         setCam((current) => zoomedCamera(current, origin, p, wheelDelta));
       }, []);
-      const panBy = React45.useCallback((delta) => {
+      const panBy = React47.useCallback((delta) => {
         setCam((current) => ({ ...current, pan: { x: current.pan.x + delta.x, y: current.pan.y + delta.y } }));
       }, []);
-      const reset = React45.useCallback(() => {
+      const reset = React47.useCallback(() => {
         setCam({ pan: { ...initial.pan }, zoom: initial.zoom });
       }, [initial]);
-      const set = React45.useCallback((next) => {
+      const set = React47.useCallback((next) => {
         setCam({ pan: { ...next.pan }, zoom: next.zoom });
       }, []);
-      const fit = React45.useCallback((bounds, viewport, padding = 40) => {
+      const fit = React47.useCallback((bounds, viewport, padding = 40) => {
         const next = fittedCamera(bounds, viewport, padding);
         if (next !== null) setCam(next);
       }, []);
-      const zoomBy = React45.useCallback((factor, viewport) => {
+      const zoomBy = React47.useCallback((factor, viewport) => {
         setCam((current) => zoomedCamera(current, ORIGIN_ZERO, { x: viewport.w / 2, y: viewport.h / 2 }, -Math.log(factor) / WHEEL_FACTOR));
       }, []);
       return { pan: cam.pan, zoom: cam.zoom, toScreen, toWorld, zoomAt, panBy, reset, set, fit, zoomBy };
     }
     
     // src/client/view/useConfirm.tsx
-    var React46 = __toESM(require("react"), 1);
+    var React48 = __toESM(require("react"), 1);
     function useConfirm() {
-      const [pending, setPending] = React46.useState(null);
-      const pendingRef = React46.useRef(null);
+      const [pending, setPending] = React48.useState(null);
+      const pendingRef = React48.useRef(null);
       pendingRef.current = pending;
-      const confirm = React46.useCallback((options) => {
+      const confirm = React48.useCallback((options) => {
         return new Promise((resolve) => {
           const next = { ...options, resolve };
           pendingRef.current = next;
           setPending(next);
         });
       }, []);
-      const close = React46.useCallback((answer) => {
+      const close = React48.useCallback((answer) => {
         const current = pendingRef.current;
         pendingRef.current = null;
         setPending(null);
         current?.resolve(answer);
       }, []);
-      const dialog = pending === null ? null : /* @__PURE__ */ React46.createElement(
+      const dialog = pending === null ? null : /* @__PURE__ */ React48.createElement(
         Modal,
         {
           title: pending.title,
@@ -6966,7 +7451,7 @@ window.__ModuleLoader__.load({
     }
     
     // src/client/view/useGraphState.ts
-    var React47 = __toESM(require("react"), 1);
+    var React49 = __toESM(require("react"), 1);
     
     // src/client/view/drafts.ts
     var DRAFT_PREFIX = "an-draft:";
@@ -7026,30 +7511,30 @@ window.__ModuleLoader__.load({
     }
     function useGraphState(rpc, sessionId, options) {
       const untitledName = options.untitledName;
-      const [summaries, setSummaries] = React47.useState([]);
-      const [graph, setGraphState] = React47.useState(null);
-      const [openingId, setOpeningId] = React47.useState(null);
-      const [loading, setLoading] = React47.useState(true);
-      const [saving, setSaving] = React47.useState(false);
-      const [error, setError] = React47.useState(null);
-      const [pendingDraft, setPendingDraft] = React47.useState(null);
-      const rpcRef = React47.useRef(rpc);
+      const [summaries, setSummaries] = React49.useState([]);
+      const [graph, setGraphState] = React49.useState(null);
+      const [openingId, setOpeningId] = React49.useState(null);
+      const [loading, setLoading] = React49.useState(true);
+      const [saving, setSaving] = React49.useState(false);
+      const [error, setError] = React49.useState(null);
+      const [pendingDraft, setPendingDraft] = React49.useState(null);
+      const rpcRef = React49.useRef(rpc);
       rpcRef.current = rpc;
-      const storageRef = React47.useRef(options.storage === void 0 ? browserDraftStorage() : options.storage);
+      const storageRef = React49.useRef(options.storage === void 0 ? browserDraftStorage() : options.storage);
       storageRef.current = options.storage === void 0 ? browserDraftStorage() : options.storage;
-      const generation = React47.useRef(0);
-      const saveGeneration = React47.useRef(0);
-      const savedRef = React47.useRef(null);
+      const generation = React49.useRef(0);
+      const saveGeneration = React49.useRef(0);
+      const savedRef = React49.useRef(null);
       const dirty = graph !== null && graph !== savedRef.current;
-      const currentRef = React47.useRef(null);
+      const currentRef = React49.useRef(null);
       currentRef.current = graph;
-      const current = React47.useCallback(() => currentRef.current, []);
-      const remember = React47.useCallback((graphId) => {
+      const current = React49.useCallback(() => currentRef.current, []);
+      const remember = React49.useCallback((graphId) => {
         lastOpened.set(sessionId, graphId);
         const store = storageRef.current;
         if (store !== null) rememberLast(store, sessionId, graphId);
       }, [sessionId]);
-      const adoptLoaded = React47.useCallback((loaded) => {
+      const adoptLoaded = React49.useCallback((loaded) => {
         savedRef.current = loaded;
         setPendingDraft(null);
         setGraphState(loaded);
@@ -7059,7 +7544,7 @@ window.__ModuleLoader__.load({
         const draft = readDraft(store, sessionId, loaded.id);
         if (draft !== null && isDraftNewer(draft, loaded)) setPendingDraft({ graph: loaded, draft });
       }, [sessionId, remember]);
-      const startBlank = React47.useCallback(() => {
+      const startBlank = React49.useCallback(() => {
         const created = createGraph(untitledName);
         savedRef.current = created;
         setPendingDraft(null);
@@ -7067,7 +7552,7 @@ window.__ModuleLoader__.load({
         remember(created.id);
         return created;
       }, [untitledName, remember]);
-      const remove = React47.useCallback(async (graphId) => {
+      const remove = React49.useCallback(async (graphId) => {
         const handle = rpcRef.current;
         if (handle === void 0) return { ok: false, message: "ctx.connection.rpc is unavailable" };
         const result = await graphApi.delete(handle, graphId);
@@ -7084,7 +7569,7 @@ window.__ModuleLoader__.load({
         }
         return { ok: true };
       }, [sessionId, startBlank]);
-      const open = React47.useCallback(async (graphId) => {
+      const open = React49.useCallback(async (graphId) => {
         const handle = rpcRef.current;
         if (handle === void 0) return;
         const gen = ++generation.current;
@@ -7101,7 +7586,7 @@ window.__ModuleLoader__.load({
         setError(null);
         adoptLoaded(result.value.graph);
       }, [adoptLoaded]);
-      const reload = React47.useCallback(async () => {
+      const reload = React49.useCallback(async () => {
         const handle = rpcRef.current;
         if (handle === void 0) {
           setLoading(false);
@@ -7139,13 +7624,13 @@ window.__ModuleLoader__.load({
           if (orphan !== null) setPendingDraft({ graph: null, draft: orphan });
         }
       }, [sessionId, adoptLoaded, startBlank]);
-      React47.useEffect(() => {
+      React49.useEffect(() => {
         void reload();
         return () => {
           generation.current += 1;
         };
       }, [reload]);
-      React47.useEffect(() => {
+      React49.useEffect(() => {
         if (graph === null || !dirty) return void 0;
         const timer = setTimeout(() => {
           const store = storageRef.current;
@@ -7153,19 +7638,19 @@ window.__ModuleLoader__.load({
         }, DRAFT_DEBOUNCE_MS);
         return () => clearTimeout(timer);
       }, [graph, dirty, sessionId]);
-      React47.useEffect(() => () => {
+      React49.useEffect(() => () => {
         const g = currentRef.current;
         const store = storageRef.current;
         if (g !== null && g !== savedRef.current && store !== null) writeDraft(store, sessionId, g);
       }, [sessionId]);
       const cleanId = graph !== null && !dirty ? graph.id : null;
       const pendingId = pendingDraft?.draft.graph.id ?? null;
-      React47.useEffect(() => {
+      React49.useEffect(() => {
         if (cleanId === null || cleanId === pendingId) return;
         const store = storageRef.current;
         if (store !== null) clearDraft(store, sessionId, cleanId);
       }, [cleanId, pendingId, sessionId]);
-      const createNew = React47.useCallback((name) => {
+      const createNew = React49.useCallback((name) => {
         const created = createGraph(name);
         generation.current += 1;
         setLoading(false);
@@ -7177,10 +7662,10 @@ window.__ModuleLoader__.load({
         remember(created.id);
         return created;
       }, [remember]);
-      const setGraph = React47.useCallback((updater) => {
+      const setGraph = React49.useCallback((updater) => {
         setGraphState((current2) => current2 === null ? current2 : updater(current2));
       }, []);
-      const persist = React47.useCallback(async (candidate) => {
+      const persist = React49.useCallback(async (candidate) => {
         const handle = rpcRef.current;
         if (handle === void 0) return { ok: false, code: "NO_RPC", message: "ctx.connection.rpc is unavailable" };
         const gen = ++saveGeneration.current;
@@ -7209,30 +7694,30 @@ window.__ModuleLoader__.load({
         }
         return { ok: true, graph: saved, isNew: result.value.isNew };
       }, [sessionId, remember]);
-      const save = React47.useCallback((candidate) => {
+      const save = React49.useCallback((candidate) => {
         const g = candidate ?? currentRef.current;
         if (g === null) return Promise.resolve({ ok: false, code: "NO_GRAPH", message: "no graph is open" });
         return persist(g);
       }, [persist]);
-      const saveAs = React47.useCallback((candidate) => {
+      const saveAs = React49.useCallback((candidate) => {
         const g = candidate ?? currentRef.current;
         if (g === null) return Promise.resolve({ ok: false, code: "NO_GRAPH", message: "no graph is open" });
         const taken = summaries.map((item) => item.name);
         return persist(duplicateGraph(g, copyName(g.name, "\u526F\u672C", taken)));
       }, [persist, summaries]);
-      const restoreGraph = React47.useCallback((next) => {
+      const restoreGraph = React49.useCallback((next) => {
         setGraphState(next);
       }, []);
-      const pendingRef = React47.useRef(pendingDraft);
+      const pendingRef = React49.useRef(pendingDraft);
       pendingRef.current = pendingDraft;
-      const restorePendingDraft = React47.useCallback(() => {
+      const restorePendingDraft = React49.useCallback(() => {
         const current2 = pendingRef.current;
         if (current2 === null) return;
         savedRef.current = current2.graph;
         setGraphState(current2.draft.graph);
         setPendingDraft(null);
       }, []);
-      const discardPendingDraft = React47.useCallback(() => {
+      const discardPendingDraft = React49.useCallback(() => {
         const current2 = pendingRef.current;
         if (current2 !== null) {
           const store = storageRef.current;
@@ -7240,7 +7725,7 @@ window.__ModuleLoader__.load({
         }
         setPendingDraft(null);
       }, [sessionId]);
-      const discardCurrentDraft = React47.useCallback(() => {
+      const discardCurrentDraft = React49.useCallback(() => {
         const g = currentRef.current;
         const store = storageRef.current;
         if (g !== null && store !== null) clearDraft(store, sessionId, g.id);
@@ -7307,31 +7792,31 @@ window.__ModuleLoader__.load({
       const graphId = state.graph?.id ?? null;
       const selection = useSelection(graphId);
       const current = selection.selection;
-      const currentRef = React48.useRef(current);
+      const currentRef = React50.useRef(current);
       currentRef.current = current;
       const resetCamera = camera.reset;
       const setCamera = camera.set;
-      React48.useEffect(() => {
+      React50.useEffect(() => {
         const remembered = graphId === null ? void 0 : loadCamera(graphId);
         if (remembered !== void 0) setCamera(remembered);
         else resetCamera();
         void finishLinkDrag();
       }, [graphId, resetCamera, setCamera, finishLinkDrag]);
-      const latestCamera = React48.useRef({ graphId: null, cam: DEFAULT_CAMERA });
+      const latestCamera = React50.useRef({ graphId: null, cam: DEFAULT_CAMERA });
       latestCamera.current = { graphId, cam: { pan: camera.pan, zoom: camera.zoom } };
       const pan = camera.pan;
       const zoom = camera.zoom;
-      React48.useEffect(() => {
+      React50.useEffect(() => {
         if (graphId === null) return;
         const id = window.setTimeout(() => saveCamera(graphId, { pan, zoom }), 150);
         return () => window.clearTimeout(id);
       }, [graphId, pan, zoom]);
-      React48.useEffect(() => () => {
+      React50.useEffect(() => () => {
         const last = latestCamera.current;
         if (last.graphId !== null) saveCamera(last.graphId, last.cam);
       }, []);
       const dirty = state.dirty;
-      React48.useEffect(() => {
+      React50.useEffect(() => {
         if (!dirty) return void 0;
         const onBeforeUnload = (event) => {
           event.preventDefault();
@@ -7340,20 +7825,22 @@ window.__ModuleLoader__.load({
         window.addEventListener("beforeunload", onBeforeUnload);
         return () => window.removeEventListener("beforeunload", onBeforeUnload);
       }, [dirty]);
-      const [notice, setNotice] = React48.useState(null);
-      const [noticeTone, setNoticeTone] = React48.useState("error");
-      const [starting, setStarting] = React48.useState(false);
-      const startingRef = React48.useRef(false);
+      const [notice, setNotice] = React50.useState(null);
+      const [noticeTone, setNoticeTone] = React50.useState("error");
+      const [starting, setStarting] = React50.useState(false);
+      const startingRef = React50.useRef(false);
       const runState = useRun(rpc, sessionId, graphId);
+      const graphIdRef = React50.useRef(graphId);
+      graphIdRef.current = graphId;
       const childLive = useChildLive(sessionsList, sessionId, runState.run?.nodes ?? null, runState.now);
       const notify = (text, tone = "error") => {
         setNoticeTone(tone);
         setNotice(text);
       };
-      const nameInputRef = React48.useRef(null);
-      const titleFieldRef = React48.useRef(null);
-      const gestureStart = React48.useRef(null);
-      const canvasSizeRef = React48.useRef({ w: 0, h: 0 });
+      const nameInputRef = React50.useRef(null);
+      const titleFieldRef = React50.useRef(null);
+      const gestureStart = React50.useRef(null);
+      const canvasSizeRef = React50.useRef({ w: 0, h: 0 });
       const pickNode = (op, byKeyboard = false) => {
         setNotice(null);
         if (byKeyboard) {
@@ -7428,9 +7915,9 @@ window.__ModuleLoader__.load({
         const mode = catalogMode(sessionsList?.getSnapshot().projectionsBySession[sessionId]?.values?.subagentCatalog, childSessionId);
         if (!openChildConversation(sidebarRight, sessionId, childSessionId, mode)) notify(t("openChild.failed"));
       };
-      const [flash, setFlash] = React48.useState(null);
-      const flashTimer = React48.useRef(void 0);
-      React48.useEffect(() => () => {
+      const [flash, setFlash] = React50.useState(null);
+      const flashTimer = React50.useRef(void 0);
+      React50.useEffect(() => () => {
         if (flashTimer.current !== void 0) clearTimeout(flashTimer.current);
       }, []);
       const flashOnce = (nodeId) => {
@@ -7495,7 +7982,7 @@ window.__ModuleLoader__.load({
         setNotice(null);
         await state.open(id);
       };
-      const [importDialog, setImportDialog] = React48.useState(false);
+      const [importDialog, setImportDialog] = React50.useState(false);
       const saveImport = async (graphs) => {
         if (rpc === void 0) return { ok: false, message: t("error.load", { message: "rpc" }) };
         const saved = [];
@@ -7528,8 +8015,8 @@ window.__ModuleLoader__.load({
         downloadJson(`${safeName(current2.name)}.ai-node.json`, toJSON(current2));
         notify(t("export.done", { name: current2.name }), "ok");
       };
-      const [fitRequest, setFitRequest] = React48.useState(0);
-      const [librarySignal, setLibrarySignal] = React48.useState(0);
+      const [fitRequest, setFitRequest] = React50.useState(0);
+      const [librarySignal, setLibrarySignal] = React50.useState(0);
       const tidyLayout = () => {
         if (state.graph === null) return;
         let moved = false;
@@ -7552,7 +8039,7 @@ window.__ModuleLoader__.load({
         let value = "";
         const picked = await confirmDialog.confirm({
           title: t("rename.title"),
-          body: /* @__PURE__ */ React48.createElement(NamePrompt, { initial: "", placeholder: untitled, ariaLabel: t("graph.name"), onValue: (next) => {
+          body: /* @__PURE__ */ React50.createElement(NamePrompt, { initial: "", placeholder: untitled, ariaLabel: t("graph.name"), onValue: (next) => {
             value = next;
           } }),
           confirmLabel: t("rename.confirm"),
@@ -7586,16 +8073,16 @@ window.__ModuleLoader__.load({
       const runLive = liveRun !== null && (liveRun.status === "running" || liveRun.status === "paused");
       const sessionActive = sessionRun !== null && (sessionRun.status === "running" || sessionRun.status === "paused");
       const runDisabledReason = state.graph === null ? t("run.disabled.noGraph") : issues.length > 0 ? t("run.disabled.issues", { reason: issueText(issues[0], state.graph, t) }) : starting ? t("run.starting") : sessionActive ? sessionRun.status === "paused" ? t("run.disabled.paused") : t("run.disabled.running") : null;
-      const [runDialog, setRunDialog] = React48.useState(false);
-      const [runDialogError, setRunDialogError] = React48.useState(void 0);
+      const [runDialog, setRunDialog] = React50.useState(false);
+      const [runDialogError, setRunDialogError] = React50.useState(void 0);
       const run = () => {
         if (runDisabledReason !== null || state.current() === null) return;
         setRunDialogError(void 0);
         setRunDialog(true);
       };
       const toolbarModels = useModelOptions(remote);
-      const [chainDialog, setChainDialog] = React48.useState(false);
-      const [defaultChain, setDefaultChain] = React48.useState(null);
+      const [chainDialog, setChainDialog] = React50.useState(false);
+      const [defaultChain, setDefaultChain] = React50.useState(null);
       const openChainEditor = async () => {
         if (state.graph === null) return;
         if (rpc === void 0) {
@@ -7624,7 +8111,7 @@ window.__ModuleLoader__.load({
         setChainDialog(false);
         notify(t("chain.resetDone"), "ok");
       };
-      const stoppedId = React48.useRef(null);
+      const stoppedId = React50.useRef(null);
       const startRun = async (inputs) => {
         const g = state.current();
         if (g === null || rpc === void 0) return;
@@ -7688,13 +8175,13 @@ window.__ModuleLoader__.load({
       const runHint = sessionActive ? liveRun === null ? t("run.hint.otherGraph") : liveRun.status === "paused" ? t("run.hint.paused") : t("run.hint.running") : liveRun === null ? void 0 : t("run.hint.finished");
       const hint = runLive ? void 0 : link.active ? t(linkPickup === null ? "status.hintLink" : "status.hintRelink") : pending.op === null ? current.edge !== null ? t("status.selectedEdge") : void 0 : t("status.hintPending", { name: t(`op.${pending.op}`) });
       const draft = state.pendingDraft;
-      const [resultRun, setResultRun] = React48.useState(null);
+      const [resultRun, setResultRun] = React50.useState(null);
       const waiting = waitingNodes(liveRun, state.graph);
-      const [decisionTarget, setDecisionTarget] = React48.useState(null);
+      const [decisionTarget, setDecisionTarget] = React50.useState(null);
       const decisionItems = decisionTarget === null ? [] : waiting.filter((item) => decisionTarget === "all" || item.nodeId === decisionTarget);
       const effectiveDecisionTarget = decisionTarget !== null && decisionTarget !== "all" && decisionItems.length === 0 ? null : decisionTarget;
-      const [answerBusy, setAnswerBusy] = React48.useState(false);
-      const [answerError, setAnswerError] = React48.useState(void 0);
+      const [answerBusy, setAnswerBusy] = React50.useState(false);
+      const [answerError, setAnswerError] = React50.useState(void 0);
       const answerDecision = async (nodeId, answer) => {
         if (rpc === void 0 || liveRun === null) return;
         setAnswerBusy(true);
@@ -7727,29 +8214,41 @@ window.__ModuleLoader__.load({
           setAnswerBusy(false);
         }
       };
-      const lastLiveId = React48.useRef(null);
-      const [announced, setAnnounced] = React48.useState(() => /* @__PURE__ */ new Set());
+      const lastLiveId = React50.useRef(null);
+      const [announced, setAnnounced] = React50.useState(() => /* @__PURE__ */ new Set());
       const previousLiveId = lastLiveId.current;
       if (runLive && liveRun !== null) lastLiveId.current = liveRun.id;
       const justFinished = !runLive && liveRun !== null && liveRun.id === previousLiveId && liveRun.id !== stoppedId.current && !announced.has(liveRun.id) ? liveRun : null;
-      React48.useEffect(() => {
+      React50.useEffect(() => {
         if (justFinished !== null) {
           lastLiveId.current = null;
           setAnnounced((all) => new Set(all).add(justFinished.id));
           setResultRun(justFinished);
         }
       }, [justFinished]);
-      const [wechatOpen, setWechatOpen] = React48.useState(false);
-      const [wechatStatus, setWechatStatus] = React48.useState(null);
-      const refreshWechat = React48.useCallback(async () => {
+      const [wechatOpen, setWechatOpen] = React50.useState(false);
+      const [wechatStatus, setWechatStatus] = React50.useState(null);
+      const [queueOpen, setQueueOpen] = React50.useState(false);
+      const queuesApi = useQueues(rpc, sessionId);
+      const queueBusy = queuesApi.queues.some((queue) => queue.items.some((item) => item.state === "running")) || queuesApi.queues.some((queue) => queue.decisionItemId !== void 0);
+      const openQueueRun = React50.useCallback(async (runId) => {
+        if (rpc === void 0) return;
+        const result = await runApi.get(rpc, runId);
+        if (!result.ok || !isRun(result.value?.run)) return;
+        const run2 = result.value.run;
+        if (run2.graphId !== graphIdRef.current) void openGraph(run2.graphId);
+        if (run2.status === "running" || run2.status === "paused") runState.track(run2);
+        else setResultRun(run2);
+      }, [rpc]);
+      const refreshWechat = React50.useCallback(async () => {
         if (rpc === void 0) return;
         const result = await wechatApi.status(rpc);
         if (result.ok && isWechatStatus(result.value)) setWechatStatus(result.value);
       }, [rpc]);
-      React48.useEffect(() => {
+      React50.useEffect(() => {
         void refreshWechat();
       }, [refreshWechat]);
-      return /* @__PURE__ */ React48.createElement(React48.Fragment, null, /* @__PURE__ */ React48.createElement(Style, { css: VIEW_CSS }), /* @__PURE__ */ React48.createElement(Style, { css: AN_CSS }), /* @__PURE__ */ React48.createElement("div", { className: "an-view", "data-ai-node-view": VIEW_REV }, /* @__PURE__ */ React48.createElement(
+      return /* @__PURE__ */ React50.createElement(React50.Fragment, null, /* @__PURE__ */ React50.createElement(Style, { css: VIEW_CSS }), /* @__PURE__ */ React50.createElement(Style, { css: AN_CSS }), /* @__PURE__ */ React50.createElement("div", { className: "an-view", "data-ai-node-view": VIEW_REV }, /* @__PURE__ */ React50.createElement(
         Toolbar,
         {
           graph: state.graph,
@@ -7767,6 +8266,9 @@ window.__ModuleLoader__.load({
           librarySignal,
           wechatBound: wechatStatus?.bound === true,
           onWechat: () => setWechatOpen(true),
+          onQueues: () => setQueueOpen((open) => !open),
+          queuesOpen: queueOpen,
+          queueBusy,
           menuActions: {
             saveAs: () => void saveAs(),
             importJson: () => setImportDialog(true),
@@ -7786,7 +8288,7 @@ window.__ModuleLoader__.load({
           onRun: run,
           t
         }
-      ), /* @__PURE__ */ React48.createElement("div", { className: "an-body" }, /* @__PURE__ */ React48.createElement(Palette, { pendingOp: pending.op, onPick: pickNode, t }), /* @__PURE__ */ React48.createElement("div", { className: "an-canvas-wrap" }, /* @__PURE__ */ React48.createElement(
+      ), /* @__PURE__ */ React50.createElement("div", { className: "an-body" }, /* @__PURE__ */ React50.createElement(Palette, { pendingOp: pending.op, onPick: pickNode, t }), /* @__PURE__ */ React50.createElement("div", { className: "an-canvas-wrap" }, /* @__PURE__ */ React50.createElement(
         GraphCanvas,
         {
           graph: state.graph,
@@ -7813,7 +8315,7 @@ window.__ModuleLoader__.load({
           now: runState.now,
           t
         }
-      ), !state.loading && pending.op === null && (state.graph === null || state.graph.nodes.length === 0) ? /* @__PURE__ */ React48.createElement(EmptyState, { noGraph: state.graph === null, onOpenLibrary: () => setLibrarySignal((n) => n + 1), onImport: () => setImportDialog(true), t }) : null, /* @__PURE__ */ React48.createElement(
+      ), !state.loading && pending.op === null && (state.graph === null || state.graph.nodes.length === 0) ? /* @__PURE__ */ React50.createElement(EmptyState, { noGraph: state.graph === null, onOpenLibrary: () => setLibrarySignal((n) => n + 1), onImport: () => setImportDialog(true), t }) : null, /* @__PURE__ */ React50.createElement(
         CanvasOverlay,
         {
           zoom: camera.zoom,
@@ -7825,7 +8327,7 @@ window.__ModuleLoader__.load({
           onFit: () => setFitRequest((n) => n + 1),
           t
         }
-      )), /* @__PURE__ */ React48.createElement(PropertyPanel, { graph: state.graph, selection: current, remote, run: liveRun, titleInputRef: titleFieldRef, onOpenChild: openNode, onOpenSession: openSession, onOpenDecisions: waiting.length > 0 ? () => setDecisionTarget("all") : void 0, onPatchNode: patchNode, onPatchArgs: patchArgs, onRemoveEdge: removeEdgeById, t })), /* @__PURE__ */ React48.createElement(
+      )), /* @__PURE__ */ React50.createElement(PropertyPanel, { graph: state.graph, selection: current, remote, run: liveRun, titleInputRef: titleFieldRef, onOpenChild: openNode, onOpenSession: openSession, onOpenDecisions: waiting.length > 0 ? () => setDecisionTarget("all") : void 0, onPatchNode: patchNode, onPatchArgs: patchArgs, onRemoveEdge: removeEdgeById, t }), queueOpen ? /* @__PURE__ */ React50.createElement(QueuePanel, { api: queuesApi, sessionId, graphs: state.summaries, rpc, onOpenRun: (runId) => void openQueueRun(runId), onClose: () => setQueueOpen(false), t }) : null), /* @__PURE__ */ React50.createElement(
         StatusBar,
         {
           graph: state.graph,
@@ -7844,7 +8346,7 @@ window.__ModuleLoader__.load({
           waitingCount: waiting.length,
           t
         }
-      )), confirmDialog.dialog, importDialog ? /* @__PURE__ */ React48.createElement(ImportDialog, { onSave: saveImport, onClose: () => setImportDialog(false), t }) : null, chainDialog && state.graph !== null && defaultChain !== null ? /* @__PURE__ */ React48.createElement(
+      )), confirmDialog.dialog, importDialog ? /* @__PURE__ */ React50.createElement(ImportDialog, { onSave: saveImport, onClose: () => setImportDialog(false), t }) : null, chainDialog && state.graph !== null && defaultChain !== null ? /* @__PURE__ */ React50.createElement(
         ChainEditor,
         {
           key: state.graph.id,
@@ -7856,7 +8358,7 @@ window.__ModuleLoader__.load({
           onClose: () => setChainDialog(false),
           t
         }
-      ) : null, runDialog && state.graph !== null ? /* @__PURE__ */ React48.createElement(RunDialog, { graph: state.graph, error: runDialogError, busy: starting, onStart: (inputs) => void startRun(inputs), onCancel: () => setRunDialog(false), t }) : null, resultRun !== null && state.graph !== null ? /* @__PURE__ */ React48.createElement(RunResultDialog, { key: resultRun.id, graph: state.graph, run: resultRun, onOpenChild: openNode, onClose: () => setResultRun(null), t }) : null, effectiveDecisionTarget !== null && decisionItems.length > 0 && !runDialog ? /* @__PURE__ */ React48.createElement(
+      ) : null, runDialog && state.graph !== null ? /* @__PURE__ */ React50.createElement(RunDialog, { graph: state.graph, error: runDialogError, busy: starting, onStart: (inputs) => void startRun(inputs), onCancel: () => setRunDialog(false), t }) : null, resultRun !== null && state.graph !== null ? /* @__PURE__ */ React50.createElement(RunResultDialog, { key: resultRun.id, graph: state.graph, run: resultRun, onOpenChild: openNode, onClose: () => setResultRun(null), t }) : null, effectiveDecisionTarget !== null && decisionItems.length > 0 && !runDialog ? /* @__PURE__ */ React50.createElement(
         DecisionDialog,
         {
           key: `${effectiveDecisionTarget}:${liveRun?.id ?? ""}`,
@@ -7869,7 +8371,7 @@ window.__ModuleLoader__.load({
           onClose: closeDecisions,
           t
         }
-      ) : null, draft === null ? null : /* @__PURE__ */ React48.createElement(
+      ) : null, draft === null ? null : /* @__PURE__ */ React50.createElement(
         Modal,
         {
           title: t("draft.restore.title"),
@@ -7880,7 +8382,7 @@ window.__ModuleLoader__.load({
           onConfirm: state.restorePendingDraft,
           onCancel: state.discardPendingDraft
         }
-      ), wechatOpen ? /* @__PURE__ */ React48.createElement(
+      ), wechatOpen ? /* @__PURE__ */ React50.createElement(
         WechatDialog,
         {
           rpc,
@@ -7903,8 +8405,8 @@ window.__ModuleLoader__.load({
       return titles.length > 0 ? `${label}\uFF1A${titles.join("\u3001")}` : label;
     }
     function NamePrompt({ initial, placeholder, ariaLabel, onValue }) {
-      const [value, setValue] = React48.useState(initial);
-      return /* @__PURE__ */ React48.createElement(
+      const [value, setValue] = React50.useState(initial);
+      return /* @__PURE__ */ React50.createElement(
         "input",
         {
           type: "text",

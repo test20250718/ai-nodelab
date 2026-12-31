@@ -46,6 +46,8 @@ import { useModelOptions } from '../panels/useModelOptions.ts';
 import { RunResultDialog } from '../panels/RunResultDialog.tsx';
 import { DecisionDialog } from '../panels/DecisionDialog.tsx';
 import { WechatDialog } from '../panels/WechatDialog.tsx';
+import { QueuePanel } from '../panels/QueuePanel.tsx';
+import { useQueues } from '../queue/queues.ts';
 import { Toolbar } from '../panels/Toolbar.tsx';
 import { CanvasOverlay } from '../panels/CanvasOverlay.tsx';
 import { EmptyState } from '../panels/EmptyState.tsx';
@@ -167,6 +169,8 @@ export function NodeGraphView({ sessionId, rpc, remote, sessionsList, sidebarRig
   const startingRef = React.useRef(false);
   // The run attached to this session's view (S4-2): latest on open, then the Host stream.
   const runState = useRun(rpc, sessionId, graphId);
+  const graphIdRef = React.useRef(graphId);
+  graphIdRef.current = graphId;
   const childLive = useChildLive(sessionsList, sessionId, runState.run?.nodes ?? null, runState.now);
   /** Show a line in the status bar until the next gesture starts.
    * */
@@ -688,6 +692,20 @@ export function NodeGraphView({ sessionId, rpc, remote, sessionsList, sidebarRig
   // render-smoke's hook-slot seeds of the states above keep their indices.
   const [wechatOpen, setWechatOpen] = React.useState(false);
   const [wechatStatus, setWechatStatus] = React.useState<WechatStatus | null>(null);
+  // S11-2: the session's requirement queues (streamed) and whether the panel column is open.
+  const [queueOpen, setQueueOpen] = React.useState(false);
+  const queuesApi = useQueues(rpc, sessionId);
+  const queueBusy = queuesApi.queues.some((queue) => queue.items.some((item) => item.state === 'running')) || queuesApi.queues.some((queue) => queue.decisionItemId !== undefined);
+  /** Open a queue item's run: a live one on the canvas, a finished one in the result dialog. */
+  const openQueueRun = React.useCallback(async (runId: string): Promise<void> => {
+    if (rpc === undefined) return;
+    const result = await runApi.get(rpc, runId);
+    if (!result.ok || !isRun(result.value?.run)) return;
+    const run = result.value.run;
+    if (run.graphId !== graphIdRef.current) void openGraph(run.graphId);
+    if (run.status === 'running' || run.status === 'paused') runState.track(run);
+    else setResultRun(run);
+  }, [rpc]);
   const refreshWechat = React.useCallback(async (): Promise<void> => {
     if (rpc === undefined) return;
     const result = await wechatApi.status(rpc);
@@ -718,6 +736,9 @@ export function NodeGraphView({ sessionId, rpc, remote, sessionsList, sidebarRig
           librarySignal={librarySignal}
           wechatBound={wechatStatus?.bound === true}
           onWechat={() => setWechatOpen(true)}
+          onQueues={() => setQueueOpen((open) => !open)}
+          queuesOpen={queueOpen}
+          queueBusy={queueBusy}
           menuActions={{
             saveAs: () => void saveAs(),
             importJson: () => setImportDialog(true),
@@ -778,6 +799,9 @@ export function NodeGraphView({ sessionId, rpc, remote, sessionsList, sidebarRig
           />
           </div>
           <PropertyPanel graph={state.graph} selection={current} remote={remote} run={liveRun} titleInputRef={titleFieldRef} onOpenChild={openNode} onOpenSession={openSession} onOpenDecisions={waiting.length > 0 ? () => setDecisionTarget('all') : undefined} onPatchNode={patchNode} onPatchArgs={patchArgs} onRemoveEdge={removeEdgeById} t={t} />
+          {queueOpen ? (
+            <QueuePanel api={queuesApi} sessionId={sessionId} graphs={state.summaries} rpc={rpc} onOpenRun={(runId) => void openQueueRun(runId)} onClose={() => setQueueOpen(false)} t={t} />
+          ) : null}
         </div>
         <StatusBar
           graph={state.graph}
