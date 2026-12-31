@@ -210,6 +210,10 @@ export function DecisionDialog({ items, onAnswer, busy, error, onOpenSession, on
           {packet.partialOutput !== undefined && packet.partialOutput !== '' ? (
             <MaterialCard label={t('decision.partial')} text={packet.partialOutput} mono open={openMaterials.partial === true} onToggle={() => toggleMaterial('partial')} t={t} />
           ) : null}
+          {/* The block could not be read as JSON (rare with the lenient reader): show it raw so the question stays readable. */}
+          {packet.malformed !== undefined && packet.malformed !== '' ? (
+            <MaterialCard label={t('decision.malformed')} text={packet.malformed} mono open={openMaterials.malformed === true} onToggle={() => toggleMaterial('malformed')} t={t} />
+          ) : null}
         </div>
       ) : null}
     </div>

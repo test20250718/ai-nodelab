@@ -31,9 +31,9 @@ export const HELP = [
   '微信遥控 · 命令：',
   '状态 / 运行 / status — 运行中的图，回复数字查看',
   '看 / 问题 — 查看待你拍板的问题',
-  '推荐 — 问题带推荐做法时，按推荐继续',
+  '推荐 / 1 — 答复问题时按推荐做法继续（问题带推荐时）',
   '继续 / 暂停 / 停止 — 控制选中的图（停止需再回「确认停止」）',
-  '0 / 取消 — 退出当前菜单或答复',
+  '0 / 取消 — 退出当前菜单；答复问题时 = 稍后在电脑上处理',
   '帮助 / help — 本说明',
 ].join('\n');
 export const OVERVIEW_HINT = '发「看」查看问题；「继续」「暂停」「停止」控制运行。';
@@ -42,7 +42,7 @@ export const OVERVIEW_HINT = '发「看」查看问题；「继续」「暂停�
 
 /** 「推荐」outside the answer state, or with nothing open. */
 export const NOT_ASKING = '现在没有在答复的问题。发「状态」选一个图，再发「看」查看待拍板的问题。';
-export const NO_RECOMMEND = '这个问题没有给出推荐做法，请直接回复你的答复。';
+export const NO_RECOMMEND = '这个问题没有给出推荐做法，请直接回复你的答复；0 = 稍后在电脑上处理。';
 export const ALREADY_HANDLED = '这个问题已经处理过了。';
 
 /** The receipt after `Runner.answer` succeeded; the node is re-run with the text. */
@@ -109,8 +109,8 @@ export function notSupported(word: string): string {
  */
 export function answeringHint(nodeTitle: string | undefined): string {
   return nodeTitle === undefined
-    ? '（你正在答复一个问题：直接回复文字或数字即作为答复；发 0 退出后再选图）'
-    : `（你正在答复「${clip(nodeTitle)}」：直接回复文字或数字即作为答复；发 0 退出后再选图）`;
+    ? '（你正在答复一个问题：回复文字即作为答复，1 = 按推荐继续；发 0 稍后在电脑上处理并退出）'
+    : `（你正在答复「${clip(nodeTitle)}」：回复文字即作为答复，1 = 按推荐继续；发 0 稍后在电脑上处理并退出）`;
 }
 
 /** The question a node parked on a human decision; the caller builds it from the RunStore. */
@@ -168,7 +168,7 @@ export function questionText(question: PendingQuestion, progress?: string): stri
   ];
   if (hasRecommend) lines.push(`推荐：${(question.recommend ?? '').trim()}`);
   lines.push(hasRecommend
-    ? '直接回复 = 答复并继续；回复「推荐」= 按推荐继续；0 = 稍后在电脑上处理。'
-    : '直接回复 = 答复并继续；0 = 稍后在电脑上处理。');
+    ? '回复 1 = 按推荐继续；0 = 稍后在电脑上处理；其它文字 = 你的答复。'
+    : '直接回复文字 = 你的答复；0 = 稍后在电脑上处理。');
   return lines.join('\n');
 }

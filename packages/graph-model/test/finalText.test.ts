@@ -77,12 +77,38 @@ describe('final-text protocol (S8-4: structured_output is gone)', () => {
     assert.equal(parseFinalText('写完 <<<ESCALATE 这几个字就结束了').outcome, 'done');
   });
 
-  test('an unclosed block whose body is not JSON → escalate + malformed (the model clearly meant to escalate)', () => {
-    const r = parseFinalText('x\n<<<ESCALATE\n{"question": "Q?", ');
+  test('an unclosed block whose body is not JSON still escalates; a readable question is salvaged, an unreadable one is exposed raw', () => {
+    const salvaged = parseFinalText('x\n<<<ESCALATE\n{"question": "Q?", ');
+    assert.equal(salvaged.outcome, 'escalate');
+    assert.equal(salvaged.question, 'Q?', 'the one field that is whole is read on its own (2026-12-31: never lose a question to a broken bracket)');
+    assert.equal(salvaged.text, 'x');
+    const r = parseFinalText('x\n<<<ESCALATE\n{"question": 42, "attempted": [');
     assert.equal(r.outcome, 'escalate');
     assert.match(r.reason, /无法解析/);
-    assert.ok((r.malformed ?? '').includes('Q?'));
+    assert.match(r.malformed ?? '', /"question": 42/, 'nothing string-valued to read → the raw body is exposed');
     assert.equal(r.text, 'x');
+  });
+
+  test('lenient JSON (2026-12-31 incident): a bold marker after the brace, real newlines in strings, trailing commas, prose around the object', () => {
+    const fields = { question: '1. B14 按「参考」本轮不做？\n2. 内核 ABI 是否扩展？', recommend: '1. 同意。2. 单独立项。', attempted: '逐项核对 22 项', partial: '台账已出', reason: '出现只能参考的项' };
+    // The real failure: the model closed the block with `}**`.
+    const bold = parseFinalText(`台账…\n<<<ESCALATE\n${JSON.stringify(fields, null, 1)}**\nESCALATE>>>`);
+    assert.equal(bold.outcome, 'escalate');
+    assert.equal(bold.question, fields.question);
+    assert.equal(bold.recommend, fields.recommend, 'the recommendation survives too, so 「按推荐继续」 is offered');
+    assert.equal(bold.malformed, undefined);
+    // Real line breaks and a tab inside the strings (JSON forbids raw control characters).
+    const rawNewlines = parseFinalText(`<<<ESCALATE\n{"question": "${fields.question}",\n "recommend": "${fields.recommend}",\t"reason": "x"}\nESCALATE>>>`);
+    assert.equal(rawNewlines.question, fields.question);
+    assert.equal(rawNewlines.recommend, fields.recommend);
+    // Trailing commas, and the object wrapped in a sentence.
+    const sloppy = parseFinalText('<<<ESCALATE\n好的，上报如下：\n{"question": "继续吗？", "recommend": "继续",}\n以上。\nESCALATE>>>');
+    assert.equal(sloppy.question, '继续吗？');
+    assert.equal(sloppy.recommend, '继续');
+    // A DECISION block gets the same leniency.
+    assert.deepEqual(parseDecisionText('<<<DECISION\n{"action": "guide", "guidance": "先查 x",}**\nDECISION>>>'), { action: 'guide', guidance: '先查 x' });
+    // Nothing readable stays unreadable.
+    assert.equal(parseFinalText('<<<ESCALATE\n{"question": 42, "recommend": ["a"]}\nESCALATE>>>').question, '', 'non-string fields are not invented');
   });
 
   test('the output requirement names the block and never mentions structured_output', () => {

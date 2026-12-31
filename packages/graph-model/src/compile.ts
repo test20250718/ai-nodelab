@@ -481,13 +481,73 @@ function unfence(body: string): string {
   return m !== null ? (m[1] ?? '').trim() : body;
 }
 
+/**
+ * The block's JSON object, read leniently (2026-12-31 incident: the model closed a complete
+ * ESCALATE block with `}**` — a bold marker — and strict parsing threw the whole question away as
+ * "not JSON"). In order: strict parse; the outermost `{ … }` with whatever decorates it dropped;
+ * that repaired (trailing commas removed, real newlines / tabs inside strings escaped); and as a
+ * last resort each known string field read on its own. `undefined` only when nothing reads.
+ */
 function readObject(body: string): Record<string, unknown> | undefined {
+  const text = unfence(body).trim();
+  const first = text.indexOf('{');
+  const last = text.lastIndexOf('}');
+  const core = first >= 0 && last > first ? text.slice(first, last + 1) : text;
+  for (const candidate of [text, core, repairJson(core)]) {
+    const parsed = tryParse(candidate);
+    if (parsed !== undefined) return parsed;
+  }
+  return extractFields(core);
+}
+
+function tryParse(text: string): Record<string, unknown> | undefined {
   try {
-    const value: unknown = JSON.parse(unfence(body));
+    const value: unknown = JSON.parse(text);
     return typeof value === 'object' && value !== null && !Array.isArray(value) ? (value as Record<string, unknown>) : undefined;
   } catch {
     return undefined;
   }
+}
+
+/** The two mistakes models make most: a trailing comma, and a real line break inside a string. */
+function repairJson(text: string): string {
+  const withoutTrailingCommas = text.replace(/,\s*([}\]])/g, '$1');
+  let out = '';
+  let inString = false;
+  let escaped = false;
+  for (const ch of withoutTrailingCommas) {
+    if (inString) {
+      if (escaped) { escaped = false; out += ch; continue; }
+      if (ch === '\\') { escaped = true; out += ch; continue; }
+      if (ch === '"') { inString = false; out += ch; continue; }
+      if (ch === '\n') { out += '\\n'; continue; }
+      if (ch === '\r') { out += '\\r'; continue; }
+      if (ch === '\t') { out += '\\t'; continue; }
+      out += ch;
+      continue;
+    }
+    if (ch === '"') inString = true;
+    out += ch;
+  }
+  return out;
+}
+
+/** Every string field an ESCALATE or DECISION block may carry. */
+const OBJECT_FIELDS = ['action', 'question', 'recommend', 'attempted', 'partial', 'reason', 'guidance', 'model', 'role', 'task'] as const;
+
+/** Last resort: read each known string field by itself, so one broken bracket never hides a whole question. */
+function extractFields(text: string): Record<string, unknown> | undefined {
+  const out: Record<string, unknown> = {};
+  for (const key of OBJECT_FIELDS) {
+    const match = new RegExp(`"${key}"\\s*:\\s*"((?:[^"\\\\]|\\\\.)*)`, 's').exec(text);
+    if (match === null) continue;
+    try {
+      out[key] = JSON.parse(`"${match[1]}"`);
+    } catch {
+      out[key] = match[1];
+    }
+  }
+  return Object.keys(out).length > 0 ? out : undefined;
 }
 
 /**
@@ -503,7 +563,7 @@ export function parseFinalText(text: string): FinalTextResult {
   }
   const obj = readObject(block.body);
   if (obj === undefined) {
-    return { outcome: 'escalate', text: block.before, reason: '上报块无法解析（不是合法 JSON）', attempted: '', partial: block.before, question: '', malformed: block.body.slice(0, 400) };
+    return { outcome: 'escalate', text: block.before, reason: '上报块无法解析（不是合法 JSON）', attempted: '', partial: block.before, question: '', malformed: block.body.slice(0, 4_000) };
   }
   const str = (key: string): string => (typeof obj[key] === 'string' ? (obj[key] as string).trim() : '');
   const question = str('question');

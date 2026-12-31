@@ -187,8 +187,9 @@ export function reduce(state: BridgeState, text: string, deps: BridgeDeps): Redu
     case 'confirmStop':
       return confirmStop(base, deps);
     case 'number':
-      // "1" is usually the user's choice among the question's options, not a menu pick.
-      if (base.ask !== null) return Number(raw) === 0 ? cancel(base) : answer(base, raw);
+      // While answering (user request 2026-12-31): 1 = go with the recommendation, 0 = later on the
+      // desktop; any other number is the user's own answer (a choice among the question's options).
+      if (base.ask !== null) return Number(raw) === 0 ? cancel(base) : Number(raw) === 1 ? recommend(base, deps) : answer(base, raw);
       return pick(base, Number(raw), deps);
     case 'other':
       if (base.ask !== null && raw !== '') return answer(base, raw);

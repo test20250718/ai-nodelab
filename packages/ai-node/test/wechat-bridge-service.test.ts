@@ -162,7 +162,7 @@ describe('wechat bridge service (S9-2 wiring)', () => {
     await wechat.say('1');
     await wechat.say('看');
     await wechat.say('好');
-    assert.deepEqual(wechat.sent.slice(-1), ['⚠「开发」实现 需要你拍板（完成 1/3）：\nQ\n直接回复 = 答复并继续；0 = 稍后在电脑上处理。'], 'the question went out; the failed answer produced no receipt');
+    assert.deepEqual(wechat.sent.slice(-1), ['⚠「开发」实现 需要你拍板（完成 1/3）：\nQ\n直接回复文字 = 你的答复；0 = 稍后在电脑上处理。'], 'the question went out; the failed answer produced no receipt');
     assert.ok(logs.some((line) => /action answer failed: answer failed/.test(line)), logs.join('\n'));
   });
 
@@ -240,7 +240,7 @@ describe('bridge service + Runner executor (S9-3 answers)', () => {
     await wechat.say('看');
     wechat.sent.length = 0;
     await wechat.say('推荐');
-    assert.deepEqual(wechat.sent, ['这个问题没有给出推荐做法，请直接回复你的答复。']);
+    assert.deepEqual(wechat.sent, ['这个问题没有给出推荐做法，请直接回复你的答复；0 = 稍后在电脑上处理。']);
     assert.deepEqual(runner.calls, []);
     await wechat.say('0');
     assert.deepEqual(wechat.sent.slice(-1), ['好，稍后在电脑上处理。']);

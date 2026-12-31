@@ -535,12 +535,79 @@ function unfence(body) {
   return m !== null ? (m[1] ?? "").trim() : body;
 }
 function readObject(body) {
+  const text = unfence(body).trim();
+  const first = text.indexOf("{");
+  const last = text.lastIndexOf("}");
+  const core = first >= 0 && last > first ? text.slice(first, last + 1) : text;
+  for (const candidate of [text, core, repairJson(core)]) {
+    const parsed = tryParse(candidate);
+    if (parsed !== void 0) return parsed;
+  }
+  return extractFields(core);
+}
+function tryParse(text) {
   try {
-    const value = JSON.parse(unfence(body));
+    const value = JSON.parse(text);
     return typeof value === "object" && value !== null && !Array.isArray(value) ? value : void 0;
   } catch {
     return void 0;
   }
+}
+function repairJson(text) {
+  const withoutTrailingCommas = text.replace(/,\s*([}\]])/g, "$1");
+  let out = "";
+  let inString = false;
+  let escaped = false;
+  for (const ch of withoutTrailingCommas) {
+    if (inString) {
+      if (escaped) {
+        escaped = false;
+        out += ch;
+        continue;
+      }
+      if (ch === "\\") {
+        escaped = true;
+        out += ch;
+        continue;
+      }
+      if (ch === '"') {
+        inString = false;
+        out += ch;
+        continue;
+      }
+      if (ch === "\n") {
+        out += "\\n";
+        continue;
+      }
+      if (ch === "\r") {
+        out += "\\r";
+        continue;
+      }
+      if (ch === "	") {
+        out += "\\t";
+        continue;
+      }
+      out += ch;
+      continue;
+    }
+    if (ch === '"') inString = true;
+    out += ch;
+  }
+  return out;
+}
+var OBJECT_FIELDS = ["action", "question", "recommend", "attempted", "partial", "reason", "guidance", "model", "role", "task"];
+function extractFields(text) {
+  const out = {};
+  for (const key of OBJECT_FIELDS) {
+    const match = new RegExp(`"${key}"\\s*:\\s*"((?:[^"\\\\]|\\\\.)*)`, "s").exec(text);
+    if (match === null) continue;
+    try {
+      out[key] = JSON.parse(`"${match[1]}"`);
+    } catch {
+      out[key] = match[1];
+    }
+  }
+  return Object.keys(out).length > 0 ? out : void 0;
 }
 function parseFinalText(text) {
   const whole = (text ?? "").trim();
@@ -550,7 +617,7 @@ function parseFinalText(text) {
   }
   const obj = readObject(block.body);
   if (obj === void 0) {
-    return { outcome: "escalate", text: block.before, reason: "\u4E0A\u62A5\u5757\u65E0\u6CD5\u89E3\u6790\uFF08\u4E0D\u662F\u5408\u6CD5 JSON\uFF09", attempted: "", partial: block.before, question: "", malformed: block.body.slice(0, 400) };
+    return { outcome: "escalate", text: block.before, reason: "\u4E0A\u62A5\u5757\u65E0\u6CD5\u89E3\u6790\uFF08\u4E0D\u662F\u5408\u6CD5 JSON\uFF09", attempted: "", partial: block.before, question: "", malformed: block.body.slice(0, 4e3) };
   }
   const str2 = (key) => typeof obj[key] === "string" ? obj[key].trim() : "";
   const question = str2("question");
@@ -1829,6 +1896,7 @@ function buildPacket(run, node, outputs, submission) {
     ...submission.question !== "" ? { question: submission.question } : {},
     ...submission.recommend !== void 0 && submission.recommend !== "" ? { recommend: truncate2(submission.recommend) } : {},
     ...submission.partial !== "" ? { partialOutput: truncate2(submission.partial) } : {},
+    ...submission.malformed !== void 0 && submission.malformed !== "" ? { malformed: truncate2(submission.malformed) } : {},
     layer
   };
 }
@@ -4106,14 +4174,14 @@ var HELP = [
   "\u5FAE\u4FE1\u9065\u63A7 \xB7 \u547D\u4EE4\uFF1A",
   "\u72B6\u6001 / \u8FD0\u884C / status \u2014 \u8FD0\u884C\u4E2D\u7684\u56FE\uFF0C\u56DE\u590D\u6570\u5B57\u67E5\u770B",
   "\u770B / \u95EE\u9898 \u2014 \u67E5\u770B\u5F85\u4F60\u62CD\u677F\u7684\u95EE\u9898",
-  "\u63A8\u8350 \u2014 \u95EE\u9898\u5E26\u63A8\u8350\u505A\u6CD5\u65F6\uFF0C\u6309\u63A8\u8350\u7EE7\u7EED",
+  "\u63A8\u8350 / 1 \u2014 \u7B54\u590D\u95EE\u9898\u65F6\u6309\u63A8\u8350\u505A\u6CD5\u7EE7\u7EED\uFF08\u95EE\u9898\u5E26\u63A8\u8350\u65F6\uFF09",
   "\u7EE7\u7EED / \u6682\u505C / \u505C\u6B62 \u2014 \u63A7\u5236\u9009\u4E2D\u7684\u56FE\uFF08\u505C\u6B62\u9700\u518D\u56DE\u300C\u786E\u8BA4\u505C\u6B62\u300D\uFF09",
-  "0 / \u53D6\u6D88 \u2014 \u9000\u51FA\u5F53\u524D\u83DC\u5355\u6216\u7B54\u590D",
+  "0 / \u53D6\u6D88 \u2014 \u9000\u51FA\u5F53\u524D\u83DC\u5355\uFF1B\u7B54\u590D\u95EE\u9898\u65F6 = \u7A0D\u540E\u5728\u7535\u8111\u4E0A\u5904\u7406",
   "\u5E2E\u52A9 / help \u2014 \u672C\u8BF4\u660E"
 ].join("\n");
 var OVERVIEW_HINT = "\u53D1\u300C\u770B\u300D\u67E5\u770B\u95EE\u9898\uFF1B\u300C\u7EE7\u7EED\u300D\u300C\u6682\u505C\u300D\u300C\u505C\u6B62\u300D\u63A7\u5236\u8FD0\u884C\u3002";
 var NOT_ASKING = "\u73B0\u5728\u6CA1\u6709\u5728\u7B54\u590D\u7684\u95EE\u9898\u3002\u53D1\u300C\u72B6\u6001\u300D\u9009\u4E00\u4E2A\u56FE\uFF0C\u518D\u53D1\u300C\u770B\u300D\u67E5\u770B\u5F85\u62CD\u677F\u7684\u95EE\u9898\u3002";
-var NO_RECOMMEND = "\u8FD9\u4E2A\u95EE\u9898\u6CA1\u6709\u7ED9\u51FA\u63A8\u8350\u505A\u6CD5\uFF0C\u8BF7\u76F4\u63A5\u56DE\u590D\u4F60\u7684\u7B54\u590D\u3002";
+var NO_RECOMMEND = "\u8FD9\u4E2A\u95EE\u9898\u6CA1\u6709\u7ED9\u51FA\u63A8\u8350\u505A\u6CD5\uFF0C\u8BF7\u76F4\u63A5\u56DE\u590D\u4F60\u7684\u7B54\u590D\uFF1B0 = \u7A0D\u540E\u5728\u7535\u8111\u4E0A\u5904\u7406\u3002";
 var ALREADY_HANDLED = "\u8FD9\u4E2A\u95EE\u9898\u5DF2\u7ECF\u5904\u7406\u8FC7\u4E86\u3002";
 function answeredText(graphName) {
   return graphName === void 0 ? "\u5DF2\u7B54\u590D\uFF0C\u7EE7\u7EED\u8FD0\u884C\u3002" : `\u5DF2\u7B54\u590D\uFF0C\u300C${clip(graphName)}\u300D\u7EE7\u7EED\u8FD0\u884C\u3002`;
@@ -4155,7 +4223,7 @@ function notSupported(word) {
   return `\u300C${word}\u300D\u8FD8\u6CA1\u63A5\u5165\uFF0C\u6682\u65F6\u8BF7\u5728\u7535\u8111\u4E0A\u64CD\u4F5C\u3002`;
 }
 function answeringHint(nodeTitle2) {
-  return nodeTitle2 === void 0 ? "\uFF08\u4F60\u6B63\u5728\u7B54\u590D\u4E00\u4E2A\u95EE\u9898\uFF1A\u76F4\u63A5\u56DE\u590D\u6587\u5B57\u6216\u6570\u5B57\u5373\u4F5C\u4E3A\u7B54\u590D\uFF1B\u53D1 0 \u9000\u51FA\u540E\u518D\u9009\u56FE\uFF09" : `\uFF08\u4F60\u6B63\u5728\u7B54\u590D\u300C${clip(nodeTitle2)}\u300D\uFF1A\u76F4\u63A5\u56DE\u590D\u6587\u5B57\u6216\u6570\u5B57\u5373\u4F5C\u4E3A\u7B54\u590D\uFF1B\u53D1 0 \u9000\u51FA\u540E\u518D\u9009\u56FE\uFF09`;
+  return nodeTitle2 === void 0 ? "\uFF08\u4F60\u6B63\u5728\u7B54\u590D\u4E00\u4E2A\u95EE\u9898\uFF1A\u56DE\u590D\u6587\u5B57\u5373\u4F5C\u4E3A\u7B54\u590D\uFF0C1 = \u6309\u63A8\u8350\u7EE7\u7EED\uFF1B\u53D1 0 \u7A0D\u540E\u5728\u7535\u8111\u4E0A\u5904\u7406\u5E76\u9000\u51FA\uFF09" : `\uFF08\u4F60\u6B63\u5728\u7B54\u590D\u300C${clip(nodeTitle2)}\u300D\uFF1A\u56DE\u590D\u6587\u5B57\u5373\u4F5C\u4E3A\u7B54\u590D\uFF0C1 = \u6309\u63A8\u8350\u7EE7\u7EED\uFF1B\u53D1 0 \u7A0D\u540E\u5728\u7535\u8111\u4E0A\u5904\u7406\u5E76\u9000\u51FA\uFF09`;
 }
 function runningText(run) {
   if (run.runningTitles.length === 0) return "\u2014";
@@ -4189,7 +4257,7 @@ function questionText(question, progress) {
     question.question.trim() !== "" ? question.question.trim() : "\uFF08\u5B50\u4EE3\u7406\u6CA1\u6709\u5199\u51FA\u5177\u4F53\u95EE\u9898\uFF0C\u8BF7\u5230\u7535\u8111\u4E0A\u67E5\u770B\u3002\uFF09"
   ];
   if (hasRecommend) lines.push(`\u63A8\u8350\uFF1A${(question.recommend ?? "").trim()}`);
-  lines.push(hasRecommend ? "\u76F4\u63A5\u56DE\u590D = \u7B54\u590D\u5E76\u7EE7\u7EED\uFF1B\u56DE\u590D\u300C\u63A8\u8350\u300D= \u6309\u63A8\u8350\u7EE7\u7EED\uFF1B0 = \u7A0D\u540E\u5728\u7535\u8111\u4E0A\u5904\u7406\u3002" : "\u76F4\u63A5\u56DE\u590D = \u7B54\u590D\u5E76\u7EE7\u7EED\uFF1B0 = \u7A0D\u540E\u5728\u7535\u8111\u4E0A\u5904\u7406\u3002");
+  lines.push(hasRecommend ? "\u56DE\u590D 1 = \u6309\u63A8\u8350\u7EE7\u7EED\uFF1B0 = \u7A0D\u540E\u5728\u7535\u8111\u4E0A\u5904\u7406\uFF1B\u5176\u5B83\u6587\u5B57 = \u4F60\u7684\u7B54\u590D\u3002" : "\u76F4\u63A5\u56DE\u590D\u6587\u5B57 = \u4F60\u7684\u7B54\u590D\uFF1B0 = \u7A0D\u540E\u5728\u7535\u8111\u4E0A\u5904\u7406\u3002");
   return lines.join("\n");
 }
 
@@ -4282,7 +4350,7 @@ ${answeringHint(title)}`], []);
     case "confirmStop":
       return confirmStop(base, deps);
     case "number":
-      if (base.ask !== null) return Number(raw) === 0 ? cancel(base) : answer(base, raw);
+      if (base.ask !== null) return Number(raw) === 0 ? cancel(base) : Number(raw) === 1 ? recommend(base, deps) : answer(base, raw);
       return pick(base, Number(raw), deps);
     case "other":
       if (base.ask !== null && raw !== "") return answer(base, raw);

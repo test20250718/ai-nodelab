@@ -88,7 +88,7 @@ const DEV_QUESTION = [
   '⚠「develop」需求确认 需要你拍板（完成 5/8）：',
   '是否先做需求确认？',
   '推荐：先确认需求',
-  '直接回复 = 答复并继续；回复「推荐」= 按推荐继续；0 = 稍后在电脑上处理。',
+  '回复 1 = 按推荐继续；0 = 稍后在电脑上处理；其它文字 = 你的答复。',
 ].join('\n');
 
 describe('listActive (S9-2 runListActive)', () => {
@@ -168,7 +168,7 @@ describe('texts (WeChat copy)', () => {
     assert.equal(questionText({ ...q, recommend: undefined }, '5/8'), [
       '⚠「develop」需求确认 需要你拍板（完成 5/8）：',
       '是否先做需求确认？',
-      '直接回复 = 答复并继续；0 = 稍后在电脑上处理。',
+      '直接回复文字 = 你的答复；0 = 稍后在电脑上处理。',
     ].join('\n'));
     assert.equal(questionText({ ...q, recommend: '  ' }).split('\n')[0], '⚠「develop」需求确认 需要你拍板：', 'blank recommend = none; no progress = no parenthetical');
   });
@@ -354,24 +354,31 @@ describe('bridge.reduce (status → number → 看)', () => {
     assert.deepEqual(idle.actions, []);
   });
 
-  test('「看」drops the menu; a number afterwards is the answer, not a menu pick', () => {
+  test('「看」drops the menu; afterwards 1 = the recommendation, 0 = later, other numbers are the answer (not menu picks)', () => {
     const { d, s } = fresh([BUG, DEV], [devQuestion('n6')]);
     const menu = reduce(s, '状态', d).state;
     assert.deepEqual(menu.menuIds, ['r_bug', 'r_dev']);
     const asking = reduce(reduce(menu, '2', d).state, '看', d).state;
     assert.deepEqual(asking.menuIds, [], 'no menu while answering');
-    for (const digit of ['1', '2', '3']) {
+    const one = reduce(asking, '1', d);
+    assert.deepEqual(one.actions, [{ kind: 'answer', runId: 'r_dev', nodeId: 'n6', text: '先确认需求' }], '1 goes with the recommendation (2026-12-31 user request)');
+    assert.deepEqual(one.state, asking);
+    for (const digit of ['2', '3']) {
       const r = reduce(asking, digit, d);
       assert.deepEqual(r.actions, [{ kind: 'answer', runId: 'r_dev', nodeId: 'n6', text: digit }], `"${digit}" is a choice among the question's options`);
       assert.deepEqual(r.replies, []);
       assert.deepEqual(r.state, asking, 'ask is kept; nothing switches to another run');
     }
+    // No recommendation on the question: 1 cannot go with anything, so the user is asked for words.
+    const plain = reduce(asking, '1', deps(listActive(fakeStore([BUG, DEV])), [devQuestion('n6', { recommend: undefined })]));
+    assert.deepEqual(plain.replies, [NO_RECOMMEND]);
+    assert.deepEqual(plain.actions, []);
   });
 
   test('answer state: 0 leaves it; 「状态」keeps it and appends the hint line', () => {
     const { d } = fresh([BUG, DEV], [devQuestion('n6')]);
     const asking: BridgeState = { menuIds: [], focused: 'r_dev', ask: { runId: 'r_dev', nodeId: 'n6' }, confirmStop: false };
-    const hint = '（你正在答复「需求确认」：直接回复文字或数字即作为答复；发 0 退出后再选图）';
+    const hint = '（你正在答复「需求确认」：回复文字即作为答复，1 = 按推荐继续；发 0 稍后在电脑上处理并退出）';
 
     const status = reduce(asking, '状态', d);
     assert.deepEqual(status.replies, [`${DEV_LIST}\n${hint}`]);

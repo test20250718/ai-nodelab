@@ -63,6 +63,8 @@ export interface EscalationPacket {
    */
   recommend?: string;
   partialOutput?: string;
+  /** 2026-12-31: the block was not readable as JSON — its raw text, so the human can still read the question. */
+  malformed?: string;
   layer: number;
 }
 
