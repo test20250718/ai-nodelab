@@ -127,9 +127,13 @@ const threw = [];
 // ---- services: a scripted subagent seam ----------------------------------------------
 const bus = new Map();
 const spawned = [];
+/** S11-3: the next activation hangs until cancelled (a run in flight when the plugin unloads). */
+let hangNext = false;
 const subagents = {
   async startActivation(spec) {
     spawned.push({ name: spec.name, label: spec.label, agentOptions: spec.agentOptions });
+    const hang = hangNext;
+    hangNext = false;
     const agent = {
       id: spec.childId,
       options: { provider: 'glmxx', model: 'glm-5.4' },
@@ -140,7 +144,7 @@ const subagents = {
     return {
       childId: spec.childId,
       name: spec.name,
-      result: new Promise((resolveResult) => setTimeout(() => resolveResult({
+      result: hang ? new Promise(() => undefined) : new Promise((resolveResult) => setTimeout(() => resolveResult({
         output: [{ type: 'text', text: 'final' }],
         structured: { outcome: 'done', text: `out:${spec.label}`, reason: '', attempted: '', partial: '' },
         stopReason: 'completed',
@@ -227,8 +231,52 @@ for (let i = 0; i < 40; i++) {
 const run = await remote.runGet({ runId: started.data.run.id });
 const nodes = run.ok ? Object.fromEntries(Object.entries(run.data.run.nodes).map(([id, n]) => [id, `${n.status}${n.output ? `:${n.output.slice(0, 40)}` : ''}${n.error ? `!${n.error}` : ''}`])) : {};
 console.log(`run ${run.ok ? `${run.data.run.status} ${JSON.stringify(nodes)}` : run.code} · spawned=${JSON.stringify(spawned.map((s) => ({ name: s.name, agentOptions: s.agentOptions })))}`);
-console.log(`threw: ${JSON.stringify(threw)}`);
+
+// ---- S11-3: a requirement queue's run in flight when the plugin unloads is resumed by the scheduler ----
+// Create a queue through the Remote, make its first item hang, unload the plugin (the run is paused
+// `by the system`), apply again on a fresh root over the same storage, and watch the scheduler resume
+// that very run (same run id, fresh child) and carry on with the second item — nobody pressed 继续.
+const queueCreated = await remote.queueCreate({ sessionId: parentAgent.id, graphId, onFailure: 'skip', prefix: '源项目：smoke' });
+if (!queueCreated.ok) throw new Error(`queueCreate refused: ${queueCreated.code} ${queueCreated.message}`);
+const queueId = queueCreated.data.queue.id;
+hangNext = true;
+const added = await remote.queueAddItem({ queueId, text: '需求 A\n需求 B' });
+if (!added.ok || added.data.queue.items.length !== 2) throw new Error(`queueAddItem: ${JSON.stringify(added)}`);
+let interrupted;
+for (let i = 0; i < 60; i++) {
+  const listed = await remote.queueList({ sessionId: parentAgent.id });
+  interrupted = listed.ok ? listed.data.queues[0]?.items.find((item) => item.state === 'running') : undefined;
+  if (interrupted !== undefined) break;
+  await new Promise((r) => setTimeout(r, 5));
+}
+if (interrupted?.runId === undefined) throw new Error('the first requirement never started a run');
+const spawnedBefore = spawned.length;
+const inputEcho = (await remote.runGet({ runId: interrupted.runId }));
+if (!inputEcho.ok || inputEcho.data.run.inputs[inputId] !== '源项目：smoke\n\n需求 A' || inputEcho.data.run.origin?.queueId !== queueId) throw new Error(`the queue run must carry prefix + item and its origin: ${JSON.stringify(inputEcho.ok ? inputEcho.data.run.inputs : inputEcho)}`);
 rootCtx.disposeAll();
+for (let i = 0; i < 60 && !wechatCalls.includes('POST /ilink/bot/msg/notifystop [auth]'); i++) await new Promise((r) => setTimeout(r, 5));
+const rootCtx2 = new Ctx(services, [], bus, null);
+mod.apply(rootCtx2.makeProxy());
+for (let i = 0; i < 10; i++) await new Promise((r) => setTimeout(r, 5));
+const remote2 = mod.getRemote();
+if (remote2 === undefined) throw new Error('Remote was not mounted after the reload');
+let afterReload;
+for (let i = 0; i < 80; i++) {
+  const listed = await remote2.queueList({ sessionId: parentAgent.id });
+  afterReload = listed.ok ? listed.data.queues[0] : undefined;
+  if (afterReload !== undefined && afterReload.items.every((item) => item.state === 'done')) break;
+  await new Promise((r) => setTimeout(r, 10));
+}
+const states = (afterReload?.items ?? []).map((item) => `${item.title}:${item.state}`).join(' ');
+console.log(`queue after reload: ${states} · resumed run ${afterReload?.items[0]?.runId === interrupted.runId ? 'kept' : 'CHANGED'} · new children ${spawned.length - spawnedBefore}`);
+if (!afterReload || afterReload.items[0]?.state !== 'done' || afterReload.items[1]?.state !== 'done') throw new Error(`the queue did not finish both requirements after the reload: ${states}`);
+if (afterReload.items[0]?.runId !== interrupted.runId) throw new Error('the interrupted requirement must keep its run (resumed), not start a second one');
+// The seed graph has two agent nodes: A's resumed run re-runs its interrupted node then the second one, B's run runs both → four children.
+if (spawned.length - spawnedBefore !== 4) throw new Error(`expected four fresh children after the reload (A's two nodes + B's two), got ${spawned.length - spawnedBefore}`);
+const runsAfter = await remote2.runListBySession({ sessionId: parentAgent.id });
+if (!runsAfter.ok || runsAfter.data.runs.length !== 3) throw new Error(`expected three runs (manual, A, B), got ${runsAfter.ok ? runsAfter.data.runs.length : runsAfter.code}`);
+rootCtx2.disposeAll();
+console.log(`threw: ${JSON.stringify(threw)}`);
 // The wechat disposer is async: the parked getupdates is aborted, the loop settles, notifystop goes out.
 for (let i = 0; i < 60 && !wechatCalls.includes('POST /ilink/bot/msg/notifystop [auth]'); i++) await new Promise((r) => setTimeout(r, 5));
 if (!wechatCalls.includes('POST /ilink/bot/msg/notifystop [auth]')) throw new Error('disposing the storage scope did not stop the wechat poller (notifystop missing)');

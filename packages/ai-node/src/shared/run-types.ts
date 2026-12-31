@@ -123,7 +123,12 @@ export interface Run {
   endedAt?: number;
   error?: string;
   /**
-    * S11-1: the requirement queue and item this run was started for; absent for a run the human
+   * S11-3: who paused a `paused` run. `system` = the plugin unloaded or the process died under it
+   * (the requirement queues resume such runs by themselves); `user` = the human pressed pause.
+   */
+  pausedBy?: 'user' | 'system';
+  /**
+   * S11-1: the requirement queue and item this run was started for; absent for a run the human
     * started by hand. The scheduler finds "its" run again after a reload by this (S11-3).
     */
   origin?: { queueId: string; itemId: string };

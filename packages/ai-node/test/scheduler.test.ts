@@ -100,6 +100,8 @@ function restart(h: ReturnType<typeof harness>): ReturnType<typeof harness> {
   const runs = RunStore.fromTable({ table: h.runsTable, close: async () => {}, now: tick, setTimer: () => 0, clearTimer: () => undefined });
   const spawner = fakeSpawner();
   const runner = new Runner({ runs, graphs: h.graphs, spawner, defaultChain: { maxEscalations: 3, layers: [{ kind: 'human' }] }, now: tick, setTimer: () => 0, clearTimer: () => undefined });
+  // Like apply(): the previous process's unsettled nodes are marked paused before anything resumes them.
+  runner.recoverInterrupted();
   let counter = 100;
   const scheduler = new Scheduler({ queues: h.queues, runs, runner, graphs: h.graphs, now: tick, random: () => `${(counter++).toString(36).padStart(4, '0')}` });
   return { ...h, runs, runner, scheduler, spawner };
@@ -339,7 +341,7 @@ describe('Scheduler (S11-1)', () => {
     assert.equal(broken.state, 'paused', 'the default policy asks');
   });
 
-  test('after a restart the scheduler finds the run of the item in flight again and never starts it twice', async () => {
+  test('S11-3: after a crash the interrupted run is found by its id, resumed by the scheduler itself, and the queue moves on — never started twice', async () => {
     const h = harness();
     const queueId = await makeQueue(h);
     h.scheduler.addItem(queueId, 'A\nB');
@@ -347,19 +349,20 @@ describe('Scheduler (S11-1)', () => {
     assert.equal(h.spawner.calls.length, 1);
     const firstRun = h.runs.listAll()[0]!;
     h.scheduler.detach();
-    // "New process": the run store loads the run as paused; a fresh scheduler re-attaches.
+    // "New process": the run store loads the run as paused (by the system); a fresh scheduler re-attaches.
     const r = restart(h);
     r.scheduler.attach();
+    await settle();
+    assert.equal(r.runs.get(firstRun.id)?.pausedBy, undefined, 'resuming clears the marker');
+    assert.equal('pausedBy' in (r.runs.get(firstRun.id) ?? {}), false);
+    assert.equal(r.runs.get(firstRun.id)?.status, 'running', 'resumed without anyone pressing 继续');
     let queue = r.queues.get(queueId)!;
     const a = queue.items.find((item) => item.title === 'A')!;
     const b = queue.items.find((item) => item.title === 'B')!;
     assert.equal(a.state, 'running', 'A still owns its run');
     assert.equal(a.runId, firstRun.id);
-    assert.equal(r.spawner.calls.length, 0, 'nothing was started twice');
+    assert.equal(r.spawner.calls.length, 1, 'the interrupted node is re-run as a fresh child — once');
     assert.equal(b.state, 'queued');
-    // The user resumes the paused run: it completes with a fresh child, then B starts.
-    assert.ok(r.runner.resume(firstRun.id).ok);
-    await settle();
     r.spawner.calls[0]!.resolve(done('A done'));
     await settle();
     queue = r.queues.get(queueId)!;
@@ -372,7 +375,65 @@ describe('Scheduler (S11-1)', () => {
     assert.equal(r.runs.listAll().length, 2, 'two runs in total');
   });
 
-  test('after a crash between start() and the write, the run is adopted by its origin; a running item with no run goes back to queued', async () => {
+  test('S11-3: a run the USER paused before the restart is left alone; an interrupted run waiting for the human is re-parked, not re-run', async () => {
+    const h = harness();
+    const queueId = await makeQueue(h);
+    h.scheduler.addItem(queueId, 'A\nB');
+    await settle();
+    const firstRun = h.runs.listAll()[0]!;
+    assert.ok(h.runner.pause(firstRun.id).ok, 'the human paused the run');
+    assert.equal(h.runs.get(firstRun.id)?.pausedBy, 'user');
+    h.scheduler.detach();
+    const r = restart(h);
+    r.scheduler.attach();
+    await settle();
+    assert.equal(r.runs.get(firstRun.id)?.status, 'paused', 'not resumed by the scheduler');
+    assert.equal(r.spawner.calls.length, 0);
+    assert.equal(r.queues.get(queueId)?.items.find((item) => item.title === 'A')?.state, 'running', 'the item keeps waiting on its paused run');
+    // A run the previous process left waiting for the human: resume re-parks it on the same question.
+    const h2 = harness();
+    const q2 = await makeQueue(h2);
+    h2.spawner.auto = () => ({ stopReason: 'completed', final: { outcome: 'escalate', text: '', reason: 'choose', attempted: '', partial: '', question: 'A or B?', recommend: '' } });
+    h2.scheduler.addItem(q2, 'A');
+    await settle();
+    const askRun = h2.runs.listAll()[0]!;
+    assert.equal(h2.runs.get(askRun.id)?.nodes.n2?.status, 'waiting_human');
+    assert.equal(h2.spawner.calls.length, 1);
+    h2.scheduler.detach();
+    const r2 = restart(h2);
+    r2.scheduler.attach();
+    await settle();
+    const rerun = r2.runs.get(askRun.id)!;
+    assert.equal(rerun.status, 'running', 'the run itself was resumed');
+    assert.equal(rerun.nodes.n2?.status, 'waiting_human', 'and the node is parked on its original question again');
+    assert.equal(rerun.nodes.n2?.escalations.length, 1, 'no new escalation, no re-run child');
+    assert.equal(r2.spawner.calls.length, 0, 'the child is not re-run while the question is pending');
+  });
+
+  test('S11-3: a plugin unload marks the run paused by the system; a seam that is not ready yet makes the scheduler retry the resume', async () => {
+    const h = harness();
+    const queueId = await makeQueue(h);
+    h.scheduler.addItem(queueId, 'A');
+    await settle();
+    const run = h.runs.listAll()[0]!;
+    h.scheduler.detach();
+    h.runner.dispose();
+    assert.equal(h.runs.get(run.id)?.status, 'paused');
+    assert.equal(h.runs.get(run.id)?.pausedBy, 'system', 'the unload, not the human, paused it');
+    const r = restart(h);
+    r.runner.setSpawner(undefined); // the subagent seam has not arrived in the new process yet
+    r.scheduler.attach();
+    await settle();
+    assert.equal(r.runs.get(run.id)?.status, 'paused', 'nothing to resume with yet');
+    assert.equal(r.spawner.calls.length, 0);
+    r.runner.setSpawner(r.spawner); // the seam arrives: syncSpawner() kicks
+    r.scheduler.kick();
+    await settle();
+    assert.equal(r.runs.get(run.id)?.status, 'running', 'resumed once the seam exists');
+    assert.equal(r.spawner.calls.length, 1);
+  });
+
+ test('after a crash between start() and the write, the run is adopted by its origin; a running item with no run goes back to queued', async () => {
     const h = harness();
     const queueId = await makeQueue(h);
     const graphId = h.queues.get(queueId)!.graphId;

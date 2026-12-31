@@ -114,7 +114,7 @@ export function apply(ctx: HostCtx, config?: unknown): void {
         }
         // S11-1: the requirement queues' scheduler. It re-attaches to runs that outlived the previous
         // process and starts whatever queue can start; runs it starts are ordinary runs.
-        const scheduler = new Scheduler({ queues, runs, runner, graphs });
+        const scheduler = new Scheduler({ queues, runs, runner, graphs, log: (line) => diag(line) });
         currentScheduler = scheduler;
         scheduler.attach();
         diag(`stores ready graphs=${graphs.size} seeded=${seeded ?? 'no'} runs=${runs.size} queues=${queues.size} resolution=${JSON.stringify(lastDshResolution())}`);

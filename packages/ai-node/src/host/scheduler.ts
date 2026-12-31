@@ -13,7 +13,9 @@
  * every command and on every run-store frame, so "session busy" / "seam not ready" retries need no
  * timers. `starting` guards the window between `runner.start()` and the run record being written
  * onto the item: the frame the run store emits inside `start()` must not start the same item twice.
- */
+ * After a reload the scheduler finds the run of the item in flight again by `runId` or `origin`
+ * (S11-3), settles it if it already ended, and resumes it when the previous process cut it off.
+*/
 import type { NodeId } from '../../../graph-model/src/index.ts';
 import type { Queue, QueueFailurePolicy, QueueItem, QueuePauseReason } from '../shared/queue-types.ts';
 import { CONSECUTIVE_FAILURE_FUSE, itemTitle, MAX_QUEUE_ITEMS, newQueueId, newQueueItemId, splitItems } from '../shared/queue-types.ts';
@@ -30,10 +32,12 @@ export type SchedulerResult = { ok: true; queue: Queue } | { ok: false; code: Sc
 export interface SchedulerDeps {
   queues: QueueStore;
   runs: Pick<RunStore, 'get' | 'listAll' | 'subscribe'>;
-  runner: Pick<Runner, 'start' | 'stop'>;
+  runner: Pick<Runner, 'start' | 'stop' | 'resume'>;
   graphs: Pick<GraphStore, 'get'>;
   now?: () => number;
   random?: () => string;
+  /** Diagnostic lines (what was resumed after a restart); absent in tests. */
+  log?: (line: string) => void;
 }
 
 export interface CreateQueueInput {
@@ -241,6 +245,7 @@ export class Scheduler {
   /** Start whatever can start right now; safe to call as often as liked. */
   kick(): void {
     if (this.disposed) return;
+    this.resumeInterrupted();
     for (const queue of this.deps.queues.list()) {
       if (queue.state !== 'active' || queue.decisionItemId !== undefined) continue;
       if (this.starting.has(queue.id)) continue;
@@ -249,6 +254,22 @@ export class Scheduler {
       if (next === undefined) continue;
       if (queue.waitWhileOtherRun && this.sessionBusy(queue)) continue;
       void this.startItem(queue.id, next.id);
+    }
+  }
+
+  /**
+   * S11-3: a queue's run that was cut off by a reload or a crash comes back as `paused` with
+   * `pausedBy: 'system'`. Nobody is there to press 继续, so the scheduler resumes it itself; a run
+   * the human paused is left alone. Retried on every kick while the subagent seam is not ready.
+   */
+  private resumeInterrupted(): void {
+    for (const run of this.deps.runs.listAll()) {
+      if (run.status !== 'paused' || run.pausedBy !== 'system' || run.origin === undefined) continue;
+      const queue = this.deps.queues.get(run.origin.queueId);
+      const item = queue?.items.find((candidate) => candidate.id === run.origin?.itemId);
+      if (queue === undefined || item === undefined || item.state !== 'running') continue;
+      const resumed = this.deps.runner.resume(run.id);
+      if (resumed.ok) this.deps.log?.(`queue ${queue.id}: resumed interrupted run ${run.id} for 「${item.title}」`);
     }
   }
 

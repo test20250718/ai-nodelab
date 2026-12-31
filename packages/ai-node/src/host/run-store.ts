@@ -112,7 +112,11 @@ export class RunStore {
       const run = (record as { run?: unknown }).run;
       if (typeof run !== 'object' || run === null) continue;
       const parsed = run as Run;
-      if (parsed.status === 'running') parsed.status = 'paused';
+      // S11-3: a run found `running` was cut off by the previous process, not paused by the human.
+      if (parsed.status === 'running') {
+        parsed.status = 'paused';
+        parsed.pausedBy = 'system';
+      }
       this.runs.set(id, parsed);
     }
   }
@@ -188,6 +192,10 @@ export class RunStore {
     if (run === undefined) return undefined;
     const statusChanged = patch.status !== undefined && patch.status !== run.status;
     const next: Run = { ...run, ...patch };
+    // A field set to `undefined` is removed (S11-3: `resume` clears `pausedBy` that way).
+    for (const key of Object.keys(patch) as (keyof Run)[]) {
+      if (key !== 'graphSnapshot' && (patch as Partial<Record<keyof Run, unknown>>)[key] === undefined) delete (next as Partial<Record<keyof Run, unknown>>)[key];
+    }
     if (patch.nodes !== undefined) next.nodes = { ...run.nodes, ...patch.nodes };
     this.runs.set(id, next);
     this.persist(next, options.immediate ?? statusChanged);

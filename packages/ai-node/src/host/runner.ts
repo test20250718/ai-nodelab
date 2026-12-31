@@ -175,7 +175,7 @@ export class Runner {
     if (run === undefined) return { ok: false, code: 'NOT_FOUND', message: `no run ${runId}` };
     if (run.status !== 'running') return { ok: false, code: 'NOT_RUNNING', message: `run is ${run.status}` };
     // The status flips first so the loop and the parked waits see `paused` and leave quietly.
-    this.runs.patch(runId, { status: 'paused' }, { immediate: true });
+    this.runs.patch(runId, { status: 'paused', pausedBy: 'user' }, { immediate: true });
     this.cancelChildren(runId, NODE_ERROR.paused, 'paused');
     const nodes: Record<NodeId, NodeRun> = {};
     for (const [id, state] of Object.entries(this.runs.get(runId)?.nodes ?? {})) {
@@ -209,7 +209,7 @@ export class Runner {
           : { ...state, status: 'waiting_human' };
       }
     }
-    const resumed = this.runs.patch(runId, { status: 'running', ...(Object.keys(nodes).length > 0 ? { nodes } : {}) }, { immediate: true });
+    const resumed = this.runs.patch(runId, { status: 'running', pausedBy: undefined, ...(Object.keys(nodes).length > 0 ? { nodes } : {}) }, { immediate: true });
     if (resumed === undefined) return { ok: false, code: 'NOT_FOUND', message: `no run ${runId}` };
     // A new generation: the paused loop (if still unwinding) exits without touching the run.
     this.generations.set(runId, (this.generations.get(runId) ?? 0) + 1);
@@ -260,7 +260,8 @@ export class Runner {
     for (const runId of [...this.children.keys()]) {
       const run = this.runs.get(runId);
       if (run === undefined || run.status !== 'running') continue;
-      this.runs.patch(runId, { status: 'paused' }, { immediate: true });
+      // S11-3: `pausedBy: 'system'` — the requirement queues resume these by themselves after the reload.
+      this.runs.patch(runId, { status: 'paused', pausedBy: 'system' }, { immediate: true });
       this.cancelChildren(runId, NODE_ERROR.paused, 'paused');
     }
     // Runs parked on a human decision have no live child in `children`: park them too.
@@ -270,7 +271,7 @@ export class Runner {
       for (const [id, state] of Object.entries(run.nodes)) {
         if (state.status === 'waiting_human') this.runs.patchNode(run.id, id as NodeId, { escalations: this.freezeAutoAnswer(state).escalations }, { immediate: true });
       }
-      this.runs.patch(run.id, { status: 'paused' }, { immediate: true });
+      this.runs.patch(run.id, { status: 'paused', pausedBy: 'system' }, { immediate: true });
     }
     this.clearAllAutoAnswerTimers();
   }

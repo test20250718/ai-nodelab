@@ -1254,7 +1254,10 @@ var RunStore = class _RunStore {
       const run = record2.run;
       if (typeof run !== "object" || run === null) continue;
       const parsed = run;
-      if (parsed.status === "running") parsed.status = "paused";
+      if (parsed.status === "running") {
+        parsed.status = "paused";
+        parsed.pausedBy = "system";
+      }
       this.runs.set(id, parsed);
     }
   }
@@ -1320,6 +1323,9 @@ var RunStore = class _RunStore {
     if (run === void 0) return void 0;
     const statusChanged = patch.status !== void 0 && patch.status !== run.status;
     const next = { ...run, ...patch };
+    for (const key of Object.keys(patch)) {
+      if (key !== "graphSnapshot" && patch[key] === void 0) delete next[key];
+    }
     if (patch.nodes !== void 0) next.nodes = { ...run.nodes, ...patch.nodes };
     this.runs.set(id, next);
     this.persist(next, options.immediate ?? statusChanged);
@@ -1994,7 +2000,7 @@ var Runner = class {
     const run = this.runs.get(runId);
     if (run === void 0) return { ok: false, code: "NOT_FOUND", message: `no run ${runId}` };
     if (run.status !== "running") return { ok: false, code: "NOT_RUNNING", message: `run is ${run.status}` };
-    this.runs.patch(runId, { status: "paused" }, { immediate: true });
+    this.runs.patch(runId, { status: "paused", pausedBy: "user" }, { immediate: true });
     this.cancelChildren(runId, NODE_ERROR.paused, "paused");
     const nodes = {};
     for (const [id, state] of Object.entries(this.runs.get(runId)?.nodes ?? {})) {
@@ -2024,7 +2030,7 @@ var Runner = class {
         nodes[id] = unansweredHumanRecord(state, run.chain) === void 0 ? { ...state, status: "pending", error: void 0, warning: void 0 } : { ...state, status: "waiting_human" };
       }
     }
-    const resumed = this.runs.patch(runId, { status: "running", ...Object.keys(nodes).length > 0 ? { nodes } : {} }, { immediate: true });
+    const resumed = this.runs.patch(runId, { status: "running", pausedBy: void 0, ...Object.keys(nodes).length > 0 ? { nodes } : {} }, { immediate: true });
     if (resumed === void 0) return { ok: false, code: "NOT_FOUND", message: `no run ${runId}` };
     this.generations.set(runId, (this.generations.get(runId) ?? 0) + 1);
     void this.execute(runId).catch((error) => console.error("[ai-node] runner crashed", error));
@@ -2068,7 +2074,7 @@ var Runner = class {
     for (const runId of [...this.children.keys()]) {
       const run = this.runs.get(runId);
       if (run === void 0 || run.status !== "running") continue;
-      this.runs.patch(runId, { status: "paused" }, { immediate: true });
+      this.runs.patch(runId, { status: "paused", pausedBy: "system" }, { immediate: true });
       this.cancelChildren(runId, NODE_ERROR.paused, "paused");
     }
     for (const run of this.runs.listAll()) {
@@ -2076,7 +2082,7 @@ var Runner = class {
       for (const [id, state] of Object.entries(run.nodes)) {
         if (state.status === "waiting_human") this.runs.patchNode(run.id, id, { escalations: this.freezeAutoAnswer(state).escalations }, { immediate: true });
       }
-      this.runs.patch(run.id, { status: "paused" }, { immediate: true });
+      this.runs.patch(run.id, { status: "paused", pausedBy: "system" }, { immediate: true });
     }
     this.clearAllAutoAnswerTimers();
   }
@@ -4970,6 +4976,7 @@ var Scheduler = class {
   /** Start whatever can start right now; safe to call as often as liked. */
   kick() {
     if (this.disposed) return;
+    this.resumeInterrupted();
     for (const queue of this.deps.queues.list()) {
       if (queue.state !== "active" || queue.decisionItemId !== void 0) continue;
       if (this.starting.has(queue.id)) continue;
@@ -4978,6 +4985,21 @@ var Scheduler = class {
       if (next === void 0) continue;
       if (queue.waitWhileOtherRun && this.sessionBusy(queue)) continue;
       void this.startItem(queue.id, next.id);
+    }
+  }
+  /**
+   * S11-3: a queue's run that was cut off by a reload or a crash comes back as `paused` with
+   * `pausedBy: 'system'`. Nobody is there to press 继续, so the scheduler resumes it itself; a run
+   * the human paused is left alone. Retried on every kick while the subagent seam is not ready.
+   */
+  resumeInterrupted() {
+    for (const run of this.deps.runs.listAll()) {
+      if (run.status !== "paused" || run.pausedBy !== "system" || run.origin === void 0) continue;
+      const queue = this.deps.queues.get(run.origin.queueId);
+      const item = queue?.items.find((candidate) => candidate.id === run.origin?.itemId);
+      if (queue === void 0 || item === void 0 || item.state !== "running") continue;
+      const resumed = this.deps.runner.resume(run.id);
+      if (resumed.ok) this.deps.log?.(`queue ${queue.id}: resumed interrupted run ${run.id} for \u300C${item.title}\u300D`);
     }
   }
   async startItem(queueId, itemId) {
@@ -5173,7 +5195,7 @@ function apply(ctx, config) {
         } catch (error) {
           diag(`recovery failed: ${String(error?.message ?? error)}`);
         }
-        const scheduler = new Scheduler({ queues, runs, runner, graphs });
+        const scheduler = new Scheduler({ queues, runs, runner, graphs, log: (line) => diag(line) });
         currentScheduler = scheduler;
         scheduler.attach();
         diag(`stores ready graphs=${graphs.size} seeded=${seeded ?? "no"} runs=${runs.size} queues=${queues.size} resolution=${JSON.stringify(lastDshResolution())}`);
