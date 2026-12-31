@@ -15,7 +15,7 @@ import type { Run } from '../../shared/run-types.ts';
 import type { GraphSummary } from '../../host/graph-store.ts';
 import { AN_CSS } from '../ui/an.css.ts';
 import { Style } from '../ui/Style.tsx';
-import { Button, Textarea, TextInput } from '../ui/index.ts';
+import { Button, Textarea } from '../ui/index.ts';
 import type { Translate } from '../locale.ts';
 import { decodeRunFrame, formatDuration, isRun } from '../run/runLive.ts';
 import type { RpcStreamCall } from '../run/useRun.ts';
@@ -112,8 +112,9 @@ function CreateQueue({ api, sessionId, graphs, t }: { api: QueuesApi; sessionId:
       </label>
       <label className="an-field">
         <span className="an-field-label">{t('queue.create.prefix')}</span>
-        <TextInput ariaLabel={t('queue.create.prefix')} value={prefix} placeholder={t('queue.create.prefixPlaceholder')} onChange={setPrefix} />
+        <Textarea ariaLabel={t('queue.create.prefix')} rows={3} value={prefix} placeholder={t('queue.create.prefixPlaceholder')} onChange={setPrefix} />
       </label>
+      <p className="an-field-hint" data-ai-node-queue-prefix-hint="">{t('queue.create.prefixHint')}</p>
       <label className="an-field">
         <span className="an-field-label">{t('queue.create.onFailure')}</span>
         <select className="an-input an-select" aria-label={t('queue.create.onFailure')} value={onFailure} onChange={(event) => setOnFailure(event.target.value as 'ask' | 'skip' | 'stop')} data-ai-node-queue-onfailure="">

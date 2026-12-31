@@ -814,7 +814,7 @@ const waitingRun = {
   {
     const text = textOf(empty);
     if (countIn(empty, /^section\[data-ai-node-queue-create=""/) !== 1) throw new Error('the create form is missing');
-    for (const needle of ['创建队列', '用哪张图', '公共前缀', '一条失败时', '停下来问我']) if (!text.includes(needle)) throw new Error(`create form text lacks "${needle}"`);
+    for (const needle of ['创建队列', '用哪张图', '公共前缀', '留空 = 不加前缀', '一条失败时', '停下来问我']) if (!text.includes(needle)) throw new Error(`create form text lacks "${needle}"`);
     if (!empty.data.some((d) => /^button\[data-ai-node-queue-create-submit=""/.test(d))) throw new Error('the create form lacks the submit button');
   }
   // 2. Running: pending (reorderable) · in flight (with its run) · history.
