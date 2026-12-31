@@ -407,6 +407,32 @@ function flowPosition(graph, nodeId, latest) {
   }
   return lines.join("\n");
 }
+var BATCH_PREVIOUS_SUMMARY_LIMIT = 3e3;
+function batchLine(text, max = 120) {
+  const flat = text.replace(/\s+/g, " ").trim();
+  const pr = flat.match(/https?:\/\/\S+\/pull\/\d+/);
+  const line = pr !== null ? pr[0] : flat === "" ? "" : flat;
+  return line.length > max ? `${line.slice(0, max)}\u2026` : line;
+}
+function renderBatchContext(batch) {
+  const done = batch.earlier.filter((item) => item.state === "done").length;
+  const failed = batch.earlier.filter((item) => item.state !== "done").length;
+  const lines = ["# \u6279\u91CF\u4E0A\u4E0B\u6587"];
+  lines.push(`\u8FD9\u662F\u9700\u6C42\u961F\u5217\u300C${batch.label}\u300D\u7684\u7B2C ${batch.index} \u6761\uFF08\u5F00\u59CB\u65F6\u5171 ${batch.total} \u6761\uFF1B\u524D\u9762\u5B8C\u6210 ${done}\u3001\u5931\u8D25\u6216\u4E2D\u6B62 ${failed}\uFF09\u3002`);
+  if (batch.earlier.length === 0) {
+    lines.push("\u524D\u9762\u8FD8\u6CA1\u6709\u5904\u7406\u8FC7\u5176\u5B83\u9700\u6C42\u3002");
+  } else {
+    lines.push("\u524D\u9762\u5404\u6761\uFF08\u6309\u5904\u7406\u987A\u5E8F\uFF09\uFF1A");
+    const stateLabel = { done: "\u5B8C\u6210", failed: "\u5931\u8D25", skipped: "\u4E2D\u6B62" };
+    for (const item of batch.earlier) lines.push(`- \u300C${item.title}\u300D\u2014 ${stateLabel[item.state]}${item.line === "" ? "" : ` \xB7 ${item.line}`}`);
+  }
+  if (batch.previousSummary !== void 0 && batch.previousSummary.trim() !== "") {
+    lines.push("\u4E0A\u4E00\u6761\u7684\u4EA4\u4ED8\u6458\u8981\uFF08\u53EF\u80FD\u5DF2\u622A\u65AD\uFF09\uFF1A");
+    lines.push(batch.previousSummary.trim());
+  }
+  lines.push("\u7528\u5B83\u6765\u4FDD\u6301\u7EA6\u5B9A\u4E00\u81F4\uFF08\u5206\u652F\u547D\u540D\u3001\u63D0\u4EA4\u4E0E PR \u7684\u5199\u6CD5\u3001\u53F0\u8D26\u6216\u6E05\u5355\u7684\u683C\u5F0F\uFF09\uFF0C\u4E0D\u8981\u91CD\u590D\u524D\u9762\u5404\u6761\u5DF2\u7ECF\u505A\u8FC7\u7684\u4E8B\uFF1B\u4F46\u73B0\u72B6\u4ECD\u8981\u91CD\u65B0\u6838\u5BF9\u2014\u2014\u4EE3\u7801\u81EA\u90A3\u4EE5\u540E\u5DF2\u7ECF\u53D8\u4E86\u3002");
+  return lines.join("\n");
+}
 var ASK_RE = /@ask[ \t]*[：:]?[ \t]*([^\n]*)/g;
 function parseAsks(task) {
   return [...task.matchAll(ASK_RE)].map((match) => (match[1] ?? "").trim());
@@ -431,6 +457,7 @@ ${task}`];
     sections.push(block.join("\n"));
   }
   if (ctx.position !== void 0 && ctx.position.trim() !== "") sections.push(ctx.position.trim());
+  if (ctx.batch !== void 0 && ctx.batch.trim() !== "") sections.push(ctx.batch.trim());
   sections.push(OUTPUT_REQUIREMENT);
   const asks = asksRequirement(parseAsks(task));
   if (asks !== "") sections.push(asks);
@@ -1285,7 +1312,8 @@ var RunStore = class _RunStore {
       nodes: initialNodes(input.graph),
       chain: input.chain ?? structuredClone(DEFAULT_CHAIN2),
       startedAt: now,
-      ...input.origin === void 0 ? {} : { origin: input.origin }
+      ...input.origin === void 0 ? {} : { origin: input.origin },
+      ...input.context === void 0 ? {} : { context: input.context }
     };
     this.runs.set(run.id, run);
     this.persist(run, true);
@@ -1733,11 +1761,11 @@ var DshSpawner = class {
 };
 
 // src/host/prompts.ts
-function nodePrompt(graph, node, outputs, latest) {
+function nodePrompt(graph, node, outputs, latest, batch) {
   const upstream = upstreamNodes(graph, node.id).filter((up) => up.op !== "note").map((up) => ({ nodeId: up.id, title: up.title, output: outputs[up.id] ?? "" }));
   const position = flowPosition(graph, node.id, latest);
-  const prompt = buildPrompt(node, { upstream, position });
-  return { system: prompt.system, user: prompt.user, upstream, position };
+  const prompt = buildPrompt(node, { upstream, position, ...batch === void 0 ? {} : { batch } });
+  return { system: prompt.system, user: prompt.user, upstream, position, ...batch === void 0 ? {} : { batch } };
 }
 function continuationPrompt(base, prior) {
   const sections = [
@@ -1760,7 +1788,7 @@ function overriddenPrompt(base, node, override) {
   if (override.role === void 0 && override.task === void 0) return base;
   const patched = { ...node, args: { ...node.args, ...override.role === void 0 ? {} : { role: override.role }, ...override.task === void 0 ? {} : { task: override.task } } };
   const rebuilt = nodePrompt({ nodes: [patched], edges: [] }, patched, {});
-  return { ...base, system: rebuilt.system, user: override.task === void 0 ? base.user : buildPrompt(patched, { upstream: base.upstream, position: base.position }).user };
+  return { ...base, system: rebuilt.system, user: override.task === void 0 ? base.user : buildPrompt(patched, { upstream: base.upstream, position: base.position, ...base.batch === void 0 ? {} : { batch: base.batch } }).user };
 }
 function childName(nodeId, suffix, taken = /* @__PURE__ */ new Set()) {
   const tail = suffix.toLowerCase().replace(/[^a-z0-9]+/g, "").slice(-4).padStart(1, "x");
@@ -1982,7 +2010,7 @@ var Runner = class {
     }
     if (this.spawner === void 0) return { ok: false, code: "UNAVAILABLE", message: "\u5B50\u4EE3\u7406\u670D\u52A1\u4E0D\u53EF\u7528\uFF0C\u65E0\u6CD5\u8FD0\u884C" };
     const chain = options.chain ?? graph.chain ?? this.defaultChain;
-    const run = this.runs.create({ graph, sessionId, inputs: this.resolvedInputs(graph, inputs), chain, ...options.origin === void 0 ? {} : { origin: options.origin } });
+    const run = this.runs.create({ graph, sessionId, inputs: this.resolvedInputs(graph, inputs), chain, ...options.origin === void 0 ? {} : { origin: options.origin }, ...options.context === void 0 ? {} : { context: options.context } });
     void this.execute(run.id).catch((error) => console.error("[ai-node] runner crashed", error));
     return { ok: true, run };
   }
@@ -2318,7 +2346,8 @@ var Runner = class {
       const run = this.runs.get(runId);
       return run === void 0 ? void 0 : this.graphs.get(run.graphId);
     };
-    let base = nodePrompt(graph, node, outputs, latestGraph());
+    const batchContext = this.runs.get(runId)?.context;
+    let base = nodePrompt(graph, node, outputs, latestGraph(), batchContext);
     let prior = resumed ?? this.priorFromRecord(this.runs.get(runId)?.nodes[node.id]);
     const stoppedMeanwhile = () => (this.runs.get(runId)?.status ?? "running") !== "running";
     const failStopped = () => {
@@ -2342,7 +2371,7 @@ var Runner = class {
         const latest = this.resolveLiveNode(runId, node);
         if (latest.edited) {
           node = latest.node;
-          base = nodePrompt(graph, node, outputs, latestGraph());
+          base = nodePrompt(graph, node, outputs, latestGraph(), batchContext);
           promptBase = override === void 0 ? base : overriddenPrompt(base, node, override);
           this.mark(runId, node.id, { edited: true, nodeSnapshot: node }, true);
         } else if (latest.ignored) {
@@ -5017,7 +5046,7 @@ var Scheduler = class {
       const inputs = { ...queue.fixedInputs, [queue.inputNodeId]: prefix === "" ? item.text : `${prefix}
 
 ${item.text}` };
-      const started = await this.deps.runner.start(queue.sessionId, queue.graphId, inputs, { origin: { queueId, itemId } });
+      const started = await this.deps.runner.start(queue.sessionId, queue.graphId, inputs, { origin: { queueId, itemId }, context: this.batchContext(queue, item) });
       if (!started.ok) {
         if (started.code === "ALREADY_RUNNING" || started.code === "UNAVAILABLE") return;
         this.failItem(queueId, itemId, `${started.code}: ${started.message}`);
@@ -5031,6 +5060,27 @@ ${item.text}` };
       this.starting.delete(queueId);
       this.kick();
     }
+  }
+  /**
+    * S11-5: the「# 批量上下文」block for the run about to start — which requirement it is, how the
+    * earlier ones ended (with a PR link or the first line of their output) and the previous one's
+    * delivery summary (clamped), read from the runs those items started.
+    */
+  batchContext(queue, item) {
+    const outputOf = (runId) => {
+      const run = runId === void 0 ? void 0 : this.deps.runs.get(runId);
+      if (run === void 0) return "";
+      return run.graphSnapshot.nodes.filter((node) => node.op === "output").map((node) => run.nodes[node.id]?.output ?? "").join("\n\n");
+    };
+    const history = queue.items.filter((candidate) => !EDITABLE.has(candidate.state) && candidate.state !== "running");
+    const earlier = history.map((candidate) => ({
+      title: candidate.title,
+      state: candidate.state,
+      line: batchLine(candidate.state === "done" ? outputOf(candidate.runId) : candidate.error ?? "")
+    }));
+    const previous = history[history.length - 1];
+    const previousSummary = previous === void 0 ? void 0 : clampText(outputOf(previous.runId), BATCH_PREVIOUS_SUMMARY_LIMIT);
+    return renderBatchContext({ label: queue.graphName, index: earlier.length + 1, total: queue.items.length, earlier, ...previousSummary === void 0 || previousSummary.trim() === "" ? {} : { previousSummary } });
   }
   /** A run frame: settle the item it belongs to when it is over; always give the queues a chance to advance. */
   onRun(run) {

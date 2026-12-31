@@ -1640,6 +1640,44 @@ describe('Runner (serial subagent loop)', () => {
     assert.equal(h.runs.get(runId)?.nodes.n2?.escalations[0]?.decision, undefined, 'nothing was sent on its behalf');
   });
 
+  test('S11-5: a run started with a context block carries it into every agent prompt and keeps it across a pause / resume', async () => {
+    const spawner = fakeSpawner();
+    spawner.auto = (spec) => doneOutcome(`out:${spec.nodeId}`);
+    const h = harness(spawner, { supervise: false });
+    const graph = await h.graphs.save(seedLikeGraph());
+    const block = '# 批量上下文\n这是需求队列「g」的第 2 条。';
+    const started = await h.runner.start('s', graph.id, { n1: 'x' }, { context: block });
+    assert.ok(started.ok);
+    assert.equal(h.runs.get(started.run.id)?.context, block, 'frozen on the run');
+    await settle();
+    assert.equal(spawner.calls.length, 2);
+    for (const call of spawner.calls) {
+      const at = call.spec.user.indexOf(block);
+      assert.ok(at > 0, 'every agent node sees the block');
+      assert.ok(at > call.spec.user.indexOf('# 你在这条流程里的位置') && at < call.spec.user.indexOf('# 产出要求'), 'between the position and the output requirement');
+    }
+    // A pause cuts the child; the resume re-runs the node with the same block, read from the record.
+    const spawner2 = fakeSpawner();
+    spawner2.auto = (spec) => (spec.nodeId === 'n3' ? doneOutcome('out:n3') : new Promise<ChildOutcome>(() => undefined));
+    const h2 = harness(spawner2, { supervise: false });
+    const second = await h2.runner.start('s', (await h2.graphs.save(seedLikeGraph())).id, { n1: 'x' }, { context: block });
+    assert.ok(second.ok);
+    await settle();
+    assert.ok(h2.runner.pause(second.run.id).ok);
+    assert.ok(h2.runner.resume(second.run.id).ok);
+    await settle();
+    spawner2.calls[1]!.resolve(doneOutcome('out:n2'));
+    await settle();
+    assert.ok(spawner2.calls[1]!.spec.user.includes(block), 'the re-run after resume still has it');
+    assert.equal(h2.runs.get(second.run.id)?.status, 'done');
+    // A hand-started run has no block at all.
+    const plain = await h2.runner.start('s', second.run.graphId, { n1: 'x' });
+    assert.ok(plain.ok);
+    await settle();
+    assert.equal('context' in (h2.runs.get(plain.run.id) ?? {}), false);
+    assert.ok(!spawner2.calls[3]!.spec.user.includes('# 批量上下文'));
+  });
+
   test('S11-4: a node spends at most AUTO_ANSWER_CAP auto-answers per run, then waits for the human', async () => {
     const spawner = fakeSpawner();
     spawner.auto = (spec) => (spec.nodeId === 'n2'

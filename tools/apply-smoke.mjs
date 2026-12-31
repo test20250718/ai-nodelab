@@ -131,7 +131,8 @@ const spawned = [];
 let hangNext = false;
 const subagents = {
   async startActivation(spec) {
-    spawned.push({ name: spec.name, label: spec.label, agentOptions: spec.agentOptions });
+    // S11-5: whether this child's prompt carries the queue's batch context block.
+    spawned.push({ name: spec.name, label: spec.label, agentOptions: spec.agentOptions, batch: JSON.stringify(spec.prompt ?? spec.user ?? '').includes('# 批量上下文') });
     const hang = hangNext;
     hangNext = false;
     const agent = {
@@ -273,6 +274,10 @@ if (!afterReload || afterReload.items[0]?.state !== 'done' || afterReload.items[
 if (afterReload.items[0]?.runId !== interrupted.runId) throw new Error('the interrupted requirement must keep its run (resumed), not start a second one');
 // The seed graph has two agent nodes: A's resumed run re-runs its interrupted node then the second one, B's run runs both → four children.
 if (spawned.length - spawnedBefore !== 4) throw new Error(`expected four fresh children after the reload (A's two nodes + B's two), got ${spawned.length - spawnedBefore}`);
+if (spawned.slice(0, 2).some((s) => s.batch)) throw new Error('a hand-started run must not carry the batch context block');
+if (!spawned.slice(spawnedBefore).every((s) => s.batch)) throw new Error(`every child of a queue's run must carry the batch context block: ${JSON.stringify(spawned.slice(spawnedBefore).map((s) => [s.name, s.batch]))}`);
+const secondRunChild = spawned[spawnedBefore + 2];
+if (!secondRunChild || !String(secondRunChild.name).includes('n2')) throw new Error(`expected B's first node at ${spawnedBefore + 2}, got ${JSON.stringify(spawned.slice(spawnedBefore).map((s) => s.name))}`);
 const runsAfter = await remote2.runListBySession({ sessionId: parentAgent.id });
 if (!runsAfter.ok || runsAfter.data.runs.length !== 3) throw new Error(`expected three runs (manual, A, B), got ${runsAfter.ok ? runsAfter.data.runs.length : runsAfter.code}`);
 rootCtx2.disposeAll();

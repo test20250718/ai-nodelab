@@ -110,6 +110,8 @@ export interface PromptContext {
   chainHint?: string;
   /** The「你在这条流程里的位置」block from `flowPosition` (D13); omitted → no such section. */
   position?: string;
+  /** The「# 批量上下文」block from `renderBatchContext` (S11-5); omitted for a run started by hand. */
+  batch?: string;
 }
 
 export interface Prompt {
@@ -220,6 +222,64 @@ export function flowPosition(graph: Graph, nodeId: NodeId, latest?: Graph): stri
   return lines.join('\n');
 }
 
+/** What a run started by a requirement queue knows about the requirements before it (S11-5). */
+export interface BatchContext {
+  /** The list's name as the human knows it (the graph's name). */
+  label: string;
+  /** 1-based position of this requirement. */
+  index: number;
+  /** Requirements on the list when this one started. */
+  total: number;
+  /** Earlier requirements in the order they were started: title, how they ended, one line each. */
+  earlier: readonly BatchEarlierItem[];
+  /** The previous requirement's delivery summary (its output node text), already clamped. */
+  previousSummary?: string;
+}
+
+export interface BatchEarlierItem {
+  title: string;
+  state: 'done' | 'failed' | 'skipped';
+  /** One line: a PR / issue link found in the output, else the first non-empty line of it. */
+  line: string;
+}
+
+/** Upper bound on the previous requirement's summary embedded in a prompt. */
+export const BATCH_PREVIOUS_SUMMARY_LIMIT = 3_000;
+
+/** The one line an earlier requirement is listed under: a pull-request link when its output has one, else its first non-empty line. */
+export function batchLine(text: string, max = 120): string {
+  const flat = text.replace(/\s+/g, ' ').trim();
+  const pr = flat.match(/https?:\/\/\S+\/pull\/\d+/);
+  const line = pr !== null ? pr[0] : (flat === '' ? '' : flat);
+  return line.length > max ? `${line.slice(0, max)}…` : line;
+}
+
+/**
+ * The「# 批量上下文」block (S11-5): which requirement of the list this run is, how the earlier ones
+ * ended and what the last one delivered, so a later run keeps the conventions (branch names, PR
+ * wording, ledger format) without re-discovering them — while still re-checking the current state,
+ * because the code has changed since. Runs outside a queue get no such block.
+ */
+export function renderBatchContext(batch: BatchContext): string {
+  const done = batch.earlier.filter((item) => item.state === 'done').length;
+  const failed = batch.earlier.filter((item) => item.state !== 'done').length;
+  const lines = ['# 批量上下文'];
+  lines.push(`这是需求队列「${batch.label}」的第 ${batch.index} 条（开始时共 ${batch.total} 条；前面完成 ${done}、失败或中止 ${failed}）。`);
+  if (batch.earlier.length === 0) {
+    lines.push('前面还没有处理过其它需求。');
+  } else {
+    lines.push('前面各条（按处理顺序）：');
+    const stateLabel: Record<BatchEarlierItem['state'], string> = { done: '完成', failed: '失败', skipped: '中止' };
+    for (const item of batch.earlier) lines.push(`- 「${item.title}」— ${stateLabel[item.state]}${item.line === '' ? '' : ` · ${item.line}`}`);
+  }
+  if (batch.previousSummary !== undefined && batch.previousSummary.trim() !== '') {
+    lines.push('上一条的交付摘要（可能已截断）：');
+    lines.push(batch.previousSummary.trim());
+  }
+  lines.push('用它来保持约定一致（分支命名、提交与 PR 的写法、台账或清单的格式），不要重复前面各条已经做过的事；但现状仍要重新核对——代码自那以后已经变了。');
+  return lines.join('\n');
+}
+
 /**
  * `@ask <question>` in a task (2026-12-27 user request): an explicit, nameable "ask the human"
  * directive the author can put in a node's task — the counterpart of `{{nX}}` for control instead
@@ -256,6 +316,7 @@ export function buildPrompt(node: GraphNodeOf<'agent'>, ctx: PromptContext): Pro
   // D13: where the node sits in the flow comes before the output rules — first know what the job is
   // (and what is NOT), then how to submit it.
   if (ctx.position !== undefined && ctx.position.trim() !== '') sections.push(ctx.position.trim());
+  if (ctx.batch !== undefined && ctx.batch.trim() !== '') sections.push(ctx.batch.trim());
   sections.push(OUTPUT_REQUIREMENT);
   const asks = asksRequirement(parseAsks(task));
   if (asks !== '') sections.push(asks);

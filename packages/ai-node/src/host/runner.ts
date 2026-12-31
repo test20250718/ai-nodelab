@@ -134,7 +134,7 @@ export class Runner {
     if (spawner === undefined) this.dispose();
   }
 
-  async start(sessionId: string, graphId: string, inputs: Record<string, string> = {}, options: { chain?: EscalationChain; origin?: Run['origin'] } = {}): Promise<RunnerStartResult> {
+  async start(sessionId: string, graphId: string, inputs: Record<string, string> = {}, options: { chain?: EscalationChain; origin?: Run['origin']; context?: string } = {}): Promise<RunnerStartResult> {
     const graph = this.graphs.get(graphId);
     if (graph === undefined) return { ok: false, code: 'NOT_FOUND', message: `no graph ${graphId}` };
     const issues = validateGraph(graph);
@@ -151,7 +151,7 @@ export class Runner {
     // Chain precedence (docs/01 D4, S6-2): an explicit caller override > the graph's own `chain` > the
     // deployment default. The chosen chain is frozen into the Run so `run.get` shows what was used.
     const chain = options.chain ?? graph.chain ?? this.defaultChain;
-    const run = this.runs.create({ graph, sessionId, inputs: this.resolvedInputs(graph, inputs), chain, ...(options.origin === undefined ? {} : { origin: options.origin }) });
+    const run = this.runs.create({ graph, sessionId, inputs: this.resolvedInputs(graph, inputs), chain, ...(options.origin === undefined ? {} : { origin: options.origin }), ...(options.context === undefined ? {} : { context: options.context }) });
     // The loop runs in the background; `start` answers with the fresh `running` record at once.
     // `execute` settles the run on every path itself; the catch only keeps a stray bug from
     // becoming an unhandled rejection.
@@ -545,7 +545,9 @@ export class Runner {
       const run = this.runs.get(runId);
       return run === undefined ? undefined : this.graphs.get(run.graphId);
     };
-    let base = nodePrompt(graph, node, outputs, latestGraph());
+    // S11-5: a queue's run carries its batch context block, frozen at start on the run record.
+    const batchContext = this.runs.get(runId)?.context;
+    let base = nodePrompt(graph, node, outputs, latestGraph(), batchContext);
     // A resumed node (S6-3) may carry what an earlier, interrupted attempt left on its record: hand
     // that to the fresh child so it continues instead of starting from scratch. A node re-parked on
     // its unanswered question (2026-12-29) starts from the answer the human just gave instead.
@@ -582,7 +584,7 @@ export class Runner {
         const latest = this.resolveLiveNode(runId, node);
         if (latest.edited) {
           node = latest.node as GraphNodeOf<'agent'>;
-          base = nodePrompt(graph, node, outputs, latestGraph());
+          base = nodePrompt(graph, node, outputs, latestGraph(), batchContext);
           promptBase = override === undefined ? base : overriddenPrompt(base, node, override);
           this.mark(runId, node.id, { edited: true, nodeSnapshot: node }, true);
         } else if (latest.ignored) {

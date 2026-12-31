@@ -17,12 +17,48 @@ import {
   serialize,
   taskBrief,
   updateNode,
+  batchLine,
+  renderBatchContext,
 } from '../src/index.ts';
 
 function ok<T>(result: Result<T>): T {
   if (result.ok) return result.value;
   throw result.error;
 }
+
+describe('batch context block (S11-5)', () => {
+  test('names the position on the list, lists the earlier requirements with a PR link or their first line, and carries the previous summary', () => {
+    const first = renderBatchContext({ label: '批量搬运', index: 1, total: 3, earlier: [] });
+    assert.match(first, /^# 批量上下文\n这是需求队列「批量搬运」的第 1 条（开始时共 3 条；前面完成 0、失败或中止 0）。\n前面还没有处理过其它需求。/);
+    assert.ok(!first.includes('交付摘要'), 'nothing to carry on the first requirement');
+    const third = renderBatchContext({
+      label: '批量搬运', index: 3, total: 3,
+      earlier: [
+        { title: '命令 sweep', state: 'done', line: batchLine('分支 feat/sweep\nPR https://github.com/x/y/pull/45 → main\n其它说明很长很长') },
+        { title: '命令 revolve', state: 'failed', line: batchLine('cargo: locked') },
+      ],
+      previousSummary: '## 交付摘要\n失败原因…',
+    });
+    assert.match(third, /第 3 条（开始时共 3 条；前面完成 1、失败或中止 1）。/);
+    assert.match(third, /- 「命令 sweep」— 完成 · https:\/\/github\.com\/x\/y\/pull\/45/, 'a PR link stands for the whole output');
+    assert.match(third, /- 「命令 revolve」— 失败 · cargo: locked/);
+    assert.match(third, /上一条的交付摘要（可能已截断）：\n## 交付摘要\n失败原因…/);
+    assert.match(third, /现状仍要重新核对/);
+    assert.equal(batchLine('   '), '');
+    assert.equal(batchLine(`x${'y'.repeat(200)}`).length, 121, 'a long first line is cut');
+    assert.equal(batchLine('see https://git.example/org/repo/pull/7/files for details'), 'https://git.example/org/repo/pull/7', 'the link is taken without the trailing path');
+  });
+
+  test('buildPrompt places the block between the position and the output requirement, and omits it for a hand-started run', () => {
+    const node = agent(flow(), 'n3');
+    const withBatch = buildPrompt(node, { upstream: [], position: '# 你在这条流程里的位置\n…', batch: '# 批量上下文\n第 2 条' });
+    const order = ['# 任务', '# 你在这条流程里的位置', '# 批量上下文', '# 产出要求'].map((heading) => withBatch.user.indexOf(heading));
+    assert.ok(order.every((at) => at >= 0) && order.every((at, index) => index === 0 || at > order[index - 1]!), order.join(','));
+    const plain = buildPrompt(node, { upstream: [] });
+    assert.ok(!plain.user.includes('# 批量上下文'));
+    assert.ok(!buildPrompt(node, { upstream: [], batch: '   ' }).user.includes('# 批量上下文'), 'a blank block is dropped');
+  });
+});
 
 /** n1 input「需求」 → n2 agent「澄清」(read-only) → n3 agent「实现」 → n4 output. */
 function flow(): Graph {

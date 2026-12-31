@@ -16,6 +16,8 @@
  * After a reload the scheduler finds the run of the item in flight again by `runId` or `origin`
  * (S11-3), settles it if it already ended, and resumes it when the previous process cut it off.
 */
+import { BATCH_PREVIOUS_SUMMARY_LIMIT, batchLine, clampText, renderBatchContext } from '../../../graph-model/src/compile.ts';
+import type { BatchEarlierItem } from '../../../graph-model/src/compile.ts';
 import type { NodeId } from '../../../graph-model/src/index.ts';
 import type { Queue, QueueFailurePolicy, QueueItem, QueuePauseReason } from '../shared/queue-types.ts';
 import { CONSECUTIVE_FAILURE_FUSE, itemTitle, MAX_QUEUE_ITEMS, newQueueId, newQueueItemId, splitItems } from '../shared/queue-types.ts';
@@ -286,7 +288,7 @@ export class Scheduler {
       }
       const prefix = queue.prefix.trim();
       const inputs = { ...queue.fixedInputs, [queue.inputNodeId]: prefix === '' ? item.text : `${prefix}\n\n${item.text}` };
-      const started = await this.deps.runner.start(queue.sessionId, queue.graphId, inputs, { origin: { queueId, itemId } });
+      const started = await this.deps.runner.start(queue.sessionId, queue.graphId, inputs, { origin: { queueId, itemId }, context: this.batchContext(queue, item) });
       if (!started.ok) {
         // Busy session / seam not ready: the item stays queued; the next run frame (or command) kicks again.
         if (started.code === 'ALREADY_RUNNING' || started.code === 'UNAVAILABLE') return;
@@ -301,6 +303,28 @@ export class Scheduler {
       this.starting.delete(queueId);
       this.kick();
     }
+  }
+
+  /**
+    * S11-5: the「# 批量上下文」block for the run about to start — which requirement it is, how the
+    * earlier ones ended (with a PR link or the first line of their output) and the previous one's
+    * delivery summary (clamped), read from the runs those items started.
+    */
+  private batchContext(queue: Queue, item: QueueItem): string | undefined {
+    const outputOf = (runId: string | undefined): string => {
+      const run = runId === undefined ? undefined : this.deps.runs.get(runId);
+      if (run === undefined) return '';
+      return run.graphSnapshot.nodes.filter((node) => node.op === 'output').map((node) => run.nodes[node.id]?.output ?? '').join('\n\n');
+    };
+    const history = queue.items.filter((candidate) => !EDITABLE.has(candidate.state) && candidate.state !== 'running');
+    const earlier: BatchEarlierItem[] = history.map((candidate) => ({
+      title: candidate.title,
+      state: candidate.state as BatchEarlierItem['state'],
+      line: batchLine(candidate.state === 'done' ? outputOf(candidate.runId) : (candidate.error ?? '')),
+    }));
+    const previous = history[history.length - 1];
+    const previousSummary = previous === undefined ? undefined : clampText(outputOf(previous.runId), BATCH_PREVIOUS_SUMMARY_LIMIT);
+    return renderBatchContext({ label: queue.graphName, index: earlier.length + 1, total: queue.items.length, earlier, ...(previousSummary === undefined || previousSummary.trim() === '' ? {} : { previousSummary }) });
   }
 
   /** A run frame: settle the item it belongs to when it is over; always give the queues a chance to advance. */

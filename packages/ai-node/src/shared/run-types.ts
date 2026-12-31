@@ -132,6 +132,12 @@ export interface Run {
     * started by hand. The scheduler finds "its" run again after a reload by this (S11-3).
     */
   origin?: { queueId: string; itemId: string };
+  /**
+    * S11-5: the「# 批量上下文」block of a run started by a requirement queue (which requirement it
+    * is, how the earlier ones ended, the previous one's summary). Frozen at start so a re-run after
+    * a pause, an answer or a reload carries the same context.
+    */
+  context?: string;
 }
 
 export type WorkKind = 'test' | 'build' | 'branch' | 'edit' | 'decision' | 'note';

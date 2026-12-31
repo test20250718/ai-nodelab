@@ -433,7 +433,34 @@ describe('Scheduler (S11-1)', () => {
     assert.equal(r.spawner.calls.length, 1);
   });
 
- test('after a crash between start() and the write, the run is adopted by its origin; a running item with no run goes back to queued', async () => {
+  test('S11-5: the second requirement runs with the batch context — its place on the list, how the first ended, and the first one\'s delivery summary', async () => {
+    const h = harness();
+    const queueId = await makeQueue(h);
+    h.spawner.auto = (spec) => done(spec.nodeId === 'n2' ? 'A 的交付摘要\n分支 feat/a · PR https://github.com/x/y/pull/45' : '');
+    h.scheduler.addItem(queueId, '命令 A\n命令 B\n命令 C');
+    await settle(10);
+    const queue = h.queues.get(queueId)!;
+    assert.deepEqual(queue.items.map((item) => item.state), ['done', 'done', 'done']);
+    const first = h.spawner.calls[0]!.spec.user;
+    assert.match(first, /# 批量上下文\n这是需求队列「g」的第 1 条（开始时共 3 条；前面完成 0、失败或中止 0）。/, 'the first one is told it is first');
+    assert.ok(!first.includes('上一条的交付摘要'));
+    const second = h.spawner.calls[1]!.spec.user;
+    assert.match(second, /第 2 条（开始时共 3 条；前面完成 1、失败或中止 0）。/);
+    assert.match(second, /- 「命令 A」— 完成 · https:\/\/github\.com\/x\/y\/pull\/45/, 'the PR link from the first output stands for it');
+    assert.match(second, /上一条的交付摘要（可能已截断）：\n## 干活\nA 的交付摘要\n分支 feat\/a · PR https:\/\/github\.com\/x\/y\/pull\/45/, 'the previous summary (the output node text, headings and all) is carried in full');
+    const position = second.indexOf('# 你在这条流程里的位置');
+    const batch = second.indexOf('# 批量上下文');
+    const output = second.indexOf('# 产出要求');
+    assert.ok(position >= 0 && position < batch && batch < output, 'after the position, before the output requirement');
+    const third = h.spawner.calls[2]!.spec.user;
+    assert.match(third, /第 3 条（开始时共 3 条；前面完成 2、失败或中止 0）。/);
+    assert.match(third, /- 「命令 B」— 完成 · https:\/\/github\.com\/x\/y\/pull\/45/, 'B\'s output (the fake child repeats itself) gives its line');
+    const runs = h.runs.listAll();
+    assert.equal(runs.length, 3);
+    assert.ok(runs.every((run) => typeof run.context === 'string' && run.context.startsWith('# 批量上下文')), 'the block is frozen on each run');
+  });
+
+  test('after a crash between start() and the write, the run is adopted by its origin; a running item with no run goes back to queued', async () => {
     const h = harness();
     const queueId = await makeQueue(h);
     const graphId = h.queues.get(queueId)!.graphId;

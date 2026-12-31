@@ -16,20 +16,23 @@ export interface NodePrompt {
   upstream: { nodeId: NodeId; title: string; output: string }[];
   /** The「你在这条流程里的位置」block (D13), kept so a reassign's rebuilt task keeps it. */
   position: string;
+  /** The「# 批量上下文」block (S11-5); undefined for a run started by hand. */
+  batch?: string;
 }
 
 /**
  * Prompt for an `agent` node given every finished output so far (missing outputs become empty).
  * `latest` is the graph as saved NOW: the node is told about its neighbours by their current titles
- * and tasks, while who is upstream / downstream stays the run's snapshot (S8-5, D13).
+ * and tasks, while who is upstream / downstream stays the run's snapshot (S8-5, D13). `batch` is the
+ * run's「# 批量上下文」block (S11-5).
  */
-export function nodePrompt(graph: Graph, node: GraphNodeOf<'agent'>, outputs: Readonly<Record<NodeId, string>>, latest?: Graph): NodePrompt {
+export function nodePrompt(graph: Graph, node: GraphNodeOf<'agent'>, outputs: Readonly<Record<NodeId, string>>, latest?: Graph, batch?: string): NodePrompt {
   const upstream = upstreamNodes(graph, node.id)
     .filter((up) => up.op !== 'note')
     .map((up) => ({ nodeId: up.id, title: up.title, output: outputs[up.id] ?? '' }));
   const position = flowPosition(graph, node.id, latest);
-  const prompt = buildPrompt(node, { upstream, position });
-  return { system: prompt.system, user: prompt.user, upstream, position };
+  const prompt = buildPrompt(node, { upstream, position, ...(batch === undefined ? {} : { batch }) });
+  return { system: prompt.system, user: prompt.user, upstream, position, ...(batch === undefined ? {} : { batch }) };
 }
 
 /** What the previous attempt of a node left behind when it asked for a decision. */
@@ -76,7 +79,7 @@ export function overriddenPrompt(base: NodePrompt, node: GraphNodeOf<'agent'>, o
   const patched = { ...node, args: { ...node.args, ...(override.role === undefined ? {} : { role: override.role }), ...(override.task === undefined ? {} : { task: override.task }) } };
   // Only the role / task change: the upstream inputs and the position in the flow are the node's own.
   const rebuilt = nodePrompt({ nodes: [patched], edges: [] } as unknown as Graph, patched, {});
-  return { ...base, system: rebuilt.system, user: override.task === undefined ? base.user : buildPrompt(patched, { upstream: base.upstream, position: base.position }).user };
+  return { ...base, system: rebuilt.system, user: override.task === undefined ? base.user : buildPrompt(patched, { upstream: base.upstream, position: base.position, ...(base.batch === undefined ? {} : { batch: base.batch }) }).user };
 }
 
 /**

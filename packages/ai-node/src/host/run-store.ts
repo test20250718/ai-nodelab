@@ -61,6 +61,8 @@ export interface CreateRunInput {
   chain?: Run['chain'];
   /** S11-1: the queue item this run serves, if any. */
   origin?: Run['origin'];
+  /** S11-5: the batch context block for a queue's run. */
+  context?: string;
 }
 
 export class RunStore {
@@ -148,6 +150,7 @@ export class RunStore {
       chain: input.chain ?? structuredClone(DEFAULT_CHAIN),
       startedAt: now,
       ...(input.origin === undefined ? {} : { origin: input.origin }),
+      ...(input.context === undefined ? {} : { context: input.context }),
     };
     this.runs.set(run.id, run);
     this.persist(run, true);
