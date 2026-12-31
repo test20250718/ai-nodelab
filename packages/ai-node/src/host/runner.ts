@@ -134,7 +134,7 @@ export class Runner {
     if (spawner === undefined) this.dispose();
   }
 
-  async start(sessionId: string, graphId: string, inputs: Record<string, string> = {}, options: { chain?: EscalationChain } = {}): Promise<RunnerStartResult> {
+  async start(sessionId: string, graphId: string, inputs: Record<string, string> = {}, options: { chain?: EscalationChain; origin?: Run['origin'] } = {}): Promise<RunnerStartResult> {
     const graph = this.graphs.get(graphId);
     if (graph === undefined) return { ok: false, code: 'NOT_FOUND', message: `no graph ${graphId}` };
     const issues = validateGraph(graph);
@@ -151,7 +151,7 @@ export class Runner {
     // Chain precedence (docs/01 D4, S6-2): an explicit caller override > the graph's own `chain` > the
     // deployment default. The chosen chain is frozen into the Run so `run.get` shows what was used.
     const chain = options.chain ?? graph.chain ?? this.defaultChain;
-    const run = this.runs.create({ graph, sessionId, inputs: this.resolvedInputs(graph, inputs), chain });
+    const run = this.runs.create({ graph, sessionId, inputs: this.resolvedInputs(graph, inputs), chain, ...(options.origin === undefined ? {} : { origin: options.origin }) });
     // The loop runs in the background; `start` answers with the fresh `running` record at once.
     // `execute` settles the run on every path itself; the catch only keeps a stray bug from
     // becoming an unhandled rejection.

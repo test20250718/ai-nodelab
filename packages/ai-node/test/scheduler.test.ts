@@ -1,0 +1,400 @@
+import assert from 'node:assert/strict';
+import { describe, test } from 'node:test';
+
+import { addNode, connect, createGraph, updateNode } from '../../graph-model/src/index.ts';
+import type { Graph, Result } from '../../graph-model/src/index.ts';
+import { GraphStore } from '../src/host/graph-store.ts';
+import { RunStore } from '../src/host/run-store.ts';
+import { QueueStore } from '../src/host/queue-store.ts';
+import { Scheduler } from '../src/host/scheduler.ts';
+import { Runner } from '../src/host/runner.ts';
+import type { ChildHandle, ChildObservers, ChildOutcome, ChildSpec, DecisionOutcome, DecisionSpec, Spawner } from '../src/host/spawn.ts';
+import { queueActivity, queueCounts, splitItems, itemTitle } from '../src/shared/queue-types.ts';
+import type { SchedulerResult } from '../src/host/scheduler.ts';
+
+function ok<T>(r: Result<T>): T {
+  if (r.ok) return r.value;
+  throw r.error;
+}
+
+class MemoryTable {
+  readonly map = new Map<string, unknown>();
+  get(key: string) { return this.map.get(key); }
+  entries() { return this.map.entries() as IterableIterator<[string, never]>; }
+  get size() { return this.map.size; }
+  async put(key: string, value: unknown) { this.map.set(key, structuredClone(value)); }
+  async delete(key: string) { return this.map.delete(key); }
+}
+
+/** input n1 → agent n2 (task uses {{n1}}) → output n3 ({{n2}}). */
+function oneAgentGraph(name = 'g'): Graph {
+  let g = ok(addNode(createGraph(name, 1), 'input', [0, 0], 1)).graph;
+  const agent = ok(addNode(g, 'agent', [220, 0], 1));
+  g = updateNode(agent.graph, agent.node.id, { title: '干活', args: { ...agent.node.args, role: 'r', task: '做 {{n1}}' } }, 1);
+  const out = ok(addNode(g, 'output', [440, 0], 1));
+  g = out.graph;
+  g = ok(connect(g, 'n1', 'n2', 1));
+  g = ok(connect(g, 'n2', 'n3', 1));
+  return g;
+}
+
+interface Scripted { spec: ChildSpec; handle: ChildHandle; resolve(outcome: ChildOutcome): void; cancelled(): boolean }
+
+/** A spawner whose children settle only when the test says so (or when `auto` answers). */
+function fakeSpawner(): Spawner & { calls: Scripted[]; auto?: (spec: ChildSpec) => ChildOutcome | Promise<ChildOutcome> } {
+  const calls: Scripted[] = [];
+  return {
+    calls,
+    async spawn(spec: ChildSpec) {
+      let resolveResult!: (outcome: ChildOutcome) => void;
+      let cancelled = false;
+      const result = new Promise<ChildOutcome>((resolve) => { resolveResult = resolve; });
+      const handle: ChildHandle = {
+        childId: `child-${spec.name}`,
+        result,
+        cancel: () => { cancelled = true; resolveResult({ stopReason: 'aborted', text: '' }); },
+      };
+      calls.push({ spec, handle, resolve: resolveResult, cancelled: () => cancelled });
+      const auto = this.auto;
+      if (auto !== undefined) void Promise.resolve(auto(spec)).then((outcome) => { if (!cancelled) resolveResult(outcome); });
+      return handle;
+    },
+    async decide(spec: DecisionSpec): Promise<ChildHandle & { decision: Promise<DecisionOutcome> }> {
+      const outcome: DecisionOutcome = { stopReason: 'error', diagnostic: 'no supervisor in scheduler tests' };
+      return { childId: `sup-${spec.name}`, result: Promise.resolve({ stopReason: 'error', text: '' }), decision: Promise.resolve(outcome), cancel: () => undefined };
+    },
+  };
+}
+
+const done = (text: string): ChildOutcome => ({ stopReason: 'completed', final: { outcome: 'done', text, reason: '', attempted: '', partial: '', question: '' } });
+const fail = (why: string): ChildOutcome => ({ stopReason: 'error', diagnostic: why, text: '' });
+
+async function settle(rounds = 6): Promise<void> {
+  for (let i = 0; i < rounds; i++) await new Promise((resolve) => setTimeout(resolve, 0));
+}
+
+/** The refusal code of a failed scheduler call (and a loud failure when it unexpectedly succeeded). */
+function codeOf(result: SchedulerResult): string {
+  assert.ok(!result.ok, `expected a refusal, got ok (${result.ok ? result.queue.items.map((item) => item.state).join(',') : ''})`);
+  return result.code;
+}
+
+function harness() {
+  let now = 1000;
+  const tick = () => (now += 1);
+  const runsTable = new MemoryTable();
+  const graphs = GraphStore.fromTable({ table: new MemoryTable() as never, close: async () => {}, now: tick });
+  const runs = RunStore.fromTable({ table: runsTable, close: async () => {}, now: tick, setTimer: () => 0, clearTimer: () => undefined });
+  const queues = QueueStore.fromTable({ table: new MemoryTable() as never, close: async () => {}, now: tick });
+  const spawner = fakeSpawner();
+  let counter = 0;
+  const runner = new Runner({ runs, graphs, spawner, defaultChain: { maxEscalations: 3, layers: [{ kind: 'human' }] }, now: tick, setTimer: () => 0, clearTimer: () => undefined });
+  const scheduler = new Scheduler({ queues, runs, runner, graphs, now: tick, random: () => `${(counter++).toString(36).padStart(4, '0')}` });
+  return { runs, graphs, queues, runner, scheduler, spawner, runsTable, tick, next: () => counter };
+}
+
+/** Simulate a process restart over the same tables: new stores (running → paused), new runner, new scheduler. */
+function restart(h: ReturnType<typeof harness>): ReturnType<typeof harness> {
+  const tick = h.tick;
+  const runs = RunStore.fromTable({ table: h.runsTable, close: async () => {}, now: tick, setTimer: () => 0, clearTimer: () => undefined });
+  const spawner = fakeSpawner();
+  const runner = new Runner({ runs, graphs: h.graphs, spawner, defaultChain: { maxEscalations: 3, layers: [{ kind: 'human' }] }, now: tick, setTimer: () => 0, clearTimer: () => undefined });
+  let counter = 100;
+  const scheduler = new Scheduler({ queues: h.queues, runs, runner, graphs: h.graphs, now: tick, random: () => `${(counter++).toString(36).padStart(4, '0')}` });
+  return { ...h, runs, runner, scheduler, spawner };
+}
+
+async function makeQueue(h: ReturnType<typeof harness>, opts: { onFailure?: 'ask' | 'skip' | 'stop'; prefix?: string } = {}): Promise<string> {
+  const graph = await h.graphs.save(oneAgentGraph());
+  const created = await h.scheduler.createQueue({ sessionId: 's', graphId: graph.id, onFailure: opts.onFailure, prefix: opts.prefix });
+  assert.ok(created.ok, created.ok ? '' : created.message);
+  h.scheduler.attach();
+  return created.queue.id;
+}
+
+describe('requirement helpers (S11-1)', () => {
+  test('splitItems: paragraphs, or lines of a single paragraph, with list markers dropped; titles from the first line', () => {
+    assert.deepEqual(splitItems('命令 A\n命令 B\n命令 C'), ['命令 A', '命令 B', '命令 C'], 'one paragraph → one per line');
+    assert.deepEqual(splitItems('需求一：\n  详细说明第一行\n  第二行\n\n需求二'), ['需求一：\n  详细说明第一行\n  第二行', '需求二'], 'blank-line separated paragraphs stay whole');
+    assert.deepEqual(splitItems('- 命令 A\n* 命令 B\n1. 命令 C\n\n- 命令 D'), ['命令 A', '命令 B', '命令 C', '命令 D'], 'markers dropped');
+    assert.deepEqual(splitItems('  \n\r\n '), []);
+    assert.equal(itemTitle('命令 fillet（src/commands/fillet）\n更多说明'), '命令 fillet（src/commands/fillet）');
+    assert.equal(itemTitle(`x${'y'.repeat(80)}`).length, 61);
+  });
+});
+
+describe('Scheduler (S11-1)', () => {
+  test('takes queued items in order, one run each; an empty queue waits and a new item starts by itself', async () => {
+    const h = harness();
+    const queueId = await makeQueue(h, { prefix: '源项目：solidcraft v0.68' });
+    const added = h.scheduler.addItem(queueId, '命令 A\n命令 B\n命令 C');
+    assert.ok(added.ok);
+    assert.equal(added.queue.items.length, 3);
+    assert.deepEqual(added.queue.items.map((item) => item.order), [1, 2, 3]);
+    await settle();
+    let queue = h.queues.get(queueId)!;
+    assert.equal(queue.items.find((item) => item.title === '命令 A')?.state, 'running', 'the first item started at once');
+    assert.equal(h.spawner.calls.length, 1, 'one run at a time');
+    assert.match(h.spawner.calls[0]!.spec.user, /源项目：solidcraft v0\.68\n\n命令 A/, 'the run got prefix + item');
+    h.spawner.calls[0]!.resolve(done('A done'));
+    await settle();
+    assert.equal(h.queues.get(queueId)?.items.find((item) => item.title === '命令 B')?.state, 'running', 'the second starts when the first settles');
+    h.spawner.calls[1]!.resolve(done('B done'));
+    await settle();
+    h.spawner.calls[2]!.resolve(done('C done'));
+    await settle();
+    queue = h.queues.get(queueId)!;
+    assert.deepEqual(queue.items.map((item) => item.state), ['done', 'done', 'done']);
+    const runs = h.runs.listAll();
+    assert.equal(runs.length, 3, 'one run per item');
+    assert.deepEqual(runs.map((run) => run.inputs.n1), ['源项目：solidcraft v0.68\n\n命令 A', '源项目：solidcraft v0.68\n\n命令 B', '源项目：solidcraft v0.68\n\n命令 C'], 'prefix + item, in order');
+    assert.ok(runs.every((run) => run.origin?.queueId === queueId), 'each run remembers its queue');
+    assert.equal(queueActivity(queue), 'idle', 'nothing left → waiting for requirements');
+    assert.deepEqual(queueCounts(queue), { queued: 0, held: 0, running: 0, done: 3, failed: 0, skipped: 0 });
+    assert.equal(h.scheduler.addItem(queueId, '   ').ok, false);
+    // A new requirement later: starts without any command.
+    h.scheduler.addItem(queueId, '命令 D');
+    await settle();
+    queue = h.queues.get(queueId)!;
+    assert.deepEqual(queue.items.map((item) => item.title), ['命令 D', '命令 A', '命令 B', '命令 C'], 'what is still to do comes first, then the history');
+    assert.equal(queue.items[0]?.state, 'running');
+    h.spawner.calls[3]!.resolve(done('D done'));
+    await settle();
+    queue = h.queues.get(queueId)!;
+    assert.deepEqual(queue.items.map((item) => item.state), ['done', 'done', 'done', 'done'], 'history in the order it happened');
+    assert.equal(queue.items[3]?.title, '命令 D');
+    assert.equal(h.runs.listAll().length, 4);
+    assert.equal(h.queues.size, 1);
+  });
+
+  test('priority and edits apply to items that have not started; started or finished ones are refused', async () => {
+    const h = harness();
+    const queueId = await makeQueue(h);
+    h.scheduler.pause(queueId);
+    h.scheduler.addItem(queueId, 'A\nB\nC');
+    let queue = h.queues.get(queueId)!;
+    const a = queue.items[0]!;
+    const b = queue.items[1]!;
+    const c = queue.items[2]!;
+    assert.ok(h.scheduler.moveItem(queueId, c!.id, 'top').ok);
+    assert.ok(h.scheduler.updateItem(queueId, b!.id, { text: 'B 改过了' }).ok);
+    assert.ok(h.scheduler.updateItem(queueId, a!.id, { state: 'held' }).ok);
+    queue = h.queues.get(queueId)!;
+    assert.deepEqual(queue.items.map((item) => item.title), ['C', 'B 改过了', 'A'], 'moved to the top, text edited, A held in place');
+    assert.deepEqual(queue.items.map((item) => item.order), [1, 2, 3]);
+    assert.equal(queue.items[2]?.state, 'held');
+    assert.equal(h.scheduler.moveItem(queueId, c!.id, 'up').ok && h.queues.get(queueId)!.items[0]?.id, c!.id, 'already first: a no-op');
+    // Missing / started items.
+    assert.equal(codeOf(h.scheduler.updateItem(queueId, 'nope', { text: 'x' })), 'ITEM_NOT_FOUND');
+    assert.equal(codeOf(h.scheduler.updateItem(queueId, b!.id, { text: '   ' })), 'BAD_REQUEST');
+    assert.equal(codeOf(h.scheduler.updateItem(queueId, b!.id, {})), 'BAD_REQUEST');
+    assert.equal(codeOf(h.scheduler.moveItem(queueId, 'nope', 'down')), 'ITEM_NOT_FOUND');
+    // Start: C runs (held A is skipped), then B.
+    h.spawner.auto = (spec) => done(`out:${spec.nodeId}`);
+    h.scheduler.start(queueId);
+    await settle();
+    queue = h.queues.get(queueId)!;
+    assert.deepEqual(queue.items.map((item) => item.state), ['held', 'done', 'done'], 'the held item stays on top as still to do, then the history in order');
+    assert.deepEqual(queue.items.map((item) => item.title), ['A', 'C', 'B 改过了']);
+    assert.deepEqual(h.runs.listAll().map((run) => run.inputs.n1), ['C', 'B 改过了'], 'held items keep their place and are skipped');
+    assert.equal(codeOf(h.scheduler.updateItem(queueId, c!.id, { text: 'late edit' })), 'NOT_EDITABLE', 'a finished item is history');
+    assert.equal(codeOf(h.scheduler.removeItem(queueId, c!.id)), 'NOT_EDITABLE');
+    assert.equal(codeOf(h.scheduler.retryItem(queueId, c!.id)), 'NOT_EDITABLE');
+    assert.equal(codeOf(h.scheduler.removeItem(queueId, 'nope')), 'ITEM_NOT_FOUND');
+    assert.equal(codeOf(h.scheduler.pause('nope')), 'NOT_FOUND');
+    assert.equal(codeOf(h.scheduler.start('nope')), 'NOT_FOUND');
+    assert.equal(codeOf(h.scheduler.addItem('nope', 'x')), 'NOT_FOUND');
+    assert.equal((await h.scheduler.createQueue({ sessionId: 's', graphId: 'missing' })).ok ? '' : 'NOT_FOUND', 'NOT_FOUND');
+    const badInput = await h.scheduler.createQueue({ sessionId: 's', graphId: h.queues.get(queueId)!.graphId, inputNodeId: 'n2' });
+    assert.equal(badInput.ok ? '' : 'BAD_REQUEST', 'BAD_REQUEST', 'the item must go to an input node');
+  });
+
+  test('onFailure = ask: a failed run pauses the queue on a decision; skip continues, retry re-queues at the top, stop stays paused', async () => {
+    const h = harness();
+    const queueId = await makeQueue(h, { onFailure: 'ask' });
+    let n = 0;
+    h.spawner.auto = (spec) => (n++ === 0 ? fail('boom') : done(`out:${spec.nodeId}`));
+    h.scheduler.addItem(queueId, 'A\nB');
+    await settle();
+    let queue = h.queues.get(queueId)!;
+    assert.deepEqual(queue.items.map((item) => [item.title, item.state]), [['B', 'queued'], ['A', 'failed']], 'B did not start');
+    assert.equal(queue.state, 'paused');
+    assert.equal(queue.pauseReason, 'item_failed');
+    assert.equal(queue.decisionItemId, queue.items.find((item) => item.title === 'A')?.id);
+    assert.equal(queue.items.find((item) => item.title === 'A')?.error !== undefined, true);
+    assert.equal(queueActivity(queue), 'decision');
+    assert.equal(codeOf(h.scheduler.start(queueId)), 'DECISION_PENDING', 'the decision cannot be skipped by pressing start');
+    assert.equal(h.scheduler.decide(queueId, 'skip').ok, true);
+    queue = h.queues.get(queueId)!;
+    assert.equal(queue.state, 'active');
+    assert.equal(queue.decisionItemId, undefined);
+    await settle();
+    queue = h.queues.get(queueId)!;
+    assert.deepEqual(queue.items.map((item) => [item.title, item.state]), [['A', 'failed'], ['B', 'done']]);
+    assert.equal(queue.consecutiveFailures, 0, 'a success resets the fuse');
+    // Retry: the failed item goes back to the top as a fresh run.
+    const failedA = queue.items.find((item) => item.title === 'A')!;
+    const retried = h.scheduler.retryItem(queueId, failedA.id);
+    assert.ok(retried.ok);
+    assert.deepEqual(retried.queue.items.map((item) => [item.title, item.state]), [['A', 'queued'], ['B', 'done']], 'back to the top, ahead of the history');
+    await settle();
+    queue = h.queues.get(queueId)!;
+    assert.deepEqual(queue.items.map((item) => [item.title, item.state]), [['B', 'done'], ['A', 'done']]);
+    assert.notEqual(queue.items[1]?.runId, h.runs.listAll()[0]?.id, 'a retry is a new run');
+    assert.equal(h.runs.listAll().length, 3, 'A (failed), B, A again');
+  });
+
+  test('onFailure = skip keeps going but two failures in a row trip the fuse; onFailure = stop pauses without a decision', async () => {
+    const h = harness();
+    const queueId = await makeQueue(h, { onFailure: 'skip' });
+    let n = 0;
+    h.spawner.auto = () => (n++ < 2 ? fail('boom') : done('ok'));
+    h.scheduler.addItem(queueId, 'A\nB\nC');
+    await settle();
+    let queue = h.queues.get(queueId)!;
+    assert.deepEqual(queue.items.map((item) => [item.title, item.state]), [['C', 'queued'], ['A', 'failed'], ['B', 'failed']], 'C was not started');
+    assert.equal(queue.state, 'paused');
+    assert.equal(queue.pauseReason, 'consecutive_failures');
+    assert.equal(queue.decisionItemId, undefined, 'the fuse is not a decision bar');
+    assert.equal(queueActivity(queue), 'paused');
+    assert.equal(codeOf(h.scheduler.decide(queueId, 'skip')), 'NO_DECISION');
+    assert.ok(h.scheduler.start(queueId).ok, 'the human can start it again');
+    await settle();
+    queue = h.queues.get(queueId)!;
+    assert.equal(queue.items.find((item) => item.title === 'C')?.state, 'done');
+    assert.equal(queue.consecutiveFailures, 0);
+
+    const h2 = harness();
+    const q2 = await makeQueue(h2, { onFailure: 'stop' });
+    h2.spawner.auto = () => fail('boom');
+    h2.scheduler.addItem(q2, 'A\nB');
+    await settle();
+    const stopped = h2.queues.get(q2)!;
+    assert.equal(stopped.state, 'paused');
+    assert.equal(stopped.pauseReason, 'item_failed');
+    assert.equal(stopped.decisionItemId, undefined, 'stop needs no decision');
+    assert.equal(stopped.items.find((item) => item.title === 'B')?.state, 'queued');
+  });
+
+  test('pause is soft (the run in flight finishes, nothing new starts); stop cancels it and the item is skipped', async () => {
+    const h = harness();
+    const queueId = await makeQueue(h);
+    h.scheduler.addItem(queueId, 'A\nB');
+    await settle();
+    let queue = h.queues.get(queueId)!;
+    const byTitle = (q: typeof queue) => Object.fromEntries(q.items.map((item) => [item.title, item]));
+    assert.equal(byTitle(queue).A?.state, 'running', 'A is in flight (the child has not settled)');
+    assert.equal(h.spawner.calls.length, 1);
+    assert.ok(h.scheduler.pause(queueId).ok);
+    h.spawner.calls[0]!.resolve(done('A done'));
+    await settle();
+    queue = h.queues.get(queueId)!;
+    assert.deepEqual(queue.items.map((item) => [item.title, item.state]), [['B', 'queued'], ['A', 'done']], 'B waits while paused');
+    assert.equal(queue.pauseReason, 'user');
+    assert.equal(h.spawner.calls.length, 1);
+    assert.ok(h.scheduler.start(queueId).ok);
+    await settle();
+    assert.equal(h.spawner.calls.length, 2, 'B started after start()');
+    // Stop while B is in flight: the run is cancelled, the item is skipped, the queue is paused.
+    assert.ok(h.scheduler.stop(queueId).ok);
+    await settle();
+    queue = h.queues.get(queueId)!;
+    assert.deepEqual(queue.items.map((item) => [item.title, item.state]), [['A', 'done'], ['B', 'skipped']]);
+    assert.equal(queue.state, 'paused');
+    assert.equal(h.runs.get(byTitle(queue).B?.runId ?? '')?.status, 'stopped');
+    assert.equal(h.spawner.calls[1]!.cancelled(), true);
+    assert.equal((await h.scheduler.removeQueue(queueId)).ok, true, 'nothing running → deletable');
+  });
+
+  test('a busy session (a manual run in flight) holds the item until that run settles; a deleted graph fails the item', async () => {
+    const h = harness();
+    const graph = await h.graphs.save(oneAgentGraph());
+    const manual = await h.runner.start('s', graph.id, { n1: 'manual' });
+    assert.ok(manual.ok);
+    const created = await h.scheduler.createQueue({ sessionId: 's', graphId: graph.id, waitWhileOtherRun: true });
+    h.scheduler.attach();
+    h.scheduler.addItem(created.ok ? created.queue.id : '', 'A');
+    await settle();
+    let queue = h.queues.get(created.ok ? created.queue.id : '')!;
+    assert.equal(queue.items[0]?.state, 'queued', 'the session is busy: the item waits');
+    assert.equal(h.spawner.calls.length, 1, 'only the manual run has a child');
+    h.spawner.calls[0]!.resolve(done('manual done'));
+    await settle(8);
+    queue = h.queues.get(queue.id)!;
+    assert.equal(queue.items[0]?.state, 'running', 'started by itself once the session freed up');
+    h.spawner.calls[1]!.resolve(done('A done'));
+    await settle();
+    assert.equal(h.queues.get(queue.id)?.items[0]?.state, 'done');
+
+    const h2 = harness();
+    const queueId = await makeQueue(h2);
+    const graphId = h2.queues.get(queueId)!.graphId;
+    await h2.graphs.delete(graphId);
+    h2.scheduler.addItem(queueId, 'A');
+    await settle();
+    const broken = h2.queues.get(queueId)!;
+    assert.equal(broken.items[0]?.state, 'failed');
+    assert.match(broken.items[0]?.error ?? '', /GRAPH_MISSING/);
+    assert.equal(broken.state, 'paused', 'the default policy asks');
+  });
+
+  test('after a restart the scheduler finds the run of the item in flight again and never starts it twice', async () => {
+    const h = harness();
+    const queueId = await makeQueue(h);
+    h.scheduler.addItem(queueId, 'A\nB');
+    await settle();
+    assert.equal(h.spawner.calls.length, 1);
+    const firstRun = h.runs.listAll()[0]!;
+    h.scheduler.detach();
+    // "New process": the run store loads the run as paused; a fresh scheduler re-attaches.
+    const r = restart(h);
+    r.scheduler.attach();
+    let queue = r.queues.get(queueId)!;
+    const a = queue.items.find((item) => item.title === 'A')!;
+    const b = queue.items.find((item) => item.title === 'B')!;
+    assert.equal(a.state, 'running', 'A still owns its run');
+    assert.equal(a.runId, firstRun.id);
+    assert.equal(r.spawner.calls.length, 0, 'nothing was started twice');
+    assert.equal(b.state, 'queued');
+    // The user resumes the paused run: it completes with a fresh child, then B starts.
+    assert.ok(r.runner.resume(firstRun.id).ok);
+    await settle();
+    r.spawner.calls[0]!.resolve(done('A done'));
+    await settle();
+    queue = r.queues.get(queueId)!;
+    assert.equal(queue.items.find((item) => item.title === 'A')?.state, 'done');
+    assert.equal(queue.items.find((item) => item.title === 'B')?.state, 'running');
+    assert.equal(r.spawner.calls.length, 2);
+    r.spawner.calls[1]!.resolve(done('B done'));
+    await settle();
+    assert.equal(r.queues.get(queueId)?.items.find((item) => item.title === 'B')?.state, 'done');
+    assert.equal(r.runs.listAll().length, 2, 'two runs in total');
+  });
+
+  test('after a crash between start() and the write, the run is adopted by its origin; a running item with no run goes back to queued', async () => {
+    const h = harness();
+    const queueId = await makeQueue(h);
+    const graphId = h.queues.get(queueId)!.graphId;
+    h.scheduler.pause(queueId);
+    h.scheduler.addItem(queueId, 'A\nB');
+    // A run that exists for A (origin set) while the item still says queued.
+    const graph = h.graphs.get(graphId)!;
+    const stray = h.runs.create({ graph, sessionId: 's', inputs: { n1: 'A' }, origin: { queueId, itemId: h.queues.get(queueId)!.items[0]!.id } });
+    // B is marked running with a run id that does not exist (the process died before the run was created).
+    const storeQueue = h.queues.get(queueId)!;
+    await h.queues.put({ ...storeQueue, state: 'active', items: storeQueue.items.map((item, index) => (index === 1 ? { ...item, state: 'running', runId: 'r_gone' } : item)) });
+    const r = restart(h);
+    r.scheduler.attach();
+    const queue = r.queues.get(queueId)!;
+    assert.equal(queue.items.find((item) => item.title === 'A')?.state, 'running', 'A adopted the stray run');
+    assert.equal(queue.items.find((item) => item.title === 'A')?.runId, stray.id);
+    assert.equal(queue.items.find((item) => item.title === 'B')?.state, 'queued', 'B has no run → not started yet');
+    assert.equal(queue.items.find((item) => item.title === 'B')?.runId, undefined);
+    assert.equal(r.spawner.calls.length, 0, 'B waits behind the (paused) adopted run');
+    // Mark the stray run done: A settles, B starts.
+    r.runs.patch(stray.id, { status: 'done', endedAt: 1 });
+    await settle();
+    assert.equal(r.queues.get(queueId)?.items.find((item) => item.title === 'A')?.state, 'done');
+    assert.equal(r.queues.get(queueId)?.items.find((item) => item.title === 'B')?.state, 'running');
+  });
+});

@@ -29,6 +29,8 @@ import { WechatStore } from './wechat/wechat-store.ts';
 import { WechatModule, mountWechat } from './wechat/index.ts';
 import { attachBridge, makeRunnerExecutor } from './wechat/bridgeService.ts';
 import { WechatNotifier } from './wechat/notify.ts';
+import { QueueStore } from './queue-store.ts';
+import { Scheduler } from './scheduler.ts';
 
 interface TypertProtocol {
   TypertRemoteService: new (ctx: unknown, key: string, options?: unknown) => object;
@@ -44,14 +46,23 @@ let mounted: RemoteMount | undefined;
 /** The runner exists once the stores are open; the subagent seam may arrive before or after. */
 let currentRunner: Runner | undefined;
 let currentSpawner: DshSpawner | undefined;
+/** S11-1: the requirement-queue scheduler, once the stores are open. */
+let currentScheduler: Scheduler | undefined;
 
 function syncSpawner(): void {
   currentRunner?.setSpawner(currentSpawner);
+  // A queue may have been waiting for the seam (runs refuse with UNAVAILABLE until it exists).
+  currentScheduler?.kick();
 }
 
 /** Test/diagnostic hook: the mounted Remote face, if any. */
 export function getRemote(): RemoteFace | undefined {
   return mounted?.service;
+}
+
+/** Test/diagnostic hook (S11-1): the scheduler, once the stores are open. */
+export function getScheduler(): Scheduler | undefined {
+  return currentScheduler;
 }
 
 export function apply(ctx: HostCtx, config?: unknown): void {
@@ -68,12 +79,14 @@ export function apply(ctx: HostCtx, config?: unknown): void {
     }, 'ai-node: storage scope alive');
     void (async () => {
       try {
-        const [graphs, runs, wechatStore] = await Promise.all([
+        const [graphs, runs, wechatStore, queues] = await Promise.all([
           GraphStore.open(scoped.storageDomain as StorageDomainFacilityLike, (line) => diag(line)),
           RunStore.open(scoped.storageDomain as StorageDomainFacilityLike, (line) => diag(line)),
           WechatStore.open(scoped.storageDomain as StorageDomainFacilityLike, (line) => diag(line)),
+          QueueStore.open(scoped.storageDomain as StorageDomainFacilityLike, (line) => diag(line)),
         ]);
         if (!alive) {
+          await queues.close();
           await wechatStore.close();
           await runs.close();
           await graphs.close();
@@ -81,6 +94,7 @@ export function apply(ctx: HostCtx, config?: unknown): void {
         }
         const seeded = await graphs.ensureSeed();
         if (!alive) {
+          await queues.close();
           await wechatStore.close();
           await runs.close();
           await graphs.close();
@@ -98,9 +112,16 @@ export function apply(ctx: HostCtx, config?: unknown): void {
         } catch (error) {
           diag(`recovery failed: ${String((error as Error)?.message ?? error)}`);
         }
-        diag(`stores ready graphs=${graphs.size} seeded=${seeded ?? 'no'} runs=${runs.size} resolution=${JSON.stringify(lastDshResolution())}`);
+        // S11-1: the requirement queues' scheduler. It re-attaches to runs that outlived the previous
+        // process and starts whatever queue can start; runs it starts are ordinary runs.
+        const scheduler = new Scheduler({ queues, runs, runner, graphs });
+        currentScheduler = scheduler;
+        scheduler.attach();
+        diag(`stores ready graphs=${graphs.size} seeded=${seeded ?? 'no'} runs=${runs.size} queues=${queues.size} resolution=${JSON.stringify(lastDshResolution())}`);
 
         scoped.effect(() => () => {
+          currentScheduler = undefined;
+          scheduler.detach();
           currentRunner = undefined;
           runner.dispose();
           clearGraphStore();
@@ -109,7 +130,7 @@ export function apply(ctx: HostCtx, config?: unknown): void {
           // a quick off→on hit `already-open` because these were fire-and-forget).
           return (async () => {
             await runs.flushAll();
-            await Promise.all([runs.close(), graphs.close(), wechatStore.close()]);
+            await Promise.all([runs.close(), graphs.close(), wechatStore.close(), queues.close()]);
           })();
         }, 'ai-node: stores');
 

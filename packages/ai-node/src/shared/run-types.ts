@@ -122,6 +122,11 @@ export interface Run {
   startedAt: number;
   endedAt?: number;
   error?: string;
+  /**
+    * S11-1: the requirement queue and item this run was started for; absent for a run the human
+    * started by hand. The scheduler finds "its" run again after a reload by this (S11-3).
+    */
+  origin?: { queueId: string; itemId: string };
 }
 
 export type WorkKind = 'test' | 'build' | 'branch' | 'edit' | 'decision' | 'note';

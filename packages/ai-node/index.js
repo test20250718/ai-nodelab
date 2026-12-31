@@ -1281,7 +1281,8 @@ var RunStore = class _RunStore {
       inputs: { ...input.inputs ?? {} },
       nodes: initialNodes(input.graph),
       chain: input.chain ?? structuredClone(DEFAULT_CHAIN2),
-      startedAt: now
+      startedAt: now,
+      ...input.origin === void 0 ? {} : { origin: input.origin }
     };
     this.runs.set(run.id, run);
     this.persist(run, true);
@@ -1975,7 +1976,7 @@ var Runner = class {
     }
     if (this.spawner === void 0) return { ok: false, code: "UNAVAILABLE", message: "\u5B50\u4EE3\u7406\u670D\u52A1\u4E0D\u53EF\u7528\uFF0C\u65E0\u6CD5\u8FD0\u884C" };
     const chain = options.chain ?? graph.chain ?? this.defaultChain;
-    const run = this.runs.create({ graph, sessionId, inputs: this.resolvedInputs(graph, inputs), chain });
+    const run = this.runs.create({ graph, sessionId, inputs: this.resolvedInputs(graph, inputs), chain, ...options.origin === void 0 ? {} : { origin: options.origin } });
     void this.execute(run.id).catch((error) => console.error("[ai-node] runner crashed", error));
     return { ok: true, run };
   }
@@ -4497,15 +4498,485 @@ var WechatNotifier = class {
   }
 };
 
+// src/host/queue-store.ts
+var QUEUE_DOMAIN_NAME = "ai_node_queues";
+var QUEUE_DOMAIN_VERSION = 1;
+var QUEUE_DOMAIN_TABLE = "queues";
+var QUEUE_SCHEMA = "ai-node.queue/1";
+var QueueStore = class _QueueStore {
+  deps;
+  queues = /* @__PURE__ */ new Map();
+  listeners = /* @__PURE__ */ new Set();
+  now;
+  constructor(deps) {
+    this.deps = deps;
+    this.now = deps.now ?? Date.now;
+    for (const [id, record2] of deps.table.entries()) {
+      const queue = readRecord2(record2);
+      if (queue !== void 0) this.queues.set(id, queue);
+    }
+  }
+  static async open(storageDomain, log) {
+    const [domain, zod] = await Promise.all([
+      loadDshModule("@deepseek-ai/dsh-storage-domain"),
+      loadDshModule("zod")
+    ]);
+    const spec = domain.defineDomain({
+      name: QUEUE_DOMAIN_NAME,
+      version: QUEUE_DOMAIN_VERSION,
+      tables: {
+        [QUEUE_DOMAIN_TABLE]: domain.domainTable(zod.z.object({
+          schema: zod.z.literal(QUEUE_SCHEMA),
+          updatedAt: zod.z.number(),
+          queue: zod.z.record(zod.z.string(), zod.z.unknown())
+        }))
+      }
+    });
+    const handle = await storageDomain.open(spec);
+    return _QueueStore.fromTable({ table: handle.table(QUEUE_DOMAIN_TABLE), close: () => handle.close() }, log);
+  }
+  /** Construct over an existing table (tests, probes); loads persisted queues like `open` does. */
+  static fromTable(deps, log) {
+    const store = new _QueueStore(deps);
+    log?.(`domain ${QUEUE_DOMAIN_NAME} v${QUEUE_DOMAIN_VERSION} opened (table ${QUEUE_DOMAIN_TABLE}, ${store.size} record(s))`);
+    return store;
+  }
+  get size() {
+    return this.queues.size;
+  }
+  /** Oldest first: a stable order for the scheduler's sweep. */
+  list() {
+    return [...this.queues.values()].sort((a, b) => a.createdAt - b.createdAt);
+  }
+  listBySession(sessionId) {
+    return this.list().filter((queue) => queue.sessionId === sessionId);
+  }
+  get(id) {
+    return this.queues.get(id);
+  }
+  /** Persist a new queue and notify. */
+  async create(queue) {
+    const now = this.now();
+    const created = { ...queue, createdAt: now, updatedAt: now };
+    this.queues.set(created.id, created);
+    await this.deps.table.put(created.id, { schema: QUEUE_SCHEMA, updatedAt: now, queue: structuredClone(created) });
+    this.notify(created);
+    return created;
+  }
+  /** Replace the whole record (items included), stamp `updatedAt`, persist and notify. */
+  async put(queue) {
+    const updatedAt = this.now();
+    const next = { ...queue, updatedAt };
+    this.queues.set(next.id, next);
+    await this.deps.table.put(next.id, { schema: QUEUE_SCHEMA, updatedAt, queue: structuredClone(next) });
+    this.notify(next);
+    return next;
+  }
+  /** false when the id is unknown. */
+  async delete(id) {
+    this.queues.delete(id);
+    return this.deps.table.delete(id);
+  }
+  subscribe(listener) {
+    this.listeners.add(listener);
+    return () => this.listeners.delete(listener);
+  }
+  close() {
+    this.listeners.clear();
+    return this.deps.close();
+  }
+  notify(queue) {
+    for (const listener of this.listeners) {
+      try {
+        listener(queue);
+      } catch (error) {
+        console.error("[ai-node] queue listener threw", error);
+      }
+    }
+  }
+};
+function readRecord2(record2) {
+  const queue = record2.queue;
+  if (typeof queue !== "object" || queue === null) return void 0;
+  if (typeof queue.id !== "string" || !Array.isArray(queue.items)) return void 0;
+  return queue;
+}
+
+// src/shared/queue-types.ts
+var CONSECUTIVE_FAILURE_FUSE = 2;
+var MAX_QUEUE_ITEMS = 200;
+function defaultRandom2() {
+  return `${Date.now().toString(36)}${Math.floor(Math.random() * 36 ** 4).toString(36).padStart(4, "0")}`;
+}
+function newQueueId(random = defaultRandom2) {
+  return `q_${random()}`;
+}
+function newQueueItemId(random = defaultRandom2) {
+  return `qi_${random()}`;
+}
+function splitItems(text) {
+  const trimmed = text.replace(/\r\n/g, "\n").trim();
+  if (trimmed === "") return [];
+  const paragraphs = trimmed.split(/\n\s*\n/).map((paragraph) => paragraph.trim()).filter((paragraph) => paragraph !== "");
+  const lines = [];
+  for (const paragraph of paragraphs) {
+    const parts = paragraph.split("\n");
+    if (paragraphs.length === 1 || parts.length > 1 && parts.every((line) => LIST_MARKER.test(line))) lines.push(...parts);
+    else lines.push(paragraph);
+  }
+  const out = [];
+  for (const line of lines) {
+    const cleaned = line.replace(LIST_MARKER, "").trim();
+    if (cleaned !== "") out.push(cleaned);
+  }
+  return out;
+}
+var LIST_MARKER = /^\s*(?:[-*•]|\d+[.、)])\s+/;
+function itemTitle(text) {
+  const first = text.split("\n").find((line) => line.trim() !== "") ?? "";
+  const collapsed = first.replace(/\s+/g, " ").trim();
+  return collapsed.length > 60 ? `${collapsed.slice(0, 60)}\u2026` : collapsed;
+}
+
+// src/host/scheduler.ts
+var EDITABLE = /* @__PURE__ */ new Set(["queued", "held"]);
+var RETRYABLE = /* @__PURE__ */ new Set(["failed", "skipped"]);
+function isTerminal(status) {
+  return status === "done" || status === "failed" || status === "stopped";
+}
+var fail3 = (code, message) => ({ ok: false, code, message });
+var Scheduler = class {
+  deps;
+  now;
+  random;
+  unsubscribe;
+  starting = /* @__PURE__ */ new Set();
+  disposed = false;
+  constructor(deps) {
+    this.deps = deps;
+    this.now = deps.now ?? Date.now;
+    this.random = deps.random ?? (() => `${Date.now().toString(36)}${Math.floor(Math.random() * 36 ** 4).toString(36).padStart(4, "0")}`);
+  }
+  /** Subscribe to the run store, re-attach to runs that outlived a reload, and start whatever can start. */
+  attach() {
+    if (this.unsubscribe !== void 0) return;
+    this.disposed = false;
+    this.unsubscribe = this.deps.runs.subscribe((run) => this.onRun(run));
+    this.reattach();
+    this.kick();
+  }
+  detach() {
+    this.disposed = true;
+    this.unsubscribe?.();
+    this.unsubscribe = void 0;
+    this.starting.clear();
+  }
+  // ---- commands -------------------------------------------------------------------------------------
+  async createQueue(input) {
+    if (typeof input.sessionId !== "string" || input.sessionId.trim() === "") return fail3("BAD_REQUEST", "sessionId is required");
+    const graph = this.deps.graphs.get(input.graphId);
+    if (graph === void 0) return fail3("NOT_FOUND", `no graph ${input.graphId}`);
+    const inputNodes = graph.nodes.filter((node) => node.op === "input");
+    const inputNodeId = input.inputNodeId ?? inputNodes[0]?.id;
+    if (inputNodeId === void 0 || !inputNodes.some((node) => node.id === inputNodeId)) {
+      return fail3("BAD_REQUEST", `graph ${graph.name} has no input node ${input.inputNodeId ?? "(first)"}`);
+    }
+    const queue = await this.deps.queues.create({
+      id: newQueueId(this.random),
+      sessionId: input.sessionId,
+      graphId: graph.id,
+      graphName: graph.name,
+      inputNodeId,
+      fixedInputs: { ...input.fixedInputs ?? {} },
+      prefix: input.prefix ?? "",
+      onFailure: input.onFailure ?? "ask",
+      waitWhileOtherRun: input.waitWhileOtherRun ?? false,
+      state: "active",
+      consecutiveFailures: 0,
+      items: []
+    });
+    return this.kicked(queue);
+  }
+  /** Paste one or more requirements (blank-line separated paragraphs, or one per line). */
+  addItem(queueId, text, position = "bottom") {
+    const parts = splitItems(typeof text === "string" ? text : "");
+    if (parts.length === 0) return fail3("BAD_REQUEST", "requirement text is empty");
+    const queue = this.deps.queues.get(queueId);
+    if (queue === void 0) return fail3("NOT_FOUND", `no queue ${queueId}`);
+    if (queue.items.length + parts.length > MAX_QUEUE_ITEMS) return fail3("BAD_REQUEST", `a queue holds at most ${MAX_QUEUE_ITEMS} items`);
+    const added = parts.map((part) => ({ id: newQueueItemId(this.random), text: part, title: itemTitle(part), state: "queued", order: 0, addedAt: this.now() }));
+    const pending = queue.items.filter((item) => EDITABLE.has(item.state));
+    const min = pending.length > 0 ? Math.min(...pending.map((item) => item.order)) : 1;
+    const max = pending.length > 0 ? Math.max(...pending.map((item) => item.order)) : 0;
+    const placed = added.map((item, index) => ({ ...item, order: position === "top" ? min - parts.length + index : max + index + 1 }));
+    return this.kicked(this.write(renumber({ ...queue, items: [...queue.items, ...placed] })));
+  }
+  /** Edit a requirement that has not started (its text), or hold / release it. */
+  updateItem(queueId, itemId, patch) {
+    const queue = this.deps.queues.get(queueId);
+    if (queue === void 0) return fail3("NOT_FOUND", `no queue ${queueId}`);
+    const item = queue.items.find((candidate) => candidate.id === itemId);
+    if (item === void 0) return fail3("ITEM_NOT_FOUND", `no item ${itemId} in queue ${queueId}`);
+    if (!EDITABLE.has(item.state)) return fail3("NOT_EDITABLE", `item ${itemId} already started; only queued or held items can be edited`);
+    const text = patch.text?.trim();
+    if (patch.text !== void 0 && text === "") return fail3("BAD_REQUEST", "requirement text is empty");
+    if (patch.text === void 0 && patch.state === void 0) return fail3("BAD_REQUEST", "nothing to change");
+    const next = { ...item };
+    if (text !== void 0) {
+      next.text = text;
+      next.title = itemTitle(text);
+    }
+    if (patch.state !== void 0) next.state = patch.state;
+    return this.kicked(this.write({ ...queue, items: queue.items.map((candidate) => candidate.id === itemId ? next : candidate) }));
+  }
+  /** Change the priority of a not-yet-started requirement. */
+  moveItem(queueId, itemId, where) {
+    const queue = this.deps.queues.get(queueId);
+    if (queue === void 0) return fail3("NOT_FOUND", `no queue ${queueId}`);
+    const item = queue.items.find((candidate) => candidate.id === itemId);
+    if (item === void 0) return fail3("ITEM_NOT_FOUND", `no item ${itemId} in queue ${queueId}`);
+    if (!EDITABLE.has(item.state)) return fail3("NOT_EDITABLE", `item ${itemId} already started; only queued or held items can be moved`);
+    const pending = queue.items.filter((candidate) => EDITABLE.has(candidate.state)).sort((a, b) => a.order - b.order);
+    const index = pending.findIndex((candidate) => candidate.id === itemId);
+    const target = where === "top" ? 0 : where === "bottom" ? pending.length - 1 : where === "up" ? index - 1 : index + 1;
+    if (target < 0 || target >= pending.length || target === index) return this.kicked(queue);
+    [pending[index], pending[target]] = [pending[target], pending[index]];
+    const order = new Map(pending.map((candidate, position) => [candidate.id, position + 1]));
+    return this.kicked(this.write({ ...queue, items: queue.items.map((candidate) => order.has(candidate.id) ? { ...candidate, order: order.get(candidate.id) } : candidate) }));
+  }
+  removeItem(queueId, itemId) {
+    const queue = this.deps.queues.get(queueId);
+    if (queue === void 0) return fail3("NOT_FOUND", `no queue ${queueId}`);
+    const item = queue.items.find((candidate) => candidate.id === itemId);
+    if (item === void 0) return fail3("ITEM_NOT_FOUND", `no item ${itemId} in queue ${queueId}`);
+    if (!EDITABLE.has(item.state)) return fail3("NOT_EDITABLE", `item ${itemId} already started; stop the queue instead`);
+    return this.kicked(this.write(renumber({ ...queue, items: queue.items.filter((candidate) => candidate.id !== itemId) })));
+  }
+  /** A failed or skipped requirement goes back to the top of the list; a pending decision on it counts as answered "retry". */
+  retryItem(queueId, itemId) {
+    const queue = this.deps.queues.get(queueId);
+    if (queue === void 0) return fail3("NOT_FOUND", `no queue ${queueId}`);
+    const item = queue.items.find((candidate) => candidate.id === itemId);
+    if (item === void 0) return fail3("ITEM_NOT_FOUND", `no item ${itemId} in queue ${queueId}`);
+    if (!RETRYABLE.has(item.state)) return fail3("NOT_EDITABLE", `item ${itemId} is ${item.state}; only failed or skipped items can be retried`);
+    const pending = queue.items.filter((candidate) => EDITABLE.has(candidate.state));
+    const min = pending.length > 0 ? Math.min(...pending.map((candidate) => candidate.order)) : 1;
+    const reset = { id: item.id, text: item.text, title: item.title, state: "queued", order: min - 1, addedAt: item.addedAt };
+    const decided = queue.decisionItemId === itemId;
+    const next = { ...renumber({ ...queue, items: queue.items.map((candidate) => candidate.id === itemId ? reset : candidate) }), consecutiveFailures: decided ? 0 : queue.consecutiveFailures };
+    if (decided) {
+      next.state = "active";
+      next.pauseReason = void 0;
+      next.decisionItemId = void 0;
+    }
+    return this.kicked(this.write(next));
+  }
+  /** Soft pause: the run in flight finishes; nothing new starts until `start()`. */
+  pause(queueId) {
+    const queue = this.deps.queues.get(queueId);
+    if (queue === void 0) return fail3("NOT_FOUND", `no queue ${queueId}`);
+    if (queue.state === "paused") return this.kicked(queue);
+    return this.kicked(this.write({ ...queue, state: "paused", pauseReason: "user" }));
+  }
+  /** Pause and cancel the run in flight (its item becomes `skipped`). */
+  stop(queueId) {
+    const queue = this.deps.queues.get(queueId);
+    if (queue === void 0) return fail3("NOT_FOUND", `no queue ${queueId}`);
+    const paused = this.write(queue.state === "paused" ? { ...queue, pauseReason: queue.pauseReason === "item_failed" ? queue.pauseReason : "user" } : { ...queue, state: "paused", pauseReason: "user" });
+    const running = paused.items.find((item) => item.state === "running");
+    if (running?.runId !== void 0) this.deps.runner.stop(running.runId);
+    return this.kicked(paused);
+  }
+  start(queueId) {
+    const queue = this.deps.queues.get(queueId);
+    if (queue === void 0) return fail3("NOT_FOUND", `no queue ${queueId}`);
+    if (queue.decisionItemId !== void 0) return fail3("DECISION_PENDING", "decide the failed item first (skip / retry / stop)");
+    if (queue.state === "active") return this.kicked(queue);
+    return this.kicked(this.write({ ...queue, state: "active", pauseReason: void 0 }));
+  }
+  /** Answer the "item failed, what now?" bar: skip it, retry it (to the top), or stay stopped. */
+  decide(queueId, decision) {
+    const queue = this.deps.queues.get(queueId);
+    if (queue === void 0) return fail3("NOT_FOUND", `no queue ${queueId}`);
+    if (queue.state !== "paused" || queue.pauseReason !== "item_failed" || queue.decisionItemId === void 0) {
+      return fail3("NO_DECISION", "the queue is not waiting for a decision");
+    }
+    if (decision === "retry") return this.retryItem(queueId, queue.decisionItemId);
+    const next = decision === "stop" ? { ...queue, decisionItemId: void 0 } : { ...queue, decisionItemId: void 0, state: "active", pauseReason: void 0 };
+    return this.kicked(this.write(next));
+  }
+  /** Only a queue with nothing running can be deleted. */
+  async removeQueue(queueId) {
+    const queue = this.deps.queues.get(queueId);
+    if (queue === void 0) return fail3("NOT_FOUND", `no queue ${queueId}`);
+    if (queue.items.some((item) => item.state === "running")) return fail3("BUSY", "stop the queue before deleting it");
+    await this.deps.queues.delete(queueId);
+    return { ok: true, queue };
+  }
+  // ---- the loop ---------------------------------------------------------------------------------------
+  /** Start whatever can start right now; safe to call as often as liked. */
+  kick() {
+    if (this.disposed) return;
+    for (const queue of this.deps.queues.list()) {
+      if (queue.state !== "active" || queue.decisionItemId !== void 0) continue;
+      if (this.starting.has(queue.id)) continue;
+      if (queue.items.some((item) => item.state === "running")) continue;
+      const next = queue.items.filter((item) => item.state === "queued").sort((a, b) => a.order - b.order)[0];
+      if (next === void 0) continue;
+      if (queue.waitWhileOtherRun && this.sessionBusy(queue)) continue;
+      void this.startItem(queue.id, next.id);
+    }
+  }
+  async startItem(queueId, itemId) {
+    const queue = this.deps.queues.get(queueId);
+    const item = queue?.items.find((candidate) => candidate.id === itemId);
+    if (queue === void 0 || item === void 0 || item.state !== "queued") return;
+    this.starting.add(queueId);
+    try {
+      const graph = this.deps.graphs.get(queue.graphId);
+      if (graph === void 0) {
+        this.failItem(queueId, itemId, "GRAPH_MISSING: the graph was deleted");
+        return;
+      }
+      const prefix = queue.prefix.trim();
+      const inputs = { ...queue.fixedInputs, [queue.inputNodeId]: prefix === "" ? item.text : `${prefix}
+
+${item.text}` };
+      const started = await this.deps.runner.start(queue.sessionId, queue.graphId, inputs, { origin: { queueId, itemId } });
+      if (!started.ok) {
+        if (started.code === "ALREADY_RUNNING" || started.code === "UNAVAILABLE") return;
+        this.failItem(queueId, itemId, `${started.code}: ${started.message}`);
+        return;
+      }
+      const runId = started.run.id;
+      const at = this.now();
+      const before = this.deps.queues.get(queueId) ?? queue;
+      this.write(before, (current2) => ({ ...current2, items: current2.items.map((candidate) => candidate.id === itemId ? { ...candidate, state: "running", runId, startedAt: at, error: void 0 } : candidate) }));
+    } finally {
+      this.starting.delete(queueId);
+      this.kick();
+    }
+  }
+  /** A run frame: settle the item it belongs to when it is over; always give the queues a chance to advance. */
+  onRun(run) {
+    const origin = run.origin;
+    if (origin !== void 0 && !this.starting.has(origin.queueId)) {
+      const queue = this.deps.queues.get(origin.queueId);
+      const item = queue?.items.find((candidate) => candidate.id === origin.itemId);
+      if (queue !== void 0 && item !== void 0 && item.state === "running" && (item.runId === run.id || item.runId === void 0) && isTerminal(run.status)) {
+        this.settle(queue.id, item.id, run);
+      }
+    }
+    this.kick();
+  }
+  settle(queueId, itemId, run) {
+    const queue = this.deps.queues.get(queueId);
+    if (queue === void 0) return;
+    this.write(queue, (current2) => {
+      const at = this.now();
+      const state = run.status === "done" ? "done" : run.status === "stopped" ? "skipped" : "failed";
+      const items = finish2(current2.items, itemId, state, run.error, at);
+      if (run.status === "done") return { ...current2, items, consecutiveFailures: 0 };
+      if (run.status === "stopped") return { ...current2, items, state: "paused", pauseReason: current2.pauseReason ?? "user" };
+      const failures = current2.consecutiveFailures + 1;
+      return { ...current2, items, consecutiveFailures: failures, ...failurePause(current2, failures, itemId) };
+    });
+    this.kick();
+  }
+  /** The item could not even start: same policy as a failed run. */
+  failItem(queueId, itemId, error) {
+    const queue = this.deps.queues.get(queueId);
+    if (queue === void 0) return;
+    this.write(queue, (current2) => {
+      const failures = current2.consecutiveFailures + 1;
+      const items = finish2(current2.items, itemId, "failed", error, this.now());
+      return { ...current2, items, consecutiveFailures: failures, ...failurePause(current2, failures, itemId) };
+    });
+    this.kick();
+  }
+  /** After a reload: find the runs of `running` items again (by id, else by origin) and settle the finished ones. */
+  reattach() {
+    const runs = this.deps.runs.listAll();
+    for (const queue of this.deps.queues.list()) {
+      for (const item of queue.items.filter((candidate) => candidate.state === "running")) {
+        const run = (item.runId !== void 0 ? this.deps.runs.get(item.runId) : void 0) ?? runs.find((candidate) => candidate.origin?.queueId === queue.id && candidate.origin.itemId === item.id);
+        if (run === void 0) {
+          this.writeIfPresent(queue.id, (current2) => ({ ...current2, items: current2.items.map((candidate) => candidate.id === item.id ? { ...candidate, state: "queued", runId: void 0, startedAt: void 0 } : candidate) }));
+          continue;
+        }
+        if (run.id !== item.runId) this.writeIfPresent(queue.id, (current2) => ({ ...current2, items: current2.items.map((candidate) => candidate.id === item.id ? { ...candidate, runId: run.id } : candidate) }));
+        if (isTerminal(run.status)) this.settle(queue.id, item.id, run);
+      }
+      for (const run of runs) {
+        if (run.origin?.queueId !== queue.id) continue;
+        const item = queue.items.find((candidate) => candidate.id === run.origin?.itemId);
+        if (item === void 0 || item.state !== "queued") continue;
+        this.writeIfPresent(queue.id, (current2) => ({ ...current2, items: current2.items.map((candidate) => candidate.id === item.id ? { ...candidate, state: "running", runId: run.id } : candidate) }));
+        if (isTerminal(run.status)) this.settle(queue.id, item.id, run);
+      }
+    }
+  }
+  sessionBusy(queue) {
+    for (const run of this.deps.runs.listAll()) {
+      if (run.sessionId !== queue.sessionId) continue;
+      if (run.status !== "running" && run.status !== "paused") continue;
+      if (run.origin?.queueId === queue.id) continue;
+      return true;
+    }
+    return false;
+  }
+  // ---- helpers ----------------------------------------------------------------------------------------
+  /** Persist a whole queue record at once (the in-memory copy swaps synchronously); the disk write is watched. */
+  write(queue, change = (current2) => current2) {
+    const next = change(queue);
+    const ordered = { ...next, items: canonical(next.items) };
+    void this.deps.queues.put(ordered).catch((error) => console.error("[ai-node] queue persist failed", error));
+    return ordered;
+  }
+  /** `write` on whatever the store holds now; a no-op when the queue is gone. */
+  writeIfPresent(queueId, change) {
+    const current2 = this.deps.queues.get(queueId);
+    if (current2 !== void 0) this.write(current2, change);
+  }
+  kicked(queue) {
+    this.kick();
+    return { ok: true, queue };
+  }
+};
+function renumber(queue) {
+  const pending = queue.items.filter((item) => EDITABLE.has(item.state)).sort((a, b) => a.order - b.order);
+  const order = new Map(pending.map((item, index) => [item.id, index + 1]));
+  return { ...queue, items: queue.items.map((item) => order.has(item.id) ? { ...item, order: order.get(item.id) } : item) };
+}
+function finish2(items, itemId, state, error, at) {
+  const next = Math.max(0, ...items.map((item) => item.order)) + 1;
+  return items.map((item) => item.id === itemId ? { ...item, state, endedAt: at, error, order: next } : item);
+}
+function canonical(items) {
+  const rank = (item) => EDITABLE.has(item.state) ? 0 : item.state === "running" ? 1 : 2;
+  return [...items].sort((a, b) => rank(a) - rank(b) || a.order - b.order);
+}
+function failurePause(queue, failures, itemId) {
+  if (failures >= CONSECUTIVE_FAILURE_FUSE) return { state: "paused", pauseReason: "consecutive_failures", decisionItemId: void 0 };
+  if (queue.onFailure === "stop") return { state: "paused", pauseReason: "item_failed", decisionItemId: void 0 };
+  if (queue.onFailure === "ask") return { state: "paused", pauseReason: "item_failed", decisionItemId: itemId };
+  return {};
+}
+
 // src/host/index.ts
 var mounted;
 var currentRunner;
 var currentSpawner;
+var currentScheduler;
 function syncSpawner() {
   currentRunner?.setSpawner(currentSpawner);
+  currentScheduler?.kick();
 }
 function getRemote() {
   return mounted?.service;
+}
+function getScheduler() {
+  return currentScheduler;
 }
 function apply(ctx, config) {
   const currentConfig2 = normalizeConfig(config);
@@ -4518,12 +4989,14 @@ function apply(ctx, config) {
     }, "ai-node: storage scope alive");
     void (async () => {
       try {
-        const [graphs, runs, wechatStore] = await Promise.all([
+        const [graphs, runs, wechatStore, queues] = await Promise.all([
           GraphStore.open(scoped.storageDomain, (line) => diag(line)),
           RunStore.open(scoped.storageDomain, (line) => diag(line)),
-          WechatStore.open(scoped.storageDomain, (line) => diag(line))
+          WechatStore.open(scoped.storageDomain, (line) => diag(line)),
+          QueueStore.open(scoped.storageDomain, (line) => diag(line))
         ]);
         if (!alive) {
+          await queues.close();
           await wechatStore.close();
           await runs.close();
           await graphs.close();
@@ -4531,6 +5004,7 @@ function apply(ctx, config) {
         }
         const seeded = await graphs.ensureSeed();
         if (!alive) {
+          await queues.close();
           await wechatStore.close();
           await runs.close();
           await graphs.close();
@@ -4546,14 +5020,19 @@ function apply(ctx, config) {
         } catch (error) {
           diag(`recovery failed: ${String(error?.message ?? error)}`);
         }
-        diag(`stores ready graphs=${graphs.size} seeded=${seeded ?? "no"} runs=${runs.size} resolution=${JSON.stringify(lastDshResolution())}`);
+        const scheduler = new Scheduler({ queues, runs, runner, graphs });
+        currentScheduler = scheduler;
+        scheduler.attach();
+        diag(`stores ready graphs=${graphs.size} seeded=${seeded ?? "no"} runs=${runs.size} queues=${queues.size} resolution=${JSON.stringify(lastDshResolution())}`);
         scoped.effect(() => () => {
+          currentScheduler = void 0;
+          scheduler.detach();
           currentRunner = void 0;
           runner.dispose();
           clearGraphStore();
           return (async () => {
             await runs.flushAll();
-            await Promise.all([runs.close(), graphs.close(), wechatStore.close()]);
+            await Promise.all([runs.close(), graphs.close(), wechatStore.close(), queues.close()]);
           })();
         }, "ai-node: stores");
         const wechat = new WechatModule({ store: wechatStore, log: (line) => diag(line) });
@@ -4642,5 +5121,6 @@ export {
   Config,
   apply,
   getConfig,
-  getRemote
+  getRemote,
+  getScheduler
 };

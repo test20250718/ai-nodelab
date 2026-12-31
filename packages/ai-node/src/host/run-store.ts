@@ -59,6 +59,8 @@ export interface CreateRunInput {
   sessionId: string;
   inputs?: Record<NodeId, string>;
   chain?: Run['chain'];
+  /** S11-1: the queue item this run serves, if any. */
+  origin?: Run['origin'];
 }
 
 export class RunStore {
@@ -141,6 +143,7 @@ export class RunStore {
       nodes: initialNodes(input.graph),
       chain: input.chain ?? structuredClone(DEFAULT_CHAIN),
       startedAt: now,
+      ...(input.origin === undefined ? {} : { origin: input.origin }),
     };
     this.runs.set(run.id, run);
     this.persist(run, true);
