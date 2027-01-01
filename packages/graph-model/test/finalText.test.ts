@@ -116,6 +116,7 @@ describe('final-text protocol (S8-4: structured_output is gone)', () => {
     assert.match(OUTPUT_REQUIREMENT, /ESCALATE>>>/);
     assert.ok(!OUTPUT_REQUIREMENT.includes('structured_output'), 'the tool no longer exists');
     assert.match(OUTPUT_REQUIREMENT, /最终回复/);
+    assert.match(OUTPUT_REQUIREMENT, /不要用 send_message 把产出/, '2027-01-01: review and delivery nodes cc\'d their reports to the root agent by message');
   });
 
   test('recommend: the optional answer the human can accept in one click (2026-12-29); blank / non-string / absent → no key', () => {

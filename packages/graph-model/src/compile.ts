@@ -145,7 +145,7 @@ export const OUTPUT_REQUIREMENT = [
   'ESCALATE>>>',
   '三行缺一不可：第一行 `<<<ESCALATE`、中间一行 JSON、最后一行 `ESCALATE>>>`；JSON 必须完整闭合，闭合标记之后不要再写任何内容。',
   '块之前可以写你已经完成的部分（与拍板无关的探索过程不要写）。上报后本轮结束；对方的答复会作为新消息发给你，届时再继续。**不要**用上报块以外的任何方式提问——写在正文里的「请拍板」不会被人看到。',
-  '不要用 ask_user_question、send_message 或 wait_agent 去等人：子会话里人工交互不可用，等待不会得到回应。',
+  '不要用 ask_user_question、send_message 或 wait_agent 去等人：子会话里人工交互不可用，等待不会得到回应。也**不要用 send_message 把产出、报告或进度发给上级或其它代理**：产出只认你的最终回复，另发一份没人需要，只会打扰对方（2027-01-01：三个复核 / 交付节点都这样抄送过）。',
 ].join('\n');
 
 /** Added to the prompt of a `parallelSafe` node (docs/01 D7): it shares the workspace with running siblings. */
