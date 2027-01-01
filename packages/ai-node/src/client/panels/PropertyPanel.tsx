@@ -89,7 +89,7 @@ export function PropertyPanel({ graph, selection, remote, run, titleInputRef, on
               <>
                 {selection.nodes.length > 1 ? <p className="an-field-hint">{t('props.multiSelected', { count: selection.nodes.length })}</p> : null}
                 {/* Keyed by node id: a different node starts with fresh field drafts and menus. */}
-                <NodePanel key={node.id} graph={graph} node={node} models={models} presets={presets} titleInputRef={titleInputRef} onPatchNode={onPatchNode} onPatchArgs={onPatchArgs} t={t} />
+                <NodePanel key={node.id} graph={graph} node={node} models={models} presets={presets} titleInputRef={titleInputRef} runInput={resultRun === null ? undefined : resultRun.inputs[node.id]} onPatchNode={onPatchNode} onPatchArgs={onPatchArgs} t={t} />
               </>
             ) : (
               <div className="an-props-empty">

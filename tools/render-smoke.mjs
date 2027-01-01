@@ -387,7 +387,7 @@ const nodes = {
   n3: { status: 'pending', steps: 0, escalations: [] },
   n4: { status: 'pending', steps: 0, escalations: [] },
 };
-const liveRun = { id: runId, graphId: graph.id, graphName: graph.name, graphSnapshot: graph, sessionId: 'session-smoke', status: 'running', inputs: { n1: 'x' }, nodes, chain: { maxEscalations: 3, layers: [] }, startedAt: Date.now() - 70_000 };
+const liveRun = { id: runId, graphId: graph.id, graphName: graph.name, graphSnapshot: graph, sessionId: 'session-smoke', status: 'running', inputs: { n1: 'D:\\works2\\solidcraft-main\n\n零件的特征：圆角' }, nodes, chain: { maxEscalations: 3, layers: [] }, startedAt: Date.now() - 70_000 };
 const failedRun = { ...liveRun, status: 'failed', nodes: { ...nodes, n2: { ...nodes.n2, status: 'failed', endedAt: Date.now(), error: 'CHILD_error: pi-ai provider has no configured model (UNKNOWN_MODEL)' }, n3: { ...nodes.n3, status: 'skipped' }, n4: { ...nodes.n4, status: 'skipped' } }, endedAt: Date.now(), error: 'CHILD_error@n2' };
 const sessionList = {
   getSnapshot: () => ({
@@ -426,6 +426,27 @@ function smokeRun(label, run) {
 }
 smokeRun('run live (n2 running)', liveRun);
 smokeRun('run failed (n2 failed, n3/n4 skipped)', failedRun);
+// 2027-01-01: the input node selected while a run is viewed — the form leads with what THIS run
+// received (a queue item), the saved default stays underneath and editable.
+{
+  seeds.clear();
+  seeds.set('NodeGraphView', { ...baseSeeds, 12: { graphId: graph.id, sel: selectNode('n1') }, 16: liveRun, 17: false, 18: true, 19: Date.now(), 20: sessionList.getSnapshot() });
+  instances.length = 0;
+  const out = { tags: {}, text: [], data: [] };
+  renderComponent(registered.component, { ...viewProps, ...extra, t }, 'NodeGraphView', out);
+  const block = out.data.findIndex((d) => /^pre\[data-ai-node-run-input=""/.test(d));
+  if (block < 0) throw new Error('input form lacks the "input of this run" block while a run is viewed');
+  const txt = out.text.join(' ');
+  for (const needle of ['本次运行的输入', '零件的特征：圆角', '需求队列的条目', '默认值']) if (!txt.includes(needle)) throw new Error(`input form (run viewed) text lacks "${needle}"`);
+  // Without a run the block is absent (the "seed graph loaded" scene has n1 unselected; check the form directly).
+  seeds.clear();
+  seeds.set('NodeGraphView', { ...baseSeeds, 12: { graphId: graph.id, sel: selectNode('n1') } });
+  instances.length = 0;
+  const plain = { tags: {}, text: [], data: [] };
+  renderComponent(registered.component, { ...viewProps, t }, 'NodeGraphView', plain);
+  if (plain.data.some((d) => /data-ai-node-run-input=/.test(d))) throw new Error('the run-input block must not render without a run');
+  console.log('  input form with a run viewed: this run\'s input (queue item) above the editable default; none without a run');
+}
 // S8-2: a finished run with a work log → the result panel lists every entry (collapsed), detail folded.
 {
   const withLog = { ...failedRun, status: 'done', error: undefined, nodes: { ...failedRun.nodes, n2: { ...failedRun.nodes.n2, status: 'done', error: undefined } }, worklog: [

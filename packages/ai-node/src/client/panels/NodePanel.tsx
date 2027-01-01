@@ -28,13 +28,15 @@ export interface NodePanelProps {
   onPatchArgs(nodeId: string, updater: (node: GraphNode) => GraphNode['args']): void;
   /** Focused by the view when a not-yet-run node is double-clicked (S4-3). */
   titleInputRef?: React.RefObject<HTMLInputElement>;
+  /** What the viewed run actually fed this node (input nodes only); `undefined` when no run is viewed. */
+  runInput?: string;
   t: Translate;
 }
 
 /** Issue codes that have a locale line (graph-model's own messages are Chinese data). */
 const ISSUE_CODES: readonly string[] = ['ORPHAN_AGENT', 'BAD_REF', 'EMPTY_TASK', 'EMPTY_ROLE', 'UNREACHABLE_OUTPUT', 'BAD_BUDGET', 'BAD_ASK'];
 
-export function NodePanel({ graph, node, models, presets, onPatchNode, onPatchArgs, titleInputRef, t }: NodePanelProps): React.ReactElement {
+export function NodePanel({ graph, node, models, presets, onPatchNode, onPatchArgs, titleInputRef, runInput, t }: NodePanelProps): React.ReactElement {
   const issues = nodeIssues(graph, node.id);
   const nodeId = node.id;
   /** Typed per form: the form narrows `node` and passes its own args type. */
@@ -54,7 +56,7 @@ export function NodePanel({ graph, node, models, presets, onPatchNode, onPatchAr
         </div>
       </div>
       {node.op === 'agent' ? <AgentNodeForm node={node} graph={graph} onArgs={onArgs} models={models} presets={presets} t={t} /> : null}
-      {node.op === 'input' ? <InputNodeForm node={node} graph={graph} onArgs={onArgs} t={t} /> : null}
+      {node.op === 'input' ? <InputNodeForm node={node} graph={graph} onArgs={onArgs} runInput={runInput} t={t} /> : null}
       {node.op === 'output' ? <OutputNodeForm node={node} graph={graph} onArgs={onArgs} t={t} /> : null}
       {node.op === 'note' ? <NoteNodeForm node={node} graph={graph} onArgs={onArgs} t={t} /> : null}
       {issues.length === 0 ? null : (
@@ -79,4 +81,6 @@ const PANEL_CSS = `
 .an-props-eyebrow { font: var(--dsw-font-xxxs-11); line-height: 14px; color: var(--dsw-alias-label-tertiary); }
 /* The title is the panel heading: 14/22 500 in a 36px bordered input (design §4.8). */
 .an-input.an-props-title { height: 36px; font: var(--dsw-font-s-strong-14); line-height: 22px; padding: 0 10px; border-color: var(--dsw-alias-border-l2); }
+/* What THIS run received: read-only, a brand-coloured left rule marks it as a fact, not an editable default. */
+.an-props-runinput { box-sizing: border-box; width: 100%; max-height: 160px; margin: 0; padding: 6px 8px; overflow: auto; border: 1px solid var(--dsw-alias-border-l1); border-left: 3px solid var(--dsw-alias-brand-primary); border-radius: var(--dsw-radius-xs); background: var(--dsw-alias-bg-layer-1); color: var(--dsw-alias-label-primary); font: var(--dsw-font-xs-13); line-height: 18px; white-space: pre-wrap; word-break: break-word; }
 `;
