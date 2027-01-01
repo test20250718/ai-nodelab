@@ -35,6 +35,8 @@ export interface RunApi {
   pause(): Promise<RemoteResult<{ run: Run }>>;
   /** Resume a paused run (S6-3). */
   resume(): Promise<RemoteResult<{ run: Run }>>;
+  /** Continue a failed run from the node that failed (S11-7). */
+  retryFailed(): Promise<RemoteResult<{ run: Run }>>;
 }
 
 /** Read the session's runs once and pick the one worth showing; a malformed reply counts as "none". */
@@ -195,7 +197,7 @@ export function useRun(rpc: RpcStreamCall | undefined, sessionId: string, graphI
     return () => clearInterval(timer);
   }, [runId]);
 
-  const control = React.useCallback(async (method: 'runStop' | 'runPause' | 'runResume'): Promise<RemoteResult<{ run: Run }>> => {
+  const control = React.useCallback(async (method: 'runStop' | 'runPause' | 'runResume' | 'runRetryFailed'): Promise<RemoteResult<{ run: Run }>> => {
     const current = runRef.current;
     if (rpc === undefined || current === null) return { ok: false, code: 'NO_RUN', message: 'no run is attached' };
     const result = await callRemote<{ run: Run }>(rpc, method, { runId: current.id });
@@ -208,6 +210,8 @@ export function useRun(rpc: RpcStreamCall | undefined, sessionId: string, graphI
   const stop = React.useCallback((): Promise<RemoteResult<{ run: Run }>> => control('runStop'), [control]);
   const pause = React.useCallback((): Promise<RemoteResult<{ run: Run }>> => control('runPause'), [control]);
   const resume = React.useCallback((): Promise<RemoteResult<{ run: Run }>> => control('runResume'), [control]);
+  /** S11-7: a failed run continues from its failed node; the reply is `running`, so the stream effect re-attaches. */
+  const retryFailed = React.useCallback((): Promise<RemoteResult<{ run: Run }>> => control('runRetryFailed'), [control]);
 
-  return { run, loading, streaming, now, track, detach, stop, pause, resume };
+  return { run, loading, streaming, now, track, detach, stop, pause, resume, retryFailed };
 }

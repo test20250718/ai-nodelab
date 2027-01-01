@@ -29,6 +29,7 @@ export type RemoteMethodName =
   | 'runStop'
   | 'runPause'
   | 'runResume'
+  | 'runRetryFailed'
   | 'runAnswer'
  | 'runKeepWaiting'
   | 'queueList'
@@ -64,6 +65,8 @@ export interface GraphSaveRequest { graph: unknown }
 export interface GraphDeleteRequest { graphId: string }
 export interface RunStartRequest { graphId: string; inputs: Record<string, string> }
 export interface RunStopRequest { runId: string }
+/** S11-7: continue a failed run from the node that failed. */
+export interface RunRetryFailedRequest { runId: string }
 /** Human answer for a `waiting_human` node (docs/02 §6, F64). */
 export interface RunAnswerRequest { runId: string; nodeId: string; answer: string }
 /** S11-4: the human pressed 「再等等」 — this escalation never auto-answers with the recommendation. */
@@ -85,10 +88,11 @@ export interface QueueCreateRequest {
 }
 export interface QueueIdRequest { queueId: string }
 export interface QueueAddItemRequest extends QueueIdRequest { text: string; position?: 'top' | 'bottom' }
-export interface QueueItemIdRequest extends QueueIdRequest { itemId: string }
+/** `mode: 'continue'` (S11-7) continues the item's latest failed run instead of starting over. */
+export interface QueueItemIdRequest extends QueueIdRequest { itemId: string; mode?: 'start' | 'continue' }
 export interface QueueUpdateItemRequest extends QueueItemIdRequest { text?: string; state?: 'queued' | 'held' }
 export interface QueueMoveItemRequest extends QueueItemIdRequest { where: 'top' | 'up' | 'down' | 'bottom' }
-export interface QueueDecideRequest extends QueueIdRequest { decision: 'skip' | 'retry' | 'stop' }
+export interface QueueDecideRequest extends QueueIdRequest { decision: 'skip' | 'retry' | 'continue' | 'stop' }
 export interface RunGetRequest { runId: string }
 export interface RunListBySessionRequest { sessionId: string }
 export interface WatchRunRequest { runId: string }

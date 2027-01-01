@@ -128,7 +128,7 @@ function CreateQueue({ api, sessionId, graphs, t }: { api: QueuesApi; sessionId:
   );
 }
 
-function ItemRow({ item, index, total, running, onMove, onUpdate, onRemove, onRetry, onOpenRun, t }: {
+function ItemRow({ item, index, total, running, onMove, onUpdate, onRemove, onRetry, onContinue, onOpenRun, t }: {
   item: QueueItem;
   index: number;
   total: number;
@@ -137,6 +137,8 @@ function ItemRow({ item, index, total, running, onMove, onUpdate, onRemove, onRe
   onUpdate(patch: { text?: string; state?: 'queued' | 'held' }): void;
   onRemove(): void;
   onRetry(): void;
+  /** S11-7: continue the item's latest failed run from its failed node. */
+  onContinue(): void;
   onOpenRun(runId: string): void;
   t: Translate;
 }): React.ReactElement {
@@ -179,6 +181,7 @@ function ItemRow({ item, index, total, running, onMove, onUpdate, onRemove, onRe
             </>
           ) : (
             <>
+              <button type="button" className="an-link" onClick={onContinue} data-ai-node-queue-continue={item.id}>{t('queue.item.continue')}</button>
               <button type="button" className="an-link" onClick={onRetry} data-ai-node-queue-retry={item.id}>{t('queue.item.retry')}</button>
               {item.runId !== undefined ? <button type="button" className="an-link" onClick={() => onOpenRun(item.runId as string)}>{t('queue.item.open')}</button> : null}
             </>
@@ -250,8 +253,10 @@ function QueueCard({ queue, api, rpc, now, onOpenRun, t }: { queue: Queue; api: 
       {activity === 'decision' && failed !== undefined ? (
         <div className="an-queue-decision" role="alert" data-ai-node-queue-decision={failed.id}>
           <div className="an-queue-decision-text">{t('queue.decision.text', { title: failed.title })}{failed.error !== undefined ? <span className="an-queue-item-error" title={failed.error}> {failed.error}</span> : null}</div>
+          <div className="an-field-hint">{t('queue.decide.hint')}</div>
           <div className="an-queue-item-actions">
-            <Button className="an-btn--primary an-btn--sm" disabled={busy} onClick={() => void act(() => api.decide(queue.id, 'skip'))} data={{ 'data-ai-node-queue-decide': 'skip' }}>{t('queue.decide.skip')}</Button>
+            <Button className="an-btn--primary an-btn--sm" disabled={busy} onClick={() => void act(() => api.decide(queue.id, 'continue'))} data={{ 'data-ai-node-queue-decide': 'continue' }}>{t('queue.decide.continue')}</Button>
+            <Button className="an-btn--sm" disabled={busy} onClick={() => void act(() => api.decide(queue.id, 'skip'))} data={{ 'data-ai-node-queue-decide': 'skip' }}>{t('queue.decide.skip')}</Button>
             <Button className="an-btn--sm" disabled={busy} onClick={() => void act(() => api.decide(queue.id, 'retry'))} data={{ 'data-ai-node-queue-decide': 'retry' }}>{t('queue.decide.retry')}</Button>
             <Button className="an-btn--ghost an-btn--sm" disabled={busy} onClick={() => void act(() => api.decide(queue.id, 'stop'))} data={{ 'data-ai-node-queue-decide': 'stop' }}>{t('queue.decide.stop')}</Button>
           </div>
@@ -273,8 +278,9 @@ function QueueCard({ queue, api, rpc, now, onOpenRun, t }: { queue: Queue; api: 
               onUpdate={(patch) => void act(() => api.updateItem(queue.id, item.id, patch))}
               onRemove={() => void act(() => api.removeItem(queue.id, item.id))}
               onRetry={() => undefined}
+              onContinue={() => undefined}
               onOpenRun={onOpenRun} t={t} />
-          ))}
+            ))}
         </ol>
       )}
       <h4 className="an-panel-title">{t('queue.section.running')}</h4>
@@ -282,6 +288,7 @@ function QueueCard({ queue, api, rpc, now, onOpenRun, t }: { queue: Queue; api: 
         <ul className="an-queue-list" data-ai-node-queue-list="running">
           <ItemRow key={runningItem.id} item={runningItem} index={0} total={1} running={liveText}
             onMove={() => undefined} onUpdate={() => undefined} onRemove={() => undefined} onRetry={() => undefined}
+            onContinue={() => undefined}
             onOpenRun={onOpenRun} t={t} />
         </ul>
       )}
@@ -292,6 +299,7 @@ function QueueCard({ queue, api, rpc, now, onOpenRun, t }: { queue: Queue; api: 
             <ItemRow key={item.id} item={item} index={0} total={1} running={null}
               onMove={() => undefined} onUpdate={() => undefined} onRemove={() => undefined}
               onRetry={() => void act(() => api.retryItem(queue.id, item.id))}
+              onContinue={() => void act(() => api.retryItem(queue.id, item.id, 'continue'))}
               onOpenRun={onOpenRun} t={t} />
           ))}
         </ul>

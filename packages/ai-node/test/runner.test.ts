@@ -1448,18 +1448,18 @@ describe('Runner (serial subagent loop)', () => {
     assert.deepEqual((storedA.op === 'agent' ? storedA.args.supervisor : undefined), { enabled: true, model: '', notes: '' }, 'the harness turned the supervisor on; no per-node model/notes');
   });
 
-  test('chain exhausted: repeated escalations past maxEscalations fail the node with the last reason', async () => {
+  test('past maxEscalations the node asks the human again instead of failing (2026-01-01: a quota is not a failure)', async () => {
     const spawner = fakeSpawner();
     let n = 0;
     spawner.auto = (spec) => {
-      if (spec.nodeId === 'n2') {
+      if (spec.nodeId === 'n2' && n < 3) {
         n += 1;
-        return { stopReason: 'completed', final: { outcome: 'escalate', text: '', reason: `stuck #${n}`, attempted: '', partial: '', question: '' } };
+        return { stopReason: 'completed', final: { outcome: 'escalate', text: '', reason: `stuck #${n}`, attempted: '', partial: '', question: `Q${n}` } };
       }
       return { stopReason: 'completed', final: { outcome: 'done', text: 'o', reason: '', attempted: '', partial: '', question: '' } };
     };
-    // The supervisor always guides → the node re-runs → it escalates again. Chain [ai, human], max 2:
-    // #1 → layer 0 (guide) → #2 → layer 1 (human, park) → answer → #3 → layer 2 ≥ max → exhausted.
+    // The supervisor guides once. Chain [ai, human], max 2: #1 → layer 0 (guide) → #2 → layer 1 (human,
+    // park) → answer → #3 → layer 2 ≥ max → the LAST HUMAN layer again (park), never a failure → answer → done.
     let guides = 0;
     spawner.scriptedDecision = () => ({ stopReason: 'completed', decision: { action: 'guide', guidance: `try again ${++guides}` } });
     const h = harness(spawner);
@@ -1472,12 +1472,16 @@ describe('Runner (serial subagent loop)', () => {
     assert.equal(guides, 1, 'one guide before the human layer');
     assert.ok((await h.runner.answer(runId, 'n2', 'go on')).ok);
     await settle();
+    assert.equal(h.runs.get(runId)?.nodes.n2?.status, 'waiting_human', 'past the quota the human is asked again');
+    assert.equal(guides, 1, 'no supervisor once past maxEscalations');
+    assert.ok((await h.runner.answer(runId, 'n2', 'once more')).ok);
+    await settle();
     const run = h.runs.get(runId)!;
-    assert.equal(run.status, 'failed');
-    assert.equal(run.nodes.n2?.status, 'failed');
-    assert.match(run.nodes.n2?.error ?? '', /冒泡链耗尽：stuck #3/);
-    assert.equal(run.nodes.n2?.escalations.length, 2, 'two records: layer 0 and layer 1');
-    assert.equal(run.nodes.n3?.status, 'skipped');
+    assert.equal(run.status, 'done', 'a quota never fails the node');
+    assert.equal(run.nodes.n2?.status, 'done');
+    assert.equal(run.nodes.n2?.escalations.length, 3, 'records: ai(0), human(1), human(1) — the layer clamps to the last human');
+    assert.deepEqual(run.nodes.n2?.escalations.map((record) => record.layer), [0, 1, 1]);
+    assert.equal(run.nodes.n3?.status, 'done');
   });
 
   test('human layer: an escalation with a question parks the node (after the AI layer gives up); answer() re-runs it with the decision; the node completes', async () => {
@@ -1704,19 +1708,20 @@ describe('Runner (serial subagent loop)', () => {
     assert.equal(h.runs.get(runId)?.nodes.n2?.status, 'waiting_human', 'the cap holds');
   });
 
-  test('human layer: a re-run that asks again parks again; past maxEscalations the node fails', async () => {
+  test('human layer: a re-run that asks again parks again, layer after layer, and stays with the human past the last one', async () => {
     const spawner = fakeSpawner();
     let escalations = 0;
     spawner.auto = (spec) => {
-      if (spec.nodeId === 'n2' && escalations < 10) {
+      if (spec.nodeId === 'n2' && escalations < 4) {
         escalations += 1;
         return { stopReason: 'completed', final: { outcome: 'escalate', text: '', reason: 'again', attempted: '', partial: '', question: `再确认一次？#${escalations}` } };
       }
       return { stopReason: 'completed', final: { outcome: 'done', text: 'ok', reason: '', attempted: '', partial: '', question: '' } };
     };
     spawner.scriptedDecision = () => ({ stopReason: 'completed', decision: { action: 'give_up', reason: 'needs a human' } });
-    // Chain [ai, human] with maxEscalations 3: escalation 1 → ai(0) → human(1) park; answer → escalation 2 → ai(0)… 
-    // The layer index is the escalation count, so: #1 records 0+1, #2 starts at layer 2 → exhausted.
+    // Chain [ai, human, human, human] with maxEscalations 4. The layer index is the escalation count:
+    // #1 records ai(0)+human(1) → #2 starts at 2 → human(2) → #3 at 3 → human(3) → #4 at 4 → past the
+    // last layer: human(3) again, never a failure (2026-01-01).
     const h = harness(spawner);
     const graph = await h.graphs.save(seedLikeGraph());
     const started = await h.runner.start('s', graph.id, { n1: 'x' }, { chain: { maxEscalations: 4, layers: [{ kind: 'ai', model: '', role: '' }, { kind: 'human' }, { kind: 'human' }, { kind: 'human' }] } });
@@ -1733,12 +1738,99 @@ describe('Runner (serial subagent loop)', () => {
     assert.equal(h.runs.get(runId)?.nodes.n2?.status, 'waiting_human');
     assert.ok((await h.runner.answer(runId, 'n2', 'a3')).ok);
     await settle();
+    assert.equal(h.runs.get(runId)?.nodes.n2?.status, 'waiting_human', 'past the last layer the human is asked again');
+    assert.equal(h.runs.get(runId)?.nodes.n2?.escalations.length, 5, '…at the last human layer (3) again');
+    assert.ok((await h.runner.answer(runId, 'n2', 'a4')).ok);
+    await settle();
     const run = h.runs.get(runId)!;
-    assert.equal(run.status, 'failed');
-    assert.equal(run.nodes.n2?.status, 'failed');
-    assert.match(run.nodes.n2?.error ?? '', /冒泡链耗尽/);
-    assert.equal(run.nodes.n3?.status, 'skipped');
+    assert.equal(run.status, 'done', 'a quota never fails the node');
+    assert.equal(run.nodes.n2?.status, 'done');
+    assert.deepEqual(run.nodes.n2?.escalations.map((record) => record.layer), [0, 1, 2, 3, 3]);
+    assert.equal(run.nodes.n3?.status, 'done');
     assert.equal(escalations, 4);
+  });
+
+  test('S11-7: retryFailed continues a failed run from the failed node — finished nodes keep their outputs, the skipped output node runs, the failed node gets a fresh escalation budget and is told its earlier rounds', async () => {
+    const spawner = fakeSpawner();
+    const ask = (question: string, partial: string): ChildOutcome => ({ stopReason: 'completed', final: { outcome: 'escalate', text: '', reason: 'need a decision', attempted: '', partial, question, recommend: 'my recommendation' } });
+    let n3Calls = 0;
+    spawner.auto = (spec) => {
+      if (spec.nodeId !== 'n3') return doneOutcome(`out:${spec.nodeId}`);
+      n3Calls += 1;
+      if (n3Calls === 1) return ask('Q1：先做哪一个？', 'draft v1');
+      if (n3Calls === 2) return { stopReason: 'error', diagnostic: 'boom', text: '' };
+      if (n3Calls === 3) return ask('Q2：乙怎么办？', '');
+      return doneOutcome('out:n3');
+    };
+    const h = harness(spawner, { supervise: false });
+    const graph = await h.graphs.save(seedLikeGraph());
+    const started = await h.runner.start('s', graph.id, { n1: 'x' });
+    assert.ok(started.ok);
+    await settle();
+    const runId = started.run.id;
+    assert.equal(h.runs.get(runId)?.nodes.n3?.status, 'waiting_human');
+    assert.ok((await h.runner.answer(runId, 'n3', 'A1：先做甲')).ok);
+    await settle();
+    const failed = h.runs.get(runId)!;
+    assert.equal(failed.status, 'failed', 'the second attempt blew up after the answered round');
+    assert.equal(failed.nodes.n3?.escalations.length, 1);
+    assert.equal(failed.nodes.n4?.status, 'skipped');
+    const callsBefore = spawner.calls.length;
+    const retried = h.runner.retryFailed(runId);
+    assert.ok(retried.ok);
+    assert.equal(retried.run.status, 'running');
+    await settle();
+    assert.equal(h.runs.get(runId)?.nodes.n3?.status, 'waiting_human', 'the re-run asks its new question and parks on a FRESH budget');
+    assert.equal(h.runs.get(runId)?.nodes.n3?.escalations.length, 1);
+    assert.equal(h.runs.get(runId)?.nodes.n3?.escalations[0]?.layer, failed.nodes.n3?.escalations[0]?.layer, 'the budget restarts at the chain\'s first human layer, like the very first round');
+    const rerun = spawner.calls[callsBefore]!.spec.user;
+    assert.ok(rerun.includes('第 1 轮：Q1：先做哪一个？') && rerun.includes('第 1 轮答复：A1：先做甲'), 'the re-run is told every earlier round of question + answer');
+    assert.ok(!spawner.calls.slice(callsBefore).some((call) => call.spec.nodeId === 'n2'), 'finished nodes are not re-run');
+    assert.ok((await h.runner.answer(runId, 'n3', 'A2：乙不做')).ok);
+    await settle();
+    const doneRun = h.runs.get(runId)!;
+    assert.equal(doneRun.status, 'done');
+    assert.equal(doneRun.nodes.n1?.output, 'x');
+    assert.equal(doneRun.nodes.n2?.output, 'out:n2', 'finished nodes keep their outputs');
+    assert.equal(doneRun.nodes.n3?.output, 'out:n3');
+    assert.equal(doneRun.nodes.n4?.status, 'done', 'the skipped output node ran');
+    assert.equal(doneRun.nodes.n3?.escalations.length, 1, 'the record is the new round only');
+    assert.equal(n3Calls, 4);
+    assert.equal(h.runner.retryFailed(runId).ok, false, 'a done run cannot be continued');
+  });
+
+  test('S11-7: retryFailed refuses a run that is not failed and re-runs a failed node without rounds as a plain fresh attempt (repeatable)', async () => {
+    const spawner = fakeSpawner();
+    spawner.auto = (spec) => (spec.nodeId === 'n3' ? { stopReason: 'error', diagnostic: 'boom', text: 'partial text' } : doneOutcome(`out:${spec.nodeId}`));
+    const h = harness(spawner, { supervise: false });
+    const graph = await h.graphs.save(seedLikeGraph());
+    const started = await h.runner.start('s', graph.id, { n1: 'x' });
+    assert.ok(started.ok);
+    await settle();
+    const runId = started.run.id;
+    assert.equal(h.runs.get(runId)?.status, 'failed');
+    // A running run is refused with NOT_FAILED (the control is for failed runs only).
+    const spawner2 = fakeSpawner();
+    spawner2.auto = (spec) => (spec.nodeId === 'n3' ? new Promise<ChildOutcome>(() => undefined) : doneOutcome(`out:${spec.nodeId}`));
+    const h2 = harness(spawner2, { supervise: false });
+    const other = await h2.runner.start('s', (await h2.graphs.save(seedLikeGraph())).id, { n1: 'y' });
+    assert.ok(other.ok);
+    await settle();
+    const refused = h2.runner.retryFailed(other.run.id);
+    assert.ok(!refused.ok);
+    assert.equal(refused.code, 'NOT_FAILED');
+    // No rounds on the record → the re-run carries no continuation block; a second failure is retryable again.
+    const callsBefore = spawner.calls.length;
+    assert.ok(h.runner.retryFailed(runId).ok);
+    assert.equal(spawner.calls.length, callsBefore, 'the spawner is called only after a settle');
+    await settle();
+    assert.equal(spawner.calls.length, callsBefore + 1, 'only n3 (n4 is an output node: no child)');
+    assert.ok(!spawner.calls[callsBefore]!.spec.user.includes('# 上一轮请示与人的答复'), 'a plain fresh attempt');
+    assert.equal(h.runs.get(runId)?.status, 'failed', 'n3 fails again the same way');
+    assert.equal(h.runs.get(runId)?.nodes.n4?.status, 'skipped');
+    assert.ok(h.runner.retryFailed(runId).ok, 'repeatable');
+    await settle();
+    assert.equal(h.runs.get(runId)?.status, 'failed');
   });
 
   test('human layer: stop() while parked marks the node stopped; a re-run that cannot start fails the node', async () => {

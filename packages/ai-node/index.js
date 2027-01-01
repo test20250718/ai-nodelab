@@ -2133,6 +2133,44 @@ var Runner = class {
     return { ok: true, run: resumed };
   }
   /**
+   * 「从失败处继续」(S11-7, 2026-01-01): a run that failed (or was stopped) continues from the node
+   * that failed. Finished nodes keep their outputs and are skipped on re-entry; the failed node and
+   * the nodes skipped behind it go back to `pending`; the failed node starts with a fresh escalation
+   * budget and is told every earlier round of question + answer, so it does not ask them again.
+   * Nothing before the failed node is re-run — a queue item that died in its last node used to cost
+   * the whole run again (`retryItem` started over from the first node).
+   */
+  retryFailed(runId) {
+    const run = this.runs.get(runId);
+    if (run === void 0) return { ok: false, code: "NOT_FOUND", message: `no run ${runId}` };
+    if (run.status !== "failed" && run.status !== "stopped") return { ok: false, code: "NOT_FAILED", message: `run is ${run.status}` };
+    if (this.spawner === void 0) return { ok: false, code: "UNAVAILABLE", message: "subagent service unavailable" };
+    const nodes = {};
+    for (const [id, state] of Object.entries(run.nodes)) {
+      if (state.status !== "failed" && state.status !== "skipped") continue;
+      if (state.status === "failed") this.keepRounds(runId, id, state);
+      nodes[id] = { ...state, status: "pending", error: void 0, warning: void 0, output: void 0, startedAt: void 0, endedAt: void 0, escalations: [] };
+    }
+    if (Object.keys(nodes).length === 0) return { ok: false, code: "NOTHING_TO_RETRY", message: "the run has no failed or skipped node" };
+    const resumed = this.runs.patch(runId, { status: "running", error: void 0, endedAt: void 0, nodes }, { immediate: true });
+    if (resumed === void 0) return { ok: false, code: "NOT_FOUND", message: `no run ${runId}` };
+    this.generations.set(runId, (this.generations.get(runId) ?? 0) + 1);
+    void this.execute(runId).catch((error) => console.error("[ai-node] runner crashed", error));
+    return { ok: true, run: resumed };
+  }
+  /** The answered rounds of a failed node, folded into one continuation prompt for its re-run. */
+  keepRounds(runId, nodeId, state) {
+    const rounds = state.escalations.filter((record2) => record2.decision?.action === "answer" && record2.packet !== void 0);
+    if (rounds.length === 0) return;
+    const round = (index) => `\u7B2C ${index + 1} \u8F6E`;
+    this.retryPriors.set(`${runId}:${nodeId}`, {
+      question: rounds.map((record2, index) => `${round(index)}\uFF1A${record2.packet?.question ?? record2.reason}`).join("\n\n"),
+      reason: state.error ?? "",
+      partial: [...rounds].reverse().find((record2) => (record2.packet?.partialOutput ?? "") !== "")?.packet?.partialOutput ?? "",
+      answer: rounds.map((record2, index) => `${round(index)}\u7B54\u590D\uFF1A${record2.decision?.action === "answer" ? record2.decision.answer : ""}`).join("\n\n")
+    });
+  }
+  /**
    * Runs left `running` by a previous Host process (reload, crash) cannot have live children: mark
    * them `paused` with their unsettled nodes `paused`, so the user can `resume()` them. Called once
    * when the plugin's storage opens (docs/02 §9).
@@ -2380,7 +2418,9 @@ var Runner = class {
       return null;
     }
     if (node.op !== "agent") return null;
-    const failure = await this.runAgent(runId, node, graph, outputs, spawner, takenNames, suffix, resumedAnswer);
+    const retryPrior = resumedAnswer ?? this.retryPriors.get(`${runId}:${node.id}`);
+    this.retryPriors.delete(`${runId}:${node.id}`);
+    const failure = await this.runAgent(runId, node, graph, outputs, spawner, takenNames, suffix, retryPrior);
     if (failure === null) {
       outputs[node.id] = this.runs.get(runId)?.nodes[node.id]?.output ?? "";
       return null;
@@ -2545,7 +2585,8 @@ ${renderWorklog(worklogSoFar)}`,
    * - `ai` layer: a one-shot supervisor decides. `guide` / `reassign` → `rerun`; `give_up` → the
    *   reason is merged into the packet and the walk continues with the next layer.
    * - `human` layer: the node parks as `waiting_human` until `answer()`; → `rerun` with the answer.
-   * - Chain exhausted (or `maxEscalations` passed): `failed` with the last reason.
+   * - Past the last layer (the human) or `maxEscalations`: the human is asked again (2026-01-01 — a
+   *   quota is not a failure); only a chain without any human layer is `failed`.
    */
   async escalate(runId, node, packet, spawner, takenNames, suffix, stoppedMeanwhile) {
     const run = this.runs.get(runId);
@@ -2553,16 +2594,15 @@ ${renderWorklog(worklogSoFar)}`,
     const chain = run.chain;
     let reason = packet.reason;
     const supervised = node.args.supervisor.enabled;
+    const lastHuman = chain.layers.map((spec) => spec.kind).lastIndexOf("human");
     for (let layer = this.escalationCount(runId, node.id); ; layer++) {
       if (stoppedMeanwhile()) return { kind: "stopped" };
-      if (layer >= chain.layers.length || layer >= chain.maxEscalations) {
-        return { kind: "failed", reason: `\u5192\u6CE1\u94FE\u8017\u5C3D\uFF1A${reason}` };
-      }
-      const spec = chain.layers[layer];
+      const index = lastHuman < 0 ? layer : Math.min(layer, lastHuman);
+      const spec = chain.layers[index];
       if (spec === void 0) return { kind: "failed", reason: `\u5192\u6CE1\u94FE\u8017\u5C3D\uFF1A${reason}` };
-      if (!supervised && spec.kind === "ai") continue;
+      if (spec.kind === "ai" && (!supervised || layer >= chain.maxEscalations)) continue;
       if (spec.kind === "human") {
-        this.recordEscalation(runId, node.id, { layer, at: this.now(), reason, packet: { ...packet, layer, reason } }, "waiting_human");
+        this.recordEscalation(runId, node.id, { layer: index, at: this.now(), reason, packet: { ...packet, layer: index, reason } }, "waiting_human");
         const wait = this.park(runId, node.id);
         let wake;
         try {
@@ -2576,7 +2616,7 @@ ${renderWorklog(worklogSoFar)}`,
         if (wake === "stopped" || stoppedMeanwhile()) return { kind: "stopped" };
         return { kind: "rerun", prior: { question: packet.question ?? "", reason: packet.reason, partial: packet.partialOutput ?? "", answer: wait.answer ?? "" } };
       }
-      this.recordEscalation(runId, node.id, { layer, at: this.now(), reason, packet: { ...packet, layer, reason } }, "escalated");
+      this.recordEscalation(runId, node.id, { layer: index, at: this.now(), reason, packet: { ...packet, layer: index, reason } }, "escalated");
       const sessionId = this.runs.get(runId)?.sessionId ?? "";
       const serial = this.runs.get(runId)?.nodes[node.id]?.escalations.length ?? 1;
       const decided = await supervisorDecide(spawner, {
@@ -2587,11 +2627,11 @@ ${renderWorklog(worklogSoFar)}`,
         model: node.args.supervisor.model !== "" ? node.args.supervisor.model : spec.model,
         maxTokens: SUPERVISOR_MAX_TOKENS,
         maxSteps: SUPERVISOR_MAX_STEPS
-      }, spec, { ...packet, layer, reason }, node.args.supervisor.notes);
+      }, spec, { ...packet, layer: index, reason }, node.args.supervisor.notes);
       takenNames.add(childName(`sup-${node.id}`, suffix, takenNames));
       if (stoppedMeanwhile()) return { kind: "stopped" };
       const decision = decided.decision;
-      this.recordDecision(runId, node.id, layer, decision, decided.supervisorSessionId);
+      this.recordDecision(runId, node.id, index, decision, decided.supervisorSessionId);
       if (decision.action === "guide" || decision.action === "reassign" || decision.action === "answer") {
         const prior = { question: packet.question ?? "", reason: packet.reason, partial: packet.partialOutput ?? "", answer: decision.action === "guide" ? `\u3010\u4E0A\u7EA7\u6307\u5BFC\u3011
 ${decision.guidance}` : "" };
@@ -2749,6 +2789,8 @@ ${decision.guidance}` : "" };
   }
   /** Nodes parked for a human answer, keyed `${runId}:${nodeId}`. */
   parked = /* @__PURE__ */ new Map();
+  /** S11-7: the earlier rounds (question + answer) of a node `retryFailed` is about to re-run; taken once by `execNode`. */
+  retryPriors = /* @__PURE__ */ new Map();
   /** S11-4: live countdowns to answer with the recommendation, keyed `${runId}:${nodeId}`. */
   autoAnswerTimers = /* @__PURE__ */ new Map();
   /** Loop generation per run: `resume()` bumps it so the paused loop, which may still be unwinding, exits without touching the run (S6-3). */
@@ -2970,6 +3012,11 @@ var AiNodeService = class {
     const resumed = this.deps.runner.resume(request.runId);
     return resumed.ok ? { ok: true, data: { run: resumed.run } } : fail(resumed.code, resumed.message);
   }
+  /** S11-7: continue a failed run from the node that failed. */
+  async runRetryFailed(request) {
+    const retried = this.deps.runner.retryFailed(request.runId);
+    return retried.ok ? { ok: true, data: { run: retried.run } } : fail(retried.code, retried.message);
+  }
   /** Human answer for a `waiting_human` node (docs/02 §6, F64): continues the child with it. */
   async runAnswer(request) {
     if (typeof request.answer !== "string") return fail("BAD_REQUEST", "answer must be a string");
@@ -3036,7 +3083,7 @@ var AiNodeService = class {
   async queueRetryItem(request) {
     const scheduler = this.queueGate();
     if (scheduler === void 0) return fail("UNAVAILABLE", QUEUE_UNAVAILABLE);
-    return this.queueReply(scheduler.retryItem(request.queueId, request.itemId));
+    return this.queueReply(scheduler.retryItem(request.queueId, request.itemId, request.mode === "continue" ? "continue" : "start"));
   }
   async queuePause(request) {
     const scheduler = this.queueGate();
@@ -3056,8 +3103,8 @@ var AiNodeService = class {
   async queueDecide(request) {
     const scheduler = this.queueGate();
     if (scheduler === void 0) return fail("UNAVAILABLE", QUEUE_UNAVAILABLE);
-    const decision = request.decision === "skip" || request.decision === "retry" || request.decision === "stop" ? request.decision : void 0;
-    if (decision === void 0) return fail("BAD_REQUEST", "decision must be skip, retry or stop");
+    const decision = request.decision === "skip" || request.decision === "retry" || request.decision === "continue" || request.decision === "stop" ? request.decision : void 0;
+    if (decision === void 0) return fail("BAD_REQUEST", "decision must be skip, retry, continue or stop");
     return this.queueReply(scheduler.decide(request.queueId, decision));
   }
   async queueDelete(request) {
@@ -3188,7 +3235,7 @@ function makeRemoteClass(Base, Remote) {
   };
   const AiNodeRemote = class AiNodeRemote extends Base {
     static {
-      for (const name of ["graphList", "graphGet", "graphSave", "graphDelete", "runStart", "runStop", "runPause", "runResume", "runAnswer", "runKeepWaiting", "queueList", "queueCreate", "queueAddItem", "queueUpdateItem", "queueMoveItem", "queueRemoveItem", "queueRetryItem", "queuePause", "queueStop", "queueStart", "queueDecide", "queueDelete", "runGet", "runListBySession", "configGet", "ping", "wechatStatus", "wechatLoginStart", "wechatLoginPoll", "wechatUnbind", "wechatSendTest"]) {
+      for (const name of ["graphList", "graphGet", "graphSave", "graphDelete", "runStart", "runStop", "runPause", "runResume", "runRetryFailed", "runAnswer", "runKeepWaiting", "queueList", "queueCreate", "queueAddItem", "queueUpdateItem", "queueMoveItem", "queueRemoveItem", "queueRetryItem", "queuePause", "queueStop", "queueStart", "queueDecide", "queueDelete", "runGet", "runListBySession", "configGet", "ping", "wechatStatus", "wechatLoginStart", "wechatLoginPoll", "wechatUnbind", "wechatSendTest"]) {
         decorate(this, name);
       }
       decorate(this, "watchRun", "stream");
@@ -3224,6 +3271,9 @@ function makeRemoteClass(Base, Remote) {
     }
     runResume(request) {
       return this.service.runResume(request);
+    }
+    runRetryFailed(request) {
+      return this.service.runRetryFailed(request);
     }
     runAnswer(request) {
       return this.service.runAnswer(request);
@@ -5008,16 +5058,27 @@ var Scheduler = class {
     if (!EDITABLE.has(item.state)) return fail3("NOT_EDITABLE", `item ${itemId} already started; stop the queue instead`);
     return this.kicked(this.write(renumber({ ...queue, items: queue.items.filter((candidate) => candidate.id !== itemId) })));
   }
-  /** A failed or skipped requirement goes back to the top of the list; a pending decision on it counts as answered "retry". */
-  retryItem(queueId, itemId) {
+  /**
+   * A failed or skipped requirement goes back to the top of the list; a pending decision on it counts as
+   * answered "retry". `mode: 'continue'` (S11-7, 2026-01-01): instead of a fresh run, the item continues its
+   * latest FAILED run from the node that failed. The run is found by origin, so a later stop-and-retry of
+   * the same item never hijacks it (an item that died in its last node used to be redone from scratch).
+   */
+  retryItem(queueId, itemId, mode = "start") {
     const queue = this.deps.queues.get(queueId);
     if (queue === void 0) return fail3("NOT_FOUND", `no queue ${queueId}`);
     const item = queue.items.find((candidate) => candidate.id === itemId);
     if (item === void 0) return fail3("ITEM_NOT_FOUND", `no item ${itemId} in queue ${queueId}`);
     if (!RETRYABLE.has(item.state)) return fail3("NOT_EDITABLE", `item ${itemId} is ${item.state}; only failed or skipped items can be retried`);
+    let continueRunId;
+    if (mode === "continue") {
+      const failed = this.deps.runs.listAll().filter((run) => run.origin?.itemId === itemId && run.status === "failed").sort((a, b) => b.startedAt - a.startedAt)[0];
+      if (failed === void 0) return fail3("NOT_RETRYABLE", `requirement ${itemId} has no failed run to continue`);
+      continueRunId = failed.id;
+    }
     const pending = queue.items.filter((candidate) => EDITABLE.has(candidate.state));
     const min = pending.length > 0 ? Math.min(...pending.map((candidate) => candidate.order)) : 1;
-    const reset = { id: item.id, text: item.text, title: item.title, state: "queued", order: min - 1, addedAt: item.addedAt };
+    const reset = { id: item.id, text: item.text, title: item.title, state: "queued", order: min - 1, addedAt: item.addedAt, queuedAt: this.now(), ...continueRunId === void 0 ? {} : { continueRunId } };
     const decided = queue.decisionItemId === itemId;
     const next = { ...renumber({ ...queue, items: queue.items.map((candidate) => candidate.id === itemId ? reset : candidate) }), consecutiveFailures: decided ? 0 : queue.consecutiveFailures };
     if (decided) {
@@ -5058,6 +5119,7 @@ var Scheduler = class {
       return fail3("NO_DECISION", "the queue is not waiting for a decision");
     }
     if (decision === "retry") return this.retryItem(queueId, queue.decisionItemId);
+    if (decision === "continue") return this.retryItem(queueId, queue.decisionItemId, "continue");
     const next = decision === "stop" ? { ...queue, decisionItemId: void 0 } : { ...queue, decisionItemId: void 0, state: "active", pauseReason: void 0 };
     return this.kicked(this.write(next));
   }
@@ -5109,6 +5171,16 @@ var Scheduler = class {
       if (graph === void 0) {
         this.failItem(queueId, itemId, "GRAPH_MISSING: the graph was deleted");
         return;
+      }
+      if (item.continueRunId !== void 0) {
+        const continued = await this.deps.runner.retryFailed(item.continueRunId);
+        if (continued.ok) {
+          const runId2 = item.continueRunId;
+          this.write(this.deps.queues.get(queueId) ?? queue, (current2) => ({ ...current2, items: current2.items.map((candidate) => candidate.id === itemId ? { ...candidate, state: "running", runId: runId2, startedAt: this.now(), error: void 0, continueRunId: void 0 } : candidate) }));
+          this.deps.log?.(`queue ${queueId}: continued run ${runId2} for \u300C${item.title}\u300D from its failed node`);
+          return;
+        }
+        this.deps.log?.(`queue ${queueId}: cannot continue run ${item.continueRunId} (${continued.code}); starting \u300C${item.title}\u300D over`);
       }
       const prefix = queue.prefix.trim();
       const inputs = { ...queue.fixedInputs, [queue.inputNodeId]: prefix === "" ? item.text : `${prefix}
@@ -5204,6 +5276,7 @@ ${item.text}` };
         if (run.origin?.queueId !== queue.id) continue;
         const item = queue.items.find((candidate) => candidate.id === run.origin?.itemId);
         if (item === void 0 || item.state !== "queued") continue;
+        if (item.continueRunId !== void 0 ? run.id !== item.continueRunId || run.status !== "running" : run.startedAt < (item.queuedAt ?? item.addedAt)) continue;
         this.writeIfPresent(queue.id, (current2) => ({ ...current2, items: current2.items.map((candidate) => candidate.id === item.id ? { ...candidate, state: "running", runId: run.id } : candidate) }));
         if (isTerminal(run.status)) this.settle(queue.id, item.id, run);
       }

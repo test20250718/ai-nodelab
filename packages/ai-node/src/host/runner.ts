@@ -44,7 +44,7 @@ export type RunnerAnswerResult =
 
 export type RunnerControlResult =
   | { ok: true; run: Run }
-  | { ok: false; code: 'NOT_FOUND' | 'NOT_RUNNING' | 'UNAVAILABLE'; message: string };
+  | { ok: false; code: 'NOT_FOUND' | 'NOT_RUNNING' | 'UNAVAILABLE' | 'NOT_FAILED' | 'NOTHING_TO_RETRY'; message: string };
 
 /** Why a parked node's wait ended. */
 type WakeReason = 'answered' | 'stopped';
@@ -215,6 +215,47 @@ export class Runner {
     this.generations.set(runId, (this.generations.get(runId) ?? 0) + 1);
     void this.execute(runId).catch((error) => console.error('[ai-node] runner crashed', error));
     return { ok: true, run: resumed };
+  }
+
+  /**
+   * 「从失败处继续」(S11-7, 2026-01-01): a run that failed (or was stopped) continues from the node
+   * that failed. Finished nodes keep their outputs and are skipped on re-entry; the failed node and
+   * the nodes skipped behind it go back to `pending`; the failed node starts with a fresh escalation
+   * budget and is told every earlier round of question + answer, so it does not ask them again.
+   * Nothing before the failed node is re-run — a queue item that died in its last node used to cost
+   * the whole run again (`retryItem` started over from the first node).
+   */
+  retryFailed(runId: string): RunnerControlResult {
+    const run = this.runs.get(runId);
+    if (run === undefined) return { ok: false, code: 'NOT_FOUND', message: `no run ${runId}` };
+    if (run.status !== 'failed' && run.status !== 'stopped') return { ok: false, code: 'NOT_FAILED', message: `run is ${run.status}` };
+    if (this.spawner === undefined) return { ok: false, code: 'UNAVAILABLE', message: 'subagent service unavailable' };
+    const nodes: Record<NodeId, NodeRun> = {};
+    for (const [id, state] of Object.entries(run.nodes)) {
+      if (state.status !== 'failed' && state.status !== 'skipped') continue;
+      if (state.status === 'failed') this.keepRounds(runId, id, state);
+      // `attempts` stays: it is the child-name serial (a re-run must not collide with the node's earlier children).
+      nodes[id as NodeId] = { ...state, status: 'pending', error: undefined, warning: undefined, output: undefined, startedAt: undefined, endedAt: undefined, escalations: [] };
+    }
+    if (Object.keys(nodes).length === 0) return { ok: false, code: 'NOTHING_TO_RETRY', message: 'the run has no failed or skipped node' };
+    const resumed = this.runs.patch(runId, { status: 'running', error: undefined, endedAt: undefined, nodes }, { immediate: true });
+    if (resumed === undefined) return { ok: false, code: 'NOT_FOUND', message: `no run ${runId}` };
+    this.generations.set(runId, (this.generations.get(runId) ?? 0) + 1);
+    void this.execute(runId).catch((error) => console.error('[ai-node] runner crashed', error));
+    return { ok: true, run: resumed };
+  }
+
+  /** The answered rounds of a failed node, folded into one continuation prompt for its re-run. */
+  private keepRounds(runId: string, nodeId: string, state: NodeRun): void {
+    const rounds = state.escalations.filter((record) => record.decision?.action === 'answer' && record.packet !== undefined);
+    if (rounds.length === 0) return;
+    const round = (index: number): string => `第 ${index + 1} 轮`;
+    this.retryPriors.set(`${runId}:${nodeId}`, {
+      question: rounds.map((record, index) => `${round(index)}：${record.packet?.question ?? record.reason}`).join('\n\n'),
+      reason: state.error ?? '',
+      partial: [...rounds].reverse().find((record) => (record.packet?.partialOutput ?? '') !== '')?.packet?.partialOutput ?? '',
+      answer: rounds.map((record, index) => `${round(index)}答复：${record.decision?.action === 'answer' ? record.decision.answer : ''}`).join('\n\n'),
+    });
   }
 
   /**
@@ -508,7 +549,10 @@ export class Runner {
       return null;
     }
     if (node.op !== 'agent') return null;
-    const failure = await this.runAgent(runId, node, graph, outputs, spawner, takenNames, suffix, resumedAnswer);
+    // S11-7: a node re-run by `retryFailed` is told every earlier round of question + answer.
+    const retryPrior = resumedAnswer ?? this.retryPriors.get(`${runId}:${node.id}`);
+    this.retryPriors.delete(`${runId}:${node.id}`);
+    const failure = await this.runAgent(runId, node, graph, outputs, spawner, takenNames, suffix, retryPrior);
     if (failure === null) {
       outputs[node.id] = this.runs.get(runId)?.nodes[node.id]?.output ?? '';
       return null;
@@ -712,7 +756,8 @@ export class Runner {
    * - `ai` layer: a one-shot supervisor decides. `guide` / `reassign` → `rerun`; `give_up` → the
    *   reason is merged into the packet and the walk continues with the next layer.
    * - `human` layer: the node parks as `waiting_human` until `answer()`; → `rerun` with the answer.
-   * - Chain exhausted (or `maxEscalations` passed): `failed` with the last reason.
+   * - Past the last layer (the human) or `maxEscalations`: the human is asked again (2026-01-01 — a
+   *   quota is not a failure); only a chain without any human layer is `failed`.
    */
   private async escalate(runId: string, node: GraphNodeOf<'agent'>, packet: EscalationPacket, spawner: Spawner, takenNames: Set<string>, suffix: string, stoppedMeanwhile: () => boolean): Promise<
     | { kind: 'rerun'; prior: PriorAttempt; override?: EscalationDecision & { action: 'reassign' } }
@@ -726,16 +771,20 @@ export class Runner {
     // Supervisors are opt-in per node (2026-12-25 user decision): a node that did not ask for one
     // skips every AI layer and goes straight to the human, whatever the chain holds.
     const supervised = node.args.supervisor.enabled;
+    // 2026-01-01 (user): a quota is not a failure. Validation makes the chain's last layer the human;
+    // past that layer — or past `maxEscalations` — every further escalation goes to that LAST HUMAN
+    // layer again: the human is the final authority and can stop the run, and a node that asks
+    // instead of guessing did the right thing (a queue item once died in its last node after two
+    // answered rounds). Only a chain without any human layer still exhausts.
+    const lastHuman = chain.layers.map((spec) => spec.kind).lastIndexOf('human');
     for (let layer = this.escalationCount(runId, node.id); ; layer++) {
       if (stoppedMeanwhile()) return { kind: 'stopped' };
-      if (layer >= chain.layers.length || layer >= chain.maxEscalations) {
-        return { kind: 'failed', reason: `冒泡链耗尽：${reason}` };
-      }
-      const spec = chain.layers[layer];
+      const index = lastHuman < 0 ? layer : Math.min(layer, lastHuman);
+      const spec = chain.layers[index];
       if (spec === undefined) return { kind: 'failed', reason: `冒泡链耗尽：${reason}` };
-      if (!supervised && spec.kind === 'ai') continue;
+      if (spec.kind === 'ai' && (!supervised || layer >= chain.maxEscalations)) continue;
       if (spec.kind === 'human') {
-        this.recordEscalation(runId, node.id, { layer, at: this.now(), reason, packet: { ...packet, layer, reason } }, 'waiting_human');
+        this.recordEscalation(runId, node.id, { layer: index, at: this.now(), reason, packet: { ...packet, layer: index, reason } }, 'waiting_human');
         const wait = this.park(runId, node.id);
         let wake: WakeReason;
         try {
@@ -751,7 +800,7 @@ export class Runner {
       }
       // AI layer: a supervisor reads the packet and decides. Model precedence: the node's own
       // supervisor.model > the chain layer's model > the session route (S5-2, per node).
-      this.recordEscalation(runId, node.id, { layer, at: this.now(), reason, packet: { ...packet, layer, reason } }, 'escalated');
+      this.recordEscalation(runId, node.id, { layer: index, at: this.now(), reason, packet: { ...packet, layer: index, reason } }, 'escalated');
       const sessionId = this.runs.get(runId)?.sessionId ?? '';
       // One supervisor per escalation record: the record count (just appended) is a stable, persisted
       // serial, so a node that escalates again never collides with its earlier supervisor.
@@ -764,11 +813,11 @@ export class Runner {
         model: node.args.supervisor.model !== '' ? node.args.supervisor.model : spec.model,
         maxTokens: SUPERVISOR_MAX_TOKENS,
         maxSteps: SUPERVISOR_MAX_STEPS,
-      }, spec, { ...packet, layer, reason }, node.args.supervisor.notes);
+      }, spec, { ...packet, layer: index, reason }, node.args.supervisor.notes);
       takenNames.add(childName(`sup-${node.id}`, suffix, takenNames));
       if (stoppedMeanwhile()) return { kind: 'stopped' };
       const decision = decided.decision;
-      this.recordDecision(runId, node.id, layer, decision, decided.supervisorSessionId);
+      this.recordDecision(runId, node.id, index, decision, decided.supervisorSessionId);
       if (decision.action === 'guide' || decision.action === 'reassign' || decision.action === 'answer') {
         // (The supervisor schema never yields `answer`; the arm keeps the type narrow.)
         const prior: PriorAttempt = { question: packet.question ?? '', reason: packet.reason, partial: packet.partialOutput ?? '', answer: decision.action === 'guide' ? `【上级指导】\n${decision.guidance}` : '' };
@@ -939,6 +988,8 @@ export class Runner {
 
   /** Nodes parked for a human answer, keyed `${runId}:${nodeId}`. */
   private readonly parked = new Map<string, { promise: Promise<WakeReason>; answer: string | undefined; resolve: (reason: WakeReason) => void }>();
+  /** S11-7: the earlier rounds (question + answer) of a node `retryFailed` is about to re-run; taken once by `execNode`. */
+  private readonly retryPriors = new Map<string, PriorAttempt>();
   /** S11-4: live countdowns to answer with the recommendation, keyed `${runId}:${nodeId}`. */
   private readonly autoAnswerTimers = new Map<string, unknown>();
   /** Loop generation per run: `resume()` bumps it so the paused loop, which may still be unwinding, exits without touching the run (S6-3). */

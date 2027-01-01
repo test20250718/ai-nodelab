@@ -24,6 +24,8 @@ export interface ResultPanelProps {
   onOpenSession?(sessionId: string): void;
   /** Open the decision dialog for every waiting node (the CTA). */
   onOpenDecisions?(): void;
+  /** S11-7: continue this failed run from the node that failed. */
+  onRetryFailed?(): void;
   t: Translate;
 }
 
@@ -91,7 +93,7 @@ function StatusIcon({ status }: { status: NodeRun['status'] }): React.ReactEleme
   }
 }
 
-export function ResultPanel({ graph, run, onOpenChild, onOpenSession, onOpenDecisions, t }: ResultPanelProps): React.ReactElement {
+export function ResultPanel({ graph, run, onOpenChild, onOpenSession, onOpenDecisions, onRetryFailed, t }: ResultPanelProps): React.ReactElement {
   const [open, setOpen] = React.useState<Record<NodeId, boolean>>({ [primaryOutput(run)]: true });
   const [logOpen, setLogOpen] = React.useState(false);
   const elapsed = formatDuration((run.endedAt ?? Date.now()) - run.startedAt);
@@ -118,6 +120,12 @@ export function ResultPanel({ graph, run, onOpenChild, onOpenSession, onOpenDeci
           {elapsed === undefined ? null : <span className="an-result-elapsed">{elapsed}</span>}
         </div>
         {runError === '' ? null : <div className="an-result-problem an-result-problem--error an-result-run-error" role="alert">{runError}</div>}
+        {run.status === 'failed' && onRetryFailed !== undefined ? (
+          <button type="button" className="an-result-cta" onClick={onRetryFailed} data-ai-node-retry-failed-cta="" title={t('run.result.retryFailedHint')}>
+            <span className="an-result-cta-text">{t('run.result.retryFailed')}</span>
+            <span className="an-result-cta-go">{t('run.result.retryFailedHint')}</span>
+          </button>
+        ) : null}
         {/* 2. progress bar + N/M */}
         <div className="an-result-progress">
           <span className="an-result-bar" aria-hidden="true"><span className={`an-result-bar-fill an-result-bar-fill--${waiting > 0 ? 'waiting' : run.status}`} style={{ width: `${total === 0 ? 0 : Math.round((done / total) * 100)}%` }} /></span>

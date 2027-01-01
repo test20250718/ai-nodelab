@@ -37,6 +37,8 @@ export interface PropertyPanelProps {
   onOpenSession?(sessionId: string): void;
   /** Open the decision dialog for every waiting node (the run tab's CTA). */
   onOpenDecisions?(): void;
+  /** S11-7: continue this failed run from the node that failed. */
+  onRetryFailed?(): void;
   /** Immutable patch of one node's title. */
   onPatchNode(nodeId: string, patch: NodePatch): void;
   /** Replace one node's args, computed against the LIVE node inside the graph updater. */
@@ -45,7 +47,7 @@ export interface PropertyPanelProps {
   t: Translate;
 }
 
-export function PropertyPanel({ graph, selection, remote, run, titleInputRef, onOpenChild, onOpenSession, onOpenDecisions, onPatchNode, onPatchArgs, onRemoveEdge, t }: PropertyPanelProps): React.ReactElement {
+export function PropertyPanel({ graph, selection, remote, run, titleInputRef, onOpenChild, onOpenSession, onOpenDecisions, onRetryFailed, onPatchNode, onPatchArgs, onRemoveEdge, t }: PropertyPanelProps): React.ReactElement {
   const models = useModelOptions(remote);
   const presets = usePresetOptions(remote);
   const resultRun = run !== undefined && run !== null && graph !== null && run.graphId === graph.id ? run : null;
@@ -79,7 +81,7 @@ export function PropertyPanel({ graph, selection, remote, run, titleInputRef, on
         )}
         {tab === 'run' && resultRun !== null && graph !== null ? (
           <div className="an-props-scroll" role="tabpanel" data-ai-node-props-panel="run">
-            <ResultPanel graph={graph} run={resultRun} onOpenChild={onOpenChild} onOpenSession={onOpenSession} onOpenDecisions={onOpenDecisions} t={t} />
+            <ResultPanel graph={graph} run={resultRun} onOpenChild={onOpenChild} onOpenSession={onOpenSession} onOpenDecisions={onOpenDecisions} onRetryFailed={onRetryFailed} t={t} />
           </div>
         ) : (
           <div className="an-props-scroll" role="tabpanel" data-ai-node-props-panel="props">

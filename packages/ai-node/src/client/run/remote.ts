@@ -92,6 +92,9 @@ export const runApi = {
   /** Resume a paused run (S6-3). */
   resume: (rpc: RpcCall, runId: string): Promise<RemoteResult<{ run: Run }>> =>
     callRemote<{ run: Run }>(rpc, 'runResume', { runId }),
+  /** S11-7: continue a failed run from the node that failed. */
+  retryFailed: (rpc: RpcCall, runId: string): Promise<RemoteResult<{ run: Run }>> =>
+    callRemote<{ run: Run }>(rpc, 'runRetryFailed', { runId }),
   /** Human answer for a `waiting_human` node (docs/02 §6, F64): the Host continues the child with it. */
   answer: (rpc: RpcCall, request: { runId: string; nodeId: string; answer: string }): Promise<RemoteResult<{ run: Run }>> =>
     callRemote<{ run: Run }>(rpc, 'runAnswer', request),

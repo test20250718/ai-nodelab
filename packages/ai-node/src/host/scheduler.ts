@@ -27,14 +27,14 @@ import type { RunStore } from './run-store.ts';
 import type { GraphStore } from './graph-store.ts';
 import type { Runner } from './runner.ts';
 
-export type SchedulerCode = 'NOT_FOUND' | 'ITEM_NOT_FOUND' | 'BAD_REQUEST' | 'NOT_EDITABLE' | 'NO_DECISION' | 'DECISION_PENDING' | 'BUSY';
+export type SchedulerCode = 'NOT_FOUND' | 'ITEM_NOT_FOUND' | 'BAD_REQUEST' | 'NOT_EDITABLE' | 'NO_DECISION' | 'DECISION_PENDING' | 'BUSY' | 'NOT_RETRYABLE';
 
 export type SchedulerResult = { ok: true; queue: Queue } | { ok: false; code: SchedulerCode; message: string };
 
 export interface SchedulerDeps {
   queues: QueueStore;
   runs: Pick<RunStore, 'get' | 'listAll' | 'subscribe'>;
-  runner: Pick<Runner, 'start' | 'stop' | 'resume'>;
+  runner: Pick<Runner, 'start' | 'stop' | 'resume' | 'retryFailed'>;
   graphs: Pick<GraphStore, 'get'>;
   now?: () => number;
   random?: () => string;
@@ -53,7 +53,7 @@ export interface CreateQueueInput {
   waitWhileOtherRun?: boolean;
 }
 
-export type QueueDecision = 'skip' | 'retry' | 'stop';
+export type QueueDecision = 'skip' | 'retry' | 'continue' | 'stop';
 
 const EDITABLE: ReadonlySet<QueueItem['state']> = new Set(['queued', 'held']);
 const RETRYABLE: ReadonlySet<QueueItem['state']> = new Set(['failed', 'skipped']);
@@ -179,16 +179,27 @@ export class Scheduler {
     return this.kicked(this.write(renumber({ ...queue, items: queue.items.filter((candidate) => candidate.id !== itemId) })));
   }
 
-  /** A failed or skipped requirement goes back to the top of the list; a pending decision on it counts as answered "retry". */
-  retryItem(queueId: string, itemId: string): SchedulerResult {
+  /**
+   * A failed or skipped requirement goes back to the top of the list; a pending decision on it counts as
+   * answered "retry". `mode: 'continue'` (S11-7, 2026-01-01): instead of a fresh run, the item continues its
+   * latest FAILED run from the node that failed. The run is found by origin, so a later stop-and-retry of
+   * the same item never hijacks it (an item that died in its last node used to be redone from scratch).
+   */
+  retryItem(queueId: string, itemId: string, mode: 'start' | 'continue' = 'start'): SchedulerResult {
     const queue = this.deps.queues.get(queueId);
     if (queue === undefined) return fail('NOT_FOUND', `no queue ${queueId}`);
     const item = queue.items.find((candidate) => candidate.id === itemId);
     if (item === undefined) return fail('ITEM_NOT_FOUND', `no item ${itemId} in queue ${queueId}`);
     if (!RETRYABLE.has(item.state)) return fail('NOT_EDITABLE', `item ${itemId} is ${item.state}; only failed or skipped items can be retried`);
+    let continueRunId: string | undefined;
+    if (mode === 'continue') {
+      const failed = this.deps.runs.listAll().filter((run) => run.origin?.itemId === itemId && run.status === 'failed').sort((a, b) => b.startedAt - a.startedAt)[0];
+      if (failed === undefined) return fail('NOT_RETRYABLE', `requirement ${itemId} has no failed run to continue`);
+      continueRunId = failed.id;
+    }
     const pending = queue.items.filter((candidate) => EDITABLE.has(candidate.state));
     const min = pending.length > 0 ? Math.min(...pending.map((candidate) => candidate.order)) : 1;
-    const reset: QueueItem = { id: item.id, text: item.text, title: item.title, state: 'queued', order: min - 1, addedAt: item.addedAt };
+    const reset: QueueItem = { id: item.id, text: item.text, title: item.title, state: 'queued', order: min - 1, addedAt: item.addedAt, queuedAt: this.now(), ...(continueRunId === undefined ? {} : { continueRunId }) };
     const decided = queue.decisionItemId === itemId;
     const next: Queue = { ...renumber({ ...queue, items: queue.items.map((candidate) => (candidate.id === itemId ? reset : candidate)) }), consecutiveFailures: decided ? 0 : queue.consecutiveFailures };
     if (decided) { next.state = 'active'; next.pauseReason = undefined; next.decisionItemId = undefined; }
@@ -229,6 +240,7 @@ export class Scheduler {
       return fail('NO_DECISION', 'the queue is not waiting for a decision');
     }
     if (decision === 'retry') return this.retryItem(queueId, queue.decisionItemId);
+    if (decision === 'continue') return this.retryItem(queueId, queue.decisionItemId, 'continue');
     const next = decision === 'stop' ? { ...queue, decisionItemId: undefined } : { ...queue, decisionItemId: undefined, state: 'active' as const, pauseReason: undefined };
     return this.kicked(this.write(next));
   }
@@ -285,6 +297,18 @@ export class Scheduler {
       if (graph === undefined) {
         this.failItem(queueId, itemId, 'GRAPH_MISSING: the graph was deleted');
         return;
+      }
+      // S11-7: an item queued with 「从失败处继续」 continues its failed run instead of starting over.
+      if (item.continueRunId !== undefined) {
+        const continued = await this.deps.runner.retryFailed(item.continueRunId);
+        if (continued.ok) {
+          const runId = item.continueRunId;
+          this.write(this.deps.queues.get(queueId) ?? queue, (current) => ({ ...current, items: current.items.map((candidate) => (candidate.id === itemId ? { ...candidate, state: 'running', runId, startedAt: this.now(), error: undefined, continueRunId: undefined } : candidate)) }));
+          this.deps.log?.(`queue ${queueId}: continued run ${runId} for 「${item.title}」 from its failed node`);
+          return;
+        }
+        // No longer failed (answered / resumed / deleted meanwhile): start over as before.
+        this.deps.log?.(`queue ${queueId}: cannot continue run ${item.continueRunId} (${continued.code}); starting 「${item.title}」 over`);
       }
       const prefix = queue.prefix.trim();
       const inputs = { ...queue.fixedInputs, [queue.inputNodeId]: prefix === '' ? item.text : `${prefix}\n\n${item.text}` };
@@ -388,6 +412,9 @@ export class Scheduler {
         if (run.origin?.queueId !== queue.id) continue;
         const item = queue.items.find((candidate) => candidate.id === run.origin?.itemId);
         if (item === undefined || item.state !== 'queued') continue;
+        // S11-7: a retried item's EARLIER runs (failed / stopped before it was queued again) must not
+        // settle it; an item waiting to continue adopts exactly the run it continues, while that is live.
+        if (item.continueRunId !== undefined ? run.id !== item.continueRunId || run.status !== 'running' : run.startedAt < (item.queuedAt ?? item.addedAt)) continue;
         this.writeIfPresent(queue.id, (current) => ({ ...current, items: current.items.map((candidate) => (candidate.id === item.id ? { ...candidate, state: 'running' as const, runId: run.id } : candidate)) }));
         if (isTerminal(run.status)) this.settle(queue.id, item.id, run);
       }

@@ -31,6 +31,8 @@ export interface StatusBarProps {
   onStop?: () => void;
   onPause?: () => void;
   onResume?: () => void;
+  /** S11-7: continue a failed run from the node that failed. */
+  onRetryFailed?: () => void;
   /** Open the decision dialog for every waiting node (2026-12-27). */
   onOpenDecisions?(): void;
   /** Number of waiting nodes, so the CTA can render even without a live progress frame. */
@@ -38,7 +40,7 @@ export interface StatusBarProps {
   t: Translate;
 }
 
-export function StatusBar({ graph, loading = false, issues, hint, notice, noticeTone = 'error', announcement, run, runHint, onStop, onPause, onResume, onOpenDecisions, waitingCount, t }: StatusBarProps): React.ReactElement {
+export function StatusBar({ graph, loading = false, issues, hint, notice, noticeTone = 'error', announcement, run, runHint, onStop, onPause, onResume, onRetryFailed, onOpenDecisions, waitingCount, t }: StatusBarProps): React.ReactElement {
   const live = run !== undefined && run !== null && (run.status === 'running' || run.status === 'paused');
   const running = run?.status === 'running';
   const paused = run?.status === 'paused';
@@ -83,6 +85,9 @@ export function StatusBar({ graph, loading = false, issues, hint, notice, notice
           ) : null}
           {live && onStop !== undefined ? (
             <button type="button" className="an-btn an-btn--ghost an-btn--sm" onClick={onStop} data-ai-node-stop="">{t('run.stop')}</button>
+          ) : null}
+          {!live && run?.status === 'failed' && onRetryFailed !== undefined ? (
+            <button type="button" className="an-btn an-btn--ghost an-btn--sm" onClick={onRetryFailed} data-ai-node-retry-failed="" title={t('run.result.retryFailedHint')}>{t('run.retryFailed')}</button>
           ) : null}
           {!live && progress !== null ? (
             <span className={`an-status-state an-status-state--${run?.status ?? 'done'}`}>{statusWord}{progress.total > 0 ? <span className="an-status-count">{progress.done} / {progress.total}</span> : null}</span>

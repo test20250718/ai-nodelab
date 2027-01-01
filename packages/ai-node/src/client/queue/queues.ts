@@ -88,7 +88,8 @@ export interface QueuesApi {
   updateItem(queueId: string, itemId: string, patch: { text?: string; state?: 'queued' | 'held' }): Promise<RemoteResult<{ queue: Queue }>>;
   moveItem(queueId: string, itemId: string, where: 'top' | 'up' | 'down' | 'bottom'): Promise<RemoteResult<{ queue: Queue }>>;
   removeItem(queueId: string, itemId: string): Promise<RemoteResult<{ queue: Queue }>>;
-  retryItem(queueId: string, itemId: string): Promise<RemoteResult<{ queue: Queue }>>;
+  /** `mode: 'continue'` (S11-7) continues the item's latest failed run from its failed node instead of starting over. */
+  retryItem(queueId: string, itemId: string, mode?: 'start' | 'continue'): Promise<RemoteResult<{ queue: Queue }>>;
   pause(queueId: string): Promise<RemoteResult<{ queue: Queue }>>;
   stop(queueId: string): Promise<RemoteResult<{ queue: Queue }>>;
   start(queueId: string): Promise<RemoteResult<{ queue: Queue }>>;
@@ -195,7 +196,7 @@ export function useQueues(rpc: RpcStreamCall | undefined, sessionId: string): Qu
     updateItem: (queueId, itemId, patch) => command('queueUpdateItem', { queueId, itemId, ...patch }),
     moveItem: (queueId, itemId, where) => command('queueMoveItem', { queueId, itemId, where }),
     removeItem: (queueId, itemId) => command('queueRemoveItem', { queueId, itemId }),
-    retryItem: (queueId, itemId) => command('queueRetryItem', { queueId, itemId }),
+    retryItem: (queueId, itemId, mode) => command('queueRetryItem', { queueId, itemId, ...(mode === undefined ? {} : { mode }) }),
     pause: (queueId) => command('queuePause', { queueId }),
     stop: (queueId) => command('queueStop', { queueId }),
     start: (queueId) => command('queueStart', { queueId }),

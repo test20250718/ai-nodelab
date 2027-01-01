@@ -10,7 +10,7 @@
  */
 import { getConfig, type AiNodeConfig } from './config.ts';
 import { REMOTE_NAMESPACE } from '../shared/protocol.ts';
-import type { GraphDeleteRequest, GraphGetRequest, GraphSaveRequest, PingRequest, QueueAddItemRequest, QueueCreateRequest, QueueDecideRequest, QueueIdRequest, QueueItemIdRequest, QueueListRequest, QueueMoveItemRequest, QueueUpdateItemRequest, RunGetRequest, RunAnswerRequest, RunKeepWaitingRequest, RunListBySessionRequest, RunStartRequest, RunStopRequest, RemoteReply, WatchQueuesRequest, WatchRunRequest, WechatLoginPollReply, WechatLoginPollRequest, WechatLoginStartReply, WechatLoginStartRequest, WechatSendTestReply, WechatSendTestRequest, WechatStatusReply, WechatStatusRequest, WechatUnbindReply, WechatUnbindRequest } from '../shared/protocol.ts';
+import type { GraphDeleteRequest, GraphGetRequest, GraphSaveRequest, PingRequest, QueueAddItemRequest, QueueCreateRequest, QueueDecideRequest, QueueIdRequest, QueueItemIdRequest, QueueListRequest, QueueMoveItemRequest, QueueUpdateItemRequest, RunGetRequest, RunAnswerRequest, RunKeepWaitingRequest, RunListBySessionRequest, RunRetryFailedRequest, RunStartRequest, RunStopRequest, RemoteReply, WatchQueuesRequest, WatchRunRequest, WechatLoginPollReply, WechatLoginPollRequest, WechatLoginStartReply, WechatLoginStartRequest, WechatSendTestReply, WechatSendTestRequest, WechatStatusReply, WechatStatusRequest, WechatUnbindReply, WechatUnbindRequest } from '../shared/protocol.ts';
 import type { Graph } from '../../../graph-model/src/index.ts';
 import type { GraphStore, GraphSummary } from './graph-store.ts';
 import type { RunStore } from './run-store.ts';
@@ -131,6 +131,12 @@ export class AiNodeService {
     return resumed.ok ? { ok: true, data: { run: resumed.run } } : fail(resumed.code, resumed.message);
   }
 
+  /** S11-7: continue a failed run from the node that failed. */
+  async runRetryFailed(request: RunRetryFailedRequest): Promise<RemoteReply<{ run: Run }>> {
+    const retried = this.deps.runner.retryFailed(request.runId);
+    return retried.ok ? { ok: true, data: { run: retried.run } } : fail(retried.code, retried.message);
+  }
+
   /** Human answer for a `waiting_human` node (docs/02 §6, F64): continues the child with it. */
   async runAnswer(request: RunAnswerRequest): Promise<RemoteReply<{ run: Run }>> {
     if (typeof request.answer !== 'string') return fail('BAD_REQUEST', 'answer must be a string');
@@ -210,7 +216,7 @@ export class AiNodeService {
   async queueRetryItem(request: QueueItemIdRequest): Promise<RemoteReply<{ queue: Queue }>> {
     const scheduler = this.queueGate();
     if (scheduler === undefined) return fail('UNAVAILABLE', QUEUE_UNAVAILABLE);
-    return this.queueReply(scheduler.retryItem(request.queueId, request.itemId));
+    return this.queueReply(scheduler.retryItem(request.queueId, request.itemId, request.mode === 'continue' ? 'continue' : 'start'));
   }
 
   async queuePause(request: QueueIdRequest): Promise<RemoteReply<{ queue: Queue }>> {
@@ -234,8 +240,8 @@ export class AiNodeService {
   async queueDecide(request: QueueDecideRequest): Promise<RemoteReply<{ queue: Queue }>> {
     const scheduler = this.queueGate();
     if (scheduler === undefined) return fail('UNAVAILABLE', QUEUE_UNAVAILABLE);
-    const decision: QueueDecision | undefined = request.decision === 'skip' || request.decision === 'retry' || request.decision === 'stop' ? request.decision : undefined;
-    if (decision === undefined) return fail('BAD_REQUEST', 'decision must be skip, retry or stop');
+    const decision: QueueDecision | undefined = request.decision === 'skip' || request.decision === 'retry' || request.decision === 'continue' || request.decision === 'stop' ? request.decision : undefined;
+    if (decision === undefined) return fail('BAD_REQUEST', 'decision must be skip, retry, continue or stop');
     return this.queueReply(scheduler.decide(request.queueId, decision));
   }
 
@@ -382,7 +388,7 @@ export function makeRemoteClass(Base: TypertRemoteServiceBase, Remote: RemoteDec
   // 'AiNodeRemote' before initialization"). `this` inside `static {}` IS the constructor.
   const AiNodeRemote = class AiNodeRemote extends (Base as TypertRemoteServiceBase) {
     static {
-      for (const name of ['graphList', 'graphGet', 'graphSave', 'graphDelete', 'runStart', 'runStop', 'runPause', 'runResume', 'runAnswer', 'runKeepWaiting', 'queueList', 'queueCreate', 'queueAddItem', 'queueUpdateItem', 'queueMoveItem', 'queueRemoveItem', 'queueRetryItem', 'queuePause', 'queueStop', 'queueStart', 'queueDecide', 'queueDelete', 'runGet', 'runListBySession', 'configGet', 'ping', 'wechatStatus', 'wechatLoginStart', 'wechatLoginPoll', 'wechatUnbind', 'wechatSendTest'] as const) {
+      for (const name of ['graphList', 'graphGet', 'graphSave', 'graphDelete', 'runStart', 'runStop', 'runPause', 'runResume', 'runRetryFailed', 'runAnswer', 'runKeepWaiting', 'queueList', 'queueCreate', 'queueAddItem', 'queueUpdateItem', 'queueMoveItem', 'queueRemoveItem', 'queueRetryItem', 'queuePause', 'queueStop', 'queueStart', 'queueDecide', 'queueDelete', 'runGet', 'runListBySession', 'configGet', 'ping', 'wechatStatus', 'wechatLoginStart', 'wechatLoginPoll', 'wechatUnbind', 'wechatSendTest'] as const) {
         decorate(this, name);
       }
       decorate(this, 'watchRun', 'stream');
@@ -405,6 +411,7 @@ export function makeRemoteClass(Base: TypertRemoteServiceBase, Remote: RemoteDec
     runStop(request: RunStopRequest) { return this.service.runStop(request); }
     runPause(request: RunStopRequest) { return this.service.runPause(request); }
     runResume(request: RunStopRequest) { return this.service.runResume(request); }
+    runRetryFailed(request: RunRetryFailedRequest) { return this.service.runRetryFailed(request); }
     runAnswer(request: RunAnswerRequest) { return this.service.runAnswer(request); }
     runKeepWaiting(request: RunKeepWaitingRequest) { return this.service.runKeepWaiting(request); }
     runGet(request: RunGetRequest) { return this.service.runGet(request); }
@@ -444,6 +451,7 @@ export interface RemoteFace {
   runStop(request: RunStopRequest): Promise<RemoteReply<{ run: Run }>>;
   runPause(request: RunStopRequest): Promise<RemoteReply<{ run: Run }>>;
   runResume(request: RunStopRequest): Promise<RemoteReply<{ run: Run }>>;
+  runRetryFailed(request: RunRetryFailedRequest): Promise<RemoteReply<{ run: Run }>>;
   runAnswer(request: RunAnswerRequest): Promise<RemoteReply<{ run: Run }>>;
   runKeepWaiting(request: RunKeepWaitingRequest): Promise<RemoteReply<{ run: Run }>>;
   runGet(request: RunGetRequest): Promise<RemoteReply<{ run: Run }>>;

@@ -589,6 +589,12 @@ export function NodeGraphView({ sessionId, rpc, remote, sessionsList, sidebarRig
     const outcome = await runState.resume();
     if (!outcome.ok) notify(t('run.resume.failed', { reason: outcome.message }));
   };
+  /** S11-7: a failed run continues from its failed node; the reply is `running` and the stream re-attaches. */
+  const retryFailedRun = async (): Promise<void> => {
+     const outcome = await runState.retryFailed();
+     if (!outcome.ok) notify(t('run.retryFailed.failed', { reason: outcome.message }));
+     else if (!isRun(outcome.value?.run)) notify(t('run.retryFailed.failed', { reason: t('run.error.badReply') }));
+  };
 
   const primary = state.graph?.nodes.find((node) => node.id === current.primary) ?? null;
   const announcement = current.edge !== null
@@ -798,7 +804,7 @@ export function NodeGraphView({ sessionId, rpc, remote, sessionsList, sidebarRig
             t={t}
           />
           </div>
-          <PropertyPanel graph={state.graph} selection={current} remote={remote} run={liveRun} titleInputRef={titleFieldRef} onOpenChild={openNode} onOpenSession={openSession} onOpenDecisions={waiting.length > 0 ? () => setDecisionTarget('all') : undefined} onPatchNode={patchNode} onPatchArgs={patchArgs} onRemoveEdge={removeEdgeById} t={t} />
+          <PropertyPanel graph={state.graph} selection={current} remote={remote} run={liveRun} titleInputRef={titleFieldRef} onOpenChild={openNode} onOpenSession={openSession} onOpenDecisions={waiting.length > 0 ? () => setDecisionTarget('all') : undefined} onRetryFailed={liveRun?.status === 'failed' ? () => void retryFailedRun() : undefined} onPatchNode={patchNode} onPatchArgs={patchArgs} onRemoveEdge={removeEdgeById} t={t} />
           {queueOpen ? (
             <QueuePanel api={queuesApi} sessionId={sessionId} graphs={state.summaries} rpc={rpc} onOpenRun={(runId) => void openQueueRun(runId)} onClose={() => setQueueOpen(false)} t={t} />
           ) : null}
@@ -816,6 +822,7 @@ export function NodeGraphView({ sessionId, rpc, remote, sessionsList, sidebarRig
           onStop={sessionActive ? () => void stopRun() : undefined}
           onPause={liveRun?.status === 'running' ? () => void pauseRun() : undefined}
           onResume={liveRun?.status === 'paused' ? () => void resumeRun() : undefined}
+          onRetryFailed={liveRun?.status === 'failed' ? () => void retryFailedRun() : undefined}
           onOpenDecisions={waiting.length > 0 ? () => setDecisionTarget('all') : undefined}
           waitingCount={waiting.length}
           t={t}

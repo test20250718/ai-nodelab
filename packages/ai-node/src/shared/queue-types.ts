@@ -27,6 +27,10 @@ export interface QueueItem {
   order: number;
   /** The run this item started (written at once, so a reload never starts it twice — S11-3). */
   runId?: string;
+  /** S11-7: set while the item waits to CONTINUE this failed run from its failed node (「从失败处继续」) instead of starting over. */
+  continueRunId?: string;
+  /** S11-7: when the item was queued again (a retry); runs started before it belong to an earlier attempt. */
+  queuedAt?: number;
   addedAt: number;
   startedAt?: number;
   endedAt?: number;
