@@ -16,3 +16,6 @@ Thumbs.db
 
 # logs
 *.log
+
+# deliverables of graphs run in this workspace (the essay preset writes here by default)
+/英语作文升格/
