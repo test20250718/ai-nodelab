@@ -89,7 +89,7 @@ export function AgentNodeForm({ node, graph, onArgs, models, presets, t }: Agent
   const inherit = { id: '', label: t('props.agent.modelInherit') };
   const modelName = args.model === '' ? t('props.agent.modelInherit') : models.options.find((o) => o.id === args.model)?.label ?? args.model;
   const presetName = presets.status === 'ready' ? (presets.options.find((o) => o.id === args.preset)?.label ?? t('props.advanced.allTools')) : '';
-  const summary = [modelName, presetName, t('props.advanced.steps', { count: args.budget.maxSteps }), args.parallelSafe ? t('props.agent.parallelSafe') : '', args.readOnly ? t('props.agent.readOnlyShort') : '', args.supervisor.enabled ? t('props.supervisor.short') : ''].filter(Boolean).join(' · ');
+  const summary = [modelName, presetName, args.budget.maxSteps > 0 ? t('props.advanced.steps', { count: args.budget.maxSteps }) : t('props.advanced.stepsUnlimited'), args.parallelSafe ? t('props.agent.parallelSafe') : '', args.readOnly ? t('props.agent.readOnlyShort') : '', args.supervisor.enabled ? t('props.supervisor.short') : ''].filter(Boolean).join(' · ');
   return (
     <>
       <Style css={FORM_CSS} />
@@ -147,13 +147,13 @@ export function AgentNodeForm({ node, graph, onArgs, models, presets, t }: Agent
             </div>
             <div className="an-advanced-grid an-advanced-grid--3">
               <Field label={t('props.agent.maxSteps')} trailing={<InfoTip text={t('props.agent.maxStepsHint')} t={t} />}>
-                <NumberInput ariaLabel={t('props.agent.maxSteps')} value={args.budget.maxSteps} onCommit={(maxSteps) => onArgs((current) => ({ ...current, budget: { ...current.budget, maxSteps } }))} />
+                <NumberInput ariaLabel={t('props.agent.maxSteps')} value={args.budget.maxSteps} min={0} onCommit={(maxSteps) => onArgs((current) => ({ ...current, budget: { ...current.budget, maxSteps } }))} />
               </Field>
               <Field label={t('props.agent.maxTokens')} trailing={<InfoTip text={t('props.agent.maxTokensHint')} t={t} />}>
                 <NumberInput ariaLabel={t('props.agent.maxTokens')} value={args.budget.maxTokens} onCommit={(maxTokens) => onArgs((current) => ({ ...current, budget: { ...current.budget, maxTokens } }))} />
               </Field>
               <Field label={t('props.agent.timeoutMinutes')} trailing={<InfoTip text={t('props.agent.timeoutHint')} t={t} />}>
-                <NumberInput ariaLabel={t('props.agent.timeoutMinutes')} value={msToMinutes(args.budget.timeoutMs)} onCommit={(minutes) => onArgs((current) => ({ ...current, budget: { ...current.budget, timeoutMs: minutesToMs(minutes) } }))} />
+                <NumberInput ariaLabel={t('props.agent.timeoutMinutes')} value={msToMinutes(args.budget.timeoutMs)} min={0} onCommit={(minutes) => onArgs((current) => ({ ...current, budget: { ...current.budget, timeoutMs: minutesToMs(minutes) } }))} />
               </Field>
             </div>
             <p className="an-field-hint an-advanced-note" data-ai-node-budget-note="">{t('props.budget.note')}</p>

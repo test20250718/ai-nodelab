@@ -45,11 +45,11 @@ var ok = (value) => ({ ok: true, value });
 var err = (error) => ({ ok: false, error });
 
 // ../graph-model/src/catalog.ts
-var DEFAULT_MAX_STEPS = 400;
+var DEFAULT_MAX_STEPS = 0;
 var MAX_STEPS_LIMIT = 1e4;
 var SAFE_MAX_TOKENS = 65536;
 var DEFAULT_MAX_TOKENS = SAFE_MAX_TOKENS;
-var DEFAULT_TIMEOUT_MS = 120 * 60 * 1e3;
+var DEFAULT_TIMEOUT_MS = 0;
 var DEFAULT_AGENT_BUDGET = {
   maxSteps: DEFAULT_MAX_STEPS,
   maxTokens: DEFAULT_MAX_TOKENS,
@@ -680,8 +680,8 @@ function validateGraph(graph) {
       if (!isBudgetMaxTokensAllowed(node.args.budget.maxTokens)) {
         issues.push({ code: "BAD_BUDGET", nodeId: node.id, message: `\u300C${node.title}\u300D\u7684\u5355\u6B21\u8F93\u51FA\u4E0A\u9650 ${node.args.budget.maxTokens} \u8D85\u8FC7\u5141\u8BB8\u7684\u6700\u5927\u503C ${SAFE_MAX_TOKENS}` });
       }
-      if (!Number.isInteger(node.args.budget.maxSteps) || node.args.budget.maxSteps < 1 || node.args.budget.maxSteps > MAX_STEPS_LIMIT) {
-        issues.push({ code: "BAD_BUDGET", nodeId: node.id, message: `\u300C${node.title}\u300D\u7684\u6B65\u6570\u4E0A\u9650\u5FC5\u987B\u662F 1 \u5230 ${MAX_STEPS_LIMIT} \u4E4B\u95F4\u7684\u6574\u6570` });
+      if (!Number.isInteger(node.args.budget.maxSteps) || node.args.budget.maxSteps < 0 || node.args.budget.maxSteps > MAX_STEPS_LIMIT) {
+        issues.push({ code: "BAD_BUDGET", nodeId: node.id, message: `\u300C${node.title}\u300D\u7684\u6B65\u6570\u4E0A\u9650\u5FC5\u987B\u662F 0\uFF08\u4E0D\u9650\uFF09\u6216 1 \u5230 ${MAX_STEPS_LIMIT} \u4E4B\u95F4\u7684\u6574\u6570` });
       }
       if (!Number.isInteger(node.args.budget.timeoutMs) || node.args.budget.timeoutMs < 0) {
         issues.push({ code: "BAD_BUDGET", nodeId: node.id, message: `\u300C${node.title}\u300D\u7684\u8D85\u65F6\u5FC5\u987B\u662F 0\uFF08\u4E0D\u9650\uFF09\u6216\u6B63\u6574\u6570\u6BEB\u79D2` });
@@ -852,7 +852,7 @@ var FIELD_DOCS = {
     { name: "parallelSafe", type: "boolean", doc: "true \u65F6\u53EF\u4E0E\u540C\u5C42\u5176\u5B83 parallelSafe \u8282\u70B9\u5E76\u884C\u8FD0\u884C\uFF08\u53EA\u8BFB\u4EFB\u52A1\u624D\u8BBE true\uFF09" },
     { name: "readOnly", type: "boolean", doc: "true \u65F6\u672C\u8282\u70B9\u53EA\u8BFB\uFF1A\u63D0\u793A\u8BCD\u8981\u6C42\u5B83\u4E0D\u6539\u4EFB\u4F55\u6587\u4EF6\u3001\u4E0D\u5EFA\u5206\u652F\u3001\u4E0D\u63D0\u4EA4\u3002\u5206\u6790 / \u786E\u8BA4 / \u5BA1\u67E5\u7C7B\u8282\u70B9\u5E94\u8BBE true\uFF0C\u5B9E\u73B0\u7C7B\u8282\u70B9\u4FDD\u6301 false" },
     { name: "autoAnswerMinutes", type: "number | null", doc: "\u4EBA\u591A\u4E45\u6CA1\u7B54\u590D\u5C31\u6309\u4F60\u7684\u63A8\u8350\u7EE7\u7EED\uFF08\u5206\u949F\uFF09\uFF1A\u4E0D\u5199 = \u8DDF\u968F\u5192\u6CE1\u94FE\u7684\u8BBE\u7F6E\uFF1Bnull = \u4E0D\u9650\u65F6\u3001\u4E00\u76F4\u7B49\u4EBA\uFF1B0 = \u7ACB\u5373\u91C7\u7EB3\u3002\u6CA1\u6709\u63A8\u8350\u7684\u4E0A\u62A5\u6C38\u8FDC\u7B49\u4EBA\u2014\u2014\u6240\u4EE5\u5FC5\u987B\u7531\u4EBA\u62CD\u677F\u7684\u4E8B\uFF0C\u4E0D\u8981\u5199 recommend" },
-    { name: "budget", type: "object", doc: "{ maxSteps, maxTokens, timeoutMs } \u9884\u7B97\uFF1B\u8D85\u9650\u81EA\u52A8\u4E0A\u62A5\u5230\u5192\u6CE1\u94FE\u3002maxTokens \u2264 65536" },
+    { name: "budget", type: "object", doc: "{ maxSteps, maxTokens, timeoutMs } \u9884\u7B97\uFF1B\u8D85\u9650\u81EA\u52A8\u4E0A\u62A5\u5230\u5192\u6CE1\u94FE\u3002maxSteps / timeoutMs \u586B 0 = \u4E0D\u9650\u5236\uFF08\u96BE\u9898\u53EF\u80FD\u8DD1\u51E0\u5C0F\u65F6\u751A\u81F3\u51E0\u5929\uFF09\u3002maxTokens \u2264 65536" },
     { name: "supervisor", type: "object", doc: "{ enabled, model, notes }\uFF1A\u4E0A\u62A5\u65F6\u662F\u5426\u5148\u7531 AI \u76D1\u7763\u8005\u88C1\u51B3\uFF08\u9ED8\u8BA4 false\uFF0C\u76F4\u63A5\u5192\u6CE1\u7ED9\u4EBA\uFF09" }
   ],
   output: [
@@ -1575,7 +1575,7 @@ function installChildObservers(agent, spec, observers, state) {
     try {
       state.steps += 1;
       observers.onStep(state.steps);
-      if (state.steps > spec.maxSteps && state.budgetHit === null) {
+      if (spec.maxSteps > 0 && state.steps > spec.maxSteps && state.budgetHit === null) {
         state.budgetHit = { kind: "steps", detail: `\u6B65\u6570\u8FBE\u5230\u4E0A\u9650 ${spec.maxSteps}` };
         observers.onBudget("steps", state.budgetHit.detail);
         agent.cancel({ kind: "hook", reason: `ai-node: step budget (${spec.maxSteps}) exceeded` });

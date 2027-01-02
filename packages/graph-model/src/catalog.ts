@@ -27,13 +27,13 @@ export interface OpSpec {
 }
 
 /**
- * Default step budget of an agent node (2026-12-27, user request: 40 was too small for real
- * multi-step work). Unlike `maxTokens` there is no provider cap on steps — the budget is purely a
- * runaway guard, so it is set where an honest long task fits (hundreds of tool calls) while a
- * stuck loop still gets cut off before it costs a fortune. The repeat-call and timeout guards
- * catch most loops earlier anyway. Hard cap `MAX_STEPS_LIMIT` keeps a stray zero from disabling it.
+ * Default step budget of an agent node. 2026-12-27: 40 was too small for real multi-step work → 400.
+ * 2026-01-02 (user): a queue item parked at 02:56→04:56 on the 2 h limit of a node that was simply
+ * slow, and real problems take "hours, sometimes days" → **no limit by default** (0). A node can still
+ * set its own guard in the property panel; the repeat-call guard catches stuck loops either way.
+ * `MAX_STEPS_LIMIT` only caps an explicit number.
  */
-export const DEFAULT_MAX_STEPS = 400;
+export const DEFAULT_MAX_STEPS = 0;
 export const MAX_STEPS_LIMIT = 10_000;
 /**
  * Per-request output budget of an agent node. A provider rejects `max_tokens` above its own cap
@@ -44,11 +44,11 @@ export const MAX_STEPS_LIMIT = 10_000;
 export const SAFE_MAX_TOKENS = 65_536;
 const DEFAULT_MAX_TOKENS = SAFE_MAX_TOKENS;
 /**
- * Default wall-clock budget of an agent node (2026-12-27 user request: 20 min was too short for a
- * hard bug, which wants ~2 h). The user can lower or raise a node's own budget in the property
- * panel (0 = no timeout).
+ * Default wall-clock budget of an agent node. 2026-12-27: 20 min → 2 h. 2026-01-02 (user): no limit
+ * by default (0) — a hard node legitimately runs for hours, and an unattended run must not park on
+ * a budget escalation at night. A node can still set its own limit in the property panel.
  */
-export const DEFAULT_TIMEOUT_MS = 120 * 60 * 1000;
+export const DEFAULT_TIMEOUT_MS = 0;
 
 export const DEFAULT_AGENT_BUDGET = {
   maxSteps: DEFAULT_MAX_STEPS,

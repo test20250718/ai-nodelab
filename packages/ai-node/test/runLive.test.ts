@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import { addNode, connect, createGraph, DEFAULT_AGENT_BUDGET, updateNode } from '../../graph-model/src/index.ts';
+import { addNode, connect, createGraph, updateNode, type AgentArgs } from '../../graph-model/src/index.ts';
 import type { Graph, Result } from '../../graph-model/src/index.ts';
 import type { Run } from '../src/shared/run-types.ts';
 import { initialNodes } from '../src/shared/run-types.ts';
@@ -97,7 +97,14 @@ test('runningRows shows tool, steps/budget, duration and tokens, omitting what i
   assert.deepEqual(runningRows(agent, { status: 'running', steps: 0, escalations: [] }, undefined), ['…']);
   assert.deepEqual(
     runningRows(agent, { status: 'running', steps: 3, escalations: [], lastTool: 'read' }, { elapsedMs: 65_000, tokens: 12_340 }),
-    ['read', `3/${DEFAULT_AGENT_BUDGET.maxSteps} · 1:05 · 12.3K`],
+    ['read', '3 · 1:05 · 12.3K'],
+    'no step limit by default (2026-01-02): just the count',
+  );
+  // an explicit step budget is shown as count/limit
+  const capped = { ...agent, args: { ...(agent.args as AgentArgs), budget: { ...(agent.args as AgentArgs).budget, maxSteps: 40 } } } as typeof agent;
+  assert.deepEqual(
+    runningRows(capped, { status: 'running', steps: 3, escalations: [], lastTool: 'read' }, { elapsedMs: 65_000, tokens: 12_340 }),
+    ['read', '3/40 · 1:05 · 12.3K'],
   );
   // an input node has no step budget
   const input = g.nodes.find((n) => n.id === 'n1')!;

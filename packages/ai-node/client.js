@@ -76,7 +76,8 @@ window.__ModuleLoader__.load({
       "props.advanced": "\u9AD8\u7EA7\u8BBE\u7F6E",
       "props.advanced.allTools": "\u5168\u90E8\u5DE5\u5177",
       "props.advanced.steps": "{count} \u6B65",
-      "props.budget.note": "\u8D85\u8FC7\u9884\u7B97\u4F1A\u81EA\u52A8\u4E0A\u62A5\uFF0C\u4E0D\u4F1A\u76F4\u63A5\u5931\u8D25\u3002",
+      "props.budget.note": "\u8D85\u8FC7\u9884\u7B97\u4F1A\u81EA\u52A8\u4E0A\u62A5\uFF0C\u4E0D\u4F1A\u76F4\u63A5\u5931\u8D25\u3002\u6B65\u6570\u6216\u65F6\u957F\u586B 0 = \u4E0D\u9650\u5236\u2014\u2014\u96BE\u9898\u53EF\u80FD\u8981\u8DD1\u51E0\u4E2A\u5C0F\u65F6\u751A\u81F3\u51E0\u5929\uFF0C\u4E0D\u60F3\u534A\u591C\u505C\u5728\u4EBA\u8FD9\u91CC\u5C31\u628A\u5B83\u4EEC\u8BBE\u6210 0\u3002",
+      "props.advanced.stepsUnlimited": "\u4E0D\u9650\u6B65\u6570",
       "props.supervisor.short": "\u76D1\u7763\u8005",
       "run.dialog.planSummary": "{agents} \u4E2A AI \u4EE3\u7406 \xB7 {asks} \u4E2A\u4F1A\u505C\u4E0B\u6765\u95EE\u4F60",
       "run.dialog.noAgents": "\u8FD9\u5F20\u56FE\u6CA1\u6709 AI \u4EE3\u7406\u8282\u70B9\u3002",
@@ -209,12 +210,12 @@ window.__ModuleLoader__.load({
       "props.agent.presetHint": "\u5DE5\u5177\u96C6\u51B3\u5B9A\u5B50\u4EE3\u7406\u53EF\u7528\u7684\u5DE5\u5177\u4E0E\u63D0\u793A\u6BB5",
       "props.agent.budget": "\u9884\u7B97",
       "props.agent.maxSteps": "\u6B65\u6570\u4E0A\u9650",
-      "props.agent.maxStepsHint": "\u5DE5\u5177\u8C03\u7528\u6B21\u6570\u7684\u62A4\u680F\uFF08\u9ED8\u8BA4 400\uFF0C\u6700\u591A 10000\uFF09\u3002\u8D85\u8FC7\u540E\u8282\u70B9\u81EA\u52A8\u4E0A\u62A5\u800C\u4E0D\u662F\u5931\u8D25\u3002",
+      "props.agent.maxStepsHint": "\u5DE5\u5177\u8C03\u7528\u6B21\u6570\u7684\u62A4\u680F\uFF08\u9ED8\u8BA4\u4E0D\u9650\uFF1B\u586B\u6B63\u6570\u6700\u591A 10000\uFF09\u3002\u8D85\u8FC7\u540E\u8282\u70B9\u81EA\u52A8\u4E0A\u62A5\u800C\u4E0D\u662F\u5931\u8D25\u3002",
       "props.agent.maxTokensHint": "\u5355\u6B21\u6A21\u578B\u8BF7\u6C42\u7684\u8F93\u51FA\u4E0A\u9650\uFF08\u6700\u591A 65536\uFF09\uFF0C\u4E0D\u662F\u8282\u70B9\u603B\u91CF\u3002",
       "props.agent.budgetHint": "\u9884\u7B97\u662F\u62A4\u680F\uFF1A\u4EFB\u4F55\u4E00\u9879\u8017\u5C3D\uFF0C\u8282\u70B9\u90FD\u4F1A\u5E26\u7740\u5DF2\u5B8C\u6210\u7684\u4EA7\u51FA\u4E0A\u62A5\uFF0C\u800C\u4E0D\u662F\u76F4\u63A5\u5931\u8D25\u3002",
       "props.agent.maxTokens": "Token \u4E0A\u9650",
       "props.agent.timeoutMinutes": "\u8D85\u65F6\uFF08\u5206\u949F\uFF09",
-      "props.agent.timeoutHint": "\u8282\u70B9\u6700\u957F\u8FD0\u884C\u65F6\u95F4\uFF08\u9ED8\u8BA4 120 \u5206\u949F\uFF1B\u590D\u6742\u95EE\u9898\u53EF\u4EE5\u518D\u8C03\u5927\uFF0C0 = \u4E0D\u9650\uFF09\u3002\u8D85\u8FC7\u540E\u5E26\u7740\u5DF2\u5B8C\u6210\u7684\u90E8\u5206\u4E0A\u62A5\u3002",
+      "props.agent.timeoutHint": "\u8282\u70B9\u6700\u957F\u8FD0\u884C\u65F6\u95F4\uFF08\u9ED8\u8BA4\u4E0D\u9650\uFF1B\u586B\u6B63\u6570\u5373\u4E0A\u9650\u5206\u949F\u6570\uFF09\u3002\u8D85\u8FC7\u540E\u5E26\u7740\u5DF2\u5B8C\u6210\u7684\u90E8\u5206\u4E0A\u62A5\u3002",
       "props.agent.parallel": "\u5E76\u884C",
       "props.agent.parallelSafe": "\u53EA\u8BFB\u5B89\u5168",
       "props.agent.parallelHint": "\u6253\u5F00\u540E\uFF0C\u8FD9\u4E2A\u8282\u70B9\u53EF\u4EE5\u548C\u4E0E\u5B83\u4E92\u4E0D\u4F9D\u8D56\u7684\u8282\u70B9\u540C\u65F6\u8FD0\u884C",
@@ -600,7 +601,8 @@ window.__ModuleLoader__.load({
       "props.advanced": "Advanced",
       "props.advanced.allTools": "all tools",
       "props.advanced.steps": "{count} steps",
-      "props.budget.note": "Exceeding a budget escalates automatically; it never fails outright.",
+      "props.budget.note": "Exceeding a budget escalates automatically; it never fails outright. 0 steps or 0 minutes = no limit \u2014 hard problems may run for hours or days; set both to 0 if it must not park for you overnight.",
+      "props.advanced.stepsUnlimited": "no step limit",
       "props.supervisor.short": "supervisor",
       "run.dialog.planSummary": "{agents} AI agents \xB7 {asks} will stop to ask you",
       "run.dialog.noAgents": "This graph has no AI agent nodes.",
@@ -733,12 +735,12 @@ window.__ModuleLoader__.load({
       "props.agent.presetHint": "The toolset decides which tools and prompt sections the subagent gets",
       "props.agent.budget": "Budget",
       "props.agent.maxSteps": "Max steps",
-      "props.agent.maxStepsHint": "Guard on tool calls (default 400, at most 10000). When hit the node escalates instead of failing.",
+      "props.agent.maxStepsHint": "Guard on tool calls (no limit by default; a positive number, at most 10000, sets one). When hit the node escalates instead of failing.",
       "props.agent.maxTokensHint": "Per-request output cap (at most 65536), not a node total.",
       "props.agent.budgetHint": "Budgets are guards: when any one runs out the node escalates with what it has produced instead of failing.",
       "props.agent.maxTokens": "Max tokens",
       "props.agent.timeoutMinutes": "Timeout (min)",
-      "props.agent.timeoutHint": "How long the node may run (default 120 min; raise it for harder problems, 0 = no limit). When exceeded it escalates with what it has done.",
+      "props.agent.timeoutHint": "How long the node may run (no limit by default; a positive number is the cap in minutes). When exceeded it escalates with what it has done.",
       "props.agent.parallel": "Parallel",
       "props.agent.parallelSafe": "Read-only safe",
       "props.agent.parallelHint": "When on, this node may run alongside nodes it does not depend on",
@@ -1137,11 +1139,11 @@ window.__ModuleLoader__.load({
     var err = (error) => ({ ok: false, error });
     
     // ../graph-model/src/catalog.ts
-    var DEFAULT_MAX_STEPS = 400;
+    var DEFAULT_MAX_STEPS = 0;
     var MAX_STEPS_LIMIT = 1e4;
     var SAFE_MAX_TOKENS = 65536;
     var DEFAULT_MAX_TOKENS = SAFE_MAX_TOKENS;
-    var DEFAULT_TIMEOUT_MS = 120 * 60 * 1e3;
+    var DEFAULT_TIMEOUT_MS = 0;
     var DEFAULT_AGENT_BUDGET = {
       maxSteps: DEFAULT_MAX_STEPS,
       maxTokens: DEFAULT_MAX_TOKENS,
@@ -1522,8 +1524,8 @@ window.__ModuleLoader__.load({
           if (!isBudgetMaxTokensAllowed(node.args.budget.maxTokens)) {
             issues.push({ code: "BAD_BUDGET", nodeId: node.id, message: `\u300C${node.title}\u300D\u7684\u5355\u6B21\u8F93\u51FA\u4E0A\u9650 ${node.args.budget.maxTokens} \u8D85\u8FC7\u5141\u8BB8\u7684\u6700\u5927\u503C ${SAFE_MAX_TOKENS}` });
           }
-          if (!Number.isInteger(node.args.budget.maxSteps) || node.args.budget.maxSteps < 1 || node.args.budget.maxSteps > MAX_STEPS_LIMIT) {
-            issues.push({ code: "BAD_BUDGET", nodeId: node.id, message: `\u300C${node.title}\u300D\u7684\u6B65\u6570\u4E0A\u9650\u5FC5\u987B\u662F 1 \u5230 ${MAX_STEPS_LIMIT} \u4E4B\u95F4\u7684\u6574\u6570` });
+          if (!Number.isInteger(node.args.budget.maxSteps) || node.args.budget.maxSteps < 0 || node.args.budget.maxSteps > MAX_STEPS_LIMIT) {
+            issues.push({ code: "BAD_BUDGET", nodeId: node.id, message: `\u300C${node.title}\u300D\u7684\u6B65\u6570\u4E0A\u9650\u5FC5\u987B\u662F 0\uFF08\u4E0D\u9650\uFF09\u6216 1 \u5230 ${MAX_STEPS_LIMIT} \u4E4B\u95F4\u7684\u6574\u6570` });
           }
           if (!Number.isInteger(node.args.budget.timeoutMs) || node.args.budget.timeoutMs < 0) {
             issues.push({ code: "BAD_BUDGET", nodeId: node.id, message: `\u300C${node.title}\u300D\u7684\u8D85\u65F6\u5FC5\u987B\u662F 0\uFF08\u4E0D\u9650\uFF09\u6216\u6B63\u6574\u6570\u6BEB\u79D2` });
@@ -2149,7 +2151,7 @@ window.__ModuleLoader__.load({
       const rows = [];
       rows.push(state.lastTool ?? thinking);
       const parts = [];
-      if (node.op === "agent" && state.steps > 0) parts.push(`${state.steps}/${node.args.budget.maxSteps}`);
+      if (node.op === "agent" && state.steps > 0) parts.push(node.args.budget.maxSteps > 0 ? `${state.steps}/${node.args.budget.maxSteps}` : `${state.steps}`);
       const duration = formatDuration(live?.elapsedMs);
       if (duration !== void 0) parts.push(duration);
       const tokens = formatTokens(live?.tokens);
@@ -4106,7 +4108,7 @@ window.__ModuleLoader__.load({
       const inherit = { id: "", label: t("props.agent.modelInherit") };
       const modelName = args.model === "" ? t("props.agent.modelInherit") : models.options.find((o) => o.id === args.model)?.label ?? args.model;
       const presetName = presets.status === "ready" ? presets.options.find((o) => o.id === args.preset)?.label ?? t("props.advanced.allTools") : "";
-      const summary = [modelName, presetName, t("props.advanced.steps", { count: args.budget.maxSteps }), args.parallelSafe ? t("props.agent.parallelSafe") : "", args.readOnly ? t("props.agent.readOnlyShort") : "", args.supervisor.enabled ? t("props.supervisor.short") : ""].filter(Boolean).join(" \xB7 ");
+      const summary = [modelName, presetName, args.budget.maxSteps > 0 ? t("props.advanced.steps", { count: args.budget.maxSteps }) : t("props.advanced.stepsUnlimited"), args.parallelSafe ? t("props.agent.parallelSafe") : "", args.readOnly ? t("props.agent.readOnlyShort") : "", args.supervisor.enabled ? t("props.supervisor.short") : ""].filter(Boolean).join(" \xB7 ");
       return /* @__PURE__ */ React20.createElement(React20.Fragment, null, /* @__PURE__ */ React20.createElement(Style, { css: FORM_CSS }), /* @__PURE__ */ React20.createElement("div", { className: "an-core", "data-ai-node-props-core": "" }, /* @__PURE__ */ React20.createElement(Field, { label: t("props.agent.role") }, /* @__PURE__ */ React20.createElement(Textarea, { className: "an-core-role", ariaLabel: t("props.agent.role"), rows: 2, value: args.role, placeholder: t("props.agent.rolePlaceholder"), onChange: (role) => onArgs((current) => ({ ...current, role })) })), /* @__PURE__ */ React20.createElement(
         Field,
         {
@@ -4134,7 +4136,7 @@ window.__ModuleLoader__.load({
           options: [{ id: "", label: t("props.agent.presetInherit") }, ...presets.options],
           onChange: (preset) => onArgs((current) => ({ ...current, preset }))
         }
-      )) : null), /* @__PURE__ */ React20.createElement("div", { className: "an-advanced-grid an-advanced-grid--3" }, /* @__PURE__ */ React20.createElement(Field, { label: t("props.agent.maxSteps"), trailing: /* @__PURE__ */ React20.createElement(InfoTip, { text: t("props.agent.maxStepsHint"), t }) }, /* @__PURE__ */ React20.createElement(NumberInput, { ariaLabel: t("props.agent.maxSteps"), value: args.budget.maxSteps, onCommit: (maxSteps) => onArgs((current) => ({ ...current, budget: { ...current.budget, maxSteps } })) })), /* @__PURE__ */ React20.createElement(Field, { label: t("props.agent.maxTokens"), trailing: /* @__PURE__ */ React20.createElement(InfoTip, { text: t("props.agent.maxTokensHint"), t }) }, /* @__PURE__ */ React20.createElement(NumberInput, { ariaLabel: t("props.agent.maxTokens"), value: args.budget.maxTokens, onCommit: (maxTokens) => onArgs((current) => ({ ...current, budget: { ...current.budget, maxTokens } })) })), /* @__PURE__ */ React20.createElement(Field, { label: t("props.agent.timeoutMinutes"), trailing: /* @__PURE__ */ React20.createElement(InfoTip, { text: t("props.agent.timeoutHint"), t }) }, /* @__PURE__ */ React20.createElement(NumberInput, { ariaLabel: t("props.agent.timeoutMinutes"), value: msToMinutes(args.budget.timeoutMs), onCommit: (minutes) => onArgs((current) => ({ ...current, budget: { ...current.budget, timeoutMs: minutesToMs(minutes) } })) }))), /* @__PURE__ */ React20.createElement("p", { className: "an-field-hint an-advanced-note", "data-ai-node-budget-note": "" }, t("props.budget.note")), /* @__PURE__ */ React20.createElement(Field, { label: t("props.agent.parallel"), trailing: /* @__PURE__ */ React20.createElement(InfoTip, { text: t("props.agent.parallelHint"), t }) }, /* @__PURE__ */ React20.createElement(Switch, { label: t("props.agent.parallelSafe"), checked: args.parallelSafe, onChange: (parallelSafe) => onArgs((current) => ({ ...current, parallelSafe })) })), /* @__PURE__ */ React20.createElement(Field, { label: t("props.agent.readOnlyTitle"), trailing: /* @__PURE__ */ React20.createElement(InfoTip, { text: t("props.agent.readOnlyHint"), t }) }, /* @__PURE__ */ React20.createElement(Switch, { label: t("props.agent.readOnly"), checked: args.readOnly, onChange: (readOnly) => onArgs((current) => ({ ...current, readOnly })) })), /* @__PURE__ */ React20.createElement(Field, { label: t("props.agent.autoAnswerTitle"), trailing: /* @__PURE__ */ React20.createElement(InfoTip, { text: t("props.agent.autoAnswerHint"), t }) }, /* @__PURE__ */ React20.createElement("div", { className: "an-auto-answer", "data-ai-node-auto-answer": node.id }, /* @__PURE__ */ React20.createElement(
+      )) : null), /* @__PURE__ */ React20.createElement("div", { className: "an-advanced-grid an-advanced-grid--3" }, /* @__PURE__ */ React20.createElement(Field, { label: t("props.agent.maxSteps"), trailing: /* @__PURE__ */ React20.createElement(InfoTip, { text: t("props.agent.maxStepsHint"), t }) }, /* @__PURE__ */ React20.createElement(NumberInput, { ariaLabel: t("props.agent.maxSteps"), value: args.budget.maxSteps, min: 0, onCommit: (maxSteps) => onArgs((current) => ({ ...current, budget: { ...current.budget, maxSteps } })) })), /* @__PURE__ */ React20.createElement(Field, { label: t("props.agent.maxTokens"), trailing: /* @__PURE__ */ React20.createElement(InfoTip, { text: t("props.agent.maxTokensHint"), t }) }, /* @__PURE__ */ React20.createElement(NumberInput, { ariaLabel: t("props.agent.maxTokens"), value: args.budget.maxTokens, onCommit: (maxTokens) => onArgs((current) => ({ ...current, budget: { ...current.budget, maxTokens } })) })), /* @__PURE__ */ React20.createElement(Field, { label: t("props.agent.timeoutMinutes"), trailing: /* @__PURE__ */ React20.createElement(InfoTip, { text: t("props.agent.timeoutHint"), t }) }, /* @__PURE__ */ React20.createElement(NumberInput, { ariaLabel: t("props.agent.timeoutMinutes"), value: msToMinutes(args.budget.timeoutMs), min: 0, onCommit: (minutes) => onArgs((current) => ({ ...current, budget: { ...current.budget, timeoutMs: minutesToMs(minutes) } })) }))), /* @__PURE__ */ React20.createElement("p", { className: "an-field-hint an-advanced-note", "data-ai-node-budget-note": "" }, t("props.budget.note")), /* @__PURE__ */ React20.createElement(Field, { label: t("props.agent.parallel"), trailing: /* @__PURE__ */ React20.createElement(InfoTip, { text: t("props.agent.parallelHint"), t }) }, /* @__PURE__ */ React20.createElement(Switch, { label: t("props.agent.parallelSafe"), checked: args.parallelSafe, onChange: (parallelSafe) => onArgs((current) => ({ ...current, parallelSafe })) })), /* @__PURE__ */ React20.createElement(Field, { label: t("props.agent.readOnlyTitle"), trailing: /* @__PURE__ */ React20.createElement(InfoTip, { text: t("props.agent.readOnlyHint"), t }) }, /* @__PURE__ */ React20.createElement(Switch, { label: t("props.agent.readOnly"), checked: args.readOnly, onChange: (readOnly) => onArgs((current) => ({ ...current, readOnly })) })), /* @__PURE__ */ React20.createElement(Field, { label: t("props.agent.autoAnswerTitle"), trailing: /* @__PURE__ */ React20.createElement(InfoTip, { text: t("props.agent.autoAnswerHint"), t }) }, /* @__PURE__ */ React20.createElement("div", { className: "an-auto-answer", "data-ai-node-auto-answer": node.id }, /* @__PURE__ */ React20.createElement(
         Select,
         {
           ariaLabel: t("props.agent.autoAnswerTitle"),
@@ -4343,7 +4345,7 @@ window.__ModuleLoader__.load({
         const isOpen = open[node.id] === true;
         const word = t(`run.status.node.${state.status}`);
         const problem = state.status === "failed" && state.error !== void 0 ? describeNodeError(state.error, t) : describeWarning(state.warning, t);
-        const meta = state.steps > 0 ? `${state.steps} ${t("run.result.steps")}${node.op === "agent" ? ` / ${node.args.budget.maxSteps}` : ""}` : "";
+        const meta = state.steps > 0 ? `${state.steps} ${t("run.result.steps")}${node.op === "agent" && node.args.budget.maxSteps > 0 ? ` / ${node.args.budget.maxSteps}` : ""}` : "";
         return /* @__PURE__ */ React23.createElement("li", { key: node.id, className: `an-tl-row an-tl-row--${state.status}${isOpen ? " an-tl-row--open" : ""}`, "data-ai-node-result": node.id, "data-ai-node-result-status": state.status }, /* @__PURE__ */ React23.createElement("button", { type: "button", className: "an-tl-head", "aria-expanded": isOpen, onClick: () => toggle(node.id), "data-ai-node-result-toggle": node.id }, /* @__PURE__ */ React23.createElement(StatusIcon, { status: state.status }), /* @__PURE__ */ React23.createElement("span", { className: "an-tl-title" }, node.title.trim() || t(`op.${node.op}`)), /* @__PURE__ */ React23.createElement("span", { className: `an-tl-word an-tl-word--${state.status}` }, word), meta === "" ? null : /* @__PURE__ */ React23.createElement("span", { className: "an-tl-meta" }, meta), state.edited ? /* @__PURE__ */ React23.createElement("span", { className: "an-tl-meta an-tl-edited", "data-ai-node-result-edited": node.id }, t("run.edited")) : null, /* @__PURE__ */ React23.createElement("span", { className: "an-tl-chevron", "aria-hidden": "true" }, "\u203A")), !isOpen ? null : /* @__PURE__ */ React23.createElement("div", { className: "an-tl-body" }, problem === "" ? null : /* @__PURE__ */ React23.createElement("div", { className: state.status === "failed" ? "an-result-problem an-result-problem--error" : "an-result-problem an-result-problem--warn", role: state.status === "failed" ? "alert" : void 0 }, problem), state.budgetUsage !== void 0 ? /* @__PURE__ */ React23.createElement("div", { className: "an-tl-meta an-tl-budget" }, t("run.result.budgetUsage", { steps: state.budgetUsage.steps, time: formatDuration(state.budgetUsage.elapsedMs) ?? "" })) : null, state.escalations.length > 0 ? /* @__PURE__ */ React23.createElement("div", { className: "an-esc-list", "data-ai-node-result-escalations": node.id }, state.escalations.map((record) => /* @__PURE__ */ React23.createElement(EscalationLine, { key: `${record.layer}:${record.at}`, record, onOpenSession, t }))) : null, state.output !== void 0 && state.output !== "" ? node.op === "output" ? /* @__PURE__ */ React23.createElement(Markdown, { source: state.output, className: "an-result-output", softBreaks: "br" }) : /* @__PURE__ */ React23.createElement("pre", { className: "an-result-output an-result-output--mono" }, state.output) : null, /* @__PURE__ */ React23.createElement("div", { className: "an-tl-actions" }, state.childSessionId !== void 0 && onOpenChild !== void 0 ? /* @__PURE__ */ React23.createElement("button", { type: "button", className: "an-link", "data-ai-node-result-open": node.id, onClick: () => onOpenChild(node.id) }, t("run.result.open")) : null)));
       })), run.worklog !== void 0 && run.worklog.length > 0 ? /* @__PURE__ */ React23.createElement("section", { className: logOpen ? "an-worklog-card an-worklog-card--open" : "an-worklog-card", "data-ai-node-worklog": "", "data-ai-node-worklog-count": run.worklog.length }, /* @__PURE__ */ React23.createElement("button", { type: "button", className: "an-worklog-head", "aria-expanded": logOpen, onClick: () => setLogOpen((v) => !v) }, /* @__PURE__ */ React23.createElement("svg", { width: "14", height: "14", viewBox: "0 0 14 14", "aria-hidden": "true" }, /* @__PURE__ */ React23.createElement("path", { d: "M2.5 3h9M2.5 7h9M2.5 11h6", fill: "none", stroke: "currentColor", strokeWidth: "1.4", strokeLinecap: "round" })), /* @__PURE__ */ React23.createElement("span", { className: "an-worklog-title" }, t("worklog.title", { count: run.worklog.length })), /* @__PURE__ */ React23.createElement("span", { className: "an-worklog-toggle" }, logOpen ? t("worklog.collapse") : t("worklog.expand")), /* @__PURE__ */ React23.createElement("span", { className: "an-tl-chevron", "aria-hidden": "true" }, "\u203A")), logOpen ? /* @__PURE__ */ React23.createElement("ol", { className: "an-worklog" }, run.worklog.map((entry, index) => /* @__PURE__ */ React23.createElement("li", { key: index, className: "an-worklog-entry", "data-ai-node-worklog-kind": entry.kind }, /* @__PURE__ */ React23.createElement("span", { className: `an-worklog-kind an-worklog-kind--${entry.kind}` }, t(`worklog.kind.${entry.kind}`)), /* @__PURE__ */ React23.createElement("span", { className: "an-worklog-by" }, entry.byTitle || entry.by), /* @__PURE__ */ React23.createElement("span", { className: "an-worklog-summary" }, entry.summary), entry.detail === void 0 ? null : /* @__PURE__ */ React23.createElement("details", { className: "an-worklog-detail" }, /* @__PURE__ */ React23.createElement("summary", null, t("worklog.detail")), /* @__PURE__ */ React23.createElement("pre", null, entry.detail))))) : null) : null));
     }

@@ -74,7 +74,9 @@ describe('serialize', () => {
     assert.deepEqual(g.nodes.map((n) => n.id), ['n1', 'n2']);
     const agent = asNode(g.nodes[0], 'agent');
     assert.equal(agent.title, 'AI 代理', 'blank title falls back to the catalog label');
-    assert.deepEqual(agent.args.budget, { maxSteps: DEFAULT_AGENT_BUDGET.maxSteps, maxTokens: SAFE_MAX_TOKENS, timeoutMs: 7_200_000 }, 'defaults: 400 steps (2026-12-27), 65536 tokens, 120 min (2026-12-27)');
+    assert.deepEqual(agent.args.budget, { maxSteps: DEFAULT_AGENT_BUDGET.maxSteps, maxTokens: SAFE_MAX_TOKENS, timeoutMs: DEFAULT_AGENT_BUDGET.timeoutMs }, 'defaults: no step / time limit (2026-01-02), 65536 tokens');
+    assert.equal(DEFAULT_AGENT_BUDGET.maxSteps, 0);
+    assert.equal(DEFAULT_AGENT_BUDGET.timeoutMs, 0);
     // A step budget above the hard cap (an extra zero) is clamped on load like maxTokens is.
     const clamped = fromJSON({ schema: GRAPH_SCHEMA, name: 'c', nodes: [{ id: 'n1', op: 'agent', pos: [0, 0], args: { budget: { maxSteps: 100_000, maxTokens: 10, timeoutMs: 1000 } } }], edges: [] });
     assert.equal((clamped.nodes[0]!.args as { budget: { maxSteps: number } }).budget.maxSteps, MAX_STEPS_LIMIT);

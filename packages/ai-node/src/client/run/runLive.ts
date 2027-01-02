@@ -75,7 +75,7 @@ export function runningRows(node: GraphNode, state: NodeRun | undefined, live: {
   const rows: string[] = [];
   rows.push(state.lastTool ?? thinking);
   const parts: string[] = [];
-  if (node.op === 'agent' && state.steps > 0) parts.push(`${state.steps}/${node.args.budget.maxSteps}`);
+  if (node.op === 'agent' && state.steps > 0) parts.push(node.args.budget.maxSteps > 0 ? `${state.steps}/${node.args.budget.maxSteps}` : `${state.steps}`);
   const duration = formatDuration(live?.elapsedMs);
   if (duration !== undefined) parts.push(duration);
   const tokens = formatTokens(live?.tokens);

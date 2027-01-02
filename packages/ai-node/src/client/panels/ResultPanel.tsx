@@ -148,7 +148,7 @@ export function ResultPanel({ graph, run, onOpenChild, onOpenSession, onOpenDeci
             const isOpen = open[node.id] === true;
             const word = t(`run.status.node.${state.status}`);
             const problem = state.status === 'failed' && state.error !== undefined ? describeNodeError(state.error, t) : describeWarning(state.warning, t);
-            const meta = state.steps > 0 ? `${state.steps} ${t('run.result.steps')}${node.op === 'agent' ? ` / ${node.args.budget.maxSteps}` : ''}` : '';
+            const meta = state.steps > 0 ? `${state.steps} ${t('run.result.steps')}${node.op === 'agent' && node.args.budget.maxSteps > 0 ? ` / ${node.args.budget.maxSteps}` : ''}` : '';
             return (
               <li key={node.id} className={`an-tl-row an-tl-row--${state.status}${isOpen ? ' an-tl-row--open' : ''}`} data-ai-node-result={node.id} data-ai-node-result-status={state.status}>
                 <button type="button" className="an-tl-head" aria-expanded={isOpen} onClick={() => toggle(node.id)} data-ai-node-result-toggle={node.id}>

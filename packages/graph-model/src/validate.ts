@@ -73,8 +73,9 @@ export function validateGraph(graph: Graph): GraphIssue[] {
       if (!isBudgetMaxTokensAllowed(node.args.budget.maxTokens)) {
         issues.push({ code: 'BAD_BUDGET', nodeId: node.id, message: `「${node.title}」的单次输出上限 ${node.args.budget.maxTokens} 超过允许的最大值 ${SAFE_MAX_TOKENS}` });
       }
-      if (!Number.isInteger(node.args.budget.maxSteps) || node.args.budget.maxSteps < 1 || node.args.budget.maxSteps > MAX_STEPS_LIMIT) {
-        issues.push({ code: 'BAD_BUDGET', nodeId: node.id, message: `「${node.title}」的步数上限必须是 1 到 ${MAX_STEPS_LIMIT} 之间的整数` });
+      // 2027-01-02 (user): 0 = no step limit — hard problems legitimately run for hours or days.
+      if (!Number.isInteger(node.args.budget.maxSteps) || node.args.budget.maxSteps < 0 || node.args.budget.maxSteps > MAX_STEPS_LIMIT) {
+        issues.push({ code: 'BAD_BUDGET', nodeId: node.id, message: `「${node.title}」的步数上限必须是 0（不限）或 1 到 ${MAX_STEPS_LIMIT} 之间的整数` });
       }
       if (!Number.isInteger(node.args.budget.timeoutMs) || node.args.budget.timeoutMs < 0) {
         issues.push({ code: 'BAD_BUDGET', nodeId: node.id, message: `「${node.title}」的超时必须是 0（不限）或正整数毫秒` });

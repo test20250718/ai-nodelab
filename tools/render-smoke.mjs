@@ -312,7 +312,7 @@ smoke('agent selected', agentSeeds);
   if (!out.data.some((d) => /^div\[data-ai-node-props-core=""/.test(d))) throw new Error('agent form lacks the core (role/task) block');
   if (!out.data.some((d) => /^section\[data-ai-node-props-advanced="closed"/.test(d))) throw new Error('advanced card must start collapsed (default)');
   if (!out.data.some((d) => /^button\[data-ai-node-props-advanced-toggle=""/.test(d))) throw new Error('advanced card lacks its toggle');
-  for (const needle of ['高级设置', '角色', '任务', '继承模型', '400 步']) if (!txt.includes(needle)) throw new Error(`agent form text lacks "${needle}"`);
+  for (const needle of ['高级设置', '角色', '任务', '继承模型', '不限步数']) if (!txt.includes(needle)) throw new Error(`agent form text lacks "${needle}"`);
   if (txt.includes('监督者模型')) throw new Error('supervisor model/notes must be hidden while the supervisor is off');
   console.log('  agent form: head + core (role/task) + collapsed advanced card (summary on the title row)');
   // Advanced card OPEN: the supervisor switch and the three budget fields are inside.

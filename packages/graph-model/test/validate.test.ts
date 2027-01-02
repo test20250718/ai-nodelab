@@ -53,14 +53,15 @@ describe('validateGraph', () => {
     assert.deepEqual(validateGraph(g), []);
   });
 
-  test('BAD_BUDGET: a maxTokens over the safe cap, a non-positive maxSteps, or a negative timeout is reported before a run', () => {
+  test('BAD_BUDGET: a maxTokens over the safe cap, a negative maxSteps, or a negative timeout is reported before a run; 0 steps / 0 timeout mean no limit', () => {
     const { g, ids } = build(['input', 'agent', 'output']);
     const agentId = ids[1] as string;
     const withBudget = (budget: Record<string, unknown>) => updateNode(g, agentId, { args: { ...g.nodes.find((n) => n.id === agentId)!.args, budget: { maxSteps: 40, maxTokens: SAFE_MAX_TOKENS, timeoutMs: 60_000, ...budget } } as never }, FIXED_NOW);
     assert.deepEqual(validateGraph(withBudget({})), [], 'the defaults pass');
     assert.equal(codes(withBudget({ maxTokens: 200_000 })).filter((c) => c === 'BAD_BUDGET').length, 1, 'an over-cap maxTokens is a run error (F67)');
     assert.equal(codes(withBudget({ maxTokens: 0 })).includes('BAD_BUDGET'), false, '0 (inherit) is allowed');
-    assert.equal(codes(withBudget({ maxSteps: 0 })).includes('BAD_BUDGET'), true);
+    assert.equal(codes(withBudget({ maxSteps: 0 })).includes('BAD_BUDGET'), false, '0 = no step limit (2027-01-02: hard problems run for hours or days)');
+    assert.equal(codes(withBudget({ maxSteps: -1 })).includes('BAD_BUDGET'), true);
     assert.equal(codes(withBudget({ maxSteps: 2.5 })).includes('BAD_BUDGET'), true);
     assert.equal(codes(withBudget({ maxSteps: MAX_STEPS_LIMIT })).includes('BAD_BUDGET'), false, `${MAX_STEPS_LIMIT} is the ceiling (2026-12-27)`);
     assert.equal(codes(withBudget({ maxSteps: MAX_STEPS_LIMIT + 1 })).includes('BAD_BUDGET'), true, 'one over the ceiling is rejected');

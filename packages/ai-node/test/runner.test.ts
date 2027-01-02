@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
 
-import { addNode, connect, createGraph, DEFAULT_AGENT_BUDGET, DEFAULT_CHAIN, disconnect, parseDecision, removeNode, setChain, updateNode } from '../../graph-model/src/index.ts';
+import { addNode, connect, createGraph, DEFAULT_AGENT_BUDGET, DEFAULT_CHAIN, disconnect, parseDecision, removeNode, setChain, updateNode, type AgentArgs } from '../../graph-model/src/index.ts';
 import type { EscalationChain, EscalationDecision } from '../../graph-model/src/index.ts';
 import type { Graph, GraphNodeOf, Result } from '../../graph-model/src/index.ts';
 import { GraphStore } from '../src/host/graph-store.ts';
@@ -443,21 +443,38 @@ describe('Runner (serial subagent loop)', () => {
     assert.equal(spawner.calls.length, 1, 'no further child is spawned after a stop');
   });
 
-  test('a node that exceeds its timeout is cancelled by the timer and escalates with a [预算] reason (S5-3)', async () => {
+  test('a node with no timeout (the default since 2026-01-02) arms no timer; one that exceeds its explicit timeout is cancelled by the timer and escalates with a [预算] reason (S5-3)', async () => {
+    // Defaults: no step / time limit → the runner arms nothing (a slow node must not park at night).
+    assert.equal(DEFAULT_AGENT_BUDGET.timeoutMs, 0);
+    assert.equal(DEFAULT_AGENT_BUDGET.maxSteps, 0);
+    const h0 = harness(fakeSpawner());
+    const plain = await h0.runner.start('s', (await h0.graphs.save(seedLikeGraph())).id, { n1: 'x' });
+    assert.ok(plain.ok);
+    await settle();
+    assert.equal(h0.timers.length, 0, 'no timer is armed without a limit');
+    h0.runner.stop(plain.run.id);
+    await settle();
+    // An explicit timeout arms the deadline.
     const spawner = fakeSpawner();
     const h = harness(spawner);
-    const graph = await h.graphs.save(seedLikeGraph());
+    const base = seedLikeGraph();
+    const withTimeout = ['n2', 'n3'].reduce((g, id) => {
+      const node = g.nodes.find((n) => n.id === id)!;
+      const args = node.args as AgentArgs;
+      return updateNode(g, id, { args: { ...args, budget: { ...args.budget, timeoutMs: 7_200_000 } } }, 1);
+    }, base);
+    const graph = await h.graphs.save(withTimeout);
     const started = await h.runner.start('s', graph.id, { n1: 'x' });
     assert.ok(started.ok);
     await settle();
-    assert.equal(h.timers[0]?.ms, DEFAULT_AGENT_BUDGET.timeoutMs, 'the deadline is the node budget’s timeout (120 min default since 2026-12-27)');
+    assert.equal(h.timers[0]?.ms, 7_200_000, 'the deadline is the node budget’s explicit timeout');
     h.fire(); // drains the pending timers
     await settle();
     const run = h.runs.get(started.run.id)!;
     assert.equal(spawner.calls[0]?.cancelled(), true);
     assert.equal(run.status, 'running', 'the chain parks the node on the human layer');
     assert.equal(run.nodes.n2?.status, 'waiting_human');
-    assert.equal(run.nodes.n2?.escalations[0]?.reason, `[预算] 超过时长上限 ${DEFAULT_AGENT_BUDGET.timeoutMs / 1000} 秒`);
+    assert.equal(run.nodes.n2?.escalations[0]?.reason, '[预算] 超过时长上限 7200 秒');
     assert.equal(h.timers.length, 0, 'no deadline timer is armed while the node is parked');
   });
   test('S5-4 parallel waves: parallelSafe siblings of one wave run together; non-safe ones stay sequential; the join waits for both', async () => {
@@ -2090,6 +2107,24 @@ describe('DshSpawner + child observers', () => {
     fake.dispose();
     assert.equal(fake.listeners.size, 0, 'agent.ctx.effect disposal unwinds the listeners');
     assert.equal(fake.sections.length, 0);
+  });
+
+  test('maxSteps 0 = no step limit: the pre-step counter keeps counting and reporting but never cancels (2026-01-02)', async () => {
+    const parent = fakeAgent('session-parent');
+    const double = subagentsDouble((childId) => fakeAgent(childId).agent, new Promise<SubagentResultLike>(() => undefined));
+    const spawner = new DshSpawner({ subagents: double.subagents, agents: { get: () => parent.agent }, resolveModel: async (id) => ({ provider: 'glmxx', model: id }) });
+    double.ref.spawner = spawner;
+    const budgets: [string, string][] = [];
+    const steps: number[] = [];
+    const handle = await spawner.spawn({ ...SPEC, maxSteps: 0 }, { onStep: (count) => steps.push(count), onTool: () => undefined, onError: () => undefined, onStructured: () => undefined, onBudget: (kind, detail) => budgets.push([kind, detail]) });
+    const fake = double.ref.agents[handle.childId]!;
+    const preStep = fake.listeners.get('agent/pre-step')!;
+    const decision = { kind: 'enter', messages: [] };
+    for (let i = 0; i < 50; i++) await preStep({}, () => Promise.resolve(decision));
+    assert.equal(steps.length, 50, 'every step is still counted and reported');
+    assert.equal(steps[49], 50);
+    assert.equal(fake.cancels.length, 0, 'no cancel without a limit');
+    assert.deepEqual(budgets, []);
   });
 
   test('repeat guard: three identical tool calls in a row cancel the child; a different tool or different arguments resets the count', async () => {

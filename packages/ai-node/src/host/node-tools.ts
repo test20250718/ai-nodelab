@@ -99,7 +99,7 @@ export function installChildObservers(agent: AgentLike, spec: ChildObserverSpec,
     try {
       state.steps += 1;
       observers.onStep(state.steps);
-      if (state.steps > spec.maxSteps && state.budgetHit === null) {
+      if (spec.maxSteps > 0 && state.steps > spec.maxSteps && state.budgetHit === null) {
         state.budgetHit = { kind: 'steps', detail: `步数达到上限 ${spec.maxSteps}` };
         observers.onBudget('steps', state.budgetHit.detail);
         agent.cancel({ kind: 'hook', reason: `ai-node: step budget (${spec.maxSteps}) exceeded` });
