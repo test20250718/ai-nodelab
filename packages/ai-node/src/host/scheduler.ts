@@ -182,8 +182,10 @@ export class Scheduler {
   /**
    * A failed or skipped requirement goes back to the top of the list; a pending decision on it counts as
    * answered "retry". `mode: 'continue'` (S11-7, 2026-01-01): instead of a fresh run, the item continues its
-   * latest FAILED run from the node that failed. The run is found by origin, so a later stop-and-retry of
-   * the same item never hijacks it (an item that died in its last node used to be redone from scratch).
+   * latest FAILED run from the node that failed — or, when it has none, the latest run the user STOPPED
+   * (2026-01-02: a requirement stopped mid-way is just as worth continuing). Runs are found by origin, and
+   * a failed one always wins over a later stopped retry of the same item (an item that died in its last
+   * node used to be redone from scratch).
    */
   retryItem(queueId: string, itemId: string, mode: 'start' | 'continue' = 'start'): SchedulerResult {
     const queue = this.deps.queues.get(queueId);
@@ -193,9 +195,10 @@ export class Scheduler {
     if (!RETRYABLE.has(item.state)) return fail('NOT_EDITABLE', `item ${itemId} is ${item.state}; only failed or skipped items can be retried`);
     let continueRunId: string | undefined;
     if (mode === 'continue') {
-      const failed = this.deps.runs.listAll().filter((run) => run.origin?.itemId === itemId && run.status === 'failed').sort((a, b) => b.startedAt - a.startedAt)[0];
-      if (failed === undefined) return fail('NOT_RETRYABLE', `requirement ${itemId} has no failed run to continue`);
-      continueRunId = failed.id;
+      const mine = this.deps.runs.listAll().filter((run) => run.origin?.itemId === itemId).sort((a, b) => b.startedAt - a.startedAt);
+      const target = mine.find((run) => run.status === 'failed') ?? mine.find((run) => run.status === 'stopped');
+      if (target === undefined) return fail('NOT_RETRYABLE', `requirement ${itemId} has no failed or stopped run to continue`);
+      continueRunId = target.id;
     }
     const pending = queue.items.filter((candidate) => EDITABLE.has(candidate.state));
     const min = pending.length > 0 ? Math.min(...pending.map((candidate) => candidate.order)) : 1;

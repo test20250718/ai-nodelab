@@ -2028,6 +2028,7 @@ var DEFAULT_PARALLEL_CAP = 3;
 var TRANSIENT_RETRIES = 1;
 var TRANSIENT_PATTERN = /\b(5\d\d)\b|\b(429)\b|rate.?limit|SERVER\b|overloaded|ECONNRESET|ETIMEDOUT|EAI_AGAIN|fetch failed|service unavailable|temporarily/i;
 var SYSTEM_INTERRUPT = /* @__PURE__ */ new Set([NODE_ERROR.stopped, NODE_ERROR.paused, "UNAVAILABLE"]);
+var RETRYABLE_NODE_STATUS = /* @__PURE__ */ new Set(["failed", "skipped", "paused", "waiting_human", "escalated"]);
 function isTransientFailure(outcome) {
   if (outcome.stopReason !== "error" || outcome.budget !== void 0) return false;
   return TRANSIENT_PATTERN.test(outcome.diagnostic ?? "");
@@ -2134,8 +2135,10 @@ var Runner = class {
   }
   /**
    * 「从失败处继续」(S11-7, 2026-01-01): a run that failed (or was stopped) continues from the node
-   * that failed. Finished nodes keep their outputs and are skipped on re-entry; the failed node and
-   * the nodes skipped behind it go back to `pending`; the failed node starts with a fresh escalation
+   * that failed. Finished nodes keep their outputs and are skipped on re-entry; the failed node, the
+   * nodes skipped behind it and the nodes a stop left `paused` go back to `pending` (2026-01-02: a
+   * run stopped while paused keeps its nodes `paused`, since a pause has no live children to mark);
+   * the failed node starts with a fresh escalation
    * budget and is told every earlier round of question + answer, so it does not ask them again.
    * Nothing before the failed node is re-run — a queue item that died in its last node used to cost
    * the whole run again (`retryItem` started over from the first node).
@@ -2147,11 +2150,11 @@ var Runner = class {
     if (this.spawner === void 0) return { ok: false, code: "UNAVAILABLE", message: "subagent service unavailable" };
     const nodes = {};
     for (const [id, state] of Object.entries(run.nodes)) {
-      if (state.status !== "failed" && state.status !== "skipped") continue;
-      if (state.status === "failed") this.keepRounds(runId, id, state);
+      if (!RETRYABLE_NODE_STATUS.has(state.status)) continue;
+      this.keepRounds(runId, id, state);
       nodes[id] = { ...state, status: "pending", error: void 0, warning: void 0, output: void 0, startedAt: void 0, endedAt: void 0, escalations: [] };
     }
-    if (Object.keys(nodes).length === 0) return { ok: false, code: "NOTHING_TO_RETRY", message: "the run has no failed or skipped node" };
+    if (Object.keys(nodes).length === 0) return { ok: false, code: "NOTHING_TO_RETRY", message: "the run has no node to continue from" };
     const resumed = this.runs.patch(runId, { status: "running", error: void 0, endedAt: void 0, nodes }, { immediate: true });
     if (resumed === void 0) return { ok: false, code: "NOT_FOUND", message: `no run ${runId}` };
     this.generations.set(runId, (this.generations.get(runId) ?? 0) + 1);
@@ -5061,8 +5064,10 @@ var Scheduler = class {
   /**
    * A failed or skipped requirement goes back to the top of the list; a pending decision on it counts as
    * answered "retry". `mode: 'continue'` (S11-7, 2026-01-01): instead of a fresh run, the item continues its
-   * latest FAILED run from the node that failed. The run is found by origin, so a later stop-and-retry of
-   * the same item never hijacks it (an item that died in its last node used to be redone from scratch).
+   * latest FAILED run from the node that failed — or, when it has none, the latest run the user STOPPED
+   * (2026-01-02: a requirement stopped mid-way is just as worth continuing). Runs are found by origin, and
+   * a failed one always wins over a later stopped retry of the same item (an item that died in its last
+   * node used to be redone from scratch).
    */
   retryItem(queueId, itemId, mode = "start") {
     const queue = this.deps.queues.get(queueId);
@@ -5072,9 +5077,10 @@ var Scheduler = class {
     if (!RETRYABLE.has(item.state)) return fail3("NOT_EDITABLE", `item ${itemId} is ${item.state}; only failed or skipped items can be retried`);
     let continueRunId;
     if (mode === "continue") {
-      const failed = this.deps.runs.listAll().filter((run) => run.origin?.itemId === itemId && run.status === "failed").sort((a, b) => b.startedAt - a.startedAt)[0];
-      if (failed === void 0) return fail3("NOT_RETRYABLE", `requirement ${itemId} has no failed run to continue`);
-      continueRunId = failed.id;
+      const mine = this.deps.runs.listAll().filter((run) => run.origin?.itemId === itemId).sort((a, b) => b.startedAt - a.startedAt);
+      const target = mine.find((run) => run.status === "failed") ?? mine.find((run) => run.status === "stopped");
+      if (target === void 0) return fail3("NOT_RETRYABLE", `requirement ${itemId} has no failed or stopped run to continue`);
+      continueRunId = target.id;
     }
     const pending = queue.items.filter((candidate) => EDITABLE.has(candidate.state));
     const min = pending.length > 0 ? Math.min(...pending.map((candidate) => candidate.order)) : 1;

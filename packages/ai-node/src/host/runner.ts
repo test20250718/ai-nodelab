@@ -91,6 +91,9 @@ const TRANSIENT_PATTERN = /\b(5\d\d)\b|\b(429)\b|rate.?limit|SERVER\b|overloaded
 /** Node error texts that mean "the system cut this node off", not "the node failed" (recovery re-runs them). */
 const SYSTEM_INTERRUPT = new Set([NODE_ERROR.stopped, NODE_ERROR.paused, 'UNAVAILABLE']);
 
+/** Node states `retryFailed` brings back to `pending`: what a failure or a stop left unfinished (S11-7). */
+const RETRYABLE_NODE_STATUS: ReadonlySet<NodeRun['status']> = new Set(['failed', 'skipped', 'paused', 'waiting_human', 'escalated']);
+
 /** Whether a child's error outcome looks like the provider's fault rather than the node's. */
 export function isTransientFailure(outcome: ChildOutcome): boolean {
   if (outcome.stopReason !== 'error' || outcome.budget !== undefined) return false;
@@ -219,8 +222,10 @@ export class Runner {
 
   /**
    * 「从失败处继续」(S11-7, 2026-01-01): a run that failed (or was stopped) continues from the node
-   * that failed. Finished nodes keep their outputs and are skipped on re-entry; the failed node and
-   * the nodes skipped behind it go back to `pending`; the failed node starts with a fresh escalation
+   * that failed. Finished nodes keep their outputs and are skipped on re-entry; the failed node, the
+   * nodes skipped behind it and the nodes a stop left `paused` go back to `pending` (2026-01-02: a
+   * run stopped while paused keeps its nodes `paused`, since a pause has no live children to mark);
+   * the failed node starts with a fresh escalation
    * budget and is told every earlier round of question + answer, so it does not ask them again.
    * Nothing before the failed node is re-run — a queue item that died in its last node used to cost
    * the whole run again (`retryItem` started over from the first node).
@@ -232,12 +237,12 @@ export class Runner {
     if (this.spawner === undefined) return { ok: false, code: 'UNAVAILABLE', message: 'subagent service unavailable' };
     const nodes: Record<NodeId, NodeRun> = {};
     for (const [id, state] of Object.entries(run.nodes)) {
-      if (state.status !== 'failed' && state.status !== 'skipped') continue;
-      if (state.status === 'failed') this.keepRounds(runId, id, state);
+      if (!RETRYABLE_NODE_STATUS.has(state.status)) continue;
+      this.keepRounds(runId, id, state);
       // `attempts` stays: it is the child-name serial (a re-run must not collide with the node's earlier children).
       nodes[id as NodeId] = { ...state, status: 'pending', error: undefined, warning: undefined, output: undefined, startedAt: undefined, endedAt: undefined, escalations: [] };
     }
-    if (Object.keys(nodes).length === 0) return { ok: false, code: 'NOTHING_TO_RETRY', message: 'the run has no failed or skipped node' };
+    if (Object.keys(nodes).length === 0) return { ok: false, code: 'NOTHING_TO_RETRY', message: 'the run has no node to continue from' };
     const resumed = this.runs.patch(runId, { status: 'running', error: undefined, endedAt: undefined, nodes }, { immediate: true });
     if (resumed === undefined) return { ok: false, code: 'NOT_FOUND', message: `no run ${runId}` };
     this.generations.set(runId, (this.generations.get(runId) ?? 0) + 1);

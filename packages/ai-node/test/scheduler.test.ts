@@ -507,7 +507,7 @@ describe('Scheduler (S11-1)', () => {
     assert.equal(h.runs.get(failedRun.id)?.nodes.n3?.status, 'done', 'the skipped output node ran');
   });
 
-  test('S11-7: continue needs a FAILED run (a skipped item whose run was stopped is NOT_RETRYABLE); a run no longer failed falls back to a fresh start', async () => {
+  test('S11-7: continue takes the latest FAILED run, else the latest STOPPED one; without either it is NOT_RETRYABLE; a run no longer failed or stopped falls back to a fresh start', async () => {
     const h = harness();
     const queueId = await makeQueue(h, { onFailure: 'skip' });
     let n2Calls = 0;
@@ -522,11 +522,23 @@ describe('Scheduler (S11-1)', () => {
     const byTitle = (title: string) => h.queues.get(queueId)!.items.find((candidate) => candidate.title === title)!;
     let a = byTitle('需求 A');
     assert.equal(a.state, 'running');
+    const stoppedRun = h.runs.listAll()[0]!;
     assert.ok(h.scheduler.stop(queueId).ok);
     await settle(10);
     a = byTitle('需求 A');
     assert.equal(a.state, 'skipped');
-    assert.equal(codeOf(h.scheduler.retryItem(queueId, a.id, 'continue')), 'NOT_RETRYABLE', 'a stopped run is not a failed one');
+    assert.equal(h.runs.get(stoppedRun.id)?.status, 'stopped');
+    // Nothing to continue once the stopped run is gone as such.
+    h.runs.patch(stoppedRun.id, { status: 'done' });
+    assert.equal(codeOf(h.scheduler.retryItem(queueId, a.id, 'continue')), 'NOT_RETRYABLE');
+    h.runs.patch(stoppedRun.id, { status: 'stopped' });
+    // A stopped run IS continuable (2026-01-02: the user stopped 「圆角」 mid-way and expected exactly this).
+    const continued = h.scheduler.retryItem(queueId, a.id, 'continue');
+    assert.ok(continued.ok, continued.ok ? '' : continued.message);
+    a = byTitle('需求 A');
+    assert.equal(a.state, 'queued');
+    assert.equal(a.continueRunId, stoppedRun.id);
+    assert.ok(h.scheduler.updateItem(queueId, a.id, { state: 'held' }).ok, 'hold A so B can go first');
     // B runs and fails; with `skip` the queue keeps going (B stays `failed`) and its failed run remains.
     h.scheduler.start(queueId);
     await settle(10);
@@ -548,6 +560,40 @@ describe('Scheduler (S11-1)', () => {
     assert.notEqual(b.runId, failedRun.id);
     assert.equal(h.runs.listAll().length, 3, 'stopped, failed, fresh');
     assert.equal(n2Calls, 3);
+  });
+
+  test('S11-7: continuing a run the user STOPPED while paused re-runs the paused nodes and keeps the finished ones', async () => {
+    const h = harness();
+    const queueId = await makeQueue(h);
+    let n2Calls = 0;
+    h.spawner.auto = (spec) => {
+      if (spec.nodeId !== 'n2') return done('');
+      n2Calls += 1;
+      return n2Calls === 1 ? new Promise<ChildOutcome>(() => undefined) : done('ok after continue');
+    };
+    h.scheduler.addItem(queueId, '需求 A');
+    await settle(10);
+    const runId = h.runs.listAll()[0]!.id;
+    assert.equal(h.runs.get(runId)?.nodes.n2?.status, 'running');
+    assert.ok(h.runner.pause(runId).ok, 'the user pressed pause on the RUN (the queue itself only pauses softly)');
+    await settle(10);
+    assert.equal(h.runs.get(runId)?.status, 'paused');
+    assert.equal(h.runs.get(runId)?.nodes.n2?.status, 'paused');
+    assert.ok(h.scheduler.stop(queueId).ok);
+    await settle(10);
+    assert.equal(h.runs.get(runId)?.status, 'stopped');
+    assert.equal(h.runs.get(runId)?.nodes.n2?.status, 'paused', 'a stop leaves the paused node paused (no live child to mark)');
+    const continued = h.scheduler.retryItem(queueId, h.queues.get(queueId)!.items[0]!.id, 'continue');
+    assert.ok(continued.ok, continued.ok ? '' : continued.message);
+    h.scheduler.start(queueId);
+    await settle(10);
+    assert.equal(h.runs.get(runId)?.status, 'done', 'the stopped run continued from its paused node');
+    assert.equal(h.runs.get(runId)?.nodes.n2?.output, 'ok after continue');
+    assert.equal(h.runs.get(runId)?.nodes.n3?.status, 'done');
+    assert.equal(h.queues.get(queueId)!.items[0]?.state, 'done');
+    assert.equal(h.queues.get(queueId)!.items[0]?.runId, runId, 'the same run id');
+    assert.equal(h.runs.listAll().length, 1, 'no fresh run');
+    assert.equal(n2Calls, 2);
   });
 
   test('S11-7: after a reload a retried item is not settled by its earlier failed run (reattach ignores runs older than the re-queue)', async () => {

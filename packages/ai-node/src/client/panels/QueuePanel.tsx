@@ -181,7 +181,7 @@ function ItemRow({ item, index, total, running, onMove, onUpdate, onRemove, onRe
             </>
           ) : (
             <>
-              <button type="button" className="an-link" onClick={onContinue} data-ai-node-queue-continue={item.id}>{t('queue.item.continue')}</button>
+              <button type="button" className="an-link" onClick={onContinue} title={t('queue.decide.hint')} data-ai-node-queue-continue={item.id}>{t('queue.item.continue')}</button>
               <button type="button" className="an-link" onClick={onRetry} data-ai-node-queue-retry={item.id}>{t('queue.item.retry')}</button>
               {item.runId !== undefined ? <button type="button" className="an-link" onClick={() => onOpenRun(item.runId as string)}>{t('queue.item.open')}</button> : null}
             </>
@@ -196,10 +196,19 @@ function ItemRow({ item, index, total, running, onMove, onUpdate, onRemove, onRe
   );
 }
 
+/** A refused queue action in the user's words (known codes), else the Host's message. */
+function describeQueueError(code: string | undefined, message: string | undefined, t: Translate): string {
+  const key = code === undefined ? '' : `queue.error.${code}`;
+  const label = key === '' ? '' : t(key);
+  return label !== '' && label !== key && !label.startsWith('??') ? label : (message ?? code ?? '');
+}
+
 function QueueCard({ queue, api, rpc, now, onOpenRun, t }: { queue: Queue; api: QueuesApi; rpc?: RpcStreamCall; now: number; onOpenRun(runId: string): void; t: Translate }): React.ReactElement {
   const [text, setText] = React.useState('');
   const [toTop, setToTop] = React.useState(false);
   const [busy, setBusy] = React.useState(false);
+  /** Why the last action was refused (2026-01-02: a refused 「从失败处继续」 used to look like a dead button). */
+  const [actionError, setActionError] = React.useState<string | undefined>();
   const activity = queueActivity(queue);
   const counts = queueCounts(queue);
   const pending = queue.items.filter((item) => item.state === 'queued' || item.state === 'held');
@@ -214,7 +223,8 @@ function QueueCard({ queue, api, rpc, now, onOpenRun, t }: { queue: Queue; api: 
   const act = async (work: () => Promise<unknown>): Promise<void> => {
     setBusy(true);
     try {
-      await work();
+      const result = (await work()) as { ok?: boolean; code?: string; message?: string } | undefined;
+      setActionError(result !== undefined && result.ok === false ? describeQueueError(result.code, result.message, t) : undefined);
     } finally {
       setBusy(false);
     }
@@ -240,6 +250,7 @@ function QueueCard({ queue, api, rpc, now, onOpenRun, t }: { queue: Queue; api: 
         </div>
         {queue.pauseReason === 'consecutive_failures' ? <div className="an-queue-notice" role="status">{t('queue.paused.consecutive_failures', { count: queue.consecutiveFailures })}</div> : null}
         {queue.pauseReason === 'item_failed' && failed === undefined ? <div className="an-queue-notice" role="status">{t('queue.paused.item_failed')}</div> : null}
+        {actionError !== undefined ? <div className="an-queue-notice" role="alert" data-ai-node-queue-action-error="">{actionError}</div> : null}
         <div className="an-queue-controls">
           {activity === 'paused' || activity === 'decision' ? (
             <Button className="an-btn--primary an-btn--sm" disabled={busy || activity === 'decision'} onClick={() => void act(() => api.start(queue.id))} title={activity === 'decision' ? t('queue.decisionFirst') : undefined} data={{ 'data-ai-node-queue-start': busy || activity === 'decision' ? 'disabled' : '' }}>{t('queue.controls.start')}</Button>
